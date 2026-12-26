@@ -33,6 +33,14 @@
       </div>
     </section>
 
+    <section id="v-listen" class="v" hidden>
+      <div class="tools"><div class="seg" id="earSeg" role="group" aria-label="聽聲角度"></div><button class="primary" id="dash" type="button">衝線</button></div>
+      <canvas id="roadCv" role="img" aria-label="俯視圖：車在路上的位置、你站的地方，以及聽到的音高變化"></canvas>
+      <p class="peaks" id="lineOut" role="status"></p>
+      <p class="note" id="earHelp"></p>
+      <div id="roadRows"><label for="passD"><span>離路邊</span><output id="passDo"></output><input type="range" id="passD" min="2" max="30" step="1"></label><label for="passV"><span>進場車速</span><output id="passVo"></output><input type="range" id="passV" min="20" max="200" step="5"></label></div>
+    </section>
+
     <section id="v-load" class="v" hidden>
       <div class="seg" id="modeSeg" role="group" aria-label="負載模式"></div>
       <label class="row" for="loadVal"><span id="loadLbl"></span><input type="range" id="loadVal"><output id="loadOut"></output></label>
@@ -111,7 +119,7 @@
         <div id="issues"></div>
         <h3>目前的數字</h3>
         <table id="nums"></table>
-        <p class="note">間隙、速度和受力是依幾何尺寸算的，活塞頂避讓坑的深度為假設值。建議範圍是一般經驗值，內建的 21 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
+        <p class="note">間隙、速度和受力是依幾何尺寸算的，活塞頂避讓坑的深度為假設值。建議範圍是一般經驗值，內建的 56 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
       </div>
       <div data-p="sound" id="soundGroups"></div>
       <div data-p="misc">

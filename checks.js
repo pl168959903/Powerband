@@ -20,7 +20,7 @@ const DesignCheck = (() => {
       gi, ai, ge, ae, room, sp: 2 * c.stroke / 1e3 * c.redline / 60, acc: r / 1e3 * w * w * (1 + r / L), crank: L - c.stroke - .5 * B, crankMin: -.08 * B, ratio: L / c.stroke,
       spring: c.lift / 1e3 * NOSE / Math.min(c.inDur, c.exDur) ** 2 * w * w * head / 1e3 / (c.valves === 4 ? 560 : 380),          // 1 = limit; big valves are heavy, two-valve heads mostly have pushrods or rockers
       ld: c.lift / head, overlap: (c.inDur + c.exDur) / 2 - c.inC - c.exC, ivc: c.inC + c.inDur / 2 - 180, evo: c.exC + c.exDur / 2 - 180,
-      ecr: c.cr * Math.sqrt(1 + c.boost / P0) + (c.spark > 0 ? .15 : .1) * c.spark, ecrMax: 14.3 + 1.3 * Math.min(1, c.boost), peak: 5.6 * (1 + c.boost) * c.cr, shape: B / c.stroke,
+      ecr: c.cr * Math.sqrt(1 + c.boost / P0) + (c.spark > 0 ? .15 : .1) * c.spark, ecrMax: 14.3 + 1.3 * Math.min(1, c.boost) + .9 * Math.min(1, Math.max(0, c.boost - 1) / .45), peak: 5.6 * (1 + c.boost) * c.cr, shape: B / c.stroke,
       shake: Math.hypot(s[0], s[1]) / n, same, vgap: c.layout === 'V' ? 2 * (L - r - .3 * B) * Math.sin(c.vee / 2 * D) / B : 9
     };
   }
