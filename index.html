@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>引擎試驗台</title>
+<meta name="claude:search" content="Interactive internal combustion engine simulator in Traditional Chinese. Pick or design an engine (1 to 12 cylinders, inline, V or flat), drag each crankpin to set crank angles, hear the exhaust note synthesised live from the gas physics, run a dyno pull for torque and horsepower curves, shift gears on an H-gate and drive against a load machine. Deep red stage with a 3D cutaway engine, white-faced tachometer. Also: engine sim, dyno simulator, engine sound generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="stage">
+  <canvas id="gl" aria-label="引擎 3D 剖視圖，左右拖曳可旋轉"></canvas>
+  <div id="cylLabels" aria-hidden="true"></div>
+  <div class="top">
+    <div>
+      <h1>引擎試驗台</h1>
+      <p id="specLine"></p>
+    </div>
+    <div class="pick">
+      <label for="preset">引擎</label>
+      <select id="preset"></select>
+      <button id="undo" type="button">復原</button>
+      <button id="reset" type="button">還原預設</button>
+    </div>
+  </div>
+  <p id="noGl" hidden>這個瀏覽器無法顯示 3D 引擎，其他功能照常可用。</p>
+  <svg id="tach" viewBox="0 0 240 240" role="img" aria-label="轉速表"></svg>
+  <div class="motion">
+    <span id="motionLbl">動畫速度</span>
+    <div class="seg" id="slow" role="group" aria-labelledby="motionLbl"></div>
+    <label class="crankAt" for="crankAt">曲軸角度 <output id="crankOut">0°</output></label>
+    <input type="range" id="crankAt" min="0" max="720" step="1" value="0">
+  </div>
+</header>
+
+<main>
+<section class="band drive">
+  <div>
+    <h2>換檔器</h2>
+    <div class="gate" id="gate"></div>
+    <div class="seg" id="autoSeg" role="group" aria-label="換檔方式"></div>
+    <p class="note" id="speedLine"></p>
+  </div>
+  <div>
+    <h2>負載機</h2>
+    <div class="seg" id="modeSeg" role="group" aria-label="負載模式"></div>
+    <p class="note" id="modeHelp"></p>
+    <label class="row" for="loadVal"><span id="loadLbl"></span><input type="range" id="loadVal"><output id="loadOut"></output></label>
+    <div class="absorb"><span>負載機吸收</span><strong id="absTq">0</strong><div class="meter"><i id="absBar"></i></div></div>
+    <button class="primary" id="sweep" type="button">自動拉馬力</button>
+  </div>
+  <div>
+    <h2>即時數據</h2>
+    <dl class="live" id="live"></dl>
+  </div>
+</section>
+
+<section class="band curves">
+  <div class="headrow">
+    <h2>馬力與扭力曲線</h2>
+    <label for="unit">單位</label>
+    <select id="unit"><option value="ps">PS、N·m</option><option value="hp">hp、lb-ft</option><option value="kw">kW、N·m</option><option value="kg">PS、kg-m</option></select>
+    <button id="keep" type="button">留作對照</button>
+    <button id="clearKeep" type="button" hidden>清除對照</button>
+    <span id="calc" role="status"></span>
+  </div>
+  <div class="peaks" id="peaks"></div>
+  <div class="legend" id="legend"></div>
+  <div class="charts" id="charts">
+    <figure><figcaption>扭力（<span class="uT"></span>）</figcaption><svg id="chT" tabindex="0" role="img" aria-label="扭力對轉速曲線，左右鍵逐點讀值"></svg></figure>
+    <figure><figcaption>馬力（<span class="uP"></span>）</figcaption><svg id="chP" tabindex="0" role="img" aria-label="馬力對轉速曲線，左右鍵逐點讀值"></svg></figure>
+    <div id="tip" hidden></div>
+  </div>
+  <details><summary>逐點數據表</summary><div class="scroll"><table id="tbl"></table></div></details>
+</section>
+
+<section class="band crank">
+  <h2>汽缸與曲軸角度</h2>
+  <div class="cols">
+    <div>
+      <div class="field"><span id="layLbl">排列</span><div class="seg" id="laySeg" role="group" aria-labelledby="layLbl"></div></div>
+      <div class="field"><span>汽缸數</span><div class="step"><button type="button" id="cylM" aria-label="減少汽缸">−</button><output id="cylN"></output><button type="button" id="cylP" aria-label="增加汽缸">+</button></div></div>
+      <label class="row" for="vee" id="veeRow"><span>V 型夾角</span><input type="range" id="vee" min="15" max="170" step="1"><output id="veeOut"></output></label>
+      <svg id="star" viewBox="-150 -150 300 300" role="img" aria-label="曲柄銷位置，從引擎前方看"></svg>
+      <p class="note">從引擎前方看曲軸。拖動編號就能改曲柄銷角度，每 15° 一格，按住 Shift 為 1°。</p>
+      <div class="quick" id="quick"></div>
+    </div>
+    <div>
+      <h3 id="fireTitle"></h3>
+      <div class="strip" id="strip"></div>
+      <div class="ticks"><span>0°</span><span>180°</span><span>360°</span><span>540°</span><span>720°</span></div>
+      <div class="pins" id="pins"></div>
+      <h3>殘餘震動</h3>
+      <div class="bal" id="bal"></div>
+      <h3>第 1 缸的工作循環</h3>
+      <svg id="scope" role="img" aria-label="第 1 缸壓力對曲軸角度"></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band specs">
+  <h2>引擎規格</h2>
+  <div class="groups" id="groups"></div>
+</section>
+
+<section class="band sound">
+  <h2>聲浪</h2>
+  <div class="groups" id="soundGroups"></div>
+</section>
+
+<section class="band gears">
+  <h2>變速箱與車身</h2>
+  <div class="cols">
+    <div id="gearRows"></div>
+    <div id="carRows"></div>
+  </div>
+</section>
+
+<section class="band about">
+  <h2>模型怎麼算</h2>
+  <p>每個汽缸逐步計算容積、氣門流量、燃燒放熱與缸壁散熱，進氣歧管、排氣頭段、集合管與消音器用雙向壓力波連起來。扭力來自缸內壓力減去摩擦，聲音就是尾管流量的變化，沒有使用錄音檔。</p>
+  <p>內建引擎對照圖例標出的實車：最大馬力相差 8% 以內，最大扭力相差大約 10% 以內；V2 沒查到原廠馬力，只對照扭力。最大扭力出現的轉速差得較多，單缸和雙缸會比實車早大約 1500 到 4000 轉。凸輪、管長和流量是配合這些公布值調出來的，不是原廠數據。適合用來理解改動的方向和比較聲音，不能當作實車調校的依據。</p>
+  <p class="keys">鍵盤：<kbd>↑</kbd> 或 <kbd>空白鍵</kbd> 全油門，<kbd>↓</kbd> 煞車，<kbd>←</kbd> <kbd>→</kbd> 退檔與進檔，<kbd>E</kbd> 熄火或發動，<kbd>M</kbd> 聲音。</p>
+</section>
+</main>
+
+<div class="dock" role="region" aria-label="駕駛操作">
+  <button id="snd" class="go" type="button">發動並開聲音</button>
+  <button id="ign" type="button">熄火</button>
+  <label class="thr" for="thr"><span>油門</span><input type="range" id="thr" min="0" max="100" value="0"><output id="thrOut">0%</output></label>
+  <button id="wot" type="button">全油門</button>
+  <button id="brk" type="button">煞車</button>
+  <div class="shift"><button id="dn" type="button" aria-label="退檔">−</button><output id="gearOut">N</output><button id="up" type="button" aria-label="進檔">+</button></div>
+  <output id="dockRpm">0</output>
+</div>
+
+<script src="core.js"></script>
+<script src="presets.js"></script>
+<script src="three.min.js"></script>
+<script src="stage.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
