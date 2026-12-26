@@ -4,18 +4,18 @@ function createStage(canvas, labelBox) {
   if (typeof THREE === 'undefined') return null;
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }
-  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .72;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 200), D = Math.PI / 180;
 
   /* studio light: a few bright panels baked into a reflection map */
-  { const env = new THREE.Scene(); env.background = new THREE.Color(0x202226);
+  { const env = new THREE.Scene(); env.background = new THREE.Color(0x17191d);
     const panel = (x, y, z, w, h, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
-    panel(1, 9, 2, 9, 4, 0xffffff); panel(9, 3, 4, 2, 9, 0xfffaf2); panel(-9, 2, 5, 1.6, 9, 0xe4ecf4); panel(0, -8, 0, 14, 14, 0x24100f); panel(0, 3, -10, 14, 2, 0xb8bcc2); panel(3, 1, 10, 1.4, 7, 0xaeb2b8);
+    panel(1, 9, 2, 9, 4, 0xffffff); panel(9, 3, 4, 2, 9, 0xfffaf2); panel(-9, 2, 5, 1.6, 9, 0xe9ecef); panel(0, -8, 0, 14, 14, 0x121417); panel(0, 3, -10, 14, 2, 0xb8bcc2); panel(3, 1, 10, 1.4, 7, 0xaeb2b8);
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture; pm.dispose(); }
-  const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(5, 9, 7); scene.add(sun);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(5, 9, 7); scene.add(sun);
 
   const mat = (c, m, r, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, metalness: m, roughness: r }, o));
-  const M = { steel: mat(0x9ea3aa, .95, .3), dark: mat(0x3c3f45, .8, .45), alu: mat(0xd3d6da, .85, .34), pin: mat(0xe6e9ee, 1, .16), brass: mat(0xd9b25a, .9, .3), cam: mat(0x74787f, .9, .3),
+  const M = { steel: mat(0x94989d, .95, .3), dark: mat(0x3c3f45, .8, .45), alu: mat(0xd3d6da, .85, .34), pin: mat(0xe6e9ee, 1, .16), brass: mat(0xd9b25a, .9, .3), cam: mat(0x74787f, .9, .3),
     glass: mat(0xffffff, 0, .08, { transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false }),
     head: mat(0xdfe2e5, .6, .4, { transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false }), pipe: mat(0xa79a90, .95, .3, { emissive: 0xff4a00, emissiveIntensity: 0 }), intake: mat(0xb9bec5, .9, .3) };
   const cyl = (r1, r2, h, s = 32, open) => new THREE.CylinderGeometry(r1, r2, h, s, 1, !!open);
@@ -23,9 +23,9 @@ function createStage(canvas, labelBox) {
 
   function degreeWheel(r) {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-    g.fillStyle = '#fbfaf7'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#1a1a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 38px "Barlow Semi Condensed",Arial,sans-serif';
+    g.fillStyle = '#17191c'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#f3f4f5'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 38px "Barlow Semi Condensed",Arial,sans-serif';
     for (let a = 0; a < 360; a += 5) { const s = Math.sin(a * D), k = -Math.cos(a * D), L = a % 30 ? (a % 10 ? 14 : 22) : 34; g.lineWidth = a % 30 ? 3 : 6; g.beginPath(); g.moveTo(256 + s * 250, 256 + k * 250); g.lineTo(256 + s * (250 - L), 256 + k * (250 - L)); g.stroke(); }
-    for (let a = 0; a < 360; a += 30) { g.save(); g.translate(256 + Math.sin(a * D) * 188, 256 - Math.cos(a * D) * 188); g.rotate(a * D); g.fillStyle = a ? '#1a1a1a' : '#c4161c'; g.fillText(a, 0, 0); g.restore(); }
+    for (let a = 0; a < 360; a += 30) { g.save(); g.translate(256 + Math.sin(a * D) * 188, 256 - Math.cos(a * D) * 188); g.rotate(a * D); g.fillStyle = a ? '#f3f4f5' : '#ff5a4f'; g.fillText(a, 0, 0); g.restore(); }
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
     const w = new THREE.Group(), face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: 0 })), back = new THREE.Mesh(cyl(r, r, .05, 64), M.alu);
     back.rotation.x = Math.PI / 2; back.position.z = -.03; const nut = new THREE.Mesh(cyl(r * .16, r * .16, .16, 6), M.dark); nut.rotation.x = Math.PI / 2; nut.position.z = .06; w.add(face, back, nut); return w;
@@ -130,8 +130,8 @@ function createStage(canvas, labelBox) {
       u.gm.opacity = op; if (labels[i].dataset.s !== st) labels[i].dataset.s = st;
     }
     glow += (Math.max(0, Math.min(.5, heat * .5)) - glow) * .04; M.pipe.emissiveIntensity = glow;
-    /* keep clear of the title, the tachometer and the controls */
-    const wide = w > 760, tall = w <= 600, bxl = wide ? Math.min(210, w * .15) : 6, bxr = wide ? 30 : 6, byt = wide ? 62 : tall ? 196 : 150, byb = wide ? 6 : tall ? 172 : 96, sw = (w - bxl - bxr) / w, sh = (h - byt - byb) / h, ty = Math.tan(14 * D) * sh, tx = Math.tan(14 * D) * cam.aspect * sw, A = az * D, E = el * D;
+    /* leave room for the labels on top and the animation controls below */
+    const bxl = 10, bxr = 10, byt = h > 420 ? 34 : 22, byb = h > 420 ? 66 : 50, sw = (w - bxl - bxr) / w, sh = (h - byt - byb) / h, ty = Math.tan(14 * D) * sh, tx = Math.tan(14 * D) * cam.aspect * sw, A = az * D, E = el * D;
     const ca = Math.cos(A), sa = Math.sin(A), ce = Math.cos(E), se = Math.sin(E); R = 0; for (const c of parts.corners) { const zc = (c.x * sa + c.z * ca) * ce + c.y * se, xc = c.x * ca - c.z * sa, yc = c.y * ce - (c.x * sa + c.z * ca) * se; R = Math.max(R, zc + Math.abs(xc) / tx, zc + Math.abs(yc) / ty); }
     cam.position.set(target.x + R * ce * sa, target.y + R * se, target.z + R * ce * ca); cam.lookAt(target);
     cam.setViewOffset(w, h, (bxr - bxl) / 2, (byb - byt) / 2, w, h); renderer.render(scene, cam);
@@ -140,5 +140,5 @@ function createStage(canvas, labelBox) {
   let drag = null; canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, az, el]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!drag) return; az = drag[2] - (e.clientX - drag[0]) * .4; el = Math.max(-12, Math.min(80, drag[3] + (e.clientY - drag[1]) * .3)); });
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => drag = null);
-  return { build, frame };
+  return { build, frame, moving: () => !!drag };
 }
