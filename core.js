@@ -7,7 +7,7 @@ function EngineCore() {
   const NT = 1440;              // table resolution: 0.5 degree over a 720 degree cycle
   const CL = 1024, GL = 4096;   // delay line lengths (per cylinder / per exhaust bank)
   const LHV = 44e6, AFR = 14.7;
-  const DRIVER = 75, ETA = .92, ETA_BELT = .82, GRIP = .85;   // kg on board, driveline efficiency
+  const DRIVER = 75, ETA = .92, ETA_BELT = .82, GRIP = .85;   // kg on board, driveline efficiency, tyre grip in g unless the car sets its own
 
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -364,7 +364,7 @@ function EngineCore() {
         /* the clutch slips at a launch speed that rises with the throttle, and closes once the car has caught up */
         const wg = this.v / cfg.tyre * gr, bite = Math.max(idle * 1.2, cfg.redline * .5 * c.thr), eng = this.clutch * Math.max(clamp((rpm - Math.max(idle * .85, bite * .85)) / (idle * 1.1 + 400), 0, 1), clamp((wg * 9.5493 - bite * .75) / (bite * .2), 0, 1)), cap = this.Tcap * eng;
         const locked = clamp((this.w - wg) * J * 420, -cap, cap); T += locked; /* the cush drive smooths the firing pulses before they reach the tyre */
-        this.Fw += (locked * gr * eta / cfg.tyre - this.Fw) * Math.min(1, h * 45); const grip = M * 9.81 * GRIP; F = clamp(this.Fw, -grip, grip);
+        this.Fw += (locked * gr * eta / cfg.tyre - this.Fw) * Math.min(1, h * 45); const grip = M * 9.81 * (cfg.grip || GRIP); F = clamp(this.Fw, -grip, grip);
         if (c.auto && this.shiftT <= 0 && this.clutch >= 1) {
           if (rpm > cfg.redline * .965 && this.gear < cfg.gears.length && c.thr > .2) this.auto = this.gear + 1;
           else if (this.gear > 1 && wg * 9.5493 * cfg.gears[this.gear - 2] / cfg.gears[this.gear - 1] < cfg.redline * (c.thr > .7 ? .82 : .45)) this.auto = this.gear - 1;
@@ -495,7 +495,7 @@ function EngineCore() {
     let v = 0, t = 0, g = 0, sh = 0, t100 = 0, t60 = 0; const h = .005;
     while (t < 90) {
       if (sh <= 0 && g < cfg.gears.length - 1 && (rpmAt(v, g) >= rl * .995 || (g > 0 && force(v, g + 1) > force(v, g)))) { g++; sh = .25; }
-      const F = sh > 0 ? 0 : Math.min(Math.max(0, force(v, g)), M * 9.81 * GRIP); sh -= h; t += h; v += (F - drag(v)) / (M * 1.06) * h;
+      const F = sh > 0 ? 0 : Math.min(Math.max(0, force(v, g)), M * 9.81 * (cfg.grip || GRIP)); sh -= h; t += h; v += (F - drag(v)) / (M * 1.06) * h;
       if (!t60 && v >= 26.82) t60 = t; if (!t100 && v >= 27.78) t100 = t;
       if (sh < -2 && F - drag(v) < M * .012) break;
     }

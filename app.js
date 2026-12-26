@@ -1,4 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
+const VERSION = '1.3.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -413,6 +414,7 @@ function boot(d) {   // d: state kept across a republish
   let s = d && d.v === 2 ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem('powerband')); } catch (e) { }
   if (s && s.v === 2) { s.v = 3; if (s.mix) delete s.mix.vAir; }   // the old airflow slider was a constant hiss
   if (s && s.v === 3 && s.cfg && byId(s.id) && s.cfg.cyl) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
+  for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
   kindTab = preset.kind; $('unit').value = unit; setCtl({ ...ctl, ...mix, target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4) });
   stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; paintAuto(); paintFreeze(); paintMode(); paintNav(); setThr(0); changed({ now: 1, all: 1, noHist: 1 }); pushHist(); paintDock(); requestAnimationFrame(loop);
 }

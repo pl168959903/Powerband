@@ -13,7 +13,7 @@
 <body>
 <div id="app">
   <header id="bar">
-    <h1>Powerband</h1>
+    <h1>Powerband <small class="ver"></small></h1>
     <button id="car" type="button" aria-haspopup="dialog"><b id="carName"></b><span id="carEng"></span></button>
     <div id="nav" class="seg" role="group" aria-label="畫面"></div>
     <button id="snd" type="button" aria-pressed="true" aria-label="聲音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button>
@@ -24,7 +24,7 @@
     <section id="v-engine" class="v">
       <canvas id="gl" aria-label="引擎 3D 剖視圖，拖曳可旋轉"></canvas>
       <div id="cylLabels" aria-hidden="true"></div>
-      <span class="brand" aria-hidden="true">Powerband</span>
+      <span class="brand" aria-hidden="true">Powerband <small class="ver"></small></span>
       <p id="noGl" hidden>這個瀏覽器無法顯示 3D 引擎，其他功能照常可用。</p>
       <div class="motion">
         <button id="freeze" type="button" aria-pressed="false">停格</button>
@@ -87,7 +87,7 @@
   </footer>
 
   <aside id="cfg" aria-label="設定" hidden>
-    <div class="cfgHead"><h2>設定</h2><button id="undo" type="button">復原</button><button id="reset" type="button">還原</button><button id="cfgClose" type="button">關閉</button></div>
+    <div class="cfgHead"><h2>設定 <small class="ver"></small></h2><button id="undo" type="button">復原</button><button id="reset" type="button">還原</button><button id="cfgClose" type="button">關閉</button></div>
     <div class="seg" id="cfgTabs" role="group" aria-label="設定分類"></div>
     <button id="chk" type="button"></button>
     <div class="cfgBody" id="cfgBody">
@@ -111,7 +111,7 @@
         <div id="issues"></div>
         <h3>目前的數字</h3>
         <table id="nums"></table>
-        <p class="note">間隙、速度和受力是依幾何尺寸算的，活塞頂避讓坑的深度為假設值。建議範圍是一般經驗值，內建的 20 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
+        <p class="note">間隙、速度和受力是依幾何尺寸算的，活塞頂避讓坑的深度為假設值。建議範圍是一般經驗值，內建的 21 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
       </div>
       <div data-p="sound" id="soundGroups"></div>
       <div data-p="misc">
