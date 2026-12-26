@@ -34,6 +34,10 @@
 
 圖例中的廠牌與車型名稱只用來標示對照數據的出處，本專案和這些廠商沒有關係。
 
+## 授權
+
+本專案採用 MIT 授權，條文見 [`LICENSE`](LICENSE)。
+
 ## 第三方程式
 
 3D 使用 [three.js](https://github.com/mrdoob/three.js)，MIT 授權，條文見 `THIRD_PARTY_LICENSES`。
