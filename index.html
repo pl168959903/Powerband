@@ -69,7 +69,7 @@
       <div class="seg tabs" id="dataTabs" role="group" aria-label="數據"></div>
       <div class="pane" data-p="live"><h2>即時數據</h2><dl class="live" id="live"></dl></div>
       <div class="pane" data-p="real"><h2>和實車對照</h2><table id="real"></table><div id="realNote"></div></div>
-      <div class="pane" data-p="cyl"><h2>第 1 缸的工作循環</h2><svg id="scope" role="img" aria-label="第 1 缸壓力對曲軸角度"></svg></div>
+      <div class="pane" data-p="cyl"><h2 id="scopeT"></h2><svg id="scope" role="img" aria-label="壓力對軸角度"></svg></div>
       <div class="pane" data-p="tbl"><h2>逐點數據</h2><div class="scroll"><table id="tbl"></table></div></div>
     </section>
   </main>
@@ -101,16 +101,16 @@
     <div class="cfgBody" id="cfgBody">
       <div data-p="crank">
         <div class="field"><span id="layLbl">排列</span><div class="seg" id="laySeg" role="group" aria-labelledby="layLbl"></div></div>
-        <div class="field"><span>汽缸數</span><div class="step"><button type="button" id="cylM" aria-label="減少汽缸">−</button><output id="cylN"></output><button type="button" id="cylP" aria-label="增加汽缸">+</button></div></div>
+        <div class="field"><span id="cylLbl">汽缸數</span><div class="step"><button type="button" id="cylM" aria-label="減少汽缸">−</button><output id="cylN"></output><button type="button" id="cylP" aria-label="增加汽缸">+</button></div></div>
         <label class="row" for="vee" id="veeRow"><span>V 型夾角</span><input type="range" id="vee" min="15" max="170" step="1"><output id="veeOut"></output></label>
         <svg id="star" viewBox="-150 -150 300 300" role="img" aria-label="曲柄銷位置，從引擎前方看"></svg>
-        <p class="note">拖動編號改曲柄銷角度，每格 15°。</p>
+        <p class="note" id="starNote"></p>
         <div class="quick" id="quick"></div>
         <h3 id="fireTitle"></h3>
         <div class="strip" id="strip"></div>
-        <div class="ticks"><span>0°</span><span>180°</span><span>360°</span><span>540°</span><span>720°</span></div>
-        <details name="crank"><summary>逐缸輸入角度</summary><div class="pins" id="pins"></div></details>
-        <details name="crank"><summary>殘餘震動</summary><div class="bal" id="bal"></div></details>
+        <div class="ticks" id="ticks"></div>
+        <details name="crank" id="pinBox"><summary>逐缸輸入角度</summary><div class="pins" id="pins"></div></details>
+        <details name="crank" id="balBox"><summary>殘餘震動</summary><div class="bal" id="bal"></div></details>
       </div>
       <div data-p="spec" id="groups"></div>
       <div data-p="car"><div id="gearRows"></div><div id="carRows"></div></div>
@@ -119,7 +119,7 @@
         <div id="issues"></div>
         <h3>目前的數字</h3>
         <table id="nums"></table>
-        <p class="note">間隙、速度和受力是依幾何尺寸算的，活塞頂避讓坑的深度為假設值。建議範圍是一般經驗值，內建的 56 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
+        <p class="note">間隙、速度和受力是依幾何尺寸算的<span id="pisNote">，活塞頂避讓坑的深度為假設值</span>。建議範圍是一般經驗值，內建的 58 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
       </div>
       <div data-p="sound" id="soundGroups"></div>
       <div data-p="misc">
@@ -131,6 +131,7 @@
         <p>iPhone 開著靜音模式時，網頁不會出聲。</p>
         <h3>模型怎麼算</h3>
         <p>每個汽缸逐步計算容積、氣門流量、燃燒與散熱，進排氣管用雙向壓力波連起來。扭力來自缸內壓力減去摩擦，聲音也從同一套計算來：每次爆炸推出的氣體，經過排氣管、消音器、鋼殼、車身和地面，才到你的耳朵。沒有使用任何錄音。</p>
+        <p>轉子引擎用同一套算法：轉子的每一面當成一個汽缸，容積照殼體和轉子的形狀變化，同一個轉子的三面共用一個進氣口和一個排氣口。</p>
         <p>車重、齒比和終傳比採用查得到的公布值，查不到的會在「和實車對照」標成估計。凸輪、管長和流量是配合公布的馬力與扭力調出來的，不是原廠數據。適合比較差異和聽聲音，不能當實車調校的依據。</p>
       </div>
     </div>

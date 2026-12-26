@@ -7,7 +7,14 @@ const DesignCheck = (() => {
   /* largest closing acceleration of the lobe, per rad²: the valve spring has to supply it. It scales with 1/dur². */
   const NOSE = (() => { let m = 0; for (let a = 0; a < 99; a += .5) m = Math.max(m, (2 * lobe(a, 0, 200) - lobe(a + .5, 0, 200) - lobe(a - .5, 0, 200)) / (.5 * D) ** 2); return m * 200 * 200; })();
 
+  /* rotary: no valves, pistons or rods. The limits are the seals at the three tips, the load on the rotor bearing and the ports */
+  function rotary(c) {
+    const w = c.redline * Math.PI / 30, size = c.rr / 105 * c.wid / 80;
+    return { seal: w * (c.rr / 3 + c.ecc) / 1e3, load: w * w * c.ecc / 1e6, K: c.rr / c.ecc, ov: c.ec - c.io, ic: c.ic, eo: c.eo, big: Math.max(c.portI / (26 * (c.rr / 105) ** 2), c.portE / (18 * size)), bigI: c.portI / (26 * (c.rr / 105) ** 2) > c.portE / (18 * size),
+      ecr: c.cr * Math.sqrt(1 + c.boost / P0) + (c.spark > 0 ? .15 : .1) * c.spark, ecrMax: 12.4 + Math.min(1, c.boost), peak: 5.6 * (1 + c.boost) * c.cr };
+  }
   function numbers(c) {
+    if (c.rotors) return rotary(c);
     const r = c.stroke / 2, L = c.rod, B = c.bore, w = c.redline * Math.PI / 30, n = c.cyl.length, head = B * (c.valves === 4 ? .405 : .525);
     const y = a => L + r - r * Math.cos(a * D) - Math.sqrt(L * L - (r * Math.sin(a * D)) ** 2);
     /* room between a closed valve and the piston at top dead centre: part of the chamber height plus an assumed valve pocket in the crown */
@@ -35,11 +42,21 @@ const DesignCheck = (() => {
     else if (m.ratio < 1.47) add(1, 'ratio', '連桿太短，活塞側壓大', `連桿長度是行程的 ${x(m.ratio, 2)} 倍，一般在 1.5 倍以上。`, ['rod', 'stroke'], [['rod', 1], ['stroke', -1]]);
     if (m.sp > 27) add(m.sp > 31 ? 2 : 1, 'speed', m.sp > 31 ? '活塞速度過高，油膜撐不住' : '活塞速度偏高', `斷油時平均 ${x(m.sp)} m/s，量產車大多在 26 m/s 以下。`, ['redline', 'stroke'], [['redline', -1], ['stroke', -1]]);
     if (m.acc > 92e3) add(m.acc > 115e3 ? 2 : 1, 'gforce', m.acc > 115e3 ? '連桿可能被拉斷' : '連桿受力偏高', `斷油時活塞加速度約 ${k(m.acc / 9.81)} G，高轉重機大約 8,000 G。`, ['redline', 'stroke'], [['redline', -1], ['stroke', -1]]);
+    if (c.rotors) {
+      if (m.seal > 50) add(m.seal > 58 ? 2 : 1, 'seal', m.seal > 58 ? '菱封會跳動刮傷殼體' : '菱封滑動速度偏高', `斷油時轉子尖端的菱封以 ${x(m.seal, 0)} m/s 刮過殼體，RX-8 大約是 47 m/s。`, ['redline', 'rr', 'ecc'], [['redline', -1], ['ecc', -1], ['rr', -1]]);
+      if (m.load > 16) add(m.load > 22 ? 2 : 1, 'load', m.load > 22 ? '轉子軸承會咬死' : '轉子軸承負擔偏高', `斷油時轉子的離心加速度約 ${k(m.load * 1e3 / 9.81)} G，建議 1,630 G 以下。`, ['redline', 'ecc'], [['redline', -1], ['ecc', -1]]);
+      if (m.K < 6 || m.K > 9.2) add(m.K < 5.6 ? 2 : 1, 'K', m.K < 6 ? '偏心量太大，菱封斜得太厲害' : '偏心量太小，排氣量做不大', `生成半徑是偏心量的 ${x(m.K)} 倍，一般在 6 到 8 倍，13B 是 7 倍。`, ['ecc', 'rr'], m.K < 6 ? [['ecc', -1], ['rr', 1]] : [['ecc', 1], ['rr', -1]]);
+      if (c.cr > 11.6) add(1, 'cr', '轉子的燃燒室撐不起這個壓縮比', `壓縮比 ${x(c.cr)}。燃燒室又長又扁，壓縮比越高越燒不完，量產轉子最高大約 10。`, ['cr'], [['cr', -1]]);
+      if (m.ov > 75) add(1, 'overlap', '進排氣口同時打開太久', `重疊 ${x(m.ov, 0)}°，怠速會不穩，廢氣會倒灌進進氣道。`, ['io', 'ec'], [['io', 1], ['ec', -1]]);
+      if (m.ic > 90) add(1, 'ivc', '進氣口關得太晚', `下死點後 ${x(m.ic, 0)}° 才關，低轉時會把吸進來的空氣又推回去。`, ['ic'], [['ic', -1]]);
+      if (m.eo > 95) add(1, 'evo', '排氣口開得太早', `下死點前 ${x(m.eo, 0)}° 就開，還在做功的壓力會白白排掉。`, ['eo'], [['eo', -1]]);
+      if (m.big > 1) add(1, 'port', m.bigI ? '進氣口太大，會挖到水道' : '排氣口太大，菱封會卡進去', `面積是這個尺寸轉子一般上限的 ${x(m.big * 100, 0)}%。`, [m.bigI ? 'portI' : 'portE'], [[m.bigI ? 'portI' : 'portE', -1]]);
+    }
     if (m.ecr > m.ecrMax) add(m.ecr > m.ecrMax + 1.3 ? 2 : 1, 'knock', m.ecr > m.ecrMax + 1.3 ? '一定會爆震' : '容易爆震', `${c.boost > 0 ? `壓縮比 ${x(c.cr)} 加上 ${x(c.boost, 2)} bar 增壓，` : ''}等效壓縮比 ${x(m.ecr)}，汽油大約只能到 ${x(m.ecrMax)}。`, c.boost > 0 ? ['cr', 'boost', 'spark'] : ['cr', 'spark'], [...(c.boost > 0 ? [['boost', -1]] : []), ['cr', -1], ...(c.spark > 0 ? [['spark', -1]] : [])]);
-    if (c.boost > 0 && m.peak > 150) add(m.peak > 190 ? 2 : 1, 'press', m.peak > 190 ? '汽缸壓力過高，會吹開汽缸床墊' : '汽缸壓力偏高', `估計最高 ${x(m.peak, 0)} bar，量產汽油引擎大多在 130 bar 以下。`, ['boost', 'cr'], [['boost', -1], ['cr', -1]]);
-    if (c.boost > .2 && c.lambda > .95) add(c.lambda > 1 ? 2 : 1, 'lean', c.lambda > 1 ? '增壓時供油太稀，活塞會燒熔' : '增壓時供油偏稀', `λ ${x(c.lambda, 2)}，增壓引擎全油門通常在 0.75 到 0.9。`, ['lambda'], [['lambda', -1]]);
+    if (c.boost > 0 && m.peak > 150) add(m.peak > 190 ? 2 : 1, 'press', m.peak > 190 ? (c.rotors ? '燃燒壓力過高，會壓斷菱封' : '汽缸壓力過高，會吹開汽缸床墊') : c.rotors ? '燃燒壓力偏高' : '汽缸壓力偏高', `估計最高 ${x(m.peak, 0)} bar，量產汽油引擎大多在 130 bar 以下。`, ['boost', 'cr'], [['boost', -1], ['cr', -1]]);
+    if (c.boost > .2 && c.lambda > .95) add(c.lambda > 1 ? 2 : 1, 'lean', c.lambda > 1 ? `增壓時供油太稀，${c.rotors ? '菱封' : '活塞'}會燒熔` : '增壓時供油偏稀', `λ ${x(c.lambda, 2)}，增壓引擎全油門通常在 0.75 到 0.9。`, ['lambda'], [['lambda', -1]]);
     else if (c.lambda > 1.05) add(1, 'lean', '供油太稀', `λ ${x(c.lambda, 2)}，容易失火，排氣溫度也會升高。`, ['lambda'], [['lambda', -1]]);
-    else if (c.lambda < .74) add(1, 'rich', '供油太濃', `λ ${x(c.lambda, 2)}，汽油會沖掉缸壁的機油，火星塞也容易積碳。`, ['lambda'], [['lambda', 1]]);
+    else if (c.lambda < .74) add(1, 'rich', '供油太濃', `λ ${x(c.lambda, 2)}，汽油會沖掉${c.rotors ? '殼體內壁' : '缸壁'}的機油，火星塞也容易積碳。`, ['lambda'], [['lambda', 1]]);
     if (c.spark < -12) add(1, 'late', '點火太晚', '大半燃燒會拖到排氣行程，排氣門和渦輪會過熱。', ['spark'], [['spark', 1]]);
     if (m.overlap > 85) add(1, 'overlap', '進排氣門同時打開太久', `重疊 ${x(m.overlap, 0)}°，怠速會不穩，廢氣也會倒灌進歧管。`, ['inDur', 'exDur', 'inC', 'exC'], [['inDur', -1], ['exDur', -1], ['inC', 1], ['exC', 1]]);
     if (m.ivc > 95) add(1, 'ivc', '進氣門關得太晚', `下死點後 ${x(m.ivc, 0)}° 才關，低轉時會把吸進來的空氣又推回去。`, ['inC', 'inDur'], [['inDur', -1], ['inC', -1]]);
@@ -49,7 +66,7 @@ const DesignCheck = (() => {
     if (m.vgap < .5) add(1, 'vee', 'V 型夾角太小，兩排汽缸底部會重疊', `${c.vee}° 需要像 VR6 那樣把兩排汽缸錯開。`, ['vee', 'rod'], [['vee', 1], ['rod', 1]]);
     if (m.same < 20) add(1, 'same', '有汽缸同時點火', '扭力會變成一下一下的重擊，曲軸和變速箱負擔很大。', ['crank'], [], 'even');
     if (c.cyl.length > 2 && m.shake > .3) add(1, 'shake', '曲軸不平衡，高轉會劇烈震動', `活塞的一次慣性力有 ${x(m.shake * 100, 0)}% 沒有互相抵消，靠曲軸配重也消不掉。`, ['crank'], [], 'even');
-    if (c.vvt && c.vvt >= c.redline) add(1, 'vvt', '高角度凸輪永遠不會切換', `切換轉速 ${k(c.vvt)} rpm 高於斷油轉速。`, ['vvt', 'redline'], [['vvt', -1]]);
+    if (c.vvt && c.vvt >= c.redline) add(1, 'vvt', c.rotors ? '輔助進氣口永遠不會打開' : '高角度凸輪永遠不會切換', `切換轉速 ${k(c.vvt)} rpm 高於斷油轉速。`, ['vvt', 'redline'], [['vvt', -1]]);
     if (c.boost > 0 && c.spool > c.redline * .85) add(1, 'spool', '渦輪來不及發揮', `${k(c.spool)} rpm 才到全增壓，但 ${k(c.redline)} rpm 就斷油。`, ['spool', 'redline'], [['spool', -1]]);
     if (c.idle > c.redline * .4) add(1, 'idle', '怠速太接近斷油轉速', `可用轉速只有 ${k(c.idle)} 到 ${k(c.redline)} rpm。`, ['idle', 'redline'], [['idle', -1], ['redline', 1]]);
     if (c.cvt) { if (c.cvt[1] > c.redline * .97) add(1, 'cvt', '無段變速的轉速設在斷油區', `全油門維持 ${k(c.cvt[1])} rpm，斷油是 ${k(c.redline)} rpm，會一直頓挫。`, ['redline'], [['redline', 1]]); if (c.cvt[0] >= c.gears[0]) add(2, 'gears', '變速比上下限顛倒', '最小變速比必須比最大變速比小。', ['gears'], [], 'gears'); }
@@ -91,7 +108,7 @@ const DesignCheck = (() => {
     for (let i = 0; i < 24; i++) {
       const l = check(c, pts).list; if (!l.length) break; let next = null;
       for (const q of l) { if (q.act) { const d = q.act === 'gears' ? gears(c) : even(c); if (score(check(d, pts).list) < score(l)) next = d; } else next = cures(c, pts, q, range)[0]?.cfg; if (next) break; }
-      if (!next) { const back = ks => { const d = { ...c }; for (const k of ks) if (k in range && k !== 'vee') d[k] = base[k]; return d; }; next = back(l.flatMap(q => q.f)); if (score(check(next, pts).list) >= score(l)) { next = back(Object.keys(range)); if (score(check(next, pts).list) >= score(l)) break; } }
+      if (!next) { const back = ks => { const d = { ...c }; for (const k of ks) if (k in range && k !== 'vee' && base[k] !== undefined) d[k] = base[k]; return d; }; next = back(l.flatMap(q => q.f)); if (score(check(next, pts).list) >= score(l)) { next = back(Object.keys(range)); if (score(check(next, pts).list) >= score(l)) break; } }
       c = next;
     }
     return c;

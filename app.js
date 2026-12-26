@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.4.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.5.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -54,7 +54,7 @@ async function audioOn() {
 const place = () => road && view === 'listen' ? 'road' : seat;
 /* silencer, body, ground and listening place: five filters worked out from this engine's own dimensions (core.js, acoustics) */
 function setPath() {
-  if (!ac) return; const key = JSON.stringify([cfg.mass >= 400, cfg.muffler, cfg.tail, cfg.bore, cfg.stroke, cfg.cyl.length, Core.groups(cfg), place()]); if (key === pathKey) return;
+  if (!ac) return; const key = JSON.stringify([cfg.mass >= 400, cfg.muffler, cfg.tail, Core.swept(cfg), cfg.cyl.length, cfg.rotors, Core.groups(cfg), place()]); if (key === pathKey) return;
   const first = !pathKey, put = () => { const on = place() === 'road'; paths.forEach((c, i) => { c.disconnect(); if (on && ear.join) c.connect(ear.join, 0, i < 2 ? 0 : 1); else if (on) c.connect(ear, 0, i < 2 ? 0 : 1); else c.connect(gain); }); ear.disconnect(); if (on) ear.connect(gain); send({ road: { on, d: pass.d, hold: false, key: Math.random() } });
     Core.acoustics(cfg, place(), ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setMute(); };
   pathKey = key; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);   // dip for a moment so the change does not click
@@ -96,7 +96,7 @@ let tCfg = 0, tCurve = 0, tHist = 0, tStall = 0;
 const same = () => JSON.stringify(cfg) === JSON.stringify(preset.cfg);
 function changed(o = {}) {
   clearTimeout(tStall); if (running() && !cranking()) tStall = setTimeout(() => { if (ctl.ign && snap && snap.rpm < 60) startUp(); }, 900);   // an edit may stall a small engine
-  cfg.rod = Math.max(cfg.rod, Math.ceil(cfg.stroke * 1.2)); cfg.vee = cfg.layout === 'H' ? 180 : cfg.vee;
+  if (!cfg.rotors) cfg.rod = Math.max(cfg.rod, Math.ceil(cfg.stroke * 1.2)); cfg.vee = cfg.layout === 'H' ? 180 : cfg.vee;
   clearTimeout(tCfg); tCfg = setTimeout(() => { const lim = cfg.redline / 9.5493; if (sim.w > lim) sim.w = lim; sim.configure(cfg); if (live === 'worklet') node.port.postMessage({ cfg }); setPath(); if (stage) stage.build(cfg); dirty = true; }, o.now ? 0 : 50);
   clearTimeout(tCurve); tCurve = setTimeout(runCurve, o.now ? 0 : 260); pull = []; inspect();
   if (!o.noHist) histSoon();
@@ -121,21 +121,27 @@ function seg(id, items, get, set) { const box = typeof id === 'string' ? $(id) :
   box.replaceChildren(...items.map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = v; b.textContent = t; b.onclick = () => { set(v); paint(); }; return b; })); paint(); return paint; }
 const painters = [];
 function field(box, f, obj, on) {
-  const d = document.createElement('div'); d.className = 'fld'; const id = 'f-' + f.k; let paint;
+  const d = document.createElement('div'); d.className = 'fld'; d.dataset.k = f.k; const id = 'f-' + f.k; let paint;
   if (f.opts) { d.innerHTML = `<label id="${id}l">${f.t}</label><div class="seg" role="group" aria-labelledby="${id}l"></div>`; paint = seg(d.lastChild, f.opts, () => obj()[f.k], v => { obj()[f.k] = v; on(f); }); }
   else {
     d.innerHTML = `<label for="${id}">${f.t}${f.u ? `<small>${f.u}</small>` : ''}</label><input type="number" id="${id}n" aria-label="${f.t}" min="${f.a}" max="${f.b}" step="${f.s}"><input type="range" id="${id}" min="${f.a}" max="${f.b}" step="${f.s}">`;
-    const [, num, rng] = d.children, m = f.m || 1; paint = () => { const v = +(obj()[f.k] * m).toFixed(3); rng.value = v; num.value = v; fillRange(rng); };
+    const [, num, rng] = d.children, m = f.m || 1; paint = () => { if (obj()[f.k] === undefined) return; const v = +(obj()[f.k] * m).toFixed(3); rng.value = v; num.value = v; fillRange(rng); };
     rng.oninput = () => { obj()[f.k] = +(rng.value / m).toFixed(5); num.value = rng.value; fillRange(rng); on(f); };
     num.onchange = () => { if (num.value === '' || !isFinite(num.value)) return paint(); obj()[f.k] = +(clamp(+num.value, f.a, f.b) / m).toFixed(5); paint(); on(f); };
   }
   box.append(d); painters.push(paint); paint();
 }
-const paintFields = () => painters.forEach(p => p());
+/* some settings only make sense for pistons, others only for a rotary engine */
+const PISTON = new Set('bore stroke rod valves inDur exDur inC exC lift xpipe'.split(' ')), ROTARY = new Set('rr ecc wid io ic eo ec portI portE'.split(' ')), SAY = { vvt: ['高角度凸輪切換', '輔助進氣口開啟'], flow: ['汽缸頭流量', '氣口流量'] };
+const paintFields = () => {
+  const r = cfg.rotors ? 1 : 0; for (const e of $('groups').querySelectorAll('.fld')) { e.hidden = (r ? PISTON : ROTARY).has(e.dataset.k); if (SAY[e.dataset.k]) e.querySelector('label').firstChild.data = SAY[e.dataset.k][r]; }
+  $('pisNote').hidden = !!r; $('groups').children[0].firstChild.textContent = r ? '轉子' : '缸體'; $('groups').children[1].firstChild.textContent = r ? '氣口' : '氣門與凸輪'; $('cfgTabs').firstChild.textContent = r ? '轉子' : '曲軸'; $('dataTabs').querySelector('[data-v=cyl]').textContent = r ? '第 1 面' : '第 1 缸'; $('scopeT').textContent = r ? '第 1 面的工作循環' : '第 1 缸的工作循環';
+  painters.forEach(p => p());
+};
 
 const GROUPS = [
-  ['缸體', [['bore', '缸徑', 'mm', 40, 130, .5], ['stroke', '行程', 'mm', 28, 130, .1], ['rod', '連桿長度', 'mm', 50, 240, .5], ['cr', '壓縮比', '', 6, 16, .1], ['inertia', '轉動慣量', 'kg·m²', .005, .6, .001]]],
-  ['氣門與凸輪', [['valves', '每缸氣門', [[2, '2'], [4, '4']]], ['inDur', '進氣開啟角度', '°', 200, 320, 1], ['exDur', '排氣開啟角度', '°', 200, 320, 1], ['inC', '進氣中心', '° 上死點後', 90, 125, 1], ['exC', '排氣中心', '° 上死點前', 90, 130, 1], ['lift', '氣門揚程', 'mm', 4, 17, .1], ['vvt', '高角度凸輪切換', 'rpm，0 為不切換', 0, 12000, 100]]],
+  ['缸體', [['bore', '缸徑', 'mm', 40, 130, .5], ['stroke', '行程', 'mm', 28, 130, .1], ['rod', '連桿長度', 'mm', 50, 240, .5], ['rr', '生成半徑', 'mm', 80, 130, .5], ['ecc', '偏心量', 'mm', 9, 20, .1], ['wid', '轉子寬度', 'mm', 50, 100, .5], ['cr', '壓縮比', '', 6, 16, .1], ['inertia', '轉動慣量', 'kg·m²', .005, .6, .001]]],
+  ['氣門與凸輪', [['valves', '每缸氣門', [[2, '2'], [4, '4']]], ['inDur', '進氣開啟角度', '°', 200, 320, 1], ['exDur', '排氣開啟角度', '°', 200, 320, 1], ['inC', '進氣中心', '° 上死點後', 90, 125, 1], ['exC', '排氣中心', '° 上死點前', 90, 130, 1], ['lift', '氣門揚程', 'mm', 4, 17, .1], ['io', '進氣口開啟', '° 上死點後', -30, 60, 1], ['ic', '進氣口關閉', '° 下死點後', 20, 110, 1], ['eo', '排氣口開啟', '° 下死點前', 30, 110, 1], ['ec', '排氣口關閉', '° 上死點後', -20, 80, 1], ['portI', '進氣口面積', 'cm²', 6, 34, .1], ['portE', '排氣口面積', 'cm²', 5, 26, .1], ['vvt', '高角度凸輪切換', 'rpm，0 為不切換', 0, 12000, 100]]],
   ['進氣與增壓', [['runner', '進氣歧管長度', 'mm', 80, 600, 5], ['boost', '增壓', 'bar', 0, 2.5, .05], ['spool', '全增壓轉速', 'rpm', 1200, 7000, 100], ['flow', '汽缸頭流量', '倍', .6, 1.3, .01]]],
   ['排氣', [['primary', '排氣頭段長度', 'mm', 200, 1200, 5], ['uneq', '頭段不等長', '%', 0, 100, 1], ['tail', '後段總長', 'm', .4, 5, .1], ['muffler', '消音程度', '%', 0, 100, 1, 100], ['xpipe', '兩側互通', [[false, '獨立'], [true, 'X 管']]], ['pop', '收油回火程度', '%', 0, 100, 1, 100]]],
   ['點火與供油', [['spark', '點火提前修正', '° 相對最佳', -20, 15, 1], ['lambda', '空燃比 λ', '', .7, 1.2, .01]]],
@@ -152,8 +158,8 @@ for (const [k, n, u, a, b, s, m] of SND) field($('soundGroups'), { k, t: n, u, a
 for (const [k, n, u, a, b, s, m] of [['final', '終傳比', '', 2, 12, .001], ['tyre', '輪胎直徑', 'mm', 400, 800, 1, 2000], ['mass', '車重', 'kg', 80, 3000, 1], ['cda', '風阻面積 CdA', 'm²', .2, 1.2, .01]]) field($('carRows'), { k, t: n, u, a, b, s, m }, () => cfg, () => changed());
 
 /* ---------- car name, rev bar, gear ---------- */
-const litres = () => cfg.cyl.length * Math.PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6;
-const layName = () => cfg.layout === 'I' ? (cfg.cyl.length === 1 ? '單缸' : `直列 ${cfg.cyl.length} 缸`) : cfg.layout === 'V' ? `V${cfg.cyl.length} ${cfg.vee}°` : `水平對臥 ${cfg.cyl.length} 缸`;
+const litres = () => (cfg.rotors || cfg.cyl.length) * Core.swept(cfg) / 1e3;      // a rotary is counted by one chamber per rotor, as its makers do
+const layName = () => cfg.rotors ? ['單', '雙', '三', '四'][cfg.rotors - 1] + '轉子' : cfg.layout === 'I' ? (cfg.cyl.length === 1 ? '單缸' : `直列 ${cfg.cyl.length} 缸`) : cfg.layout === 'V' ? `V${cfg.cyl.length} ${cfg.vee}°` : `水平對臥 ${cfg.cyl.length} 缸`;
 function paintSpec() { const s = same(); $('carName').textContent = preset.name; $('carEng').textContent = s ? preset.eng : `已修改：${layName()}，${nf(litres() * 1000)} cc`; $('reset').disabled = s; }
 let revMax = 8000;
 function paintRev() {
@@ -273,16 +279,33 @@ function sharedPins() {           // same pin for each left/right pair, with the
 function crossPlane() { const src = byId(cfg.layout === 'I' ? 'x4' : 'v8x').cfg; cfg.cyl = copy(src.cyl); if (cfg.layout !== 'I') setVee(cfg.vee); }
 function setVee(v) { cfg.vee = v; for (const c of cfg.cyl) c.bank = cfg.layout === 'I' ? 0 : c.b ? v / 2 : -v / 2; }
 function setLayout(l) { let n = cfg.cyl.length; if (l !== 'I' && n % 2) n = Math.min(12, n + 1); if (l === cfg.layout) return; cfg.layout = l; cfg.vee = l === 'H' ? 180 : l === 'V' ? (n === 6 || n === 12 ? 60 : n === 10 ? 72 : 90) : 0; cfg.cyl = evenCyl(n); changed({ all: 1 }); }
-function setN(n) { const st = cfg.layout === 'I' ? 1 : 2; n = clamp(n, st, 12); if (n === cfg.cyl.length) return; cfg.inertia = +Math.max(cfg.inertia * (n + 2) / (cfg.cyl.length + 2), .22 * litres() / cfg.cyl.length * (1 + .12 * n)).toFixed(3); if (n < 3) cfg.idle = Math.max(cfg.idle, 1100); cfg.cyl = evenCyl(n); changed({ all: 1 }); }
+function setRotors(n) { n = clamp(n, 1, 4); if (n === cfg.rotors) return; cfg.inertia = +(cfg.inertia * (n + 1.5) / (cfg.rotors + 1.5)).toFixed(3); cfg.rotors = n; cfg.cyl = Core.chambers(n); changed({ all: 1 }); }
+function setN(n) { if (cfg.rotors) return setRotors(n); const st = cfg.layout === 'I' ? 1 : 2; n = clamp(n, st, 12); if (n === cfg.cyl.length) return; cfg.inertia = +Math.max(cfg.inertia * (n + 2) / (cfg.cyl.length + 2), .22 * litres() / cfg.cyl.length * (1 + .12 * n)).toFixed(3); if (n < 3) cfg.idle = Math.max(cfg.idle, 1100); cfg.cyl = evenCyl(n); changed({ all: 1 }); }
 const paintLay = seg('laySeg', [['I', '直列'], ['V', 'V 型'], ['H', '水平對臥']], () => cfg.layout, setLayout);
-$('cylM').onclick = () => setN(cfg.cyl.length - (cfg.layout === 'I' ? 1 : 2)); $('cylP').onclick = () => setN(cfg.cyl.length + (cfg.layout === 'I' ? 1 : 2));
+{ const by = d => () => cfg.rotors ? setN(cfg.rotors + d) : setN(cfg.cyl.length + d * (cfg.layout === 'I' ? 1 : 2)); $('cylM').onclick = by(-1); $('cylP').onclick = by(1); }
 $('vee').oninput = e => { setVee(+e.target.value); changed(); };
 function balance() {              // reciprocating force summed over the bank directions, one cylinder = 100 %
   const P = 72, n = cfg.cyl.length, vee = cfg.layout !== 'I', cnt = [0, 0], pos = cfg.cyl.map(c => cnt[vee ? c.b : 0]++), m = Math.max(...cnt), D = Math.PI / 180, mx = [0, 0, 0], lam = cfg.stroke / 2 / cfg.rod;
   for (let q = 0; q < P; q++) { const S = [[0, 0], [0, 0], [0, 0]]; for (let i = 0; i < n; i++) { const c = cfg.cyl[i], a = (q * 5 + c.pin - c.bank) * D, ux = Math.sin(c.bank * D), uy = Math.cos(c.bank * D), f = Math.cos(a), g = Math.cos(2 * a) * lam, z = pos[i] - (m - 1) / 2; S[0][0] += f * ux; S[0][1] += f * uy; S[1][0] += g * ux; S[1][1] += g * uy; S[2][0] += f * z * ux; S[2][1] += f * z * uy; } S.forEach((v, j) => mx[j] = Math.max(mx[j], Math.hypot(...v))); }
   return mx;
 }
+/* the rotor housing seen from the front, with every rotor where it stands when chamber 1 fires */
+function paintRotors() {
+  const n = cfg.rotors, D = Math.PI / 180, q = 128 / (cfg.rr + cfg.ecc), R = cfg.rr * q, e = cfg.ecc * q, at = (a, r) => [Math.sin(a * D) * r, -Math.cos(a * D) * r], P = l => 'M' + l.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join('L') + 'Z', ring = [];
+  for (let t = 0; t < 360; t += 4) { const a = at(t, R), b = at(3 * t, e); ring.push([a[0] + b[0], a[1] + b[1]]); }
+  let s = `<path d="${P(ring)}" fill="var(--p2)" stroke="var(--mut)" stroke-width="5"/>`; const ph = Core.PHASE[n - 1], ink = ['var(--ink)', 'var(--s2)', 'var(--s1)', 'var(--mut)'];
+  for (let j = n - 1; j >= 0; j--) { const th = 90 + ph[j], c = at(th, e), L = []; for (let f = 0; f < 3; f++) for (let i = 0; i < 12; i++) { const u = i / 12, a = th / 3 + 120 * f + 120 * u, p = at(a, Core.flank(R, e, 120 * u - 60)); L.push([c[0] + p[0], c[1] + p[1]]); } s += `<path d="${P(L)}" fill="${ink[j]}" fill-opacity="${j ? 0 : .16}" stroke="${ink[j]}" stroke-width="2.5"/>`; }
+  s += '<circle r="7" fill="var(--mut)"/>'; for (let j = n - 1; j >= 0; j--) { const c = at(90 + ph[j], n > 1 ? 40 : e); s += `<circle cx="${c[0]}" cy="${c[1]}" r="13" fill="${ink[j]}" stroke="var(--bg)" stroke-width="2"/><text x="${c[0]}" y="${c[1] + 6}" text-anchor="middle" style="font-size:16px;font-weight:700;fill:#000">${j + 1}</text>`; }
+  $('star').innerHTML = s;
+  const fire = Core.fireAngles(cfg).map((f, i) => [f * 1.5, i]).sort((a, b) => a[0] - b[0]), gap = 1080 / fire.length;
+  $('fireTitle').textContent = `每 ${nf(gap)}° 點火一次，間隔均勻`; $('strip').innerHTML = fire.map(([, i]) => `<div class="${(i / 3 | 0) === 1 ? 'r' : ''}" style="flex:1 1 0"><b>${i + 1}</b><small>${gap > 80 ? nf(gap) + '°' : ''}</small></div>`).join('') + '<i id="head"></i>';
+  $('starNote').textContent = '每個轉子有三個工作面，編號 1 到 3 在轉子 1，4 到 6 在轉子 2，以此類推。偏心軸轉三圈，每一面各點火一次。';
+}
 function paintCrank() {
+  const r = !!cfg.rotors; $('laySeg').closest('.field').hidden = $('quick').hidden = $('pinBox').hidden = $('balBox').hidden = r; $('cylLbl').textContent = r ? '轉子數' : '汽缸數'; $('ticks').innerHTML = [0, 1, 2, 3, 4].map(i => `<span>${i * (r ? 270 : 180)}°</span>`).join('');
+  $('cylM').setAttribute('aria-label', r ? '減少轉子' : '減少汽缸'); $('cylP').setAttribute('aria-label', r ? '增加轉子' : '增加汽缸');
+  if (r) { $('veeRow').hidden = true; $('cylN').textContent = cfg.rotors; $('cylM').disabled = cfg.rotors <= 1; $('cylP').disabled = cfg.rotors >= 4; return paintRotors(); }
+  $('starNote').textContent = '拖動編號改曲柄銷角度，每格 15°。';
   const n = cfg.cyl.length, vee = cfg.layout !== 'I', D = Math.PI / 180; paintLay(); $('cylN').textContent = n; $('cylM').disabled = n <= (vee ? 2 : 1); $('cylP').disabled = n >= 12; $('veeRow').hidden = cfg.layout !== 'V'; $('vee').value = cfg.vee; $('veeOut').textContent = cfg.vee + '°'; fillRange($('vee'));
   let s = '<circle r="142" fill="var(--p2)" stroke="var(--line)"/>'; for (let a = 0; a < 360; a += 15) { const x = Math.sin(a * D), y = -Math.cos(a * D), M = a % 90 === 0; s += `<path d="M${x * 142} ${y * 142}L${x * (M ? 128 : 135)} ${y * (M ? 128 : 135)}" stroke="var(--mut)" stroke-width="${M ? 2 : 1}"/>`; if (M) s += `<text x="${x * 113}" y="${y * 113 + 5}" text-anchor="middle">${a}°</text>`; }
   const used = {}; cfg.cyl.forEach((c, i) => { const q = Math.round(c.pin), h = used[q] = (used[q] || 0) + 1, x = Math.sin(c.pin * D), y = -Math.cos(c.pin * D), row = Math.floor((h - 1) / 3), R = 82 - (h - 1) % 3 * 26, tw = row * (row % 2 ? 1 : -1) * 20 * D, fx = Math.sin(c.pin * D + tw), fy = -Math.cos(c.pin * D + tw); if (h === 1) s += `<path d="M0 0L${x * 72} ${y * 72}" stroke="var(--mut)" stroke-width="15" stroke-linecap="round"/>`; used['r' + i] = [fx * R, fy * R]; });
@@ -310,7 +333,7 @@ function paintScope() {
   const org = 360; ['進', '壓', '爆', '排'].forEach((t, i) => { s += `<text x="${X(i * 180 + 90)}" y="${H - 6}" text-anchor="middle" style="font-family:inherit">${t}</text>`; if (i) s += `<path d="M${X(i * 180)} ${T}V${H - 20}" stroke="var(--line)"/>`; });
   s += `<path d="${v.map((p, d) => (d ? 'L' : 'M') + X(d).toFixed(1) + ' ' + Y(p).toFixed(1)).join('')}" fill="none" stroke="var(--s1)" stroke-width="2"/><text x="${L}" y="14">bar</text>`;
   const bar = (tab, y, c, t) => { let a = -1, r = ''; for (let d = 0; d <= 720; d++) { const on = d < 720 && tab[(d + org) % 720] > .01; if (on && a < 0) a = d; if (!on && a >= 0) { r += `<rect x="${X(a)}" y="${y}" width="${X(d) - X(a)}" height="7" rx="3" fill="${c}"/>`; if (d - a > 150) r += `<text x="${a < 200 ? X(d) + 6 : X(a) - 6}" y="${y + 8}" text-anchor="${a < 200 ? 'start' : 'end'}" style="font-size:13px">${t}</text>`; a = -1; } } return r; };
-  s += bar(sim.tLi, H - 58, 'var(--s2)', '進氣門開') + bar(sim.tLe, H - 40, 'var(--mut)', '排氣門開'); svg.innerHTML = s;
+  s += bar(sim.tLi, H - 58, 'var(--s2)', cfg.rotors ? '進氣口開' : '進氣門開') + bar(sim.tLe, H - 40, 'var(--mut)', cfg.rotors ? '排氣口開' : '排氣門開'); svg.innerHTML = s;
 }
 
 /* ---------- gearbox rows ---------- */
@@ -333,7 +356,7 @@ for (const [, fs] of GROUPS) for (const [k, n, u, a, b, s, m = 1] of fs) if (!Ar
 const ICON = { 2: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="M8 8l8 8M16 8l-8 8"/></svg>', 1: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L23 21.5H1z"/><path d="M12 9v6M12 17.2v2"/></svg>', 0: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.5 3.5L17 9"/></svg>' };
 let design = { list: [], m: null }, designPts = null, allowed = '', stopped = false, tFix = 0, tHalt = 0, offers = [];
 const breaks = () => design.list.filter(q => q.lv === 2).map(q => q.id).join();   // the user's "start anyway" holds until this list changes
-const evenOut = c => { const keep = cfg; cfg = c; const cyl = evenCyl(c.cyl.length); cfg = keep; return { ...c, cyl }; };
+const evenOut = c => { if (c.rotors) return { ...c, cyl: Core.chambers(c.rotors) }; const keep = cfg; cfg = c; const cyl = evenCyl(c.cyl.length); cfg = keep; return { ...c, cyl }; };
 function inspect(pts) {
   designPts = pts || null; design = DesignCheck.check(cfg, designPts); const l = design.list, top = l[0]; if (!breaks()) { allowed = ''; stopped = false; }
   $('chk').className = 'lv' + (top ? top.lv : 0); $('chk').innerHTML = `${ICON[top ? top.lv : 0]}<span>${top ? top.title : '設計檢查沒有發現問題'}</span>${l.length > 1 ? `<small>共 ${l.length} 項</small>` : ''}`;
@@ -354,7 +377,7 @@ function paintIssues() {
     const b = q.act ? [[q.act === 'gears' ? '重新排列齒比' : '改成均勻點火', () => q.act === 'gears' ? DesignCheck.gears(cfg) : evenOut(cfg)]] : c.map(o => [`${LABEL[o.k][0]} ${+o.from.toFixed(2)} → ${+o.to.toFixed(2)}${LABEL[o.k][1] === '°' ? '°' : LABEL[o.k][1] ? ' ' + LABEL[o.k][1] : ''}`, () => o.cfg]);
     return `<div class="iss lv${q.lv}">${ICON[q.lv]}<div><b>${q.title}</b><p>${q.why}</p>${b.length ? `<div class="fix">${b.map(([t, f]) => `<button type="button" data-i="${offers.push(f) - 1}">${t}</button>`).join('')}</div>` : ''}</div></div>`; }).join('') || `<p class="fine">${ICON[0]} 沒有發現問題。</p>`;
   const R = (t, v, d, u, lim, bad) => `<tr class="${bad ? 'off' : ''}"><td>${t}</td><td>${nf(v, d)}${u}</td><td>${lim}</td></tr>`;
-  $('nums').innerHTML = '<thead><tr><th>項目</th><th>現在</th><th>建議</th></tr></thead><tbody>' + [R('進氣門與活塞間隙', m.gi, 1, ' mm', '1 以上', m.gi < .8), R('排氣門與活塞間隙', m.ge, 1, ' mm', '1 以上', m.ge < .8), R('平均活塞速度', m.sp, 1, ' m/s', '27 以下', m.sp > 27), R('活塞加速度', m.acc / 9.81, 0, ' G', '9,400 以下', m.acc > 92e3), R('氣門彈簧負擔', m.spring * 100, 0, '%', '100 以下', m.spring > 1), R('等效壓縮比', m.ecr, 1, '', `${nf(m.ecrMax, 1)} 以下`, m.ecr > m.ecrMax), R('連桿與行程比', m.ratio, 2, '', '1.5 以上', m.ratio < 1.47), R('氣門重疊角', m.overlap, 0, '°', '85 以下', m.overlap > 85)].join('') + '</tbody>';
+  $('nums').innerHTML = '<thead><tr><th>項目</th><th>現在</th><th>建議</th></tr></thead><tbody>' + (cfg.rotors ? [R('菱封滑動速度', m.seal, 1, ' m/s', '50 以下', m.seal > 50), R('轉子離心加速度', m.load * 1e3 / 9.81, 0, ' G', '1,630 以下', m.load > 16), R('生成半徑與偏心量比', m.K, 1, '', '6 到 9.2', m.K < 6 || m.K > 9.2), R('等效壓縮比', m.ecr, 1, '', `${nf(m.ecrMax, 1)} 以下`, m.ecr > m.ecrMax), R('進排氣口重疊角', m.ov, 0, '°', '75 以下', m.ov > 75)] : [R('進氣門與活塞間隙', m.gi, 1, ' mm', '1 以上', m.gi < .8), R('排氣門與活塞間隙', m.ge, 1, ' mm', '1 以上', m.ge < .8), R('平均活塞速度', m.sp, 1, ' m/s', '27 以下', m.sp > 27), R('活塞加速度', m.acc / 9.81, 0, ' G', '9,400 以下', m.acc > 92e3), R('氣門彈簧負擔', m.spring * 100, 0, '%', '100 以下', m.spring > 1), R('等效壓縮比', m.ecr, 1, '', `${nf(m.ecrMax, 1)} 以下`, m.ecr > m.ecrMax), R('連桿與行程比', m.ratio, 2, '', '1.5 以上', m.ratio < 1.47), R('氣門重疊角', m.overlap, 0, '°', '85 以下', m.overlap > 85)]).join('') + '</tbody>';
 }
 function adopt(c) { cfg = copy(c); if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1 }); }
 $('issues').onclick = e => { const b = e.target.closest('[data-i]'); if (b) adopt(offers[+b.dataset.i]()); };
@@ -459,8 +482,8 @@ function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1e3); last = now;
   if (live !== 'worklet') { if (live === 'page' && (running() || sim.v > .01 || !snap)) { let n = Math.round(dt * 48000); while (n > 0) { sim.render(null, null, Math.min(n, 512)); n -= 512; } } take(sim.snap(now - tScope > 200)); }
   const s = snap; if (!s) return; if (after && ctl.ign && s.rpm > cfg.idle * .7) { const f = after; after = null; crankT = 0; f(); }
-  if (slow && s.rpm > 20) { visPhi = (visPhi + s.rpm * 6 * dt / slow) % 720; if (document.activeElement !== $('crankAt')) $('crankAt').value = visPhi; dirty = true; }
-  if (view === 'engine') { $('crankOut').textContent = Math.round(visPhi) + '°'; fillRange($('crankAt')); if (stage && (wideMq.matches || $('cfg').hidden) && (dirty || stage.moving() || (slow && s.rpm > 20))) { dirty = false; stage.frame(visPhi, sim, clamp(s.kw / (curve.length ? peak(curve, 'kw').kw : 300), 0, 1) ** 1.5); } }
+  if (slow && s.rpm > 20) { visPhi = (visPhi + s.rpm * 6 * dt / slow * sim.q) % 720; if (document.activeElement !== $('crankAt')) $('crankAt').value = visPhi; dirty = true; }
+  if (view === 'engine') { $('crankOut').textContent = Math.round(visPhi / sim.q) + '°'; fillRange($('crankAt')); if (stage && (wideMq.matches || $('cfg').hidden) && (dirty || stage.moving() || (slow && s.rpm > 20))) { dirty = false; stage.frame(visPhi, sim, clamp(s.kw / (curve.length ? peak(curve, 'kw').kw : 300), 0, 1) ** 1.5); } }
   const h = $('head'); if (h) h.style.left = visPhi / 7.2 + '%'; const near = s.rpm > cfg.redline * .985; $('revFill').style.transform = `scaleX(${clamp(s.rpm / revMax, 0, 1)})`; $('revFill').classList.toggle('red', near);
   $('up').classList.toggle('hint', !ctl.auto && s.gear > 0 && s.gear < cfg.gears.length && s.rpm > cfg.redline * .93); if (ctl.mode === 'sweep') paintThr(s.thr); else if (shownThr !== Math.round(ctl.thr * 100)) paintThr(ctl.thr);
   if (view === 'curve') for (const [id, y] of [['chT', s.tq], ['chP', s.kw]]) { const g = geo[id]; if (g) { g.now.setAttribute('cx', g.X(Math.min(s.rpm, g.xm))); g.now.setAttribute('cy', g.Y(y * g.ku)); } }

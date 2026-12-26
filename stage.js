@@ -19,6 +19,7 @@ function createStage(canvas, labelBox) {
     glass: mat(0xffffff, 0, .08, { transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false }),
     head: mat(0xdfe2e5, .6, .4, { transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false }), pipe: mat(0xa79a90, .95, .3, { emissive: 0xff4a00, emissiveIntensity: 0 }), intake: mat(0xb9bec5, .9, .3) };
   const cyl = (r1, r2, h, s = 32, open) => new THREE.CylinderGeometry(r1, r2, h, s, 1, !!open);
+  const cA = new THREE.Color(), cB = new THREE.Color();
   let root = null, parts = null, cfg = null, az = 38, el = 17, R = 12, target = new THREE.Vector3(), labels = [], egt = 300;
 
   function degreeWheel(r) {
@@ -36,9 +37,73 @@ function createStage(canvas, labelBox) {
   }
   function lobeShape(rb, lf) { const s = new THREE.Shape(); for (let i = 0; i <= 48; i++) { const a = i / 48 * 2 * Math.PI, d = Math.abs(a > Math.PI ? a - 2 * Math.PI : a) / (62 * D), rr = rb + (d < 1 ? lf * Math.pow(1 - d ** 2.2, 1.6) : 0); s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * rr, Math.cos(a) * rr); } return s; }
 
+  /* frame everything but the tailpipes */
+  function fit(cr, low, tight) {
+    root.updateMatrixWorld(true); const bx = new THREE.Box3(), t = new THREE.Box3(); root.traverse(o => { if (o.isMesh && !o.userData.skip) { o.geometry.computeBoundingBox(); t.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bx.union(t); } });
+    bx.min.y = Math.max(bx.min.y, low); bx.getCenter(target); cr.corners = []; for (let q = 0; q < 8; q++) cr.corners.push(new THREE.Vector3(q & 1 ? bx.max.x : bx.min.x, q & 2 ? bx.max.y : bx.min.y, q & 4 ? bx.max.z : bx.min.z).sub(target).multiplyScalar(tight));
+  }
+  const setLabels = n => { labels = Array.from({ length: n }, (_, i) => { const s = document.createElement('span'); s.textContent = i + 1; return s; }); labelBox.replaceChildren(...labels); };
+  /* gas colour tells the stroke: intake pale blue, compression deeper, burn yellow to orange, exhaust smoke */
+  function tint(m, th, label) {
+    let op, st; if (th < 180) { const f = th < 12 ? th / 12 : Math.max(0, 1 - (th - 12) / 150); cA.set(0xffe27a); cB.set(0xff5a12); m.color.copy(cB).lerp(cA, f * f); op = .28 + .68 * f; st = '爆'; }
+    else if (th < 360) { m.color.set(0x7b7470); op = .42; st = '排'; } else if (th < 540) { m.color.set(0xa8d4ff); op = .22; st = '進'; } else { const f = (th - 540) / 180; m.color.set(0x7db4ff); op = .22 + .4 * f * f; st = '壓'; if (th > 700) { m.color.set(0xffe9a0); op = .9; } }
+    m.opacity = op; if (label.dataset.s !== st) label.dataset.s = st;
+  }
+
+  /* Rotary engine. The housing is the curve the three tips draw; a tip at angle a (clockwise from the top) touches it at R u(a) + e u(3a).
+     The rotor turns at a third of the shaft speed around the shaft's eccentric. Spark plugs on the right, ports on the left. */
+  const SEG = 20;
+  function buildRotary(c) {
+    const R = c.rr / 100, e = c.ecc / 100, b = c.wid / 100, k = c.rotors, side = k < 3 ? .62 : .42, plate = .1, pitch = b + side, z0 = (k - 1) / 2 * pitch, len = k * pitch + side, P = Core.PHASE[k - 1], shaft = new THREE.Group(); root.add(shaft);
+    const wall = (a, grow = 0) => { const s = a * D, x = R * Math.sin(s) + e * Math.sin(3 * s), y = R * Math.cos(s) + e * Math.cos(3 * s), q = 1 + grow / Math.hypot(x, y); return [x * q, y * q]; }, loop = (f, S) => { const s = new S(); for (let a = 0; a < 360; a += 3) { const [x, y] = f(a); s[a ? 'lineTo' : 'moveTo'](x, y); } s.closePath(); return s; };
+    const mesh = (g, m, p = root) => { const o = new THREE.Mesh(g, m); p.add(o); return o; }, rod = (r1, h, m, p, z, x = 0, y = 0) => { const o = mesh(cyl(r1, r1, h, 36), m, p); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); return o; };
+    /* shapes shared by all rotors */
+    const hs = loop(a => wall(a, .24), THREE.Shape); hs.holes.push(loop(a => wall(a), THREE.Path)); const gh = new THREE.ExtrudeGeometry(hs, { depth: b, bevelEnabled: false });
+    const lin = loop(a => wall(a, .018), THREE.Shape); lin.holes.push(loop(a => wall(a), THREE.Path)); const gl = new THREE.ExtrudeGeometry(lin, { depth: b, bevelEnabled: false });
+    const ps = loop(a => wall(a, .24), THREE.Shape), hole = new THREE.Path(); hole.absarc(0, 0, R * .47, 0, Math.PI * 2, true); ps.holes.push(hole); const gp = new THREE.ExtrudeGeometry(ps, { depth: plate, bevelEnabled: false }), edge = new THREE.EdgesGeometry(gh, 40), casting = mat(0x4d535b, .75, .42), bore = mat(0x6b7179, .8, .4, { side: THREE.DoubleSide });
+    const rs = loop(a => { const d = ((a % 120) + 120) % 120 - 60, q = Core.flank(R, e, d) - .012; return [Math.sin(a * D) * q, Math.cos(a * D) * q]; }, THREE.Shape), rh = new THREE.Path(); rh.absarc(0, 0, 3 * e + .02, 0, Math.PI * 2, true); rs.holes.push(rh);
+    const gr = new THREE.ExtrudeGeometry(rs, { depth: b - .05, bevelEnabled: true, bevelSize: .008, bevelThickness: .01, bevelSegments: 1 });
+    const teeth = (r, n, h, inner) => { const s = new THREE.Shape(), q = inner ? new THREE.Path() : s; for (let i = 0; i < n * 4; i++) { const a = i / n / 4 * 2 * Math.PI, w = r + (i % 4 < 2 ? h : -h); q[i ? 'lineTo' : 'moveTo'](Math.sin(a) * w, Math.cos(a) * w); } q.closePath(); if (inner) { s.absarc(0, 0, r + .075, 0, Math.PI * 2, false); s.holes.push(q); } else { const o = new THREE.Path(); o.absarc(0, 0, r * .74, 0, Math.PI * 2, true); s.holes.push(o); } return new THREE.ExtrudeGeometry(s, { depth: b * .2, bevelEnabled: false }); };
+    const gRing = teeth(3 * e, 51, .014, true), gSun = teeth(2 * e, 34, .014, false), seal = new THREE.BoxGeometry(.03, .1, b - .03), pocket = new THREE.SphereGeometry(1, 20, 12);
+    const cr = { rot: k, n: 3 * k, R, e, b, crank: shaft, wall };
+    const line = new THREE.LineBasicMaterial({ color: 0xaab2bc, transparent: true, opacity: .7 });      // the front of each rotor housing is left open so the rotor can be seen
+    for (let j = 0; j < k; j++) {
+      const z = z0 - j * pitch, a = (90 + P[j]) * D, h = mesh(gh, M.head), li = mesh(gl, bore); h.position.z = li.position.z = z - b / 2; h.renderOrder = 5; const l = new THREE.LineSegments(edge, line); l.position.copy(h.position); root.add(l); const back = mesh(gp, M.dark); back.position.z = z - b / 2 - plate;
+      rod(3 * e - .06, b * .86, M.pin, shaft, z, e * Math.sin(a), e * Math.cos(a));                                  // the eccentric the rotor rides on
+      const g = new THREE.Group(); g.position.z = z; root.add(g); const body = mesh(gr, casting, g); body.position.z = -b / 2 + .025; const rg = mesh(gRing, M.brass, g); rg.position.z = b / 2 - b * .2 + .012;
+      for (let f = 0; f < 3; f++) { const s = mesh(seal, M.brass, g), q = f * 120 * D; s.position.set(Math.sin(q) * (R - .045), Math.cos(q) * (R - .045), 0); s.rotation.z = -q; const o = mesh(pocket, M.dark, g), m = q + 60 * D; o.scale.set(R * .3, .035, b * .26); o.position.set(Math.sin(m) * (R - 2 * e - .012), Math.cos(m) * (R - 2 * e - .012), 0); o.rotation.z = -m; }
+      const sun = mesh(gSun, M.dark); sun.position.z = z + b / 2 - b * .2 + .012;
+      cr['r' + j] = { g, ph: P[j] };
+      for (const da of [-13, 13]) { const [x, y] = wall(90 + da), q = Math.atan2(x, y), u = new THREE.Vector3(Math.sin(q), Math.cos(q), 0), up = new THREE.Vector3(0, 1, 0); for (const [d, geo, ma] of [[.18, cyl(.05, .05, .36, 14), M.steel], [.46, cyl(.036, .05, .26, 14), mat(0xffffff, 0, .35)]]) { const s = mesh(geo, ma); s.position.set(x + u.x * d, y + u.y * d, z); s.quaternion.setFromUnitVectors(up, u); } }
+      /* one intake and one exhaust per rotor: its three faces share them */
+      const L = Math.min(1.15, Math.max(.4, c.runner / 380)), rr = Math.sqrt(c.portI / 100 / Math.PI) * .82, i0 = new THREE.Vector3(...wall(312, .02), z), i1 = new THREE.Vector3(...wall(312, .42), z), i2 = i1.clone().add(new THREE.Vector3(-.22 * L, .55 * L, 0)), i3 = i1.clone().add(new THREE.Vector3(-.1 * L, 1.15 * L, 0)), t = new THREE.CatmullRomCurve3([i0, i1, i2, i3]);
+      mesh(new THREE.TubeGeometry(t, 28, rr, 20), M.intake); const horn = mesh(cyl(rr * 1.6, rr, rr, 28, true), new THREE.MeshStandardMaterial({ color: 0xb9bec5, metalness: .9, roughness: .3, side: THREE.DoubleSide })); horn.position.copy(i3); horn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), t.getTangent(1));
+    }
+    /* gas: a ribbon between rotor and housing for each chamber, reshaped every frame */
+    const idx = []; for (let s = 0; s < 2; s++) for (let i = 0; i < SEG; i++) { const q = (s * (SEG + 1) + i) * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+    for (let i = 0; i < 3 * k; i++) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((SEG + 1) * 12), 3)); g.setIndex(idx); const gm = new THREE.MeshBasicMaterial({ color: 0x88bbff, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }), o = mesh(g, gm); o.frustumCulled = false; o.renderOrder = 2; o.userData.skip = 1; cr['c' + i] = { gm, pos: g.attributes.position, z: z0 - Math.floor(i / 3) * pitch, j: Math.floor(i / 3), f: i % 3, top: new THREE.Vector3() }; }
+    rod(.21, len - side + .3, M.pin, shaft, 0); const mark = mesh(new THREE.BoxGeometry(.05, .17, .02), new THREE.MeshBasicMaterial({ color: 0xffd400 }), shaft); mark.position.set(0, .11, (len - side) / 2 + .16);      // mark = where the shaft points
+    const fly = rod(1.28, .16, M.dark, shaft, -len / 2 - .42), ring = mesh(new THREE.TorusGeometry(1.28, .035, 6, 90), M.steel, shaft); ring.position.z = fly.position.z;
+    /* exhaust: one pipe per rotor to a collector, then muffler and tail */
+    const pr = Math.sqrt(c.portE / 100 / Math.PI) * .9, cx = -R - .85, cy = -R * .75, cz = -len / 2 - .55;
+    for (let j = 0; j < k; j++) { const z = z0 - j * pitch, an = j / k * 6.283, C = new THREE.Vector3(cx + Math.cos(an) * pr * (k > 1 ? .9 : 0), cy + Math.sin(an) * pr * (k > 1 ? .9 : 0), cz); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(...wall(232, .02), z), new THREE.Vector3(...wall(232, .4), z), new THREE.Vector3(C.x + .06, C.y + .1, z - .2), new THREE.Vector3(C.x, C.y, Math.max(cz + .35, (z + cz) / 2)), C]), 46, pr, 16), M.pipe); }
+    const pipe = (z1, z2, ra, rb) => { const q = mesh(cyl(rb, ra, z1 - z2, 30), M.pipe); q.userData.skip = 1; q.rotation.x = -Math.PI / 2; q.position.set(cx, cy, (z1 + z2) / 2); }, mr = .22 + .27 * Math.sqrt(c.muffler);
+    pipe(cz + .04, cz - .4, pr * 1.9, .2); pipe(cz - .4, cz - .8, .2, .2); pipe(cz - .8, cz - 2.1, mr, mr); pipe(cz - 2.1, cz - 2.7, .2, .2);
+    setLabels(3 * k); parts = cr; fit(cr, -1.45, .9); az = 33; el = 12;
+  }
+  function frameRotary(phi, core) {
+    const { R, e, b, wall } = parts; parts.crank.rotation.z = -phi / core.q * D;
+    for (let j = 0; j < parts.rot; j++) { const r = parts['r' + j], th = phi * 1.5 + 90 + r.ph; r.g.position.x = e * Math.sin(th * D); r.g.position.y = e * Math.cos(th * D); r.g.rotation.z = -th / 3 * D; }
+    for (let i = 0; i < parts.n; i++) {
+      const u = parts['c' + i], th = (((phi + core.off[i]) % 720) + 720) % 720, r = parts['r' + u.j], m = 90 + th / 2, t = (phi * 1.5 + 90 + r.ph) * D, cx = e * Math.sin(t), cy = e * Math.cos(t), p = u.pos.array;   // m = direction in which the middle of this face points
+      for (let q = 0; q <= SEG; q++) { const d = (q / SEG - .5) * 119.4, a = (m + d) * D, f = Core.flank(R, e, d), [ox, oy] = wall(m + d), ix = cx + f * Math.sin(a), iy = cy + f * Math.cos(a); for (let s = 0; s < 2; s++) { const o = (s * (SEG + 1) + q) * 6, z = u.z + (s ? -1 : 1) * b * .47; p[o] = ox; p[o + 1] = oy; p[o + 2] = z; p[o + 3] = ix; p[o + 4] = iy; p[o + 5] = z; } }
+      u.pos.needsUpdate = true; tint(u.gm, th, labels[i]); u.gm.opacity = .35 + .65 * u.gm.opacity; const [x, y] = wall(m, .1); u.top.set(x, y, u.z + b / 2);
+    }
+  }
+
   function build(c) {
     cfg = c; if (root) { scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    root = new THREE.Group(); scene.add(root);
+    root = new THREE.Group(); scene.add(root); if (c.rotors) return buildRotary(c);
     const b = c.bore / 100, r = c.stroke / 200, l = c.rod / 100, n = c.cyl.length, vee = c.layout !== 'I', pitch = b * 1.24 + (vee ? .12 : 0);
     const cnt = [0, 0], idx = c.cyl.map(k => cnt[vee ? k.b : 0]++), m = Math.max(...cnt), len = m * pitch, z0 = (m - 1) / 2 * pitch, ro = vee ? b * .15 : 0;
     const comp = b * .34, deck = l + r + comp, cr = { deck, b, r, l };
@@ -103,31 +168,24 @@ function createStage(canvas, labelBox) {
       const pipe = (z1, z2, ra, rb) => { const q = new THREE.Mesh(cyl(rb, ra, z1 - z2, 30), M.pipe); q.userData.skip = 1; q.rotation.x = -Math.PI / 2; q.position.set(cx, cy, (z1 + z2) / 2); root.add(q); };
       const mr = b * (.24 + .3 * Math.sqrt(c.muffler)); pipe(cz + .04, cz - .4, pr * 2.3, b * .2); pipe(cz - .4, cz - .8, b * .2, b * .2); pipe(cz - .8, cz - 2.1, mr, mr); pipe(cz - 2.1, cz - 2.7, b * .2, b * .2);
     }
-    labels = c.cyl.map((_, i) => { const s = document.createElement('span'); s.textContent = i + 1; return s; }); labelBox.replaceChildren(...labels);
-    parts = cr; cr.crank = crank; cr.n = n;
-    /* frame everything but the tailpipes */
-    root.updateMatrixWorld(true); const bx = new THREE.Box3(), t = new THREE.Box3(); root.traverse(o => { if (o.isMesh && !o.userData.skip) { o.geometry.computeBoundingBox(); t.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bx.union(t); } });
-    bx.min.y = Math.max(bx.min.y, -(r * 1.35 + b * .62)); bx.getCenter(target); cr.corners = []; for (let q = 0; q < 8; q++) cr.corners.push(new THREE.Vector3(q & 1 ? bx.max.x : bx.min.x, q & 2 ? bx.max.y : bx.min.y, q & 4 ? bx.max.z : bx.min.z).sub(target).multiplyScalar(vee ? .84 : .9));
+    setLabels(n); parts = cr; cr.crank = crank; cr.n = n; fit(cr, -(r * 1.35 + b * .62), vee ? .84 : .9);
     az = vee ? 34 : 56; el = c.layout === 'H' ? 32 : 15;
   }
 
-  const v3 = new THREE.Vector3(), cA = new THREE.Color(), cB = new THREE.Color();
+  const v3 = new THREE.Vector3();
   let glow = 0;
   function frame(phi, core, heat) {
     if (!parts) return; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     const pr = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    const { deck, b, r, l } = parts, ez = 1.25; parts.crank.rotation.z = -phi * D;
-    for (let i = 0; i < parts.n; i++) {
+    const { deck, b, r, l } = parts, ez = 1.25; if (parts.rot) frameRotary(phi, core); else parts.crank.rotation.z = -phi * D;
+    if (!parts.rot) for (let i = 0; i < parts.n; i++) {
       const u = parts['c' + i], th = (((phi + core.off[i]) % 720) + 720) % 720, a = th * D, y = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2), px = r * Math.sin(a), py = r * Math.cos(a);
       u.pi.position.y = y; u.rod.position.set(px, py, 0); u.rod.rotation.z = Math.atan2(px, y - py);
       const crown = y + b * .34, hh = Math.max(.02, deck - crown); u.gas.scale.y = hh; u.gas.position.y = crown + hh / 2;
       const li = core.tLi[th | 0], le = core.tLe[th | 0], lf = cfg.lift / 100 * ez;
       for (const v of u.va) { const q = (v.kind === 'i' ? li : le) * lf; v.mv.position.y = -q; v.sp.scale.y = 1 - q / (b * .26) * .8; }
       for (const s of u.cams) s.lb.rotation.z = Math.PI - (th - (s.kind === 'i' ? 360 + cfg.inC : 360 - cfg.exC)) / 2 * D;
-      /* gas colour tells the stroke: intake pale blue, compression deeper, burn yellow to orange, exhaust smoke */
-      let op, st; if (th < 180) { const f = th < 12 ? th / 12 : Math.max(0, 1 - (th - 12) / 150); cA.set(0xffe27a); cB.set(0xff5a12); u.gm.color.copy(cB).lerp(cA, f * f); op = .28 + .68 * f; st = '爆'; }
-      else if (th < 360) { u.gm.color.set(0x7b7470); op = .42; st = '排'; } else if (th < 540) { u.gm.color.set(0xa8d4ff); op = .22; st = '進'; } else { const f = (th - 540) / 180; u.gm.color.set(0x7db4ff); op = .22 + .4 * f * f; st = '壓'; if (th > 700) { u.gm.color.set(0xffe9a0); op = .9; } }
-      u.gm.opacity = op; if (labels[i].dataset.s !== st) labels[i].dataset.s = st;
+      tint(u.gm, th, labels[i]);
     }
     glow += (Math.max(0, Math.min(.5, heat * .5)) - glow) * .04; M.pipe.emissiveIntensity = glow;
     /* leave room for the labels on top and the animation controls below */

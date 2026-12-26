@@ -18,9 +18,20 @@ function EngineCore() {
   /* crank angle (0-720) at which each cylinder fires */
   const fireAngles = cfg => cfg.cyl.map(c => (720 - cylOffset(c)) % 720);
 
+  /* Rotary engine: cfg.rotors rotors, each with three faces. Every face is one chamber going through the four strokes, but the cycle
+     takes three turns of the eccentric shaft instead of two. The chambers are therefore listed in cfg.cyl like cylinders, and all
+     angles of the cycle (0-720) run at 2/3 of the shaft speed. Speed and torque are always those of the shaft. */
+  const ROT = 2 / 3, PHASE = [[0], [0, 180], [0, 120, 240], [0, 90, 270, 180]];
+  const chambers = n => PHASE[n - 1].flatMap(p => [0, 240, 480].map(f => { const d = (f + p * ROT) % 720; return { b: 0, bank: 0, pin: +(d % 360).toFixed(4), k: d >= 360 ? 1 : 0 }; }));
+  /* distance from the middle of a rotor to its flank, d degrees away from the middle of that flank */
+  const flank = (R, e, d) => { const m = R - 2 * e, s = m - R / 2, c = R * .8660254, q = (c * c + s * s) / (2 * s), y = m - q, a = d / R2D; return y * Math.cos(a) + Math.sqrt(q * q - (y * Math.sin(a)) ** 2); };
+  /* swept volume of one chamber, cc */
+  const swept = cfg => cfg.rotors ? 3 * Math.sqrt(3) * cfg.ecc * cfg.rr * cfg.wid / 1e3 : PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e3;
+
   /* which exhaust collector a cylinder feeds */
   function groups(cfg) {
     const n = cfg.cyl.length;
+    if (cfg.rotors) return cfg.cyl.map(() => 0);
     if (cfg.layout === 'I') return cfg.cyl.map((c, i) => n >= 6 && i >= n / 2 ? 1 : 0);
     return cfg.cyl.map(c => c.b);
   }
@@ -51,18 +62,20 @@ function EngineCore() {
     configure(cfg) {
       this.cfg = cfg = JSON.parse(JSON.stringify(cfg));   // own copy: the page edits its object in place
       const n = this.n = cfg.cyl.length;
-      const B = cfg.bore / 1e3, S = cfg.stroke / 1e3, L = cfg.rod / 1e3, r = S / 2;
-      const Ab = this.Ab = PI / 4 * B * B; this.B = B; this.S = S;
-      const Vd1 = this.Vd1 = Ab * S, Vc = Vd1 / (cfg.cr - 1);
-      this.Vd = n * Vd1;
-      this.K = this.fixed ? 1 : Math.max(1, Math.ceil(cfg.redline * 6 / this.fs / 1.3));
+      const rot = this.rot = cfg.rotors | 0, qs = this.q = rot ? ROT : 1; this.np = rot || n;   // np = number of ports and pipes: the three faces of a rotor take turns at the same ones
+      const B = rot ? cfg.wid / 500 : cfg.bore / 1e3, S = rot ? .07 : cfg.stroke / 1e3, L = cfg.rod / 1e3, r = S / 2;   // rotary: B and S only stand for size in the heat loss and burn rate
+      const Ab = this.Ab = rot ? Math.sqrt(3) * cfg.rr * cfg.wid / 1e6 : PI / 4 * B * B; this.B = B; this.S = S;
+      const Vd1 = this.Vd1 = rot ? swept(cfg) / 1e6 : Ab * S, Vc = Vd1 / (cfg.cr - 1);
+      this.Vd = n * Vd1; this.Ve = this.Vd * qs;     // Ve = the four-stroke piston engine that breathes as much per turn
+      this.eB = rot ? .88 : 1; this.dB = rot ? 1.25 : 1;   // the long thin chamber burns slowly and leaves some mixture in its corners
+      this.K = this.fixed ? 1 : Math.max(1, Math.ceil(cfg.redline * 6 * qs / this.fs / 1.3));
       this.dt = 1 / (this.fs * this.K);
       const fr = this.fs * this.K;
 
       /* valves */
       const four = cfg.valves === 4, nv = four ? 2 : 1;
       const Di = B * (four ? .405 : .525), De = B * (four ? .35 : .405), lift = cfg.lift / 1e3;
-      const Ati = nv * PI / 4 * Di * Di * .82, Ate = nv * PI / 4 * De * De * .84;
+      const Ati = rot ? cfg.portI / 1e4 : nv * PI / 4 * Di * Di * .82, Ate = rot ? cfg.portE / 1e4 : nv * PI / 4 * De * De * .84;
       const lobe = (th, c, dur) => { const x = Math.abs(th - c) / (dur / 2); return x >= 1 ? 0 : Math.pow(1 - Math.pow(x, 2.3), 1.9); };
       const eff = (lf, D, At) => { const Ac = nv * PI * D * lf * .92; return Ac <= 0 ? 0 : .86 * (cfg.flow || 1) / Math.sqrt(1 / (Ac * Ac) + 1 / (At * At)); };
       const tV = this.tV = new Float64Array(NT + 2), tD = this.tD = new Float64Array(NT + 2);
@@ -72,7 +85,15 @@ function EngineCore() {
       const lid = Math.min(cfg.inDur, 224), led = Math.min(cfg.exDur, 222), lci = 360 + Math.max(cfg.inC, 112), lce = 360 - Math.max(cfg.exC, 114), ll = lift * .8;
       this.tLi = new Float32Array(720); this.tLe = new Float32Array(720);
       const ci = 360 + cfg.inC, ce = 360 - cfg.exC;
-      for (let k = 0; k < NT + 2; k++) {
+      /* rotary: ports in the housing, uncovered and covered again by the rotor. Timing is given in shaft degrees. With cfg.vvt an extra intake port, closing later, joins in above that speed */
+      const slot = (th, a, b, w) => { const x = Math.min(th - a, b - th) / w; return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); };
+      if (rot) for (let k = 0; k < NT + 2; k++) {
+        const th = k * .5, a = th / R2D, io = 360 + cfg.io * ROT, ic = 540 + cfg.ic * ROT, f = .74 * (cfg.flow || 1);
+        tV[k] = Vc + Vd1 / 2 * (1 - Math.cos(a)); tD[k] = Vd1 / 2 * Math.sin(a);
+        const li = slot(th, io, ic, 44), le = slot(th, 180 - cfg.eo * ROT, 360 + cfg.ec * ROT, 36);
+        hAi[k] = f * Ati * li; lAi[k] = f * Ati * .68 * slot(th, io, ic - 18, 44); hAe[k] = lAe[k] = f * Ate * le;
+        if (!(k & 1) && k < NT) { this.tLi[k >> 1] = li; this.tLe[k >> 1] = le; }
+      } else for (let k = 0; k < NT + 2; k++) {
         const th = k * .5, a = th / R2D, sn = Math.sin(a), q = Math.sqrt(L * L - r * r * sn * sn);
         tV[k] = Vc + Ab * (L + r - r * Math.cos(a) - q);
         tD[k] = Ab * (r * sn + r * r * sn * Math.cos(a) / q);
@@ -89,22 +110,22 @@ function EngineCore() {
       const Ar = Ati * 1.02, Ap = Ate * 1.12;
       this.Ap = Ap; this.Zi = this.ci / Ar; this.Yi = 1 / this.Zi;
       this.dI = Math.max(1.01, (cfg.runner / 1e3 + .3 * Math.sqrt(Ar / PI)) / this.ci * fr);
-      this.grp = groups(cfg); this.ng = Math.max(...this.grp) + 1;
+      this.grp = rot ? Array(rot).fill(0) : groups(cfg); this.ng = Math.max(...this.grp) + 1;
       this.gn = [0, 0]; this.grp.forEach(g => this.gn[g]++);
       const nMax = Math.max(...this.gn);
       this.Ac = Ap * (1 + (nMax - 1) / 3); this.Am = this.Ac * (1 + 7 * cfg.muffler); this.At = this.Ac * .95;
-      this.lenE = cfg.cyl.map((c, i) => cfg.primary / 1e3 * (1 + cfg.uneq / 100 * [0, .9, .35, 1.25, .15, 1.05, .55, .8, .25, 1.15, .45, .95][i % 12]));
+      this.lenE = Array.from({ length: this.np }, (_, i) => cfg.primary / 1e3 * (1 + cfg.uneq / 100 * [0, .9, .35, 1.25, .15, 1.05, .55, .8, .25, 1.15, .45, .95][i % 12]));
       this.lenC = cfg.tail * .28; this.lenH = cfg.tail * .24; this.lenT = cfg.tail * .48;
       this.dE = new Float64Array(n);
       const lp = fc => 1 - Math.exp(-2 * PI * fc / fr);
       this.aI = lp(9000); this.aE = lp(8500); this.aH = lp(12000 * Math.pow(.055, cfg.muffler)); this.aR = lp(3600); this.gE = .985;
       this.aH2 = lp(9000); this.aB = lp(2600);
-      const mref = this.mref = .5 * this.Vd * cfg.redline / 60 * 1.18 * (1 + cfg.boost);
+      const mref = this.mref = .5 * this.Ve * cfg.redline / 60 * 1.18 * (1 + cfg.boost);
       this.kb = ((2500 + 20000 * cfg.muffler) + cfg.boost * 75000) / Math.pow(mref / this.ng, 2);
-      this.Vp = Math.max(.0008, this.Vd * 1.3);
+      this.Vp = Math.max(.0008, this.Ve * 1.3);
       this.Ath = mref / (P0 / Math.sqrt(RG * 300)) / Math.sqrt(2 * .035) * 1.0;
 
-      this.A0 = .5 * this.Vd * cfg.idle / 60 * 1.18 * .2 / (P0 * .7 / 293.4);
+      this.A0 = .5 * this.Ve * cfg.idle / 60 * 1.18 * .2 / (P0 * .7 / 293.4);
 
       /* compressor wheels: the tip speed follows from the boost asked for and the size from the air to be moved, so a small turbo spins faster and whistles higher.
          cfg.blower = turns of the impeller per turn of the crank, for a supercharger geared to the engine */
@@ -113,7 +134,7 @@ function EngineCore() {
       this.pop0 = cfg.pop === undefined ? .4 : cfg.pop;
 
       /* friction, inertia */
-      this.J = cfg.inertia; this.Tcap = this.Vd * 1e3 * 260 * (1 + cfg.boost) + 20;
+      this.J = cfg.inertia; this.Tcap = this.Ve * 1e3 * 260 * (1 + cfg.boost) + 20;
       this.Gx = 1 / (mref / this.ng) / 3300;
 
       this.off = cfg.cyl.map(cylOffset);
@@ -148,7 +169,7 @@ function EngineCore() {
     setExSpeed() {  // hot gas carries sound faster: 420 m/s at idle to about 620 m/s flat out
       const fr = this.fs * this.K, T = 300 + .78 * (this.Tex - 300), c = Math.sqrt(1.34 * RG * T), c2 = Math.sqrt(1.36 * RG * (300 + .6 * (this.Tex - 300)));
       this.Ze = c / this.Ap; this.Zc = c / this.Ac; this.Zh = c2 / this.Am; this.Zt = c2 / this.At;
-      for (let i = 0; i < this.n; i++) this.dE[i] = clamp(this.lenE[i] / c * fr, 1.01, CL - 3);
+      for (let i = 0; i < this.np; i++) this.dE[i] = clamp(this.lenE[i] / c * fr, 1.01, CL - 3);
       this.dC = clamp(this.lenC / c * fr, 1.01, GL - 3); this.dH = clamp(this.lenH / c2 * fr, 1.01, GL - 3); this.dT = clamp(this.lenT / c2 * fr, 1.01, GL - 3);
     }
 
@@ -167,18 +188,18 @@ function EngineCore() {
     endCycle() {
       const a = this.acc, o = this.avg, cfg = this.cfg; this.cycles++;
       const rpm = this.w * 9.5493;
-      const Sp = 2 * this.S * rpm / 60;
-      const fmep = 1e5 * (.42 + .062 * Sp + .0014 * Sp * Sp) + .006 * a.pmax;
-      this.Tf = fmep * this.Vd / (4 * PI);
-      o.tq = a.W / (4 * PI) - this.Tf; o.imep = a.W / this.Vd;
+      const Sp = 2 * this.S * rpm / 60, kr = rpm / 1e3;
+      const fmep = this.rot ? 1e5 * (.35 + .05 * kr + .0055 * kr * kr) + .004 * a.pmax : 1e5 * (.42 + .062 * Sp + .0014 * Sp * Sp) + .006 * a.pmax;   // seals and gears slide steadily: no pistons to stop and start
+      this.Tf = fmep * this.Ve / (4 * PI);
+      o.tq = a.W / (4 * PI) * this.q - this.Tf; o.imep = a.W / this.Vd;
       o.ve = a.air / (this.Vd * P0 / (RG * 298)); o.map = a.map / Math.max(1, a.n); o.fuel = a.fuel; o.pmax = a.pmax; o.xr = a.xr / this.n;
-      if (a.eM > 0) { const fl = a.eM * this.w / (4 * PI) / this.mref; o.egt = 440 + (a.eT / a.eM - 440) * Math.exp(-.018 / Math.max(.001, fl)); }  // the port wall cools a trickle of gas far more than a full flow
+      if (a.eM > 0) { const fl = a.eM * this.w / (4 * PI) * this.q / this.mref; o.egt = 440 + (a.eT / a.eM - 440) * Math.exp(-.018 / Math.max(.001, fl)); }  // the port wall cools a trickle of gas far more than a full flow
       a.W = a.air = a.fuel = a.map = a.n = a.pmax = a.eT = a.eM = a.xr = 0;
     }
 
     tick() {
       const { dt, n, cp, cm, cx, cV, cg, ch, IA, IB, EA, EB, G, gl, cfg, tV, tD, tAi, tAe, off, acc } = this;
-      const w = this.w, dphi = w * dt * R2D, wi = this.wi = (this.wi + 1) | 0;
+      const w = this.w, dphi = w * dt * R2D * this.q, wi = this.wi = (this.wi + 1) | 0;
       let phi = this.phi + dphi; if (phi >= 720) { phi -= 720; this.endCycle(); }
       this.phi = phi;
       const cm1 = CL - 1, gm1 = GL - 1, c = this.ctl, Zi = this.Zi, Ze = this.Ze, Tin = 296 + 24 * this.pb / 1e5;
@@ -189,14 +210,18 @@ function EngineCore() {
       let Tg = 0, mRun = 0, mechP = 0; const sA = this._sA, ex = this._ex; sA[0] = sA[1] = 0;
       const wRpm = w * 9.5493;
 
+      const rot = this.rot; let j = 0, o = 0, aI = 0, aE = 0, mE = 0, mI = 0, pE = 0;   // j = pipe of this chamber; mE, mI, pE = flow and backfire of all chambers on it
       for (let i = 0; i < n; i++) {
-        const o = i * CL;
-        const aI = IA[o + r0] * (1 - fI) + IA[o + r1] * fI, bI = IB[o + r0] * (1 - fI) + IB[o + r1] * fI;
-        const wo = pp * k1 - bI * k2;                       // plenum end of the runner
-        this.lI1[i] += this.aI * (wo - this.lI1[i]); IA[o + w0] = this.lI1[i];
-        mRun += (wo - bI) * this.Yi;
-        const dE = this.dE[i], iE = Math.floor(dE), fE = dE - iE, e0 = o + ((wi - iE) & cm1), e1 = o + ((wi - iE - 1) & cm1);
-        const aE = EB[e0] * (1 - fE) + EB[e1] * fE; ex[i] = EA[e0] * (1 - fE) + EA[e1] * fE; sA[this.grp[i]] += ex[i];
+        const last = !rot || i % 3 === 2;
+        if (!rot || i % 3 === 0) {
+          j = rot ? i / 3 : i; o = j * CL; mE = mI = pE = 0;
+          aI = IA[o + r0] * (1 - fI) + IA[o + r1] * fI; const bI = IB[o + r0] * (1 - fI) + IB[o + r1] * fI;
+          const wo = pp * k1 - bI * k2;                       // plenum end of the runner
+          this.lI1[j] += this.aI * (wo - this.lI1[j]); IA[o + w0] = this.lI1[j];
+          mRun += (wo - bI) * this.Yi;
+          const dE = this.dE[j], iE = Math.floor(dE), fE = dE - iE, e0 = o + ((wi - iE) & cm1), e1 = o + ((wi - iE - 1) & cm1);
+          aE = EB[e0] * (1 - fE) + EB[e1] * fE; ex[j] = EA[e0] * (1 - fE) + EA[e1] * fE; sA[this.grp[j]] += ex[j];
+        }
 
         let th = phi + off[i]; if (th >= 720) th -= 720;
         const x = th * 2, k = x | 0, f = x - k, V = tV[k] + (tV[k + 1] - tV[k]) * f, pth = this.cth[i];
@@ -221,10 +246,10 @@ function EngineCore() {
             const fuel = air / (lam * AFR); acc.fuel += fuel;
             const oxy = lam < 1 ? lam * (1 - .25 * (1 - lam)) : 1;
             const live = this.aud ? c.vary : 0, rough = Math.max(0, xb - .1), var1 = live ? Math.max(.35, 1 + live * (this.uE[i] + this.gauss() * (.05 + .45 * rough))) : 1 + this.rnd() * (.035 + .16 * Math.max(0, xb - .12));
-            this.cQ[i] = fuel * LHV * oxy * .915 * var1 * (lam < 1 ? 1 / 1 : 1);
+            this.cQ[i] = fuel * LHV * oxy * .915 * this.eB * var1 * (lam < 1 ? 1 / 1 : 1);
             const pm = p / P0 * Math.pow(V / tV[0], 1.33), knock = clamp((pm - 29) * .34, 0, 22); this.ret = knock;
             const slow = 1 + 3 * Math.pow(Math.abs(lam - .9), 1.6);
-            const dur = (36 + .0011 * wRpm * this.B / .086 + 70 * xb) * slow * (live ? 1 + live * this.gauss() * .09 : 1); this.cd[i] = dur;
+            const dur = (36 + .0011 * wRpm * this.q * this.B / .086 + 70 * xb) * slow * this.dB * (live ? 1 + live * this.gauss() * .09 : 1); this.cd[i] = dur;
             this.cs[i] = 8 + knock + this.trim - cfg.spark - .5175 * dur + (live ? live * (this.uS[i] + this.gauss() * (2 + 12 * rough)) : this.rnd() * 1.2); this.cx0[i] = xb; this.burn[i] = 1; this.unb[i] = 0;
           } else { this.burn[i] = 0; this.unb[i] = (c.ign && wRpm > 1200) ? 1 : 0; }
           this.cf[i] = 0;
@@ -247,12 +272,15 @@ function EngineCore() {
           const pd = Math.max(2e4, P0 + 2 * aE), gz = g * RG * dt / V;
           if (p > pd) { me = Math.min(this.orf(Ae, p, T, pd, Ze + gz * T), .25 * m / dt); p -= gz * T * me; m -= me * dt; acc.eT += me * T; acc.eM += me; }
           else { const Tu = this.Tex * .85; me = -this.orf(Ae, pd, Tu, p, Ze + gz * Tu); const d = -me * dt; p += gz * Tu * -me; xb = (xb * m + d) / (m + d); m += d; }
-          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popW * this.pop0 * 34 * 120 / (wRpm * n)) this.pop[i] = (.35 + .65 * Math.abs(this.rnd())) * 9e4 * (.25 + 1.35 * Math.pow(this.pop0, 1.3)); this.unb[i] = 0; }
+          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popW * this.pop0 * 34 * 120 / (wRpm * n * this.q)) this.pop[i] = (.35 + .65 * Math.abs(this.rnd())) * 9e4 * (.25 + 1.35 * Math.pow(this.pop0, 1.3)); this.unb[i] = 0; }
         }
-        let wx = aE + Ze * me;
-        if (this.aud && me > 0) wx += this.rnd() * .05 * c.vAir * Ze * me;   // turbulence of the jet through the valve: silent whenever the valve is shut
-        if (this.pop[i] > 100) { wx += this.pop[i]; this.pop[i] *= 1 - 700 * dt; }
-        this.lE1[i] += this.aE * (wx * this.gE - this.lE1[i]); EA[o + w0] = this.lE1[i];
+        mE += me; if (this.pop[i] > 100) { pE += this.pop[i]; this.pop[i] *= 1 - 700 * dt; }
+        if (last) {
+          let wx = aE + Ze * mE;
+          if (this.aud && mE > 0) wx += this.rnd() * .05 * c.vAir * Ze * mE;   // turbulence of the jet through the valve: silent whenever the valve is shut
+          if (pE) wx += pE;
+          this.lE1[j] += this.aE * (wx * this.gE - this.lE1[j]); EA[o + w0] = this.lE1[j];
+        }
 
         /* intake valve <-> runner; gas pushed back into the port returns first */
         if (Ai > 1e-7) {
@@ -262,7 +290,7 @@ function EngineCore() {
             p += gz * Tu * mi; xb = (xb * m + (back ? d : 0)) / (m + d); m += d; if (back) this.bk[i] -= d;
           } else { mi = -Math.min(this.orf(Ai, p, T, pu, Zi + gz * T), .25 * m / dt); p += gz * T * mi; m += mi * dt; this.bk[i] -= mi * dt * xb; }
         }
-        const wv = aI - Zi * mi; this.lI2[i] += this.aI * (wv - this.lI2[i]); IB[o + w0] = this.lI2[i];
+        mI += mi; if (last) { const wv = aI - Zi * mI; this.lI2[j] += this.aI * (wv - this.lI2[j]); IB[o + w0] = this.lI2[j]; }
 
         if (p < 3e3) p = 3e3; if (m < 1e-7) m = 1e-7;
         Tg += (p - P0) * (tD[k] + (tD[k + 1] - tD[k]) * f);
@@ -278,7 +306,7 @@ function EngineCore() {
         const q = j * 6, bc = this.rd(q + 1, this.dC), pj = 2 * (Yp * sA[j] + Yc * bc) / (this.gn[j] * Yp + Yc);
         if (j) this.pj1 = pj; else this.pj0 = pj; G[q * GL + gw] = pj - bc; fo[j] = this.rd(q, this.dC); hb[j] = this.rd(q + 3, this.dH);
       }
-      for (let i = 0; i < n; i++) { const pj = this.grp[i] ? this.pj1 : this.pj0; this.lE2[i] += this.aB * ((pj - ex[i]) * .93 - this.lE2[i]); EB[i * CL + w0] = this.lE2[i]; }
+      for (let i = 0; i < this.np; i++) { const pj = this.grp[i] ? this.pj1 : this.pj0; this.lE2[i] += this.aB * ((pj - ex[i]) * .93 - this.lE2[i]); EB[i * CL + w0] = this.lE2[i]; }
       const X = cfg.xpipe && ng === 2, px = X ? (Yc * (fo[0] + fo[1]) + Yh * (hb[0] + hb[1])) / (Yc + Yh) : 0;
       const end = this._end, sn = this._sn, thru = (.9 - .75 * cfg.muffler) / this.Zc;   // sound only: the part of each wave that shoots straight through a perforated silencer core
       for (let j = 0; j < ng; j++) {
@@ -302,9 +330,9 @@ function EngineCore() {
 
       /* crank */
       if (!this.fixed) {
-        const Tf = (this.Tf || this.Vd * 6000) * Math.min(1, w / 6);
-        let Ts = 0; if (c.start && wRpm < 420) Ts = clamp((30 - w) * this.Vd * 1e3 * 6, 0, this.Vd * 1e3 * 75 + 25) + Math.max(0, -Tg) * clamp((24 - w) / 8, 0, 1);   // at crawling speed the starter also carries the compression, as a decompressor would: a small single never sticks
-        let nw = w + (Tg - Tf + Ts - this.Tload) / this.J * dt; if (nw < 0) nw = 0; this.w = nw;
+        const Tf = (this.Tf || this.Ve * 6000) * Math.min(1, w / 6);
+        let Ts = 0; if (c.start && wRpm < 420) Ts = clamp((30 - w) * this.Ve * 1e3 * 6, 0, this.Ve * 1e3 * 75 + 25) + Math.max(0, -Tg) * this.q * clamp((24 - w) / 8, 0, 1);   // at crawling speed the starter also carries the compression, as a decompressor would: a small single never sticks
+        let nw = w + (Tg * this.q - Tf + Ts - this.Tload) / this.J * dt; if (nw < 0) nw = 0; this.w = nw;
       }
     }
 
@@ -457,7 +485,7 @@ function EngineCore() {
     snap(full) {
       const o = this.avg, rpm = this.w * 9.5493, pw = o.tq * this.w;
       const s = { rpm, phi: this.phi, tq: o.tq, kw: pw / 1e3, map: this.fixed ? o.map : this.ppl, ve: o.ve, egt: o.egt, pmax: o.pmax, xr: o.xr,
-        bsfc: pw > 500 ? o.fuel * this.w / (4 * PI) / pw * 3.6e9 : 0, thr: this.thr, pb: this.pb, load: this.Tb, gear: this.gear, vr: this.vr || 0, req: this.reqGear, cgear: this.ctl.gear, v: this.v, s: this.s, nt: this.nt, cut: this.cut, ret: this.ret || 0, cam: this.camF,
+        bsfc: pw > 500 ? o.fuel * this.w / (4 * PI) * this.q / pw * 3.6e9 : 0, thr: this.thr, pb: this.pb, load: this.Tb, gear: this.gear, vr: this.vr || 0, req: this.reqGear, cgear: this.ctl.gear, v: this.v, s: this.s, nt: this.nt, cut: this.cut, ret: this.ret || 0, cam: this.camF,
         t100: this.t100, sweep: this.sweepT, done: !!this.sweepDone, cyc: this.cycles };
       if (full) { s.trace = this.trace.slice(); s.pin = this.pin.slice(); s.pex = this.pex.slice(); }
       return s;
@@ -477,7 +505,7 @@ function EngineCore() {
       if (s.cycles !== last) { last = s.cycles; if (last > warm) { got++; const a = s.avg; tq += a.tq; ve += a.ve; fuel += a.fuel; pm += a.pmax; egt += a.egt; map += a.map; xr += a.xr; pb += s.pb; } }
     }
     tq /= meas; const kw = tq * rpm / 9549.3;
-    return { rpm, tq, kw, ve: ve / meas, pmax: pm / meas, egt: egt / meas, map: map / meas, xr: xr / meas, pb: pb / meas, bsfc: kw > .5 ? fuel / meas * rpm / 120 / kw * 3.6e6 : 0, ret: s.ret || 0 };
+    return { rpm, tq, kw, ve: ve / meas, pmax: pm / meas, egt: egt / meas, map: map / meas, xr: xr / meas, pb: pb / meas, bsfc: kw > .5 ? fuel / meas * rpm / 120 * s.q / kw * 3.6e6 : 0, ret: s.ret || 0 };
   }
   function curveRpms(cfg) { const a = Math.max(800, cfg.redline * .13), n = 30, o = []; for (let i = 0; i <= n; i++) o.push(Math.round((a + (cfg.redline - a) * i / n) / 10) * 10); return o; }
 
@@ -521,7 +549,7 @@ function EngineCore() {
       if (road) { out.push(even([h, h.slice()], 1)); continue; }
       out.push(even(place(h, two ? (b ? .5 : -.5) : car ? .45 : .22, back, .35, ear, 1, inside ? .1 : .16), inside && car ? .7 : 1));
     }
-    const V = cfg.cyl.length * PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6, box = buf(); box[0] = 2; for (const [f, t, a] of [[150 / Math.cbrt(V / 2), .03, .10], [330 / Math.cbrt(V / 2), .02, .12], [690, .012, .14], [1240, .008, .12]]) mode(box, f, t, a); lowpass(box, inside && car ? 2600 : 5200); norm(box);
+    const V = cfg.rotors ? cfg.rotors * swept(cfg) * 1.5 / 1e3 : cfg.cyl.length * PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6, box = buf(); box[0] = 2; for (const [f, t, a] of [[150 / Math.cbrt(V / 2), .03, .10], [330 / Math.cbrt(V / 2), .02, .12], [690, .012, .14], [1240, .008, .12]]) mode(box, f, t, a); lowpass(box, inside && car ? 2600 : 5200); norm(box);
     const block = buf(); [620, 940, 1310, 1720, 2260, 2890, 3650, 4600].forEach((f, i) => mode(block, f * Math.pow(Math.max(.3, V / cfg.cyl.length) / .5, -.18), .011 - .0007 * i, (i % 2 ? -1 : 1) * (1 - .07 * i))); if (inside && car) lowpass(block, 1800); norm(block);
     const air = buf(); air[0] = 1; lowpass(air, inside && car ? 2200 : 9000); norm(air);
     if (road) { out.push(even([box, box.slice()], .5), even([block, block.slice()], .35), even([air, air.slice()], .5)); return out; }
@@ -586,6 +614,6 @@ function EngineCore() {
     return { t100, t60, vmax: v * 3.6 };
   }
 
-  return { Sim, Pass, LOOP, point, perf, acoustics, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, P0 };
+  return { Sim, Pass, LOOP, point, perf, acoustics, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, chambers, swept, flank, ROT, PHASE, P0 };
 }
 if (typeof module !== 'undefined') module.exports = EngineCore;
