@@ -56,8 +56,6 @@ input[type=number]{width:88px;height:44px;border:1px solid var(--line);border-ra
 .pane{display:none;flex:1;min-height:0;flex-direction:column;gap:8px;overflow:auto;overscroll-behavior:contain}.pane.on{display:flex}.pane h2{display:none}
 .absorb{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}.absorb strong{font-size:24px;font-weight:700}
 .meter{grid-column:1/-1;height:10px;border-radius:5px;background:var(--grid);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--s2);border-radius:0 5px 5px 0}
-.tests{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.tests button{padding:0 6px}
-#chR{flex:1;min-height:70px;width:100%}.result{font:400 15px/1.5 var(--num);min-height:1.5em}.result b{font:700 20px/1.2 var(--num);margin:0 2px}
 .tools{display:flex;gap:8px;align-items:center}.tools button{padding:0 12px}.tools .seg button{min-width:52px}#calc{color:var(--mut);font-size:14px;white-space:nowrap;overflow:hidden}
 .peaks{display:flex;flex-wrap:wrap;gap:0 16px;color:var(--mut);font:500 15px/1.35 var(--num)}.peaks span:nth-child(3){display:none}.peaks b{font:700 22px/1.2 var(--num);color:var(--ink);margin-right:3px}
 .charts{position:relative;flex:1;min-height:0;display:flex;gap:28px;transition:opacity .2s}.charts.busy svg{opacity:.5}
@@ -133,9 +131,9 @@ dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px}di
 :root{--gut:20px}
 #app{grid-template:"bar bar" auto "view cfg" minmax(0,1fr) "deck deck" auto/minmax(0,1fr) auto}
 #bar{flex-wrap:nowrap;padding-block:12px}#bar h1{display:block}#car{flex:0 1 300px}#nav{order:0;flex:0 1 440px;margin-inline:auto}
-.brand{display:none}.v{padding-top:4px;gap:12px}.tabs,.narrow{display:none}.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}#v-load{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}#v-data{grid-template-rows:auto minmax(0,1fr)}
+.brand{display:none}.v{padding-top:4px;gap:12px}.tabs,.narrow{display:none}.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}#v-load{max-width:760px;margin:0 auto;padding-top:24px;gap:20px}#v-data{grid-template-rows:auto minmax(0,1fr)}
 .pane{display:flex;gap:12px}.pane h2{display:block}figcaption{display:block}.charts figure{display:flex}#calc{margin-left:auto}
-.motion{bottom:14px}.peaks{font-size:17px;gap:0 32px}.peaks span:nth-child(3){display:inline}.peaks b{font-size:32px}.result b{font-size:24px}.legend{font-size:14px;gap:0 24px}
+.motion{bottom:14px}.peaks{font-size:17px;gap:0 32px}.peaks span:nth-child(3){display:inline}.peaks b{font-size:32px}.legend{font-size:14px;gap:0 24px}
 #deck{grid-template:"brk shift rev thr" auto "brk shift aux thr" 46px/minmax(130px,190px) 250px minmax(0,1fr) minmax(150px,230px);gap:10px 20px;padding-block:14px 16px}
 #shift{grid-template:"dn gear up"/1fr 74px 1fr;align-items:stretch}#shift #up{grid-area:up}#shift #dn{grid-area:dn}#gearOut{grid-area:gear;align-self:center;font-size:72px}#shift button{font-size:40px}
 .nums output{font-size:40px}.track{height:46px;margin-top:6px;background-size:100% 26px}#revFill{height:26px}#revTicks text{font-size:15px}#aux{max-width:620px}

@@ -6,14 +6,14 @@ const nf = (x, d = 0) => (Math.abs(x) < .5 * 10 ** -d ? 0 : x).toLocaleString('e
 const byId = id => PRESETS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
-let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', slow = calm ? 0 : 60, visPhi = 0, env = 'open', muted = false, view = 'engine';
-const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: 0, pops: .4 };
-const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0, test: '', dg: 3 };
+let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', slow = calm ? 0 : 60, visPhi = 0, env = 'open', seat = 'out', muted = false, view = 'engine';
+const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4 };
+const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
 
 /* ---------- engine host: runs in the page until sound is on, then on the audio thread ---------- */
 const sim = new Core.Sim(48000, cfg); sim.w = 0;
-let ac = null, node = null, live = 'page', gain, dry, wet, conv;
+let ac = null, node = null, live = 'page', gain, dry, wet, conv, paths = [], pathKey = '', tPath = 0;
 const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = 0; } };
 const setCtl = o => { Object.assign(ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o }); };
 setCtl({ ...ctl, ...mix });
@@ -22,24 +22,34 @@ function workletSource() {
   return `const C=(${EngineCore.toString()})();registerProcessor('engine',class extends AudioWorkletProcessor{
 constructor(o){super();const p=o.processorOptions;this.s=new C.Sim(sampleRate);this.s.adopt(p.carry);this.s.configure(p.cfg);Object.assign(this.s.ctl,p.ctl);this.n=0;
 this.port.onmessage=e=>{const d=e.data,s=this.s;if(d.ctl)Object.assign(s.ctl,d.ctl);if(d.cfg)s.configure(d.cfg);if(d.crank)s.crank();if(d.park)s.v=0}}
-process(i,o){const L=o[0][0],R=o[0][1]||new Float32Array(L.length);this.s.render(L,R,L.length);if(++this.n%6===0)this.port.postMessage(this.s.snap(this.n%54===0));return true}})`;
+process(i,o){this.s.render(o[0][0],o[1][0],o[0][0].length,o[2][0],o[3][0]);if(++this.n%6===0)this.port.postMessage(this.s.snap(this.n%54===0));return true}})`;
 }
 async function audioOn() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
-    gain = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = 0; gain.connect(dry); gain.connect(conv); conv.connect(wet); dry.connect(ac.destination); wet.connect(ac.destination); setEnv();
+    gain = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = 0;
+    const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off peaks instead of clipping them
+    gain.connect(dry); gain.connect(conv); conv.connect(wet); dry.connect(half); wet.connect(half); half.connect(lim); lim.connect(ac.destination); setEnv();
+    paths = [0, 1, 2, 3].map(() => { const c = ac.createConvolver(); c.normalize = false; c.connect(gain); return c; }); setPath();
   }
   await ac.resume();
   const carry = { ...sim.carry(), w: 0, v: sim.v, thr: 0 }, opt = { cfg, ctl: { ...sim.ctl, ...ctl, ...mix, start: 1, ign: 1 }, carry };
   try {
     const url = URL.createObjectURL(new Blob([workletSource()], { type: 'text/javascript' }));
     if (!ac.engineReady) { await ac.audioWorklet.addModule(url); ac.engineReady = true; }
-    node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet';
+    node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, numberOfOutputs: 4, outputChannelCount: [1, 1, 1, 1], processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet'; paths.forEach((c, i) => node.connect(c, i));
   } catch (e) {                       // worklets blocked: same engine, fed from the page
     sim.fs = ac.sampleRate; sim.configure(cfg); sim.crank();
-    node = ac.createScriptProcessor(1024, 0, 2); node.onaudioprocess = ev => { sim.render(ev.outputBuffer.getChannelData(0), ev.outputBuffer.getChannelData(1), 1024); }; live = 'script';
+    const split = ac.createChannelSplitter(4); node = ac.createScriptProcessor(1024, 0, 4); node.onaudioprocess = ev => { const b = i => ev.outputBuffer.getChannelData(i); sim.render(b(0), b(1), 1024, b(2), b(3)); }; live = 'script';
+    node.connect(split); paths.forEach((c, i) => split.connect(c, i));
   }
-  ctl.ign = 1; node.connect(gain); setMute();
+  ctl.ign = 1; setMute();
+}
+/* silencer, body, ground and listening place: four filters worked out from this engine's own dimensions (core.js, acoustics) */
+function setPath() {
+  if (!ac) return; const key = JSON.stringify([cfg.mass >= 400, cfg.muffler, cfg.tail, cfg.bore, cfg.stroke, cfg.cyl.length, Core.groups(cfg), seat]); if (key === pathKey) return;
+  const first = !pathKey, put = () => { Core.acoustics(cfg, seat, ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setMute(); };
+  pathKey = key; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);   // dip for a moment so the change does not click
 }
 const setMute = () => { if (gain) gain.gain.setTargetAtTime(muted ? 0 : 1, ac.currentTime, .03); $('snd').setAttribute('aria-pressed', !muted); };
 /* no sound from a hidden tab, and wake up again after a phone call or a locked screen */
@@ -52,7 +62,7 @@ function setEnv() {
     if (env !== 'open') for (const [ms, a] of env === 'garage' ? [[7, .8], [13, .6], [23, .45], [31, .3]] : [[19, .7], [41, .6], [73, .5], [118, .35]]) x[Math.round((ms + c * 1.7) * ac.sampleRate / 1e3)] += a * 3; }
   conv.buffer = b; dry.gain.value = d; wet.gain.value = w;
 }
-function take(s) { snap = s; if (s.trace) trace = s.trace; if (s.cgear !== ctl.gear && performance.now() > gearWait) { ctl.gear = s.cgear; paintGear(); } if (ctl.mode === 'test') record(s); }
+function take(s) { snap = s; if (s.trace) trace = s.trace; if (s.cgear !== ctl.gear && performance.now() > gearWait) { ctl.gear = s.cgear; paintGear(); } }
 
 /* ---------- steady-state curves in a worker, two at a time ---------- */
 let jobs = [], jobId = 0, useWorker = true;
@@ -79,10 +89,10 @@ const same = () => JSON.stringify(cfg) === JSON.stringify(preset.cfg);
 function changed(o = {}) {
   clearTimeout(tStall); if (running() && !cranking()) tStall = setTimeout(() => { if (ctl.ign && snap && snap.rpm < 60) startUp(); }, 900);   // an edit may stall a small engine
   cfg.rod = Math.max(cfg.rod, Math.ceil(cfg.stroke * 1.2)); cfg.vee = cfg.layout === 'H' ? 180 : cfg.vee;
-  clearTimeout(tCfg); tCfg = setTimeout(() => { const lim = cfg.redline / 9.5493; if (sim.w > lim) sim.w = lim; sim.configure(cfg); if (live === 'worklet') node.port.postMessage({ cfg }); if (stage) stage.build(cfg); dirty = true; }, o.now ? 0 : 50);
+  clearTimeout(tCfg); tCfg = setTimeout(() => { const lim = cfg.redline / 9.5493; if (sim.w > lim) sim.w = lim; sim.configure(cfg); if (live === 'worklet') node.port.postMessage({ cfg }); setPath(); if (stage) stage.build(cfg); dirty = true; }, o.now ? 0 : 50);
   clearTimeout(tCurve); tCurve = setTimeout(runCurve, o.now ? 0 : 260); pull = []; inspect();
   if (!o.noHist) histSoon();
-  paintSpec(); paintCrank(); if (o.all) { paintFields(); runs.last = null; paintRun(); } paintGearRows(); paintGear(); paintRev(); save();
+  paintSpec(); paintCrank(); if (o.all) paintFields(); paintGearRows(); paintGear(); paintRev(); save();
 }
 // One undo step per gesture: nothing is recorded while a pointer is down, however slow the drag is.
 let ptr = false;
@@ -94,7 +104,7 @@ function load(id) {
   const was = running(); preset = byId(id) || PRESETS[0]; cfg = copy(preset.cfg); kindTab = preset.kind; send({ park: 1 });
   setCtl({ gear: 0, mode: 'free', target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4), grade: 0, auto: cfg.cvt ? 0 : ctl.auto }); paintAuto(); paintMode(); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
 }
-const state = () => ({ v: 2, id: preset.id, cfg, unit, mix, env, auto: ctl.auto });
+const state = () => ({ v: 3, id: preset.id, cfg, unit, mix, env, seat, auto: ctl.auto });
 function save() { try { localStorage.setItem('powerband', JSON.stringify(state())); } catch (e) { } window.claude?.hot?.snapshot(state); }
 
 /* ---------- small builders ---------- */
@@ -125,8 +135,9 @@ const GROUPS = [
 ];
 for (const [t, fs] of GROUPS) { const g = document.createElement('details'); g.name = 'spec'; g.innerHTML = `<summary>${t}</summary>`; g.open = t === '缸體'; $('groups').append(g);
   for (const [k, n, u, a, b, s, m] of fs) field(g, Array.isArray(u) ? { k, t: n, opts: u } : { k, t: n, u, a, b, s, m }, () => cfg, () => changed()); }
-const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['pops', '收油回火', '%', 0, 100, 1, 100], ['vAir', '氣流沙沙聲', '%', 0, 100, 1, 100]];
+const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['pops', '收油回火', '%', 0, 100, 1, 100], ['vAir', '氣流聲', '%', 0, 100, 1, 100]];
 field($('soundGroups'), { k: 'env', t: '環境', opts: [['open', '空曠'], ['garage', '車庫'], ['tunnel', '隧道']] }, () => ({ get env() { return env; }, set env(v) { env = v; } }), () => { setEnv(); save(); });
+field($('soundGroups'), { k: 'seat', t: '聆聽位置', opts: [['out', '車尾'], ['in', '駕駛']] }, () => ({ get seat() { return seat; }, set seat(v) { seat = v; } }), () => { setPath(); save(); });
 for (const [k, n, u, a, b, s, m] of SND) field($('soundGroups'), { k, t: n, u, a, b, s, m }, () => mix, f => { send({ ctl: { [f.k]: mix[f.k] } }); save(); });
 for (const [k, n, u, a, b, s, m] of [['final', '終傳比', '', 2, 12, .001], ['tyre', '輪胎直徑', 'mm', 400, 800, 1, 2000], ['mass', '車重', 'kg', 80, 3000, 1], ['cda', '風阻面積 CdA', 'm²', .2, 1.2, .01]]) field($('carRows'), { k, t: n, u, a, b, s, m }, () => cfg, () => changed());
 
@@ -149,10 +160,9 @@ const paintAuto = seg('autoSeg', [[0, '手排'], [1, '自排']], () => ctl.auto,
 
 /* ---------- views and panes ---------- */
 const VIEWS = [['engine', '引擎'], ['load', '負載'], ['curve', '曲線'], ['data', '數據']];
-const refresh = () => { paintCurves(); paintRun(); paintScope(); };
+const refresh = () => { paintCurves(); paintScope(); };
 const paintNav = seg('nav', VIEWS, () => view, v => { view = v; for (const [k] of VIEWS) $('v-' + k).hidden = k !== v; dirty = true; refresh(); });
 const tabs = (id, items, root, first) => { let cur = first; const show = () => { for (const e of root.querySelectorAll(':scope > [data-p]')) e.classList.toggle('on', e.dataset.p === cur); }; seg(id, items, () => cur, v => { cur = v; show(); root.scrollTop = 0; refresh(); }); show(); };
-tabs('loadTabs', [['manual', '手動加負載'], ['test', '反應測試']], $('v-load'), 'manual');
 tabs('curveTabs', [['t', '扭力'], ['p', '馬力']], $('charts'), 't'); tabs('dataTabs', [['live', '即時'], ['real', '實車對照'], ['cyl', '第 1 缸'], ['tbl', '逐點']], $('v-data'), 'live');
 tabs('cfgTabs', [['crank', '曲軸'], ['spec', '規格'], ['car', '車身'], ['check', '檢查'], ['sound', '聲音'], ['misc', '說明']], $('cfgBody'), 'crank');
 
@@ -180,45 +190,11 @@ function setMode(m) { const o = { mode: m }; if (m === 'road') { if (!ctl.gear) 
 function paintMode() {
   const m = manual(), d = MODES[m], r = $('loadVal'), pk = curve.length ? peak(curve, 'tq').tq : preset.ref[2]; paintModeSeg && paintModeSeg(); $('modeHelp').textContent = d[1]; $('sweep').textContent = ctl.mode === 'sweep' ? '停止' : '拉馬力'; r.parentElement.classList.toggle('off', m === 'free'); r.disabled = m === 'free';
   [r.min, r.max, r.step] = m === 'hold' ? [Math.ceil(cfg.idle * 1.2 / 50) * 50, cfg.redline, 50] : m === 'torque' ? [0, +(pk * 1.1).toPrecision(2), pk < 40 ? .5 : 1] : m === 'road' ? [-10, 30, 1] : [0, 1, 1];
-  r.value = m === 'hold' ? ctl.target : m === 'torque' ? ctl.loadT : ctl.grade; $('loadLbl').textContent = d[2] || '負載'; $('loadOut').textContent = m === 'free' ? '無' : m === 'torque' ? `${nf(tqU(r.value), pk < 40 ? 1 : U()[4])} ${U()[1]}` : `${nf(+r.value)} ${d[3]}`; fillRange(r); paintTests();
+  r.value = m === 'hold' ? ctl.target : m === 'torque' ? ctl.loadT : ctl.grade; $('loadLbl').textContent = d[2] || '負載'; $('loadOut').textContent = m === 'free' ? '無' : m === 'torque' ? `${nf(tqU(r.value), pk < 40 ? 1 : U()[4])} ${U()[1]}` : `${nf(+r.value)} ${d[3]}`; fillRange(r);
 }
 paintModeSeg = seg('modeSeg', Object.entries(MODES).map(([k, v]) => [k, v[0]]), manual, m => { if (m !== 'free') ensureRunning(); setMode(m); });
 $('loadVal').oninput = e => { const v = +e.target.value; setCtl(ctl.mode === 'hold' ? { target: v } : ctl.mode === 'torque' ? { loadT: v } : { grade: v }); paintMode(); };
 $('sweep').onclick = () => { if (ctl.mode === 'sweep') return setMode('free'); ensureRunning(() => setMode('sweep')); };
-
-/* Load-response tests. The engine thread runs them (core.js, testStep); here we record and draw. */
-const TESTS = { tip: ['瞬間補油', '轉速鎖住，油門瞬間全開，看扭力多久跟上。'], load: ['突然加載', '全油門時阻力突然加到 1.5 倍，再降到一半，看轉速掉多少、多久回來。'], pull: ['路面拉轉', '全油門推著車重和風阻，從低轉拉到斷油。'] };
-let rec = null; const runs = { last: null, other: {} };
-const gearNo = () => cfg.cvt ? 0 : Math.min(3, cfg.gears.length), gearName = () => cfg.cvt ? '變速比固定在中間' : `${gearNo()} 檔`;
-$('tests').innerHTML = Object.entries(TESTS).map(([k, v]) => `<button type="button" data-t="${k}" aria-pressed="false">${v[0]}</button>`).join('');
-function paintTests() { for (const b of $('tests').children) { const on = ctl.mode === 'test' && ctl.test === b.dataset.t; b.setAttribute('aria-pressed', on || (ctl.mode !== 'test' && runs.last?.k === b.dataset.t)); b.textContent = on ? '停止' : TESTS[b.dataset.t][0]; } }
-$('tests').onclick = e => { const k = e.target.dataset.t; if (!k) return; if (ctl.mode === 'test' && ctl.test === k) { rec = null; setMode('free'); return paintRun(); } setMode('free'); ensureRunning(() => { rec = { k, name: preset.name + (same() ? '' : '（已修改）'), id: preset.id, pts: [], t0: null, gear: gearName(), R: 0, cfg: { redline: cfg.redline } }; runs.last = rec; setCtl({ mode: 'test', test: k, dg: gearNo(), gear: 0 }); paintGear(); paintMode(); paintRun(); }); };
-function record(s) {
-  if (!rec || s.tt < 0) return; if (s.st > 0 && rec.t0 === null) { rec.t0 = s.tt; rec.R = s.rpm; }
-  rec.pts.push({ t: s.tt, st: s.st, rpm: s.rpm, tq: s.tq, pb: s.pb }); if (s.tdone) { finish(rec); rec = null; setMode('free'); paintRun(); }
-}
-function finish(q) {
-  const x = q.pts.filter(p => p.st > 0).map(p => ({ ...p, t: p.t - q.t0 })); q.done = true;
-  if (q.k === 'tip') { const n = x.slice(-20); q.f = n.reduce((a, p) => a + p.tq, 0) / n.length; q.t90 = x.find(p => p.tq >= q.f * .9)?.t || 0; q.pb = Math.max(...x.map(p => p.pb)); }
-  if (q.k === 'load') { const d = x; q.min = d.reduce((a, p) => p.rpm < a.rpm ? p : a); q.off = x.find(p => p.st === 2)?.t || 2; q.back = (d[d.length - 1].t - q.off); }
-  if (q.k === 'pull') { q.end = x[x.length - 1]; q.kmh = r => r / 9.5493 * cfg.tyre / (Core.testRatio(cfg, gearNo()) * cfg.final) * 3.6; q.v = [q.kmh(x[0].rpm), q.kmh(q.end.rpm)]; }
-  q.line = x; const prev = runs.other[q.k] || []; q.cmp = prev.filter(p => p.name !== q.name).slice(-1)[0]; runs.other[q.k] = prev.filter(p => p.name !== q.name).concat(q).slice(-6);
-}
-function paintRun() {
-  const svg = $('chR'), q = runs.last, out = $('testOut'); paintTests(); if (!q) { svg.innerHTML = ''; out.textContent = '選一項測試，負載機會自己操作油門和負載。換一台車再測一次，兩條線會疊在一起比較。'; return; }
-  const W = svg.clientWidth, H = svg.clientHeight, [kt, ut, , , dt] = U(), tip = q.k === 'tip', key = tip ? 'tq' : 'rpm', ku = tip ? kt : 1, own = q.line || q.pts.map(p => ({ ...p, t: q.t0 === null ? -1 : p.t - q.t0 })).filter(p => p.t >= 0), cmp = q.done && q.cmp;
-  if (!q.done) out.textContent = own.length ? TESTS[q.k][1] : '正在穩定轉速…';
-  else if (tip) out.innerHTML = `<b>${nf(q.t90, 2)}</b>秒達到九成扭力，最後 <b>${nf(q.f * kt, dt)}</b>${ut}${q.pb > 5e3 ? `，增壓 <b>${nf(q.pb / 1e5, 2)}</b>bar` : ''}`;
-  else if (q.k === 'load') out.innerHTML = `掉了 <b>${nf(q.R - q.min.rpm)}</b>rpm（${nf((1 - q.min.rpm / q.R) * 100)}%），減載後 <b>${nf(q.back, 1)}</b>秒回復`;
-  else out.innerHTML = `${q.gear}，${nf(q.v[0])} 到 ${nf(q.v[1])} km/h 花了 <b>${nf(q.end.t, 1)}</b>秒`;
-  if (!W || H < 40 || own.length < 2) { svg.innerHTML = ''; return; }
-  const LB = 46, B = 24, T = 18, R = 10, tm = Math.max(tip ? 2 : 1, own[own.length - 1].t, cmp ? cmp.line[cmp.line.length - 1].t : 0), lines = [own, ...(cmp ? [cmp.line] : [])], all = lines.flat().map(p => p[key] * ku), lo = tip ? 0 : Math.min(...all) * .92, hi = Math.max(...all) * 1.08, st = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(v => (hi - lo) / v <= Math.max(3, H / 44)) || 5000;
-  const X = t => LB + (W - LB - R) * t / tm, Y = v => H - B - (H - B - T) * (v - lo) / (hi - lo), path = a => a.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p[key] * ku).toFixed(1)).join(''); let s = '';
-  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) s += `<path d="M${LB} ${Y(v)}H${W - R}" stroke="var(--grid)"/><text x="${LB - 7}" y="${Y(v) + 5}" text-anchor="end">${nf(v)}</text>`; const xs = [.25, .5, 1, 2, 5, 10].find(v => tm / v <= Math.max(3, W / 90)) || 10; for (let t = 0; t <= tm + 1e-6; t += xs) s += `<text x="${X(t)}" y="${H - 5}" text-anchor="middle">${nf(t, xs < .5 ? 2 : xs < 1 ? 1 : 0)}${t === 0 ? ' 秒' : ''}</text>`;
-  s += `<text x="${LB}" y="12">${tip ? `扭力（${ut}）` : `轉速（rpm），${q.gear}`}</text>`; if (cmp) s += `<path d="${path(cmp.line)}" fill="none" stroke="var(--base)" stroke-width="2"/>`; s += `<path d="${path(own)}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round"/>`;
-  if (q.done) { const m = tip ? own.find(p => p.t >= q.t90) : q.k === 'load' ? q.min : q.end; s += `<circle cx="${X(m.t)}" cy="${Y(m[key] * ku)}" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"/>`; }
-  s += `<g transform="translate(${W - R} ${H - B - 10 - (cmp ? 18 : 0)})">` + [[q.name, 's1'], ...(cmp ? [[cmp.name, 'base']] : [])].map(([n, c], i) => `<text y="${i * 18}" text-anchor="end" style="fill:var(--ink);stroke:var(--bg);stroke-width:4;paint-order:stroke"><tspan style="fill:var(--${c})">━ </tspan>${n}</text>`).join('') + '</g>'; svg.innerHTML = s;
-}
 
 /* ---------- curves ---------- */
 const peak = (a, k) => a.reduce((x, y) => y[k] > x[k] ? y : x);
@@ -355,7 +331,7 @@ function inspect(pts) {
   clearTimeout(tFix); tFix = setTimeout(paintIssues, 120); clearTimeout(tHalt); tHalt = setTimeout(halt, 500);
 }
 /* a running engine is switched off once the finger has left a setting that would destroy it */
-function halt() { if (ptr) { tHalt = setTimeout(halt, 200); return; } if (!breaks() || allowed === breaks() || !running()) return; stopped = true; if (ctl.mode === 'sweep' || ctl.mode === 'test') { rec = null; setMode('free'); } crankT = 0; setCtl({ ign: 0 }); paintDock(); paintIssues(); }
+function halt() { if (ptr) { tHalt = setTimeout(halt, 200); return; } if (!breaks() || allowed === breaks() || !running()) return; stopped = true; if (ctl.mode === 'sweep') setMode('free'); crankT = 0; setCtl({ ign: 0 }); paintDock(); paintIssues(); }
 function mayStart() { if (!breaks() || allowed === breaks()) return true; stopped = true; openCfg(true); showChecks(); paintIssues(); return false; }
 const showChecks = () => $('cfgTabs').querySelector('[data-v=check]').click();
 $('chk').onclick = showChecks;
@@ -382,7 +358,7 @@ async function startUp() {
   crankT = performance.now() + 2500; starting = false; paintDock();
 }
 const ensureRunning = f => { if (running() && !cranking()) return f && f(); after = f || null; if (running()) return; if (mayStart()) startUp(); else after = null; };
-$('ign').onclick = () => { if (running()) { after = null; crankT = 0; if (ctl.mode === 'sweep' || ctl.mode === 'test') { rec = null; setMode('free'); } setCtl({ ign: 0 }); paintDock(); } else if (mayStart()) startUp(); };
+$('ign').onclick = () => { if (running()) { after = null; crankT = 0; if (ctl.mode === 'sweep') setMode('free'); setCtl({ ign: 0 }); paintDock(); } else if (mayStart()) startUp(); };
 $('snd').onclick = () => { muted = !muted; setMute(); };
 let shownThr = -1;
 function setThr(v) { setCtl({ thr: v }); paintThr(v); }
@@ -415,7 +391,7 @@ $('freeze').onclick = () => { slow = slow ? 0 : 60; paintFreeze(); }; $('crankAt
 /* ---------- frame loop ---------- */
 const LIVE = [['tq', '輸出扭力'], ['pw', '輸出馬力'], ['wh', '輪上馬力'], ['ab', '負載機吸收'], ['map', '歧管壓力'], ['ve', '進氣效率'], ['egt', '排氣溫度'], ['pmax', '最大缸壓'], ['bsfc', '油耗率'], ['t100', '0–100 km/h']];
 $('live').innerHTML = LIVE.map(([k, t]) => `<div><dt>${t}</dt><dd id="lv-${k}">0</dd></div>`).join('');
-let stage = null, last = performance.now(), tSlow = 0, tScope = 0, tRun = 0, dirty = true;
+let stage = null, last = performance.now(), tSlow = 0, tScope = 0, dirty = true;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1e3); last = now;
   if (live !== 'worklet') { if (live === 'page' && (running() || sim.v > .01 || !snap)) { let n = Math.round(dt * 48000); while (n > 0) { sim.render(null, null, Math.min(n, 512)); n -= 512; } } take(sim.snap(now - tScope > 200)); }
@@ -423,20 +399,20 @@ function loop(now) {
   if (slow && s.rpm > 20) { visPhi = (visPhi + s.rpm * 6 * dt / slow) % 720; if (document.activeElement !== $('crankAt')) $('crankAt').value = visPhi; dirty = true; }
   if (view === 'engine') { $('crankOut').textContent = Math.round(visPhi) + '°'; fillRange($('crankAt')); if (stage && (wideMq.matches || $('cfg').hidden) && (dirty || stage.moving() || (slow && s.rpm > 20))) { dirty = false; stage.frame(visPhi, sim, clamp(s.kw / (curve.length ? peak(curve, 'kw').kw : 300), 0, 1) ** 1.5); } }
   const h = $('head'); if (h) h.style.left = visPhi / 7.2 + '%'; const near = s.rpm > cfg.redline * .985; $('revFill').style.transform = `scaleX(${clamp(s.rpm / revMax, 0, 1)})`; $('revFill').classList.toggle('red', near);
-  $('up').classList.toggle('hint', !ctl.auto && s.gear > 0 && s.gear < cfg.gears.length && s.rpm > cfg.redline * .93); if (ctl.mode === 'sweep' || ctl.mode === 'test') paintThr(s.thr); else if (shownThr !== Math.round(ctl.thr * 100)) paintThr(ctl.thr);
+  $('up').classList.toggle('hint', !ctl.auto && s.gear > 0 && s.gear < cfg.gears.length && s.rpm > cfg.redline * .93); if (ctl.mode === 'sweep') paintThr(s.thr); else if (shownThr !== Math.round(ctl.thr * 100)) paintThr(ctl.thr);
   if (view === 'curve') for (const [id, y] of [['chT', s.tq], ['chP', s.kw]]) { const g = geo[id]; if (g) { g.now.setAttribute('cx', g.X(Math.min(s.rpm, g.xm))); g.now.setAttribute('cy', g.Y(y * g.ku)); } }
   if (ctl.mode === 'sweep') { const q = pull[pull.length - 1]; if (s.sweep > 1.3 && s.rpm > (q ? q.rpm : 0) + cfg.redline / 90) { pull.push({ rpm: s.rpm, tq: s.tq, kw: s.tq * s.rpm / 9549.3 }); if (pull.length % 3 === 0) paintCurves(); } if (s.done) { setMode('free'); paintCurves(); } }
-  if (rec && view === 'load' && now - tRun > 90) { tRun = now; paintRun(); }
   if (now - tSlow > 100) { tSlow = now; const u = U(), sm = u[0] * preset.ref[2] < 40 ? 1 : u[4], pd = preset.ref[0] < 40 ? 1 : 0; $('rpm').textContent = nf(Math.round(s.rpm / 10) * 10); $('kmh').textContent = nf(s.v * 3.6); const ab = ctl.mode === 'free' ? 0 : s.load, on = s.rpm > 60;
     if (view === 'data') { const set = (k, v, un) => $('lv-' + k).innerHTML = `${v}<small>${un}</small>`; set('tq', nf(on ? s.tq * u[0] : 0, sm), u[1]); set('pw', nf(on ? s.kw * u[2] : 0, pd), u[3]); set('wh', nf(s.gear && on ? Math.max(0, s.kw) * (cfg.cvt ? Core.ETA_BELT : Core.ETA) * u[2] : 0, pd), u[3]); set('ab', nf(ab * u[0], sm), u[1]); set('map', nf(s.map / 1e3), 'kPa'); set('ve', nf(on ? s.ve * 100 : 0), '%'); set('egt', nf(s.egt - 273), '°C'); set('pmax', nf(on ? s.pmax / 1e5 : 1), 'bar'); set('bsfc', on && s.bsfc > 0 && s.bsfc < 2000 ? nf(s.bsfc) : '－', 'g/kWh'); set('t100', s.t100 ? nf(s.t100, 1) : '－', '秒'); }
     if (view === 'load') { $('absTq').textContent = `${nf(ab * u[0], sm)} ${u[1]}　${nf(ab * s.rpm / 9549.3 * u[2], pd)} ${u[3]}`; $('absBar').style.width = clamp(ab / (curve.length ? peak(curve, 'tq').tq : 400) * 100, 0, 100) + '%'; } paintDock(); }
   if (now - tScope > 200) { tScope = now; if (view === 'data') paintScope(); }
 }
-const ro = new ResizeObserver(() => { dirty = true; refresh(); paintRev(); }); for (const id of ['view', 'charts', 'chR', 'scope', 'revTicks']) ro.observe($(id));
+const ro = new ResizeObserver(() => { dirty = true; refresh(); paintRev(); }); for (const id of ['view', 'charts', 'scope', 'revTicks']) ro.observe($(id));
 
 function boot(d) {   // d: state kept across a republish
   let s = d && d.v === 2 ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem('powerband')); } catch (e) { }
-  if (s && s.v === 2 && s.cfg && byId(s.id) && s.cfg.cyl) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; Object.assign(mix, s.mix); env = s.env || env; ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
+  if (s && s.v === 2) { s.v = 3; if (s.mix) delete s.mix.vAir; }   // the old airflow slider was a constant hiss
+  if (s && s.v === 3 && s.cfg && byId(s.id) && s.cfg.cyl) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
   kindTab = preset.kind; $('unit').value = unit; setCtl({ ...ctl, ...mix, target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4) });
   stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; paintAuto(); paintFreeze(); paintMode(); paintNav(); setThr(0); changed({ now: 1, all: 1, noHist: 1 }); pushHist(); paintDock(); requestAnimationFrame(loop);
 }

@@ -33,21 +33,11 @@
       </div>
     </section>
 
-    <section id="v-load" class="v panes" hidden>
-      <div class="seg tabs" id="loadTabs" role="group" aria-label="負載機"></div>
-      <div class="pane" data-p="manual">
-        <h2>手動加負載</h2>
-        <div class="seg" id="modeSeg" role="group" aria-label="負載模式"></div>
-        <label class="row" for="loadVal"><span id="loadLbl"></span><input type="range" id="loadVal"><output id="loadOut"></output></label>
-        <div class="absorb"><span>負載機吸收</span><strong id="absTq">0</strong><div class="meter"><i id="absBar"></i></div></div>
-        <p class="note" id="modeHelp"></p>
-      </div>
-      <div class="pane" data-p="test">
-        <h2>負載反應測試</h2>
-        <div class="tests" id="tests"></div>
-        <svg id="chR" role="img" aria-label="反應測試的紀錄曲線"></svg>
-        <p class="result" id="testOut" role="status"></p>
-      </div>
+    <section id="v-load" class="v" hidden>
+      <div class="seg" id="modeSeg" role="group" aria-label="負載模式"></div>
+      <label class="row" for="loadVal"><span id="loadLbl"></span><input type="range" id="loadVal"><output id="loadOut"></output></label>
+      <div class="absorb"><span>負載機吸收</span><strong id="absTq">0</strong><div class="meter"><i id="absBar"></i></div></div>
+      <p class="note" id="modeHelp"></p>
     </section>
 
     <section id="v-curve" class="v" hidden>
@@ -132,7 +122,7 @@
         <p class="keys"><kbd>↑</kbd> 油門　<kbd>↓</kbd> 煞車　<kbd>→</kbd> 進檔　<kbd>←</kbd> 退檔　<kbd>E</kbd> 發動或熄火　<kbd>M</kbd> 聲音</p>
         <p>iPhone 開著靜音模式時，網頁不會出聲。</p>
         <h3>模型怎麼算</h3>
-        <p>每個汽缸逐步計算容積、氣門流量、燃燒與散熱，進排氣管用雙向壓力波連起來。扭力來自缸內壓力減去摩擦，聲音就是尾管流量的變化，沒有錄音檔。</p>
+        <p>每個汽缸逐步計算容積、氣門流量、燃燒與散熱，進排氣管用雙向壓力波連起來。扭力來自缸內壓力減去摩擦，聲音也從同一套計算來：每次爆炸推出的氣體，經過排氣管、消音器、鋼殼、車身和地面，才到你的耳朵。沒有使用任何錄音。</p>
         <p>車重、齒比和終傳比採用查得到的公布值，查不到的會在「和實車對照」標成估計。凸輪、管長和流量是配合公布的馬力與扭力調出來的，不是原廠數據。適合比較差異和聽聲音，不能當實車調校的依據。</p>
       </div>
     </div>
