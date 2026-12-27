@@ -6,7 +6,7 @@
 先看 [`docs/quick.md`](docs/quick.md)（一頁）。平常只需要一個指令：
 ```bash
 ./one jet parts                          # 有哪些零件，在哪一行
-./one jet 後照鏡 scale=1.1 out=.02 at=底   # 微調、重建、檢查、和網站版比對、拍圖
+./one jet 後照鏡 scale=1.1 out=.02 at=接點 # 微調、重建、檢查、和網站版比對、拍圖
 ./one jet save                           # 放進網站資料夾
 ```
 

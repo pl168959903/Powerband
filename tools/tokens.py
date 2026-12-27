@@ -1,4 +1,4 @@
-"""tokens.py [開始時間 [結束時間]]：統計這個對話的用量（時間為 UTC，例如 2026-12-27T21:41）。FILE=路徑 可指定紀錄檔，-v 逐步列出"""
+"""tokens.py [開始時間 [結束時間]]：統計這個對話的用量，不寫時間就從最後一次 /clear 或自動壓縮算起（時間為 UTC，例如 2026-12-27T21:41）。FILE=路徑 可指定紀錄檔，-v 逐步列出"""
 import json,sys,os,glob
 a=[x for x in sys.argv[1:] if x!='-v']; t0=a[0] if a else ''; t1=a[1] if len(a)>1 else '9'
 f=os.environ.get('FILE') or max(glob.glob(os.path.expanduser('~/.claude/projects/*/*.jsonl')),key=os.path.getmtime)
@@ -7,6 +7,7 @@ for l in open(f):
     try: d=json.loads(l)
     except ValueError: continue
     m=d.get('message') or {}; c=m.get('content')
+    if not a and (d.get('subtype')=='compact_boundary' or d.get('type')=='user' and isinstance(c,str) and '<command-name>/clear</command-name>' in c): t0=max(t0,d['timestamp'])
     if d.get('type')=='assistant' and m.get('id'):
         s=S.setdefault(m['id'],dict(t=d['timestamp'],u=m.get('usage') or {},tools={}))
         for x in c or []:

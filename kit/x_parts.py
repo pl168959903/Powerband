@@ -95,6 +95,19 @@ KEYS = {'part', 'mat', 'side', 'scale', 'ahead', 'up', 'out', 'rot', 'at', 'pain
 def take(M, k):
     """give the chosen faces their own points"""
     ids, inv = np.unique(M.F[k], return_inverse=True); n = len(M.V); M.V = np.vstack([M.V, M.V[ids]]); M.F = M.F.copy(); M.F[k] = inv.reshape(-1, 3) + n; return slice(n, n + len(ids))
+def spots(V, F, n, seed=1):
+    """points spread over a surface"""
+    t = V[F]; a = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) + 1e-15; r = np.random.default_rng(seed); i = r.choice(len(F), n, p=a / a.sum()); u, v = r.random((2, n, 1)); k = (u + v) > 1; u, v = np.where(k, 1 - u, u), np.where(k, 1 - v, v); t = t[i]; return np.vstack([t[:, 0] + u * (t[:, 1] - t[:, 0]) + v * (t[:, 2] - t[:, 0]), V[np.unique(F)]])
+def joint(b, S):
+    """distance between the chosen faces and the rest of the vehicle (0 = they touch), and the middle of the place where they are closest"""
+    from scipy.spatial import cKDTree
+    P = np.vstack([spots(M.V, M.F[k], 20000) for _, M, k in S]); lo, hi = P.min(0) - .03, P.max(0) + .03; sel = {r: k for r, _, k in S}; Q = []
+    for r, M in roots(b):
+        if r in ('wf', 'wr'): continue
+        f = M.F[~sel[r][:len(M.F)]] if r in sel else M.F; c = M.V[f]; f = f[(c.max(1) > lo).all(1) & (c.min(1) < hi).all(1)]
+        if len(f): Q.append(spots(M.V, f, 80000))
+    if not Q: return 9., P.mean(0)
+    d, _ = cKDTree(np.vstack(Q)).query(P, workers=-1); k = d < d.min() + .003; return float(max(0, d.min() - .0012)), P[k].mean(0)
 def tweak(b, ops):
     for o in ops:
         bad = set(o) - KEYS; assert not bad, f'tweak: unknown {bad}, known {sorted(KEYS)}'
@@ -117,19 +130,23 @@ def tweak(b, ops):
         if o.get('paint'):
             for r, M, k in S:
                 for i in np.where(k)[0]: M.M[i] = tagged(Mat(o['paint']), M.M[i].t)
-        P = np.vstack([M.V[np.unique(M.F[k])] for _, M, k in S]); lo, hi = P.min(0), P.max(0); c = (lo + hi) / 2; at = o.get('at', '中')
-        if isinstance(at, str): c = {'中': c, '底': A([c[0], lo[1], c[2]]), '頂': A([c[0], hi[1], c[2]]), '前': A([lo[0], c[1], c[2]]), '後': A([hi[0], c[1], c[2]]), '內': A([c[0], c[1], c[2] - np.sign(c[2]) * (hi[2] - lo[2]) / 2])}[at]
+        P = np.vstack([M.V[np.unique(M.F[k])] for _, M, k in S]); lo, hi = P.min(0), P.max(0); c = (lo + hi) / 2; at = o.get('at', '中'); d0, J = joint(b, S)
+        if isinstance(at, str): c = {'接點': J, '中': c, '底': A([c[0], lo[1], c[2]]), '頂': A([c[0], hi[1], c[2]]), '前': A([lo[0], c[1], c[2]]), '後': A([hi[0], c[1], c[2]]), '內': A([c[0], c[1], c[2] - np.sign(c[2]) * (hi[2] - lo[2]) / 2])}[at]
         else: c = A([b.fa + b.wb / 2 - at[0], at[1], at[2]], float)
         K = A(o.get('scale', 1), float) * np.ones(3); out = -1. if side == '左' else 1.; d = A([-o.get('ahead', 0), o.get('up', 0), o.get('out', 0) * out], float); R = o.get('rot')
         def f(Q):
-            q = Mesh((A(Q, float) - c) * K); q = q.rot(R[0], R[1] * (out if R[0] != 'z' else 1)) if R else q; return q.V + c + d
+            q = Mesh((A(Q, float) - c) * K); q = q.rot(R[0], R[1] * (out if R[0] != 'z' else 1)) if R else q; 
+            if at != '接點': return q.V + c + d
+            h = np.linalg.norm(A(Q, float) - c, axis=1); w = np.clip(h / (.45 * far), 0, 1); return q.V + c + d * (w * w * (3 - 2 * w))[:, None]     # the foot stays, the stem stretches, the far part moves as one piece
+        far = max(1e-6, np.linalg.norm(P - c, axis=1).max())
         for r, M, k in S: s = take(M, k); M.V[s] = f(M.V[s])
         E = b.meta.get('exh', [])                                       # flames follow the pipe they come out of
         for e in E:
             p = A(e[:3], float); p = p * [1, 1, -1] if p[2] < 0 and not side else p
             if '消音' in o['part'] or '排氣' in o['part']:
                 if (p > lo - .03).all() and (p < hi + .03).all(): g = f(p[None])[0] * ([1, 1, -1] if e[2] < 0 and not side else 1); e[:3] = [round(float(v), 4) for v in g]
-        print('改', o['part'], side or '', sum(int(k.sum()) for *_, k in S), '面', {k: v for k, v in o.items() if k not in ('part', 'side', 'note')})
+        d1 = joint(b, S)[0]; say = lambda d: '貼合' if d < .0005 else '離最近的零件 30 mm 以上' if d > .03 else f'分離 {d * 1000:.0f} mm'
+        print('改', o['part'], side or '兩邊', ' '.join(f'{k}={v}' for k, v in o.items() if k not in ('part', 'side', 'note')), f'｜接點：{say(d1)}（改前{say(d0)}）' + ('　注意：接點分離了，改用 at=接點' if d1 > d0 + .001 else ''))
 
 # ---------- .glb with one object per part, for Blender ----------
 def export(b, path):

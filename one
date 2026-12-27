@@ -2,13 +2,13 @@
 """./one <車> [零件] [scale=1.1 out=.02 …]：改、重建、檢查、比對、拍圖一次做完，只印重點
   ./one jet                      重建整台，和網站上的版本比對，圖在 out/one_jet.jpg
   ./one jet 後照鏡                同上，並放大後照鏡（左：網站版，右：新版）
-  ./one jet 後照鏡 scale=1.1 out=.02 at=底    先把這筆微調寫進 tweak/jet.json，再做上面的事
+  ./one jet 後照鏡 scale=1.1 out=.02 at=接點  先把這筆微調寫進 tweak/jet.json，再做上面的事
   ./one jet parts [零件]          列出零件的大小、位置、在哪一行做的（不重建）
   ./one jet undo                 拿掉最後一筆微調，再重建
   ./one jet save                 把做好的檔案放進 site/m，並更新零件清單
   ./one fn stamp                 查共用函式：在哪個檔、參數、說明（可只打一部分）
   ./one jet glb                  輸出零件有名字的 out/jet.glb，給 Blender 用
-微調欄位：scale 倍率（或 前後,上下,左右）｜ahead 往前 up 往上 out 往外（公尺）｜rot=y,10 轉幾度｜at=中|底|頂|前|後|內 以哪裡為準｜side=左|右 只改一邊｜mat=材質 只改這種材質｜paint=材質 換材質｜hide=1 隱藏"""
+微調欄位：scale 倍率（或 前後,上下,左右）｜ahead 往前 up 往上 out 往外（公尺）｜rot=y,10 轉幾度｜at=接點|中|底|頂|前|後|內 以哪裡為準｜side=左|右 只改一邊｜mat=材質 只改這種材質｜paint=材質 換材質｜hide=1 隱藏"""
 import sys, os, json, re, subprocess as sp, time, shutil, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H); a = sys.argv[1:]; T0 = time.time()
 if not a: sys.exit(__doc__)
@@ -32,7 +32,7 @@ def build(**k):
     [print(l) for l in r.stdout.split('\n') if l.startswith('改 ')]; r = sp.run([sys.executable, 'bundle.py', i], env=dict(env, SRC='./', OUT='out/m/'), capture_output=True, text=True); r.returncode and sys.exit(r.stderr[-600:])
 if a[:1] == ['parts']:
     if not os.path.exists(IDX) and not os.path.exists(NEW): build()
-    D = json.load(open(IDX if os.path.exists(IDX) else NEW)); q = a[1] if len(a) > 1 else None
+    p = max((p for p in (IDX, NEW) if os.path.exists(p)), key=os.path.getmtime); D = json.load(open(p)); print('（最近一次重建的結果）' if p == NEW else '（網站版）'); q = a[1] if len(a) > 1 else None
     if q: [print(row(n, e), '｜材質', ' '.join(e['mats'])) for n, e in D.items() if q in n]
     else: L = sorted((n for n in D if re.fullmatch(r'L\d+', n)), key=lambda n: int(n[1:])); print('有名字：', '、'.join(n for n in D if n not in L)); print(f'只有行號（{src}）：', ' '.join(L))
     sys.exit()
@@ -57,9 +57,12 @@ else: build()
 t1 = time.time(); N = json.load(open(NEW)); O = json.load(open(IDX)) if os.path.exists(IDX) else None
 sz = os.path.getsize(BIN); al = [e for e in N.values()]; print(f'{i} 重建完成 {sz // 1024} KB（網站版 {os.path.getsize(OLD) // 1024} KB）' + ('　超過 680 KB 上限' if sz > 680000 else ''))
 if O is not None:                                                       # which parts are not as in the list saved with the last version
-    d = [n for n in N if n not in O or N[n]['n'] != O[n]['n'] or max(abs(np.array(N[n]['lo'] + N[n]['hi']) - (O[n]['lo'] + O[n]['hi']))) > .0004]; g = [n for n in O if n not in N]
+    d = [n for n in N if n not in O or abs(N[n]['n'] - O[n]['n']) > .03 * O[n]['n'] or max(abs(np.array(N[n]['lo'] + N[n]['hi']) - (O[n]['lo'] + O[n]['hi']))) > .0004]; g = [n for n in O if n not in N]
     print('變動零件：', '、'.join(d[:14]) + (f' 等 {len(d)} 個' if len(d) > 14 else '') if d else '無', ('｜消失：' + '、'.join(g[:8])) if g else '')
     if any('儀表' in n for n in d) and i in json.load(open('clk.json')): print('儀表有動：指針位置要重算，執行 python3 clk.py 後再跑一次')
+if focus and O:
+    for n in [n for n in N if re.fullmatch(focus, n) and n in O][:4]:
+        z = [[(e['lo'][k], e['hi'][k]) for k in range(3)] for e in (O[n], N[n])]; print(f'{n}：', '｜'.join(f'{t} {(a[1] - a[0]) * 100:.1f}→{(b[1] - b[0]) * 100:.1f} 公分' for t, a, b in zip(('長', '高', '寬'), *z)), f'｜最外側離中心 {z[0][2][1] * 100:.1f}→{z[1][2][1] * 100:.1f}')
 # numbers: lamps, pipes, faces turned inwards; told only where they are worse than in the live version
 def chk(c, m, **k): return sp.Popen([sys.executable, *c], env=dict(env, **k), stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
 Q = {(n, w): chk(c, w, **({'M': m} if n == '燈具與排氣管' else {})) for w, m in (('舊', 'site/m'), ('新', 'out/m')) for n, c in (('燈具與排氣管', ['func.py', '-q', i]), ('朝內的面', ['chk/inside.py', m, i]))}
