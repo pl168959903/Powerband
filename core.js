@@ -123,7 +123,7 @@ function EngineCore() {
       this.dE = new Float64Array(n);
       const lp = fc => 1 - Math.exp(-2 * PI * fc / fr);
       this.aI = lp(9000); this.aE = lp(8500); this.aH = lp(12000 * Math.pow(.055, cfg.muffler)); this.aR = lp(3600); this.gE = .985;
-      this.aH2 = lp(9000); this.aB = lp(2600);
+      this.lt = this.lt || new Float64Array(2); this.aT = lp(900); this.aH2 = lp(9000); this.aB = lp(2600);
       const mref = this.mref = .5 * this.Ve * cfg.redline / 60 * 1.18 * (1 + cfg.boost);
       this.kb = ((2500 + 20000 * cfg.muffler) + cfg.boost * 75000) / Math.pow(mref / this.ng, 2);
       this.Vp = Math.max(.0008, this.Ve * 1.3);
@@ -322,7 +322,7 @@ function EngineCore() {
       }
       if (!this.jn) for (let i = 0; i < this.np; i++) { const pj = this.grp[i] ? this.pj1 : this.pj0; this.lE2[i] += this.aB * ((pj - ex[i]) * .93 - this.lE2[i]); EB[i * CL + w0] = this.lE2[i]; }
       const X = cfg.xpipe && ng === 2, px = X ? (Yc * (fo[0] + fo[1]) + Yh * (hb[0] + hb[1])) / (Yc + Yh) : 0;
-      const end = this._end, sn = this._sn, thru = (.9 - .75 * cfg.muffler) / this.Zc;   // sound only: the part of each wave that shoots straight through a perforated silencer core
+      const end = this._end, sn = this._sn, thru = (.9 - .75 * cfg.muffler) / this.Zc, lt = this.lt;   // sound only: treble shoots straight through a perforated silencer core. The low notes spread into the chamber: let through as well, they would cancel the firing note at some speeds
       for (let j = 0; j < ng; j++) {
         const q = j * 6, pj = X ? px : 2 * (Yc * fo[j] + Yh * hb[j]) / (Yc + Yh);
         G[(q + 1) * GL + gw] = pj - fo[j];
@@ -333,7 +333,7 @@ function EngineCore() {
         const et = this.rd(q + 4, this.dT); gl[q + 2] += this.aR * (et - gl[q + 2]);
         gl[q + 3] += this.aH2 * (-.96 * gl[q + 2] - gl[q + 3]); G[(q + 5) * GL + gw] = gl[q + 3];
         end[j] = (et + .96 * gl[q + 2]) / this.Zt;
-        if (this.aud) { const u = et * 1.7e-5 * c.rasp; sn[j] = (this.rd(q + 4, Math.max(1.01, this.dT * (1 - (u > .4 ? .4 : u < -.4 ? -.4 : u)) + this.wob[j])) + .96 * gl[q + 2]) / this.Zt + thru * fo[j]; } this.mg[j] += dt * 30 * (Math.abs(end[j]) - this.mg[j]);
+        if (this.aud) { const u = et * 1.7e-5 * c.rasp; sn[j] = (this.rd(q + 4, Math.max(1.01, this.dT * (1 - (u > .4 ? .4 : u < -.4 ? -.4 : u)) + this.wob[j])) + .96 * gl[q + 2]) / this.Zt + thru * (fo[j] - (lt[j] += this.aT * (fo[j] - lt[j]))); } this.mg[j] += dt * 30 * (Math.abs(end[j]) - this.mg[j]);
       }
 
       /* plenum and throttle */
@@ -474,7 +474,7 @@ function EngineCore() {
         /* loudness levelling so idle stays audible next to full load. It follows what an ear hears, not the deep bass, and is slow enough to leave every hit its punch */
         const mix = (two ? .85 * (a + b) : a) + .5 * x + .5 * m; lps[2] += kv * (mix - lps[2]); let lv = Math.abs(mix) * .85 + Math.abs(mix - lps[2]) * .65;
         if (two) { const d = .85 * (a - b); lps[3] += kv * (d - lps[3]); const ld = Math.abs(d) * .85 + Math.abs(d - lps[3]) * .65; lv = .85 * Math.sqrt(lv * lv + ld * ld); }   // two tailpipes in opposite phase cancel in the sum but not in the ears
-        this.env += (lv - this.env) * (lv > this.env ? 26 : 2.2) / fs; const gv = c.vol * .68 * this.ease * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .66);
+        this.env += (lv - this.env) * (lv > this.env ? 26 : 2.2) / fs; const gv = c.vol * .81 * this.ease * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6);
         A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.v > .3 ? this.wheels(fs, rn) * c.vRoll : 0)) * c.vol;
       }
       this.ck = k;
@@ -569,19 +569,20 @@ function EngineCore() {
     };
     /* the steel shell rings too: a round can, a flat oval box and a folded chamber box each have their own row of notes */
     const RING = { cham: [1, 1.38, 1.93, 2.35, 3.08, 3.72, 4.9, 6.1, 7.4], str: [1, 1.71, 2.62, 3.4, 4.63, 5.9, 7.2, 8.8, 10.5], twin: [1, 1.52, 2.08, 2.71, 3.33, 4.17, 5.3, 6.6, 8.1], short: [1, 2.2, 3.05, 4.4, 5.2, 6.9, 8.3, 9.7, 11.6] }[kind];
+    /* (steel walls are 15-25 dB quieter than the open pipe: they colour the note, they do not carry it) */
     const shell = tune => { const h = buf(), f0 = 420 / Math.pow(size, .85) * tune; RING.forEach((q, i) => mode(h, f0 * q * (1 + .03 * rnd()), (kind === 'str' || kind === 'short' ? .03 : .05) / Math.sqrt(q), (i % 2 ? -1 : 1) / Math.pow(q, .35))); return norm(h); };
 
     /* source at (x across, y ahead, z up) heard at two points a head apart */
     const place = (h, x, y, z, ear, gain, tail) => [-1, 1].map(side => {
       const o = buf(), ex = side * ear.w, dx = x - ex, dy = y - ear.y, d = Math.hypot(dx, dy, z - ear.z), g = Math.hypot(dx, dy, z + ear.z), d0 = Math.hypot(x, y - ear.y, z - ear.z) - ear.w - .05, dull = lowpass(h.slice(), 1500), put = (dist, a, h) => { const t = Math.max(0, dist - d0) / 343 * fs, q = t | 0, f = t - q; for (let i = 0; i < N - q - 1; i++) { o[i + q] += h[i] * a * (1 - f); o[i + q + 1] += h[i] * a * f; } };
-      put(d, gain * d0 / d, h); put(g, gain * d0 / g * .45, dull);        // rough asphalt scatters the treble, so only the lower notes come back as one clear reflection
+      put(d, gain * d0 / d, h); put(g, gain * d0 / g * .2, dull);        // rough asphalt scatters the treble, so only the lower notes come back as one clear reflection
       if (tail) { const K = 70, soft = lowpass(h.slice(), 2600); for (let j = 0; j < K; j++) { const n = Math.round((.004 + .075 * (j + .5 + .5 * rnd()) / K) * fs), a = tail * gain * Math.sign(rnd()) * Math.exp(-3.6 * j / K) / 4.2; for (let i = 0; i < N - n; i++) o[i + n] += soft[i] * a; } }   // rough ground and things around it: different at each ear
       return o;
     });
     const even = (pair, gain) => { let e = 0, n = 0; for (let f = 60; f < 2200; f *= 1.18, n++) for (const h of pair) { const w = 2 * PI * f / fs, c = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = h[i] + c * a - b; b = a; a = t; } e += a * a + b * b - c * a * b; } e = gain / Math.sqrt(e / n / 2); for (const h of pair) for (let i = 0; i < N; i++) h[i] *= e; return pair; };
     const ear = inside ? { w: .1, y: 0, z: 1.1 } : { w: .12, y: -5.2, z: .6 }, back = car ? -2.2 : -.7, pipe = [silencer(1), silencer(1.05)], ring = [shell(1), shell(1.04)], out = [];
     for (let b = 0; b < 2; b++) {
-      const h = pipe[b], q = ring[b], w = .3 + .4 * mu; for (let i = 0; i < N; i++) h[i] += w * q[i]; lowpass(h, 30000 * Math.pow(.03, mu)); norm(h);
+      const h = pipe[b], q = ring[b], w = .06 + .08 * mu; for (let i = 0; i < N; i++) h[i] += w * q[i]; lowpass(h, 15000 * Math.pow(.03, mu)); norm(h);
       if (inside && car) { lowpass(lowpass(h, 1500), 2600); norm(h); for (const [f, a] of [[58, .03], [91, .025], [134, .02]]) mode(h, f, .09, a); norm(h); }   // through the floor and rear bulkhead, with the cabin's own boom
       if (road) { out.push(even([h, h.slice()], 1)); continue; }
       out.push(even(place(h, two ? (b ? .5 : -.5) : car ? .45 : .22, back, cfg.outz || .33, ear, 1, inside ? .1 : .16), inside && car ? .7 : 1));
@@ -589,8 +590,8 @@ function EngineCore() {
     const V = cfg.rotors ? cfg.rotors * swept(cfg) * 1.5 / 1e3 : cfg.cyl.length * PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6, box = buf(); box[0] = 2; for (const [f, t, a] of [[150 / Math.cbrt(V / 2), .03, .10], [330 / Math.cbrt(V / 2), .02, .12], [690, .012, .14], [1240, .008, .12]]) mode(box, f, t, a); lowpass(box, inside && car ? 2600 : 5200); norm(box);
     const block = buf(); [620, 940, 1310, 1720, 2260, 2890, 3650, 4600].forEach((f, i) => mode(block, f * Math.pow(Math.max(.3, V / cfg.cyl.length) / .5, -.18), .011 - .0007 * i, (i % 2 ? -1 : 1) * (1 - .07 * i))); if (inside && car) lowpass(block, 1800); norm(block);
     const air = buf(); air[0] = 1; lowpass(air, inside && car ? 2200 : 9000); norm(air);
-    if (road) { out.push(even([box, box.slice()], .5), even([block, block.slice()], .35), even([air, air.slice()], .5)); return out; }
-    out.push(even(place(box, .1, car ? 1.4 : .35, .7, ear, 1, .08), inside ? .9 : .4), even(place(block, 0, car ? 1.5 : .2, .5, ear, 1, .08), inside ? .7 : .3), even(place(air, .15, car ? 1.4 : .3, .6, ear, 1, .1), inside ? .6 : .4));
+    if (road) { out.push(even([box, box.slice()], .5), even([block, block.slice()], car ? .14 : .35), even([air, air.slice()], .5)); return out; }
+    out.push(even(place(box, .1, car ? 1.4 : .35, .7, ear, 1, .08), inside ? .9 : .4), even(place(block, 0, car ? 1.5 : .2, .5, ear, 1, .08), inside ? .7 : car ? .12 : .3), even(place(air, .15, car ? 1.4 : .3, .6, ear, 1, .1), inside ? .6 : .4));
     return out;
   }
   /* A person at the roadside, facing the road; the vehicle passes from left to right. Works on what the filters of acoustics(..., 'road') give out.
