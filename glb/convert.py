@@ -57,4 +57,25 @@ def back(a,ref,out):
         V,N,ao,F=D[(p['n'],p['m'])]; lo,hi=V.min(0),V.max(0); sc=np.maximum(hi-lo,1e-6)/65535; q=np.round((V-lo)/sc).astype(np.uint16); n=N/np.maximum(1e-12,abs(N).sum(1))[:,None]; x,y,z=n.T; w=z<0; u=np.where(w,(1-abs(y))*np.where(x<0,-1,1),x); v=np.where(w,(1-abs(x))*np.where(y<0,-1,1),y); u,v=(np.clip(np.round((g*.5+.5)*4095),0,4095).astype(np.int64) for g in (u,v)); big=len(V)>65535
         blob+=q.T.tobytes()+np.array([u>>4,v>>4,(u&15)<<4|v&15,np.round(np.clip(ao,0,1)*127)]).astype(np.uint8).tobytes()+np.diff(F.ravel(),prepend=0).astype(np.int32 if big else np.int16).tobytes(); H['parts'].append(dict(n=p['n'],m=p['m'],v=len(V),f=len(F),lo=[float(t) for t in lo],sc=[float(t) for t in sc],big=int(big)))
     j=json.dumps(H,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(out,'wb').write(gzip.compress(struct.pack('<I',len(j))+j+blob,9))
-{'to':to,'back':back}[sys.argv[1]](*sys.argv[2:])
+class Glb:
+    """small writer: meshes with one primitive per material, nodes by name"""
+    def __init__(s,extra=None): s.G=dict(asset=dict(version='2.0',generator='Powerband'),scene=0,scenes=[dict(nodes=[],extras=extra or {})],nodes=[],meshes=[],materials=[],accessors=[],bufferViews=[],buffers=[]); s.B=bytearray(); s.m={}
+    def acc(s,x,ct,ty,tg,mm=False):
+        s.B+=b'\0'*(-len(s.B)%4); s.G['bufferViews'].append(dict(buffer=0,byteOffset=len(s.B),byteLength=x.nbytes,target=tg)); s.B.extend(x.tobytes()); d=dict(bufferView=len(s.G['bufferViews'])-1,componentType=ct,count=len(x),type=ty)
+        if mm: d.update(min=x.min(0).tolist(),max=x.max(0).tolist())
+        s.G['accessors'].append(d); return len(s.G['accessors'])-1
+    def mesh(s,name,prims):
+        L=[]
+        for P,N,F,m in prims:
+            if m['name'] not in s.m: s.m[m['name']]=len(s.G['materials']); s.G['materials'].append(m)
+            L.append(dict(attributes=dict(POSITION=s.acc(np.ascontiguousarray(P,np.float32),5126,'VEC3',34962,True),NORMAL=s.acc(np.ascontiguousarray(N,np.float32),5126,'VEC3',34962)),indices=s.acc(np.ascontiguousarray(F,np.uint32).ravel(),5125,'SCALAR',34963),material=s.m[m['name']]))
+        s.G['meshes'].append(dict(name=name,primitives=L)); return len(s.G['meshes'])-1
+    def names(s): return [n['name'] for n in s.G['nodes']]
+    def node(s,name,mesh,t=None,k=None):
+        d=dict(name=name,mesh=mesh)
+        if t: d['translation']=[float(q) for q in t]
+        if k: d['scale']=k
+        s.G['nodes'].append(d); s.G['scenes'][0]['nodes'].append(len(s.G['nodes'])-1)
+    def write(s,p):
+        s.B+=b'\0'*(-len(s.B)%4); s.G['buffers']=[dict(byteLength=len(s.B))]; j=json.dumps(s.G,separators=(',',':'),ensure_ascii=False).encode(); j+=b' '*(-len(j)%4); open(p,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(s.B))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(s.B),b'BIN\0')+s.B)
+if __name__=='__main__': {'to':to,'back':back}[sys.argv[1]](*sys.argv[2:])

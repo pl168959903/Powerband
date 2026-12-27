@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""./one <車> [零件] [scale=1.1 out=.02 …]：改、重建、檢查、比對、拍圖一次做完，只印重點
+  ./one jet                      重建整台，和網站上的版本比對，圖在 out/one_jet.jpg
+  ./one jet 後照鏡                同上，並放大後照鏡（左：網站版，右：新版）
+  ./one jet 後照鏡 scale=1.1 out=.02 at=底    先把這筆微調寫進 tweak/jet.json，再做上面的事
+  ./one jet parts [零件]          列出零件的大小、位置、在哪一行做的（不重建）
+  ./one jet undo                 拿掉最後一筆微調，再重建
+  ./one jet save                 把做好的檔案放進 site/m，並更新零件清單
+  ./one fn stamp                 查共用函式：在哪個檔、參數、說明（可只打一部分）
+  ./one jet glb                  輸出零件有名字的 out/jet.glb，給 Blender 用
+微調欄位：scale 倍率（或 前後,上下,左右）｜ahead 往前 up 往上 out 往外（公尺）｜rot=y,10 轉幾度｜at=中|底|頂|前|後|內 以哪裡為準｜side=左|右 只改一邊｜mat=材質 只改這種材質｜paint=材質 換材質｜hide=1 隱藏"""
+import sys, os, json, re, subprocess as sp, time, shutil, numpy as np
+H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H); a = sys.argv[1:]; T0 = time.time()
+if not a: sys.exit(__doc__)
+if a[0] == 'fn':
+    import ast, glob
+    q = a[1] if len(a) > 1 else sys.exit('./one fn <名稱>'); R = []
+    for p in sorted(glob.glob('kit/*.py')):
+        t = ast.parse(open(p).read()); cl = {id(f): c.name + '.' for c in ast.walk(t) if isinstance(c, ast.ClassDef) for f in c.body}
+        R += [(n.name != q, len(n.name), f"{p[4:-3]}:{n.lineno} {cl.get(id(n), '')}{n.name}({ast.unparse(n.args)[:330]})\n    {(ast.get_docstring(n) or '（沒有說明）')[:420]}") for n in ast.walk(t) if isinstance(n, ast.FunctionDef) and q in n.name]
+    R.sort(key=lambda r: r[:2]); e = [r for r in R if not r[0]] or R; print('\n'.join(r[2] for r in e[:8]), f'\n（另有 {len(R) - len(e[:8])} 個名稱相近）' if len(R) > len(e[:8]) else ''); sys.exit()
+i, a = a[0], a[1:]; src = next((p for p in (f'cars/{i}.py', f'bikes/{i}.py') if os.path.exists(p)), None) or sys.exit(f'沒有這台車：{i}')
+if i in ('a80', 'ae86', 'hura', 'p2', 'pv4'): sys.exit(f'{i} 是由授權模型修改的，要有原始檔並用 imp/ 的程式重做，這個指令不處理')
+for d in ('web/m', 'rb', 'out/m', 'out/parts', 'tweak', 'parts', 'pose'): os.makedirs(d, exist_ok=True)
+if not os.path.exists('kit/libdec.so'): sp.run('gcc -O2 -shared -fPIC -o kit/libdec.so kit/dec.c -lm', shell=True, check=True)
+if not os.path.exists('site/m'): sys.exit('先執行：ln -s <網站資料夾> site')
+env = dict(os.environ, PYTHONPATH=H + '/kit', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1'); IDX, NEW, TW, BIN, OLD = f'parts/{i}.json', f'out/parts/{i}.json', f'tweak/{i}.json', f'out/m/{i}.bin', f'site/m/{i}.bin'
+def row(n, e): s = [b - c for b, c in zip(e['hi'], e['lo'])]; c = [(b + c) / 2 for b, c in zip(e['hi'], e['lo'])]; return f"{n}｜{e['n']} 面｜長{s[0]:.3f} 高{s[1]:.3f} 寬{s[2]:.3f}｜前後{c[0]:+.2f} 高{c[1]:.2f} 左右{c[2]:.2f}｜{'兩側' if 'half' in e['at'] else '單件'}｜{src} 第 {','.join(map(str, e['lines'][:6]))} 行"
+def build(**k):
+    r = sp.run([sys.executable, '-W', 'ignore', 'kit/x_parts.py', src], env=dict(env, PARTS=NEW, **k), capture_output=True, text=True); open(f'rb/{i}.txt', 'w').write(r.stdout + r.stderr)
+    if r.returncode: print('重建失敗：', *(r.stdout + r.stderr).strip().split('\n')[-4:], sep='\n'); sys.exit(1)
+    [print(l) for l in r.stdout.split('\n') if l.startswith('改 ')]; r = sp.run([sys.executable, 'bundle.py', i], env=dict(env, SRC='./', OUT='out/m/'), capture_output=True, text=True); r.returncode and sys.exit(r.stderr[-600:])
+if a[:1] == ['parts']:
+    if not os.path.exists(IDX) and not os.path.exists(NEW): build()
+    D = json.load(open(IDX if os.path.exists(IDX) else NEW)); q = a[1] if len(a) > 1 else None
+    if q: [print(row(n, e), '｜材質', ' '.join(e['mats'])) for n, e in D.items() if q in n]
+    else: L = sorted((n for n in D if re.fullmatch(r'L\d+', n)), key=lambda n: int(n[1:])); print('有名字：', '、'.join(n for n in D if n not in L)); print(f'只有行號（{src}）：', ' '.join(L))
+    sys.exit()
+if a[:1] == ['glb']: build(GLB=f'out/{i}.glb'); print(f'out/{i}.glb', os.path.getsize(f'out/{i}.glb') // 1024, 'KB'); sys.exit()
+if a[:1] == ['save']:
+    if not os.path.exists(BIN) or os.path.getmtime(BIN) < max(os.path.getmtime(p) for p in (src, TW) if os.path.exists(p)): sys.exit('程式或微調比成品新，先執行 ./one ' + i)
+    shutil.copy(BIN, OLD); shutil.copy(NEW, IDX); print(f'已放進 site/m/{i}.bin（{os.path.getsize(OLD) // 1024} KB）。發版時記得 MODELS 加 1'); sys.exit()
+L = json.load(open(TW)) if os.path.exists(TW) else []; focus = None; back = list(L)
+if a[:1] == ['undo']: L and print('拿掉', L.pop())
+elif a:
+    focus = a[0]; o = {'part': focus}
+    for x in a[1:]:
+        k, v = x.split('=', 1); V = v.split(',')
+        o[k] = ([V[0], float(V[1])] if k == 'rot' else [float(q) for q in V] if len(V) > 1 else True if k == 'hide' else v if k in ('at', 'side', 'mat', 'paint', 'note') else float(v))
+    if len(o) > 1: L.append(o)
+def put(L): json.dump(L, open(TW, 'w'), ensure_ascii=False, indent=1) if L else os.path.exists(TW) and os.remove(TW)
+if L != back:
+    put(L)
+    try: build()
+    except SystemExit: put(back); print('微調沒有寫入'); raise
+else: build()
+t1 = time.time(); N = json.load(open(NEW)); O = json.load(open(IDX)) if os.path.exists(IDX) else None
+sz = os.path.getsize(BIN); al = [e for e in N.values()]; print(f'{i} 重建完成 {sz // 1024} KB（網站版 {os.path.getsize(OLD) // 1024} KB）' + ('　超過 680 KB 上限' if sz > 680000 else ''))
+if O is not None:                                                       # which parts are not as in the list saved with the last version
+    d = [n for n in N if n not in O or N[n]['n'] != O[n]['n'] or max(abs(np.array(N[n]['lo'] + N[n]['hi']) - (O[n]['lo'] + O[n]['hi']))) > .0004]; g = [n for n in O if n not in N]
+    print('變動零件：', '、'.join(d[:14]) + (f' 等 {len(d)} 個' if len(d) > 14 else '') if d else '無', ('｜消失：' + '、'.join(g[:8])) if g else '')
+    if any('儀表' in n for n in d) and i in json.load(open('clk.json')): print('儀表有動：指針位置要重算，執行 python3 clk.py 後再跑一次')
+# numbers: lamps, pipes, faces turned inwards; told only where they are worse than in the live version
+def chk(c, m, **k): return sp.Popen([sys.executable, *c], env=dict(env, **k), stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+Q = {(n, w): chk(c, w, **({'M': m} if n == '燈具與排氣管' else {})) for w, m in (('舊', 'site/m'), ('新', 'out/m')) for n, c in (('燈具與排氣管', ['func.py', '-q', i]), ('朝內的面', ['chk/inside.py', m, i]))}
+# pictures
+def cams():
+    v = [e for n, e in N.items() if not n.endswith('輪')]; hi, lo = np.max([e['hi'] for e in v], 0), np.min([e['lo'] for e in v], 0); Ln = hi[0] - lo[0]; h = hi[1]; W = 2 * max(hi[2], -lo[2]); c = [(hi[0] + lo[0]) / 2, h * .48, 0]; t = np.tan(np.radians(11)); far = lambda w: max(w / 2 / (t * 4 / 3), h / 2 / t) * 1.10
+    def at(az, el, w): d = far(w); a_, e_ = np.radians(az), np.radians(el); return dict(p=[c[0] + d * np.cos(e_) * np.cos(a_), max(.25, c[1] + d * np.sin(e_)), d * np.cos(e_) * np.sin(a_)], t=c, fov=22, key=1)
+    return [at(38, 10, Ln * .95), at(90, 2, Ln), at(142, 10, Ln * .95), dict(at(90, 60, Ln)), at(0, 4, W), at(180, 4, W), dict(at(158, 6, Ln * .75), brk=1, fire=1, on=1, dark=1), dict(at(22, 6, Ln * .75), on=1, dark=1)]
+C = cams(); S = [dict(c, f=f) for f in (0, 1) for c in C]
+if focus:
+    M_ = [e for n, e in N.items() if re.fullmatch(focus, n)] or sys.exit(f'找不到零件 {focus}。用 ./one {i} parts 看清單')
+    hi, lo = np.max([e['hi'] for e in M_], 0), np.min([e['lo'] for e in M_], 0); two = any('half' in e['at'] for e in M_) and lo[2] > -.02; c = (hi + lo) / 2; r = np.linalg.norm(hi - lo) / 2; d = max(.35, r / np.tan(np.radians(11)) * 1.15); f = 1 if c[0] > 0 else -1
+    for u in ((f, .35, .75), (.25 * f, .15, 1), (-f, .3, .55)): u = np.array(u) / np.linalg.norm(u); S += [dict(p=list(c + u * d), t=list(c), fov=22, key=1, f=k) for k in (0, 1)]
+W, HH = 400, 300; J = f'out/_{i}'; os.makedirs(J, exist_ok=True); lk = f'looks/{i}.json'
+json.dump(dict(files=[os.path.abspath(OLD), os.path.abspath(BIN)], look=json.load(open(lk)) if os.path.exists(lk) else {}, shots=S, w=W, h=HH, dir=J), open(J + '/job.json', 'w')); r = sp.run(['node', 'sc/one.js', J + '/job.json'], capture_output=True, text=True)
+if r.returncode or 'ERR' in r.stdout: print('拍圖失敗：', (r.stdout + r.stderr)[-500:]); sys.exit(1)
+for n in ('燈具與排氣管', '朝內的面'):
+    o_, n_ = (Q[n, w].communicate()[0].strip() for w in ('舊', '新')); o_, n_ = ((q.split('[')[0].strip() for q in (o_, n_)) if n[0] == '朝' else (o_, n_)); print(f'{n}：', '和網站版相同' if o_ == n_ else f'有變化\n  舊 {o_[:300]}\n  新 {n_[:300]}')
+from PIL import Image, ImageDraw
+im = [Image.open(f'{J}/{k}.png').convert('RGB') for k in range(len(S))]; k = len(C); df = [(np.abs(np.asarray(im[q], int) - np.asarray(im[q + k], int)).max(2) > 12).mean() * 100 for q in range(k)]
+print('畫面改動：', ' '.join(f'{n}{v:.1f}%' for n, v in zip(('前側', '正側', '後側', '上', '前', '後', '煞車噴火', '頭燈'), df)))
+G = im[k:2 * k]; z = im[2 * k:]; G += [q for p in range(0, len(z), 2) for q in z[p:p + 2]]; co = 4; sh = Image.new('RGB', (co * W + (co - 1) * 4, -(-len(G) // co) * (HH + 4)), '#555')
+for q, g in enumerate(G):
+    dr = ImageDraw.Draw(g); dr.text((6, 4), str(q + 1) if q < k else ('OLD' if (q - k) % 2 == 0 else 'NEW') + f' {(q - k) // 2 + 1}', fill='#fff'); sh.paste(g, (q % co * (W + 4), q // co * (HH + 4)))
+sh.save(f'out/one_{i}.jpg', quality=88); shutil.rmtree(J); print(f'圖：out/one_{i}.jpg　（重建 {t1 - T0:.0f} 秒，全部 {time.time() - T0:.0f} 秒）')

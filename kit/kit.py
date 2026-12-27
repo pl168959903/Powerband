@@ -6,6 +6,11 @@ from shapely.geometry import Polygon
 import mapbox_earcut as earcut
 A = np.asarray
 
+LABEL = ['']
+def part(name=''):
+    """in a vehicle's program: everything made from here on is this part, e.g. part('車頭蓋'); part() ends it. See x_parts.py"""
+    LABEL[0] = name
+
 class Mesh:
     """triangles with one material each"""
     def __init__(s, V=None, F=None, m='paint'):

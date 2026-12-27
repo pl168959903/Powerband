@@ -19,73 +19,76 @@ c2 .205 .723 .168; c3 .260 .649 .176; c4 .256 .609 .168; c5 .228 .560 .150; c6 .
 i0 .205 .862; i1 .210 .860 .080; i2 .228 .757 .100; i3 .230 .640 .110; i4 .200 .354 .130; j0 .218 .757; j1 .222 .600; j2 .197 .354
 v0 .500 .555; v1 .405 .360; v2 .385 .180; st .349 .208 .164; sa -.012 .363 .176; sb -.118 .309 .203; sc -.045 .241 .186
 b0 .351 .166 .110; b1 .054 .169 .120; b3 -.090 .205 .120; w0 .351 .160; w1 -.090 .200''')
-# bonnet: glossy panel along the middle, faceted white sides, short edge above the lamp
+part('車頭蓋')   # bonnet: glossy panel along the middle, faceted white sides, short edge above the lamp
 f.patch('gloss', '*h0 *gt *ga *gu', 'fu', crown=.003); f.gap('gu ga', .0014); f.patch('paint', '*gu *ga m1 *hk cr2 cr1 *hc hr', 'fu', crown=.002); f.patch('paint', '*gt nm *n0 ni! *hk m1 *ga', 'fu', crown=.0015)
 f.patch('paint', '*n0 ni! *hk *li *hl', 'f') ; f.patch('paint', '*hc cr1 cr2 *hk *lo *hb', 's', crown=.002)
 f.bar([(.484, .8705, .144), (.508, .859, .127), (.531, .8485, .109)], .011, 'gap', .003, 'fu', taper=.4); f.bar([(.350, .848, .1925), (.450, .8145, .1775), (.548, .7805, .1575)], .0028, 'paint4', .0016, 's')
-# lamp opening on each side of the point
+part('頭燈框')   # lamp opening on each side of the point
 LP = lamp(f, '*hk *li *ld *lo', 'f', .036, 'gloss', None, eyes=[(.62, .36, .0165)], bars=[(.004, 'clear', (.30, .62), (.44, .62), (.52, .80)), (.0035, 'clear', (.80, .30), (.80, .80))], face=.85)
-# beak and cheeks in dark metallic
+part('車頭飾板')   # beak and cheeks in dark metallic
 f.patch('paint2', '*hl *li *bk', 'fu', sink=.005, edge='paint2'); f.patch('paint2', '*li *ld *ii *bk', 'fu', crown=.002); f.patch('black', '*bk *ii *u1 *u0', 'd'); f.patch('paint2', '*sk *ld ii! *it *s2', 'su', crown=.002); f.patch('paint2', '*hb *lo *ld *sk', 's', crown=.002)
 f.patch('paint2', '*s2 *it ib! *in *e1 e0! fo!', 's', crown=.003); f.gap('hb sk', .0016); f.gap('sk s2', .0016); f.gap('hb lo', .0014)
 IN = lamp(f, '*ii *it *ib *id', 'fs', .010, 'clear', None, bars=[(.0036, 'reflector', (.08, .08), (.84, .08), (.82, .90))]); cells(f, IN, .010, [('reflector', [(.07, .16), (.80, .16), (.78, .46), (.12, .46)], .004, 9), ('clear', [(.12, .50), (.78, .50), (.74, .92), (.20, .92)], .003, 7)])
 f.patch('black', '*ii *id *u1', 'f'); f.patch('black', '*u1 id! ib in g3 *g4 *v2 v1 v0 *u0', 'f')
 f.patch('gloss', '*in *e1 e2! *e3 *g4 g3', 's', crown=.003); f.patch('black', '*e3 *sa *st *g4', 's')
-# matt leg shield, inside
+part('腿盾內側')   # matt leg shield, inside
 f.patch('black', '*hb sk! *s2 *c2 *hc', 's', crown=-.003); f.patch('black', '*s2 *fo *c3 *c2', 's', crown=.003); f.patch('black', '*fo e0! e1 *e2 *c6 c5! c4! *c3', 's', crown=-.008); bolts(b, [(X(.462), .668)], .2005, .005)
 f.patch('black', '*h0 gu! hr *hc *i1 *i0', 'ub'); f.patch('black', '*i1 *hc *c2 *i2', 'b'); f.patch('black', '*i2 *c2 c3! c4 *c5 *i3', 'b'); f.patch('black', '*i3 *c5 *c6 *i4', 'b'); f.patch('black', '*i0 *i1 *i2 *j0', 'b'); f.patch('black', '*j0 *i2 *i3 *j1', 'b'); f.patch('black', '*j1 *i3 *i4 *j2', 'b')
 f.loft([[(x0, y, z), (x1, y, z), (x1, y, -z), (x0, y, -z)] for y, x0, x1, z in ((1.02, .150, .285, .064), (.96, .165, .290, .062), (.90, .176, .292, .058), (.845, .186, .300, .056), (.74, .222, .310, .066))], 'black', step=.04); keyhole(b, X(.196), .802, .0); leghook(b, X(.236), .70)
-# floor, under-seat cover with its front box
+part('踏板')   # floor, under-seat cover with its front box
 f.pts('''a4 .004 .372 .140; a5 .002 .372; ca .034 .556 .112; cm -.030 .446 .142; cf .050 .566 .066; c0 .050 .566; cb .012 .385 .088; cd .012 .385
 gb -.314 .542 .200; gf -.060 .586 .140; gr -.402 .535 .209; tq -.490 .583 .203; tf -.243 .628 .195; tu -.356 .705 .164; tr -.105 .620 .150''')
 f.patch('black', '*c6 e2! e3 *sa *a4 *i4', 'u'); f.patch('black', '*i4 *a4 *a5 *j2', 'u')
 for z in (.03, .06, .09, .12, .15): f.tube([(.180, .358, z), (.09, .361, z), (.012, .375, z)], .0035, 'rubber', 6, .06, 'half')
 f.patch('black', '*gb *gf ca! *cm *a4 *sa', 's', crown=-.003); f.patch('black', '*ca *cf *cb *a4 cm!', 'sf'); f.patch('black', '*c0 *cf *cb *cd', 'f'); f.patch('gloss', '*gf *tr *cf *ca', 's')
 f.bar([(.046, .470, .062), (.038, .447, .0), ], .006, 'gap', .003, 'f')
-# grey belt under the seat, white strut and sill, white tail
+part('側飾板')   # grey belt under the seat, white strut and sill, white tail
 f.pts('kc -.550 .748 .208; k1 -.770 .778 .158; u2 -.650 .800 .176; l1 -.781 .808 .156; l6 -.759 .741 .148; l2 -.858 .824 .108; l3 -.916 .834 .040; l4 -.906 .802 .038; l5 -.816 .714 .092')
 f.patch('paint3', '*tu tr! *gf *tf', 's', crown=-.007); f.patch('paint3', '*tf *gf gb! *gr *tq', 's', crown=.003); f.bar([(-.350, .712, .166), (-.230, .669, .162), (-.108, .624, .153)], .011, 'paint', .004, 's')
 f.patch('paint', '*gr *gb *sa *sb', 's', crown=.004); f.patch('paint', '*sa *st *sc *sb', 's', crown=.004); f.gap('gr gb', .0014); f.gap('tf gf', .0012); f.gap('tq tf', .0016)
 f.patch('paint', '*tu u2 *l1 *k1 kc *tf', 'su', crown=.003); f.patch('paint', '*tf kc *k1 *l6 *tq', 's', crown=.003)
 f.bar([(-.372, .6555, .2005), (-.460, .692, .2065), (-.545, .7255, .2085)], .0026, 'paint4', .002, 's'); f.bar([(-.600, .742, .2055), (-.690, .7625, .184), (-.745, .7745, .1685)], .0026, 'paint4', .002, 's')
-# folding passenger peg in the strut
+part('折疊腳踏')   # folding passenger peg in the strut
 f.gap([(-.262, .497, .204), (-.150, .408, .196), (-.132, .418, .193), (-.250, .516, .202), (-.262, .497, .204)], .005, 'gap'); f.b.half.add(box(f.a(-.198, .460, .207), (.135, .018, .016), 'alu', .004).rot('z', 38, f.a(-.198, .460, .207)))
-# underbody
+part('底部')   # underbody
 f.patch('black', '*st *sc *b1 *b0', 's'); f.patch('black', '*g4 *st *b0', 's'); f.patch('black', '*sc *sb *b3 *b1', 's'); f.patch('black', '*b0 b1 *b3 *w1 *w0', 'd'); f.patch('black', '*g4 *b0 *w0 *v2', 'f')
-# tail deck, lamps, black tail below
+part('車尾')   # tail deck, lamps, black tail below
 f.pts('''z1 -.640 .806; z0 -.800 .826; z3 -.924 .838; z4 -.908 .803; z5 -.832 .705; ub -.520 .572 .165; br -.918 .650 .072; b4 -.880 .618 .070; o0 -.500 .560 .11; q0 -.500 .560; q1 -.880 .618; z6 -.905 .652''')
 f.patch('paint', '*u2 l1! l2 *l3 *z3 z0 *z1', 'u'); f.gap('l1 l2 l3', .0016)
 TL = lamp(f, '*l1 l2 *l3 *l4 *l5 l6! k1', 'sb', .012, 'gloss', None); f.patch('gloss', '*l3 *z3 *z4 *l4', 'b'); f.patch('gloss', '*l4 *z4 *z5 *l5', 'b')
 f.patch('black', '*tq *l6 l5 *br *b4 ub', 's', crown=.004); f.patch('gloss', '*l5 *z5 *z6 *br', 'b'); f.patch('black', '*br *z6 *q1 *b4', 'b'); f.patch('black', '*ub *b4 *q1 *q0 o0', 'd')
 f.loft([[(-.852, .668, z), (-.846, .690, z), (-.862, .688, z), (-.868, .666, z)] for z in (.032, -.032)], 'red')
-# grab rails standing off the tail
+part('後扶手')   # grab rails standing off the tail
 f.loft([[(x, y - h, z - w), (x, y + h * .6, z - w), (x, y + h, z), (x, y + h * .4, z + w), (x, y - h, z + w * .6)] for x, y, z, w, h in ((-.545, .762, .176, .008, .014), (-.575, .790, .182, .012, .016), (-.640, .828, .180, .014, .016), (-.740, .862, .158, .016, .015), (-.835, .884, .126, .015, .011), (-.888, .894, .100, .010, .006))], 'gloss', to='half', step=.03)
 f.loft([[(x - .020, y, z - .007), (x + .020, y, z - .007), (x + .020, y, z + .007), (x - .020, y, z + .007)] for x, y, z in ((-.690, .796, .098), (-.700, .815, .106), (-.725, .840, .128), (-.750, .860, .150))], 'gloss', step=.02, to='half')
+part('座椅')
 S = f.seat([(.020, .600, .650, .07, 2.6), (.006, .588, .704, .112, 2.9, .82, .4), (-.028, .582, .746, .138, 3, .80, .4), (-.080, .582, .771, .150, 3, .78, .4), (-.150, .600, .784, .158, 3.2, .76, .4), (-.240, .646, .783, .166, 3.2, .74, .4), (-.320, .690, .786, .174, 3.2, .72, .4), (-.400, .730, .800, .176, 3.2, .72, .4), (-.490, .765, .844, .172, 3.2, .72, .4), (-.600, .795, .880, .154, 3, .74, .4), (-.710, .815, .893, .124, 2.8, .78, .4), (-.778, .828, .876, .080, 2.4)])
 stitch = lambda P: _sc._line(S, 'side', [f.a(*q)[:2] for q in curve(A([(*q, 0) for q in P], float), .012)[:, :2]], .0034, 'grey', .0026); f.b.full.add(stitch([(-.030, .728), (-.050, .690), (-.058, .640), (-.056, .592)])); f.b.full.add(stitch([(-.505, .846), (-.455, .810), (-.415, .770), (-.395, .737)]))
 f.loft([[(-.12, .575, z), (-.36, .690, z), (-.72, .805, z), (-.72, .770, z), (-.36, .640, z), (-.12, .555, z)] for z in (.150, -.150)], 'black', step=.06)
-# handlebar cover: dark visor with a V, one light bar each side
+part('把手蓋')   # handlebar cover: dark visor with a V, one light bar each side
 f.pts('''hs0 .276 1.106; hs1 .290 1.117 .062; w1 .240 1.094 .130; w2 .168 1.066 .200; w3 .156 1.022 .212; w4 .176 .976 .196; ht .364 1.018; nc .380 .988; n0 .352 .968; nb .330 .952 .072
 La .363 1.015 .008; Lb .328 1.030 .100; Lc .272 1.043 .188; Ld .284 1.024 .186; Le .372 .995 .008; y0 .180 1.078; y1 .184 1.070 .10; y2 .158 1.050 .172; y3 .164 .985 .186; ya .215 .944; yb .215 .944 .10''')
 f.patch('gloss', '*hs0 *hs1 La *ht'.replace('La', '*La'), 'fu', crown=.003); HC = f.patch('gloss', '*hs1 w1 *w2 *Lc Lb *La', 'fu', crown=.002); lamp(f, '*La Lb *Lc *Ld *Le', 'f', .008, 'gloss', 'screen', bars=[(.0120, 'led', (.03, .5), (.35, .5), (.65, .5), (.95, .5))])
 f.patch('gloss', '*ht *La *Le *nc', 'f'); f.patch('gloss', '*nc *Le *nb *n0', 'f'); f.patch('gloss', '*Lc w2! w3 *w4 *nb *Le Ld', 'fs'); SL = f._grid(HC); f.b.half.add(tube([_xf._bil(SL[0], u, v) for u, v in ((.44, .30), (.33, .50), (.20, .74))], [.0026, .0024, .0012], 'gap', 6, .01))
 f.patch('black', '*hs0 hs1 w1 *w2 *y2 y1 *y0', 'u'); f.patch('black', '*w2 w3 *w4 *y3 *y2', 'b'); f.patch('black', '*n0 *nb w4! *y3 yb *ya', 'd'); f.patch('black', '*y0 y1 *y2 *y3 yb *ya', 'b')
+part()
 pod(f, .232, 1.101, 22, [(-.092, .010), (-.042, .045), (.042, .045), (.092, .010), (.026, -.046), (-.026, -.046)], [(-.108, .012), (-.047, .055), (.047, .055), (.108, .012), (.032, -.060), (-.032, -.060)], 'gloss', screen=(0, 0, .060, .041)); f.b.full.add(ring_at(f, .232, 1.101, 22, .039))
 mirror(f, (.180, 1.078, .165), (.138, 1.222, .318), [(-.088, -.040), (-.076, -.066), (.030, -.058), (.070, -.006), (.082, .042), (.056, .056), (-.036, .036)], .062, via=(.176, 1.158, .185), corner=.012)
-# front mudguard
+part('前土除')   # front mudguard
 f.pts('''fe0 .575 .522; fe1 .650 .522; fe2 .730 .496; fe3 .800 .452; fe4 .846 .404; fa0 .575 .468 .078; fa1 .640 .482 .092; fa2 .700 .458 .096; fa3 .775 .424 .080; fa4 .840 .400 .024; fk .705 .400 .098; fj .715 .350 .100; fl .712 .262 .100; fi .672 .254 .098; fh .600 .420 .094''')
 f.patch('paint', '*fe0 fe1 fe2 fe3 *fe4 *fa4 fa3 fa2 fa1 *fa0', 'u', crown=.010); f.patch('paint', '*fa0 fa1 *fa2 *fl fi *fh', 's'); f.patch('paint', '*fa2 fa3 *fa4 *fk', 's'); f.patch('paint', '*fa2 *fk *fl', 's'); bolts(b, [(X(.690), .335), (X(.690), .285)], .103, .006)
 for sg in (1, -1): f.b.full.add(lathe([(.0004, .008), (.017, .007), (.021, .002), (.023, -.006)], 20, 'amber').scale((1, 1, sg)).move(f.a(.598, .345, .112 * sg)))
-# engine, radiator cover, silencer
+part()   # engine, radiator cover, silencer
 unit(b, cvt='black', cover='black', front=-.41, cyl=(-.47, .06, 10), rad=None, right=False, zo=-.148, airbox=False); dome(b, [(-.51, .10), (-.40, .112), (-.177, .120), (-.103, .105), (-.009, .077), (.046, .033), (.053, -.002), (.031, -.031), (-.048, -.067), (-.186, -.050), (-.356, -.030), (-.500, -.010)], -.095, -.186, shift=(-.10, .01)); dome(b, [(-.290, .172), (-.225, .261), (-.029, .264), (-.002, .232), (.028, .132), (-.003, .107), (-.142, .122), (-.277, .150)], -.095, -.196, n=3.2, shift=(.03, -.01), r=.012); b.full.add(lathe([(.0004, .012), (.046, .010), (.058, .003), (.060, -.03)], 28, 'black').scale((1, 1, -1)).move((b.ra - .02, b.RR - .012, -.166)))
 louvres(f, [(-.593, .410), (-.491, .440), (-.402, .458), (-.341, .394), (-.177, .306), (-.186, .272), (-.244, .249), (-.406, .275), (-.530, .285)], [(-.420, .392), (-.352, .384), (-.194, .300), (-.214, .272), (-.262, .268), (-.372, .300)], .205, 7, ((1, -.62), (.012, .026)), core='gap', rmat='black', r=.004); f.tube([(-.40, .345, .200), (-.27, .272, .200)], .006, 'black', 6, .2)
 header(b, end=(X(-.400), .245, .150))
 can2(f, [(-.390, .262, -.400, .232, .130, .172), (-.440, .300, -.470, .240, .122, .196), (-.560, .385, -.560, .250, .116, .214), (-.670, .440, -.670, .280, .114, .226), (-.725, .455, -.725, .306, .110, .230), (-.795, .462, -.835, .385, .116, .224), (-.815, .455, -.845, .395, .124, .214)], 'black', (4,), .018, cap=('gloss', 3))
 for x, y in ((-.765, .420), (-.610, .358)): f.b.full.add(lathe([(.0004, .004), (.008, .004), (.012, .008), (.015, .004), (.016, -.004)], 16, 'metal').move(f.a(x, y, .228 if x < -.7 else .221)))
 b.shock((X(-.712), .285), (X(-.590), .568), .100, .030, 'spring', 9, both=True)
-# rear: plate on its arm, hugger
+part('車牌架')   # rear: plate on its arm, hugger
 f.loft([[(x - .014, y - .008, z), (x + .014, y + .008, z), (x + .014, y + .008, -z), (x - .014, y - .008, -z)] for x, y, z in ((-.760, .612, .062), (-.812, .590, .060), (-.862, .515, .055), (-.905, .432, .050))], 'black', step=.04); f.plate(-.893, .512, 33); f.loft([[(-.868, .612, z), (-.866, .626, z), (-.892, .624, z), (-.892, .612, z)] for z in (.03, -.03)], 'clear')
 f.loft([[(x - a, y - c, z), (x + a, y + c, z), (x + a, y + c, -z), (x - a, y - c, -z)] for x, y, z, a, c in ((-.600, .500, .066, .0, .010), (-.700, .482, .070, .004, .010), (-.800, .410, .068, .010, .008), (-.865, .310, .060, .014, .006), (-.900, .175, .046, .012, .004))], 'black', step=.03); f.tube([(-.645, .243, -.110), (-.76, .30, -.085), (-.835, .355, -.050)], .010, 'alu', 8, .04); guards(b, a=(75, 120))
+part()
 hose(b, [(X(.25), .95, -.06), (X(.42), .72, -.10), (X(.54), .50, -.110), (X(.60), .30, -.078)])
 sit(f, (-.215, .872), (.120, .364, .110), .10, helmet='paint')
 TQ = lambda *P: _px(f, TL, P)
