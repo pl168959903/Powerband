@@ -2,7 +2,7 @@
 
 引擎試驗台：在瀏覽器裡跑的四行程與轉子引擎模擬器，介面是繁體中文。不用安裝，也不用伺服器，手機和電腦都能用。
 
-- **實車範例**：58 台機車、重機和汽車，依產地和馬力排列，帶入車重、齒比、終傳比和引擎規格，並列出公布值與模擬值的差距。
+- **實車範例**：94 台機車、重機和汽車，依產地和馬力排列，帶入車重、齒比、終傳比和引擎規格，並列出公布值與模擬值的差距。
 - **駕駛**：油門與煞車踏板、進退檔按鈕、自排或手排。速克達用無段變速。
 - **負載機**：空轉、定轉速、定扭力、道路四種負載，會顯示吸收的扭力與馬力。
 - **馬力與扭力曲線**：兩張圖分開畫，可以實際拉轉，也可以留一條舊曲線當對照。
@@ -24,7 +24,7 @@
 2. 燃氣衝出排氣門，在頭段、集氣管、消音器和尾管裡來回反射。聲音取自尾管流量的變化、進氣道流量，以及爆炸敲擊引擎本體的力道。
 3. 氣流聲跟著每一個排氣脈衝起伏，流量小就安靜。
 4. 轉子引擎每個轉子的三面共用一根排氣管，偏心軸每轉一圈就爆炸一次。聲音是這樣算出來的，沒有另外調音色。
-5. 渦輪的哨聲跟著模擬的渦輪轉速走，轉速由增壓值、引擎大小和流量推算，全增壓時每分鐘約 11 到 15 萬轉；高轉速增壓略降時，渦輪仍維持轉速。聲音主要是葉片切過空氣的哨聲，加上空氣被吸進去的氣流聲。收油時進氣管裡的壓力從洩氣閥放掉，可以選原廠回流、直接外洩或沒有裝。
+5. 渦輪的哨聲跟著模擬的渦輪轉速走，轉速由增壓值、引擎大小和流量推算，全增壓時每分鐘約 11 到 15 萬轉；高轉速增壓略降時，渦輪仍維持轉速。聲音主要是葉片切過空氣的哨聲，加上空氣被吸進去的氣流聲。收油時進氣管裡的壓力從洩氣閥放掉，可以選原廠回流、直接外洩或沒有裝。沒有裝的時候，空氣會倒流過渦輪、再回填、再倒流，發出「突突突」的喘振聲；節奏由管內壓力和渦輪轉速算出來，不是寫死的。
 6. 收油回火的次數和大小每台車不同：通勤車幾乎沒有，Aventador 和 RS 3 最明顯。這是依車款特性估的，在設定的「消音器與回火」裡可以改。
 7. 最後經過依這台車算出來的幾組濾波：消音器與吸音棉、鋼殼共鳴、引擎本體與進氣箱共鳴、到兩耳的距離與地面反射。鋼殼比排氣口小 17 dB 以上，只添一點音色；消音器中間的直通芯只讓高音直接穿過，低音會先散進消音室。消音器有四種型式（多腔、兩段、直通、短筒），每台車的長度和排氣口高度也不同。
 8. 渦輪擋在排氣管中間，會把每次爆炸的尖銳部分削掉，所以渦輪車比較悶。有排氣閥門的車，低轉速時閥門關著，聲音悶而小，過了設定轉速或油門踩到底才打開。
@@ -40,13 +40,16 @@
 | 類別 | 車款 |
 |---|---|
 | 機車 | Honda Super Cub C125、Forza 350、Yamaha 勁戰六代 125、NMAX 155、XMAX 300、TMAX 560、SYM DRG BT 158、JET SL+ 158、KYMCO KRV 180、Vespa GTS 300 |
-| 重機 | Kawasaki ZX-25R、Ninja 400、Ninja H2、Yamaha SR400、MT-07、MT-09、YZF-R1、Honda CBR600RR、CBR650R、Gold Wing、Suzuki SV650、Hayabusa、Harley-Davidson XL1200、Fat Boy 114、BMW S 1000 RR、R 1250 GS、KTM 1290 Super Duke R、Triumph Rocket 3 R、Ducati Panigale V4 |
+| 重機（日本） | Suzuki GSX-R1000R、GSX-R750、GSX-R600、GSX-S1000、GSX-8S、SV650、Hayabusa；Honda CBR1000RR-R、CBR600RR、CBR650R、CB400 Super Four、CB1300 Super Four、VFR800F、Rebel 1100、GB350、Gold Wing；Yamaha YZF-R1、YZF-R6、YZF-R3、MT-10、MT-09、MT-07、VMAX、SR400；Kawasaki Ninja ZX-10R、ZX-6R、ZX-4R、ZX-25R、Ninja 650、Ninja 400、Ninja H2、Z900、W800 |
+| 重機（歐美與印度） | Ducati Panigale V4、Panigale V2、Scrambler 800；BMW S 1000 RR、R 1250 GS、R nineT、K 1600 GT；KTM 1290 Super Duke R、890 Duke R、390 Duke；Triumph Rocket 3 R、Street Triple 765 RS、Bonneville T120；Aprilia RSV4 1100 Factory、RS 660；MV Agusta F3 800；Moto Guzzi V7；Harley-Davidson XL1200、Fat Boy 114、Sportster S；Indian Scout；Royal Enfield Interceptor 650 |
 | 汽車（日本） | Toyota AE86、GR86、GR Yaris、Supra A80、Honda S2000、Civic Type R EK9、Civic Type R FL5、NSX、Mazda MX-5、RX-7 FD3S、RX-8、Nissan 350Z、Skyline GT-R R34、GT-R R35、Subaru WRX STI GDB、Mitsubishi Lancer Evolution IX、Lexus LFA |
 | 汽車（歐美） | VW Golf GTI Mk8、Audi RS 3、BMW M3 E46、M5 E60、Porsche 911 GT3、Carrera GT、Ferrari 458 Italia、812 Superfast、Lamborghini Huracán、Aventador、Chevrolet Corvette C6、Ford Shelby GT350 |
 
 每台車的出處網址在 `presets.js` 的 `car.src`，查不到、改用估計值的項目在 `car.est`。所有車的風阻面積都是估計值，速克達的變速比範圍和轉子引擎的氣口面積也是。
 
-消音器的型式與長度、排氣口高度、頭段不等長的程度，原廠沒有公開，58 台全部是依車種估的，在設定的「排氣管」和「消音器與回火」裡可以改。排氣閥門只加在查得到有閥門的 8 台車：Ferrari 458（3,500 rpm 開）和 Lexus LFA（3,000 rpm 開）有公布轉速，Aventador、Huracán、GT350、Civic Type R FL5、YZF-R1、S 1000 RR 的開啟轉速是估的。
+1.7.0 新增的 36 台重機，規格是從搜尋結果的摘要讀到的，沒有逐頁開啟原始頁面核對。其中 27 台查不到紅線轉速，是依最大馬力轉速估的；13 台的齒比或終傳比有估計值，車款的「實車對照」頁會標出來。
+
+消音器的型式與長度、排氣口高度、頭段不等長的程度，原廠沒有公開，94 台全部是依車種估的，在設定的「排氣管」和「消音器與回火」裡可以改。排氣閥門只加在查得到有閥門的 10 台車：Ferrari 458（3,500 rpm 開）和 Lexus LFA（3,000 rpm 開）有公布轉速，Aventador、Huracán、GT350、Civic Type R FL5、YZF-R1、S 1000 RR、GSX-R1000R、VMAX 的開啟轉速是估的。
 
 ## 準確度
 
@@ -67,6 +70,8 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 
 胎噪與風切的實測數字取自 auto motor und sport 對 911 GT3（992）與 GT3 Touring 的測試，是從搜尋摘要讀到的，沒有開啟原始頁面核對。200 km/h 以上沒有實測值，是照同樣的斜率推估；胎噪與風切本身的大小刻意設得比真車小一些，讓引擎聲清楚。
 
+喘振聲另外和 4 支影片裡的 14 次收油門比對過（[Impreza STI](https://www.youtube.com/watch?v=bT7ka-NtCFw)、[渦輪短片](https://www.youtube.com/watch?v=c8RpeTkHVUU)、[合輯一](https://www.youtube.com/watch?v=59M-ZeJao-E)、[合輯二](https://www.youtube.com/watch?v=SsGiCFYsugo)）。真車每一下的間隔從約 0.115 秒縮短到約 0.075 秒，越來越快，聲音最亮在 3 到 6 kHz，多數還帶一個往下滑的低音；1.7.0 改寫後，模擬的間隔從約 0.11 秒縮短到約 0.07 秒。這些影片沒有寫清楚車子的改裝和麥克風位置，所以音量只能看大方向。
+
 這些錄音只用來量測，網頁和本專案都不包含任何錄音。機車、重機和其他車還沒有合適的錄音可以比。
 
 適合用來比較差異和聽聲音，不能當作實車調校的依據。
@@ -85,6 +90,7 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.7.0 | 2026-12-27 | 重機從 19 台增加到 55 台，含 Suzuki GSX-R1000R、GSX-S1000；選車頁可以只看一個廠牌；重寫不裝洩氣閥時的喘振聲 |
 | 1.6.3 | 2026-12-27 | 修正高速時風切和胎噪太大聲，300 km/h 時約小 16 dB；100 km/h 以下不變 |
 | 1.6.2 | 2026-12-27 | 修正渦輪哨聲太低、太純、太大聲：轉速重新推算，以葉片聲為主，加上氣流聲 |
 | 1.6.1 | 2026-12-27 | 修正直列四缸主音太弱、聲音太尖；每台車的音色跟著更接近實車錄音，直四車款之間的差別也變大；全油門和怠速的大小聲差距拉開 |
@@ -101,7 +107,7 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 | 檔案 | 內容 |
 |---|---|
 | `core.js` | 物理模型與聲學：燃燒、氣門與氣口流量、進排氣壓力波、渦輪、離合器、變速箱、車身、聲音 |
-| `presets.js` | 58 台車的規格、公布值與出處 |
+| `presets.js` | 94 台車的規格、公布值與出處 |
 | `checks.js` | 設計檢查的規則與自動修正 |
 | `stage.js` | 3D 剖面引擎與轉子引擎 |
 | `app.js` | 介面、踏板、圖表、曲軸編輯、設定 |

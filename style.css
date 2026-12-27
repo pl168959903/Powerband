@@ -110,8 +110,9 @@ details{border-top:1px solid var(--line);margin-top:10px}#groups details{margin-
 kbd{font:600 14px var(--num);border:1px solid var(--line);border-radius:5px;padding:1px 7px;background:var(--p2)}.keys{line-height:2}
 
 dialog{color:var(--ink);background:var(--bg);border:0;margin:0;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) calc(8px + env(safe-area-inset-bottom,0px));width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none}
-dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px}dialog::backdrop{background:#000b}
-#pickList{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;align-content:start;display:grid;gap:6px;padding:2px}
+dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:10px}dialog::backdrop{background:#000b}
+#brandBar{display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 calc(-1*var(--gut));padding:0 var(--gut)}#brandBar::-webkit-scrollbar{display:none}#brandBar[hidden]{display:none}#brandBar button{flex:none;min-height:40px;padding:0 13px;font-size:15px;white-space:nowrap}#brandBar small{margin-left:5px;font:400 13px var(--num);opacity:.7}
+#pickList{grid-row:4;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;align-content:start;display:grid;gap:6px;padding:2px}
 #pickList h3{margin:12px 2px 2px;font-size:15px;color:var(--mut)}#pickList h3:first-child{margin-top:0}#pickList button{display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left;padding:9px 14px;line-height:1.35}#pickList small{color:var(--mut);font:400 14px/1.4 var(--num);overflow:hidden;text-overflow:ellipsis}#pickList span{font:600 17px var(--num);text-align:right}#pickList button[aria-pressed=true] small{color:#33373c}
 
 /* phone on its side: brake and shift under the left thumb, throttle under the right */

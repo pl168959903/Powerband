@@ -47,7 +47,7 @@ function EngineCore() {
       this.gear = 0; this.reqGear = 0; this.shiftT = 0; this.clutch = 1; this.v = 0; this.shiftUp = false;
       this.thr = 0; this.idleI = 1; this.idleA = 1; this.trim = 0; this.thrA = 0; this.dN = 0; this.rN = 0; this.pb = 0; this.loadI = 0; this.Tload = 0; this.cut = false;
       this.ppl = P0 * .28; this.Tex = 800; this.t = 0; this.s = 0;
-      this.nt = 0; this.pv = 0; this.vo = 0; this.vent = 0; this.armed = false; this.tp = new Float64Array(3); this.bp = new Float64Array(8);
+      this.nt = 0; this.pv = 0; this.sq = 0; this.st = 0; this.ks = 1; this.vo = 0; this.vent = 0; this.armed = false; this.tp = new Float64Array(3); this.bp = new Float64Array(8);
       this.sweepT = -1; this.avg = { tq: 0, ve: 0, map: P0 * .6, fuel: 0, pmax: 0, egt: 800, xr: 0 };
       this.acc = { W: 0, ang: 0, air: 0, fuel: 0, map: 0, n: 0, pmax: 0, eT: 0, eM: 0, xr: 0, load: 0 };
       this.cycles = 0; this.Tb = 0;
@@ -134,7 +134,7 @@ function EngineCore() {
       /* compressor wheels: the tip speed follows from the boost asked for and the size from the air to be moved, so a small turbo spins faster and whistles higher.
          cfg.blower = turns of the impeller per turn of the crank, for a supercharger geared to the engine */
       this.tn = cfg.boost > 0 ? cfg.blower ? 1 : cfg.turbos || 1 : 0;
-      if (this.tn) { const U = tipSpeed(cfg.boost), D = clamp(Math.sqrt(4 * mref / this.tn / (PI * 1.18 * .18 * U)), .034, .1); this.tN = cfg.blower ? cfg.spool / 60 * cfg.blower : U / PI / D; } else { this.tN = 1; this.nt = this.pv = this.vent = 0; }
+      if (this.tn) { const U = tipSpeed(cfg.boost), D = clamp(Math.sqrt(4 * mref / this.tn / (PI * 1.18 * .18 * U)), .034, .1); this.tN = cfg.blower ? cfg.spool / 60 * cfg.blower : U / PI / D; this.ks = clamp(Math.sqrt(.056 / D), .8, 1.25); } else { this.tN = 1; this.nt = this.pv = this.vent = 0; }
       this.pop0 = cfg.pop === undefined ? .4 : cfg.pop;
 
       /* friction, inertia */
@@ -402,8 +402,15 @@ function EngineCore() {
         const need = this.tN * Math.min(1, tipSpeed(this.pb / 1e5 / fade) / tipSpeed(cfg.boost)) * (.93 + .07 * Math.min(1, rpm / cfg.redline)), low = this.tN * (.1 + .3 * this.thr * Math.min(1, rpm / cfg.redline)), nw = Math.max(need, low);
         if (bl) this.nt = rpm / 60 * bl; else this.nt += (nw - this.nt) * h * (nw > this.nt ? 9 : .75);
         /* throttle shut on a full charge pipe: the valve opens and lets it out, while the wheel still pushes a little air after it */
-        if (this.thr < .1 && was > 12000 && this.armed) { this.pv = was; this.vent = 1; this.armed = false; } if (this.thr > .3) { this.armed = true; this.vent = 0; }
-        const f = this.nt / this.tN; this.pv *= 1 - h * (this.vent ? c.bov === 2 ? 2.4 : 5.5 : 30); if (this.vent) this.pv = Math.max(this.pv, cfg.boost * 1e5 * .16 * f * f * f); if (this.pv < 1500) { this.pv = 0; this.vent = 0; }
+        if (this.thr < .1 && was > 12000 && this.armed) { this.pv = was; this.vent = 1; this.armed = false; this.sq = 1.9; this.st = 0; } if (this.thr > .3) { this.armed = true; this.vent = 0; }
+        const f = this.nt / this.tN;
+        if (this.vent && c.bov === 2) {
+          /* No valve: the wheel cannot push into a full pipe, so the air breaks away and the pipe empties backwards through it; then it catches and fills the pipe again. sq = flow through the wheel (1.9 = flat out, negative = backwards).
+             The rhythm is not set anywhere: it follows from the pipe filling and the wheel slowing down. It comes out at about 8 beats a second rising to 14, as in recordings of real cars */
+          const n = Math.max(f, .05), x = this.sq / n - 1, ps = cfg.boost * 1e5, p = this.pv / ps;
+          this.sq = clamp(this.sq + 480 * this.ks * ((.3 + .35 * (1 + 1.5 * x - .5 * x * x * x)) * n * n * (1 + 2.5 * this.bp[4]) - p) * h, -2, 3);
+          this.pv = clamp(this.pv + 24 * this.ks * (this.sq - .15 - 2 * this.thr) * ps * h, 1, 1.5 * ps); this.st = this.sq < 0 ? 0 : this.st + h; if (this.st > .4 || n < .2) this.vent = 0;
+        } else { this.pv *= 1 - h * (this.vent ? 5.5 : 30); if (this.vent) this.pv = Math.max(this.pv, cfg.boost * 1e5 * .16 * f * f * f); if (this.pv < 1500) { this.pv = 0; this.vent = 0; } }
         this.vo += ((this.vent ? 1 : 0) - this.vo) * h * 70;
       } else this.pb = 0;
 
@@ -491,16 +498,20 @@ function EngineCore() {
     /* Compressor and blow-off valve, one sample. The whistle is the wheel itself: one push per blade, six of them, two per turn, and hardly anything once per turn.
        In recordings of real turbos it stands 10-21 dB clear of the sound around it, and the air drawn through the wheel rushes along with it.
        Letting go of the throttle, the charge pipe empties through the valve as a noisy jet whose pitch and loudness follow its speed.
-       ctl.bov: 0 = back into the intake (as the factory does), 1 = into the open air, 2 = no valve, so the air beats its way back through the wheel. */
+       ctl.bov: 0 = back into the intake (as the factory does), 1 = into the open air, 2 = no valve, so the air beats its way back through the wheel (compressor surge). */
     charge(fs) {
       const tp = this.tp, bp = this.bp, f = this.nt / this.tN, c = this.ctl; let y = 0, beat = 0;
       bp[4] += .004 * (this.rnd() - bp[4]);                                   // slow unevenness of the flow
       if (this.vo > .003 && this.pv > 0) {
         const m = c.bov, U = Math.min(1, Math.sqrt(2 * this.pv / 1.2) / 343), w = this.rnd();
         let g = this.vo * Math.pow(U, 1.6), fc = m === 1 ? 1100 + 3400 * U : 380 + 900 * U, q = m === 1 ? .9 : .55;
-        if (m === 2) { bp[5] += (10 + 14 * U) / fs; if (bp[5] >= 1) bp[5] -= 1; beat = Math.max(0, Math.sin(2 * PI * bp[5])); beat *= beat * beat; g *= beat * 2; fc = 800 + 1700 * U; q = .35; }
+        /* air bursting backwards through the wheel: a bright hiss around 4 kHz, plus the stalled patch of air that circles the wheel at about a third of its speed and slows as the pipe empties, which gives every beat its falling "tu" */
+        if (m === 2) {
+          bp[3] += (1 - Math.exp(-700 / fs)) * ((this.sq < 0 ? -this.sq : .2 * this.sq) - bp[3]); beat = Math.min(1, bp[3]); g = this.vo * Math.pow(Math.min(1, Math.sqrt(this.cfg.boost / 6e-6) / 343), 1.6) * Math.pow(bp[3], 1.5) / Math.pow(f + .05, .7) * .36; fc = 2000 + 2200 * f;
+          bp[5] += this.nt * .35 * (.8 + .3 * Math.min(1.2, this.pv / (this.cfg.boost * 1e5 * f * f + 1))) / fs; if (bp[5] >= 1) bp[5] -= 1; y = (Math.sin(2 * PI * bp[5]) + .4 * Math.sin(4 * PI * bp[5])) * g * .28;
+        }
         const k = 2 * Math.sin(PI * Math.min(.16, fc / fs)); bp[0] += k * bp[1]; bp[1] += k * (w - bp[0] - q * bp[1]);   // resonant band of the jet
-        y = (m === 1 ? 1.1 * bp[1] + .3 * (w - bp[2]) : m ? 1.5 * bp[1] : .9 * bp[1]) * g; bp[2] = w;
+        y += (m === 1 ? 1.1 * bp[1] + .3 * (w - bp[2]) : m ? 1.5 * bp[1] : .9 * bp[1]) * g; bp[2] = w;
       }
       const a = f * f * f * (1 + 9 * bp[4]) * (1 + 2 * beat) / Math.sqrt(this.tn), bl = this.cfg.blower;
       for (let j = 0; j < this.tn; j++) {

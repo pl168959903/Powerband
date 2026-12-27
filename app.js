@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.6.3';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.7.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -146,7 +146,7 @@ const paintFields = () => {
 const GROUPS = [
   ['缸體', [['bore', '缸徑', 'mm', 40, 130, .5], ['stroke', '行程', 'mm', 28, 130, .1], ['rod', '連桿長度', 'mm', 50, 240, .5], ['rr', '生成半徑', 'mm', 80, 130, .5], ['ecc', '偏心量', 'mm', 9, 20, .1], ['wid', '轉子寬度', 'mm', 50, 100, .5], ['cr', '壓縮比', '', 6, 16, .1], ['inertia', '轉動慣量', 'kg·m²', .005, .6, .001]]],
   ['氣門與凸輪', [['valves', '每缸氣門', [[2, '2'], [4, '4']]], ['inDur', '進氣開啟角度', '°', 200, 320, 1], ['exDur', '排氣開啟角度', '°', 200, 320, 1], ['inC', '進氣中心', '° 上死點後', 90, 125, 1], ['exC', '排氣中心', '° 上死點前', 90, 130, 1], ['lift', '氣門揚程', 'mm', 4, 17, .1], ['io', '進氣口開啟', '° 上死點後', -30, 60, 1], ['ic', '進氣口關閉', '° 下死點後', 20, 110, 1], ['eo', '排氣口開啟', '° 下死點前', 30, 110, 1], ['ec', '排氣口關閉', '° 上死點後', -20, 80, 1], ['portI', '進氣口面積', 'cm²', 6, 34, .1], ['portE', '排氣口面積', 'cm²', 5, 26, .1], ['vvt', '高角度凸輪切換', 'rpm，0 為不切換', 0, 12000, 100]]],
-  ['進氣與增壓', [['runner', '進氣歧管長度', 'mm', 80, 600, 5], ['itb', '節流閥', [[false, '共用'], [true, '每缸獨立']]], ['boost', '增壓', 'bar', 0, 2.5, .05], ['spool', '全增壓轉速', 'rpm', 1200, 7000, 100], ['flow', '汽缸頭流量', '倍', .6, 1.3, .01]]],
+  ['進氣與增壓', [['runner', '進氣歧管長度', 'mm', 80, 600, 5], ['itb', '節流閥', [[false, '共用'], [true, '每缸獨立']]], ['boost', '增壓', 'bar', 0, 2.5, .05], ['spool', '全增壓轉速', 'rpm', 1200, 7000, 100], ['flow', '汽缸頭流量', '倍', .6, 1.5, .01]]],
   ['排氣管', [['primary', '頭段長度', 'mm', 200, 1200, 5], ['uneq', '頭段不等長', '%', 0, 100, 1], ['join', '頭段匯合', [[false, '4-1'], [true, '4-2-1']]], ['tail', '後段總長', 'm', .4, 5, .1], ['xpipe', '兩側互通', [[false, '獨立'], [true, 'X 管']]], ['outz', '排氣口高度', 'cm', 15, 110, 1, 100]]],
   ['消音器與回火', [['sil', '型式', [['cham', '多腔'], ['twin', '兩段'], ['str', '直通'], ['short', '短筒']]], ['mlen', '消音器長度', 'm', .15, 1.2, .01], ['muffler', '消音程度', '%', 0, 100, 1, 100], ['flap', '閥門開啟轉速', 'rpm，0 為沒有', 0, 12000, 100], ['pop', '收油回火程度', '%', 0, 100, 1, 100]]],
   ['點火與供油', [['spark', '點火提前修正', '° 相對最佳', -20, 15, 1], ['lambda', '空燃比 λ', '', .7, 1.2, .01]]],
@@ -193,14 +193,17 @@ const leave = () => { if (pushed) { pushed = false; try { history.back(); } catc
 function openCfg(on) { if ($('cfg').hidden === !on) return; $('cfg').hidden = !on; $('cfgOpen').setAttribute('aria-expanded', on); if (on) { enter(); if (!wideMq.matches) $('cfgClose').focus(); } else { leave(); $('cfgOpen').focus(); } }
 $('cfgOpen').onclick = () => openCfg($('cfg').hidden); $('cfgClose').onclick = () => openCfg(false);
 addEventListener('popstate', () => { pushed = false; if ($('picker').open) $('picker').close(); else openCfg(false); });
-let kindTab = 'car';
-const paintKind = seg('kindSeg', [['moto', '機車'], ['bike', '重機'], ['car', '汽車']], () => kindTab, v => { kindTab = v; paintList(); });
-const FROM = { 台灣: 'KYMCO SYM', 美國: 'Harley-Davidson Chevrolet Ford', 歐洲: 'BMW Ducati KTM Triumph Vespa Audi VW Porsche Ferrari Lamborghini' }, home = p => Object.keys(FROM).find(k => FROM[k].split(' ').includes(p.name.split(' ')[0])) || '日本';
-function paintList() {       // by country, weakest first
-  const all = PRESETS.filter(p => p.kind === kindTab).sort((a, b) => a.ref[0] - b.ref[0]);
-  $('pickList').innerHTML = ['台灣', '日本', '歐洲', '美國'].map(g => { const l = all.filter(p => home(p) === g); return l.length ? `<h3>${g}</h3>` + l.map(p => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.name}</b><span>${p.ref[0]} PS</span><small>${p.eng}</small><small>${p.ref[2]} N·m，${nf(p.cfg.mass)} kg</small></button>`).join('') : ''; }).join(''); $('pickList').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+let kindTab = 'car', brandTab = '';
+const paintKind = seg('kindSeg', [['moto', '機車'], ['bike', '重機'], ['car', '汽車']], () => kindTab, v => { kindTab = v; brandTab = ''; paintList(); });
+const FROM = { 台灣: 'KYMCO SYM', 印度: 'Royal', 美國: 'Harley-Davidson Indian Chevrolet Ford', 歐洲: 'BMW Ducati KTM Triumph Aprilia MV Moto Vespa Audi VW Porsche Ferrari Lamborghini' }, home = p => Object.keys(FROM).find(k => FROM[k].split(' ').includes(p.name.split(' ')[0])) || '日本';
+const brand = p => p.name.match(/^(MV Agusta|Moto Guzzi|Royal Enfield|\S+)/)[0];
+function paintList() {       // by country, weakest first; one make at a time if wanted
+  const kin = PRESETS.filter(p => p.kind === kindTab), all = kin.filter(p => !brandTab || brand(p) === brandTab).sort((a, b) => a.ref[0] - b.ref[0]), n = {}; for (const p of kin) n[brand(p)] = (n[brand(p)] || 0) + 1;
+  const bar = $('brandBar'); bar.hidden = kin.length < 15; bar.innerHTML = [['', '全部', kin.length], ...Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(b => [b, b, n[b]])].map(([v, t, k]) => `<button type="button" data-b="${v}" aria-pressed="${v === brandTab}">${t}<small>${k}</small></button>`).join(''); bar.querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('pickList').innerHTML = ['台灣', '日本', '歐洲', '美國', '印度'].map(g => { const l = all.filter(p => home(p) === g); return l.length ? `<h3>${g}</h3>` + l.map(p => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.name}</b><span>${p.ref[0]} PS</span><small>${p.eng}</small><small>${p.ref[2]} N·m，${nf(p.cfg.mass)} kg</small></button>`).join('') : ''; }).join(''); $('pickList').scrollTop = 0; $('pickList').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 }
-$('car').onclick = () => { kindTab = preset.kind; paintKind(); $('picker').showModal(); paintList(); enter(); };
+$('brandBar').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { brandTab = b.dataset.b; paintList(); } };
+$('car').onclick = () => { brandTab = ''; kindTab = preset.kind; paintKind(); $('picker').showModal(); paintList(); enter(); };
 $('pickClose').onclick = () => $('picker').close(); $('picker').addEventListener('close', leave); $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });
 $('pickList').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; load(b.dataset.id); $('picker').close(); };
 
