@@ -11,7 +11,7 @@ function EngineCore() {
   const DRIVER = 75, ETA = .92, ETA_BELT = .82, GRIP = .85;   // kg on board, driveline efficiency, tyre grip in g unless the car sets its own
 
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-  const tipSpeed = b => Math.sqrt((Math.pow(1 + Math.max(0, b), .286) - 1) * 1005 * 298 / .58);   // m/s at the rim of a compressor wheel giving b bar of boost
+  const tipSpeed = b => Math.sqrt((Math.pow(1 + Math.max(0, b), .286) - 1) * 1005 * 298 / .42);   // m/s at the rim of a compressor wheel giving b bar of boost; wheels with swept-back blades turn about .42 of (rim speed)² into pressure
 
   /* cylinder angle offset: theta = crank + pin - bank + 360*k */
   const cylOffset = c => (((c.pin - c.bank + 360 * c.k) % 720) + 720) % 720;
@@ -47,7 +47,7 @@ function EngineCore() {
       this.gear = 0; this.reqGear = 0; this.shiftT = 0; this.clutch = 1; this.v = 0; this.shiftUp = false;
       this.thr = 0; this.idleI = 1; this.idleA = 1; this.trim = 0; this.thrA = 0; this.dN = 0; this.rN = 0; this.pb = 0; this.loadI = 0; this.Tload = 0; this.cut = false;
       this.ppl = P0 * .28; this.Tex = 800; this.t = 0; this.s = 0;
-      this.nt = 0; this.pv = 0; this.vo = 0; this.vent = 0; this.armed = false; this.tp = new Float64Array(3); this.bp = new Float64Array(6);
+      this.nt = 0; this.pv = 0; this.vo = 0; this.vent = 0; this.armed = false; this.tp = new Float64Array(3); this.bp = new Float64Array(8);
       this.sweepT = -1; this.avg = { tq: 0, ve: 0, map: P0 * .6, fuel: 0, pmax: 0, egt: 800, xr: 0 };
       this.acc = { W: 0, ang: 0, air: 0, fuel: 0, map: 0, n: 0, pmax: 0, eT: 0, eM: 0, xr: 0, load: 0 };
       this.cycles = 0; this.Tb = 0;
@@ -134,7 +134,7 @@ function EngineCore() {
       /* compressor wheels: the tip speed follows from the boost asked for and the size from the air to be moved, so a small turbo spins faster and whistles higher.
          cfg.blower = turns of the impeller per turn of the crank, for a supercharger geared to the engine */
       this.tn = cfg.boost > 0 ? cfg.blower ? 1 : cfg.turbos || 1 : 0;
-      if (this.tn) { const U = tipSpeed(cfg.boost), D = clamp(Math.sqrt(4 * mref / this.tn / (PI * 1.18 * .2 * U)), .034, .1); this.tN = cfg.blower ? cfg.spool / 60 * cfg.blower : U / PI / D; } else { this.tN = 1; this.nt = this.pv = this.vent = 0; }
+      if (this.tn) { const U = tipSpeed(cfg.boost), D = clamp(Math.sqrt(4 * mref / this.tn / (PI * 1.18 * .18 * U)), .034, .1); this.tN = cfg.blower ? cfg.spool / 60 * cfg.blower : U / PI / D; } else { this.tN = 1; this.nt = this.pv = this.vent = 0; }
       this.pop0 = cfg.pop === undefined ? .4 : cfg.pop;
 
       /* friction, inertia */
@@ -487,7 +487,8 @@ function EngineCore() {
       const a = 1 - Math.exp(-2 * PI * (160 + 9 * this.v) / fs); y[3] += a * (this.rnd() - y[3]); y[4] += a * (y[3] - y[4]);
       return this.gT * (y[1] + 2.2 * y[2]) + this.gW * 5 * y[4];
     }
-    /* Compressor and blow-off valve, one sample. The whistle is the wheel itself: one push per turn (it is never perfectly balanced) and one per blade, six of them.
+    /* Compressor and blow-off valve, one sample. The whistle is the wheel itself: one push per blade, six of them, two per turn, and hardly anything once per turn.
+       In recordings of real turbos it stands 10-21 dB clear of the sound around it, and the air drawn through the wheel rushes along with it.
        Letting go of the throttle, the charge pipe empties through the valve as a noisy jet whose pitch and loudness follow its speed.
        ctl.bov: 0 = back into the intake (as the factory does), 1 = into the open air, 2 = no valve, so the air beats its way back through the wheel. */
     charge(fs) {
@@ -500,11 +501,12 @@ function EngineCore() {
         const k = 2 * Math.sin(PI * Math.min(.16, fc / fs)); bp[0] += k * bp[1]; bp[1] += k * (w - bp[0] - q * bp[1]);   // resonant band of the jet
         y = (m === 1 ? 1.1 * bp[1] + .3 * (w - bp[2]) : m ? 1.5 * bp[1] : .9 * bp[1]) * g; bp[2] = w;
       }
-      const a = f * f * f * (1 + 9 * bp[4]) * (1 + 2 * beat) / Math.sqrt(this.tn);
+      const a = f * f * f * (1 + 9 * bp[4]) * (1 + 2 * beat) / Math.sqrt(this.tn), bl = this.cfg.blower;
       for (let j = 0; j < this.tn; j++) {
         tp[j] += this.nt * (1 - .017 * j + .05 * bp[4]) / fs; if (tp[j] >= 1) tp[j] -= 1; const p = 2 * PI * tp[j], hi = clamp((.45 * fs - 6 * this.nt) / 2000, 0, 1);
-        y += a * (.1 * Math.sin(p) + .07 * Math.sin(2 * p + 1) + .16 * hi * Math.sin(6 * p + j));
+        y += bl ? a * (.1 * Math.sin(p) + .07 * Math.sin(2 * p + 1) + .16 * hi * Math.sin(6 * p + j)) : a * (.01 * Math.sin(p) + .03 * Math.sin(2 * p + 1) + .08 * hi * Math.sin(6 * p + j));
       }
+      if (!bl) { const k = 2 * Math.sin(PI * Math.min(.16, 3.2 * this.nt / fs)); bp[6] += k * bp[7]; bp[7] += k * (this.rnd() - bp[6] - 1.3 * bp[7]); y += .3 * a * this.tn * bp[7]; }   // rush of air
       return y;
     }
     /* put the car on the road at s metres from the listener, already moving at v m/s in gear g */
