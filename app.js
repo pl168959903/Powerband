@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.8.1';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.8.2';   // shown on the page; raise it with every update, the same in sw.js, and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -524,5 +524,27 @@ function boot(d) {   // d: state kept across a republish
   kindTab = preset.kind; $('unit').value = unit; setCtl({ ...ctl, ...mix, target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4) });
   stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; paintAuto(); paintEar(); paintFreeze(); paintMode(); paintNav(); setThr(0); changed({ now: 1, all: 1, noHist: 1 }); pushHist(); paintDock(); requestAnimationFrame(loop);
 }
+/* ---------- the page as an installed app (PWA). sw.js keeps the files on the device ---------- */
+function asApp() {
+  if (!/^https?:$/.test(location.protocol) || top !== self || window.claude) return;
+  const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), KEY = 'powerband-app';
+  let ask = null, seen = false; try { seen = !!localStorage.getItem(KEY); } catch (e) { }
+  const paint = () => {
+    $('appBox').hidden = alone; $('appGo').hidden = !ask; $('appChip').hidden = alone || seen || !touch || !(ask || ios);
+    $('appHow').textContent = '裝到主畫面後會全螢幕開啟，沒有網路也能用。' + (ask ? '' : ios ? '用 Safari 開這一頁，按「分享」，再選「加入主畫面」。' : '用 Chrome 開這一頁，按右上角的選單，再選「安裝應用程式」或「加到主畫面」。如果已經裝好，從主畫面開啟就行。');
+  };
+  const go = async () => { seen = true; try { localStorage.setItem(KEY, 1); } catch (e) { } if (ask) { const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => { }); } else { openCfg(true); $('cfgTabs').querySelector('[data-v=misc]').click(); } paint(); };
+  $('appChip').onclick = $('appGo').onclick = go; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; paint(); }); addEventListener('appinstalled', () => { ask = null; seen = true; paint(); }); paint();
+  const sw = navigator.serviceWorker; if (!sw) return;
+  /* a new version is taken at once while nothing has been touched yet; otherwise a button offers it, so a running engine is never cut off */
+  let busy = false, asked = false; addEventListener('pointerdown', () => busy = true, { once: true, capture: true });
+  const take = w => { asked = true; w.postMessage('go'); }, offer = w => { if (!sw.controller) return; if (!busy && !ctl.ign && performance.now() < 15e3) return take(w); $('newVer').hidden = false; $('newVer').onclick = () => take(w); };
+  sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
+    if (r.waiting) offer(r.waiting); watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); });
+  }).catch(() => { });
+}
+asApp();
 const hot = window.claude?.hot; if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }

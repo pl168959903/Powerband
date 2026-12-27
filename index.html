@@ -6,8 +6,14 @@
 <meta name="claude:search" content="Interactive engine simulator in Traditional Chinese on a black single-screen cockpit. Pick a real scooter, motorcycle or car (Super Cub, Cygnus, ZX-25R, MT-07, S2000, WRX STI, 911 GT3 and more) or design an engine from 1 to 12 cylinders with free crank angles, hear it synthesised live, drive it with throttle and brake pads and shift buttons, run a dyno pull for torque and horsepower curves, and test how it reacts to dyno load. Also: engine sim, dyno simulator, engine sound generator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Powerband">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" crossorigin="anonymous" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,6 +31,7 @@
       <canvas id="gl" aria-label="引擎 3D 剖視圖，拖曳可旋轉"></canvas>
       <div id="cylLabels" aria-hidden="true"></div>
       <span class="brand" aria-hidden="true">Powerband <small class="ver"></small></span>
+      <button id="appChip" type="button" hidden>安裝 App</button>
       <p id="noGl" hidden>這個瀏覽器無法顯示 3D 引擎，其他功能照常可用。</p>
       <div class="motion">
         <button id="freeze" type="button" aria-pressed="false">停格</button>
@@ -124,6 +131,7 @@
       </div>
       <div data-p="sound" id="soundGroups"></div>
       <div data-p="misc">
+        <div id="appBox" hidden><h3>安裝 App</h3><p id="appHow"></p><button id="appGo" type="button" hidden>安裝 Powerband</button></div>
         <div class="field"><label for="unit">單位</label><select id="unit"><option value="ps">PS、N·m</option><option value="hp">hp、lb-ft</option><option value="kw">kW、N·m</option><option value="kg">PS、kg-m</option></select></div>
         <h3>操作</h3>
         <p>按住油門踏板，手指越往上油門越大，放開就回彈。按「油門定住」後放手也不會回彈，方便一邊加負載一邊看數字。</p>
@@ -140,6 +148,8 @@
     <div class="cfgFoot"><button id="rev2" type="button">按住補油，試聽變化</button></div>
   </aside>
 </div>
+
+<button id="newVer" type="button" hidden>有新版，點一下更新</button>
 
 <dialog id="picker" aria-labelledby="pickT">
   <div class="cfgHead"><h2 id="pickT">選一台車</h2><button id="pickClose" type="button">關閉</button></div>

@@ -51,6 +51,7 @@ input[type=number]{width:88px;height:44px;border:1px solid var(--line);border-ra
 #cylLabels span[data-s=爆]{background:var(--spark);color:#000}#cylLabels span[data-s=排]{background:#5c6168}#cylLabels span[data-s=進]{background:#cfe6ff;color:#000}#cylLabels span[data-s=壓]{background:#5b9ae8;color:#000}
 .brand{position:absolute;left:var(--gut);top:4px;font-size:16px;font-weight:900;pointer-events:none}
 #noGl{margin:auto;text-align:center;padding:0 20px}
+#appChip{position:absolute;right:var(--gut);top:0;min-height:40px;padding:0 14px;z-index:2}#newVer{position:fixed;left:50%;transform:translateX(-50%);top:calc(116px + env(safe-area-inset-top,0px));z-index:40;background:var(--ink);color:#000;border-color:var(--ink);font-weight:700;min-height:48px}#appBox{margin-bottom:16px}#appGo{width:100%;margin-top:10px;background:var(--ink);color:#000;font-weight:700}
 .motion{position:absolute;left:var(--gut);right:var(--gut);bottom:4px;display:grid;grid-template-columns:auto auto minmax(0,1fr) 3em;gap:10px;align-items:center;max-width:620px;margin:auto}.motion button,.motion select{min-height:40px;padding:0 10px}.motion output{font-size:17px;font-weight:600;text-align:right}
 
 /* listening place */
@@ -133,13 +134,13 @@ dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:10
 #deck{display:contents}.v{padding:0 0 4px;gap:6px}#aux{padding-bottom:4px}#aux button{min-height:36px}#aux .seg button{min-height:32px}
 .nums output{font-size:24px}#shift{grid-template:"dn gear up"/1fr auto 1fr;align-items:stretch;padding-bottom:8px}#shift #up{grid-area:up}#shift #dn{grid-area:dn}#gearOut{grid-area:gear;align-self:center;min-width:24px}
 .motion{bottom:0}#cfg{inset:0;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:auto minmax(0,1fr);gap:8px 16px}#chk{grid-area:2/2}#cfgBody{grid-area:3/2}#cfg .cfgHead{grid-column:1/-1}#cfgTabs{grid-area:2/1/4/2;flex-direction:column;align-self:start}.cfgFoot{display:none}
-.pane .note,.brand{display:none}.live{grid-template-columns:repeat(3,1fr);gap:0 16px}.live dt{font-size:13px}.live dd{font-size:17px}.absorb{margin-top:-6px}}
+.pane .note,.brand,#appChip{display:none}#newVer{top:calc(64px + env(safe-area-inset-top,0px))}.live{grid-template-columns:repeat(3,1fr);gap:0 16px}.live dt{font-size:13px}.live dd{font-size:17px}.absorb{margin-top:-6px}}
 
 @media(min-width:900px) and (min-height:501px){
 :root{--gut:20px}
 #app{grid-template:"bar bar" auto "view cfg" minmax(0,1fr) "deck deck" auto/minmax(0,1fr) auto}
 #bar{flex-wrap:nowrap;padding-block:12px}#bar h1{display:block}#car{flex:0 1 300px}#nav{order:0;flex:0 1 440px;margin-inline:auto}
-.brand{display:none}.v{padding-top:4px;gap:12px}#v-listen .tools{max-width:620px;width:100%;margin:0 auto}#roadRows{gap:0 32px;width:100%;max-width:760px;margin:0 auto}.tabs,.narrow{display:none}.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}#v-load{max-width:760px;margin:0 auto;padding-top:24px;gap:20px}#v-data{grid-template-rows:auto minmax(0,1fr)}
+.brand,#appChip{display:none}#newVer{top:84px}.v{padding-top:4px;gap:12px}#v-listen .tools{max-width:620px;width:100%;margin:0 auto}#roadRows{gap:0 32px;width:100%;max-width:760px;margin:0 auto}.tabs,.narrow{display:none}.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}#v-load{max-width:760px;margin:0 auto;padding-top:24px;gap:20px}#v-data{grid-template-rows:auto minmax(0,1fr)}
 .pane{display:flex;gap:12px}.pane h2{display:block}figcaption{display:block}.charts figure{display:flex}#calc{margin-left:auto}
 .motion{bottom:14px}.peaks{font-size:17px;gap:0 32px}.peaks span:nth-child(3){display:inline}.peaks b{font-size:32px}.legend{font-size:14px;gap:0 24px}
 #deck{grid-template:"brk shift rev thr" auto "brk shift aux thr" 46px/minmax(130px,190px) 250px minmax(0,1fr) minmax(150px,230px);gap:10px 20px;padding-block:14px 16px}

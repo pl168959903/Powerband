@@ -1,0 +1,29 @@
+/* Keeps the whole page on the device, so the installed app opens at once and without a network.
+   VERSION must equal the one in app.js. A new value is what makes installed copies fetch the new files, all together, so old and new files never mix. */
+const VERSION = '1.8.2', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', DEV = /^(localhost|127\.)/.test(location.hostname);
+const FILES = ['./', 'style.css', 'core.js', 'presets.js', 'three.min.js', 'stage.js', 'checks.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const got = await Promise.all(FILES.map(async f => { const r = await fetch(f + '?v=' + VERSION, { cache: 'reload' }); if (!r.ok) throw new Error(f + ' ' + r.status); return [f, r]; }));
+  if (!(await got.find(g => g[0] === 'app.js')[1].clone().text()).includes(`VERSION = '${VERSION}'`)) throw new Error('the site is still being updated');      // try again on the next visit
+  const c = await caches.open(SHELL); await Promise.all(got.map(([f, r]) => c.put(f, r)));
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('powerband-') && k !== SHELL && k !== FONTS) await caches.delete(k);
+  await self.clients.claim();
+})()));
+self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });      // the page decides when a new version takes over
+
+const shell = async r => {
+  const u = new URL(r.url), home = new URL('./', location).pathname, c = await caches.open(SHELL), hit = await c.match(u.pathname === home || u.pathname === home + 'index.html' ? './' : r, { ignoreSearch: true });
+  if (DEV) try { return await fetch(r); } catch (e) { if (hit) return hit; throw e; }
+  return hit || fetch(r);
+};
+const font = async r => {
+  const c = await caches.open(FONTS), hit = await c.match(r), net = () => fetch(r).then(a => { if (a.ok) c.put(r, a.clone()); return a; });
+  if (!hit) return net(); if (new URL(r.url).hostname === 'fonts.googleapis.com') net().catch(() => { }); return hit;
+};
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+  if (u.origin === location.origin) e.respondWith(shell(r)); else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(font(r));
+});

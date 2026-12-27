@@ -377,9 +377,9 @@ function EngineCore() {
       if (!this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .0015; this.setExSpeed(); }
       if (ec % 8 === 0) { if (this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .2; this.setExSpeed(); } this.setCam(); }
       const show = this.show; this.ease += ((show > .02 ? 1 + show : this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * (show > .5 ? 22 : 9);   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it, and the bark at start-up is let through at its real strength
-      /* Air noise of a car follows its flow: next to nothing at idle, some at full load, more while the start-up bark lasts. Without this every idle lay under a blanket of hiss.
-         cfg.raw = 1 keeps the full noise at all times; motorcycles keep it too */
-      if (this.sB || cfg.raw) this.az = this.rz = 1; else { this.az += (Math.max(.1 + .35 * clamp(rpm / cfg.redline, 0, 1) * (.25 + .75 * this.thr), .5 * Math.min(1, this.show)) - this.az) * Math.min(1, h * 8); this.rz = .3; }
+      /* Air noise follows the flow: next to nothing at idle, some at full load, more while the start-up bark lasts. Without this every idle lay under a blanket of hiss.
+         cfg.raw = 1 keeps the full noise at all times */
+      if (cfg.raw) this.az = this.rz = 1; else { this.az += (Math.max(.1 + .35 * clamp(rpm / cfg.redline, 0, 1) * (.25 + .75 * this.thr), .5 * Math.min(1, this.show)) - this.az) * Math.min(1, h * 8); this.rz = .3; }
       if (cfg.idl) this.up += (1 + clamp(2.2 - 1.2 * rpm / idle, 0, 1) * (cfg.idl - 1) - this.up) * h * 5; else this.up = 1;   // a few engines came out far too quiet at idle next to their own full throttle
       /* exhaust valve: stays shut at low speed and part throttle, opens above cfg.flap or on a floored throttle */
       const fo = !cfg.flap || this.late > .5 || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
