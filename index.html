@@ -42,7 +42,9 @@
     </section>
 
     <section id="v-listen" class="v" hidden>
-      <div class="tools"><div class="seg" id="earSeg" role="group" aria-label="聽聲角度"></div><select id="envSel" aria-label="地點"><option value="open">空曠</option><option value="garage">車庫</option><option value="tunnel">隧道</option></select></div>
+      <canvas id="sceneCv" role="img" aria-label="車輛的 3D 畫面，拖曳可以轉動視角"></canvas><p id="sceneMsg" role="status" hidden>載入車輛模型…</p>
+      <div class="tools"><div class="seg" id="earSeg" role="group" aria-label="聽聲角度"></div><select id="envSel" aria-label="地點"><option value="open">公路</option><option value="garage">車庫</option><option value="tunnel">隧道</option></select></div>
+      <div id="sceneGap"></div>
       <canvas id="roadCv" role="img" aria-label="俯視圖：車在路上的位置、你站的地方，以及聽到的音高變化"></canvas>
       <p class="peaks" id="lineOut" role="status"></p>
       <p class="note" id="earHelp"></p>
@@ -127,12 +129,13 @@
         <div id="issues"></div>
         <h3>目前的數字</h3>
         <table id="nums"></table>
-        <p class="note">間隙、速度和受力是依幾何尺寸算的<span id="pisNote">，活塞頂避讓坑的深度為假設值</span>。建議範圍是一般經驗值，內建的 58 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
+        <p class="note">間隙、速度和受力是依幾何尺寸算的<span id="pisNote">，活塞頂避讓坑的深度為假設值</span>。建議範圍是一般經驗值，內建的 94 台車都在範圍內。模擬本身不會讓引擎壞掉，所以照樣發動也聽得到聲音。</p>
       </div>
       <div data-p="sound" id="soundGroups"></div>
       <div data-p="misc">
         <div id="appBox" hidden><h3>安裝 App</h3><p id="appHow"></p><button id="appGo" type="button" hidden>安裝 Powerband</button></div>
         <div class="field"><label for="unit">單位</label><select id="unit"><option value="ps">PS、N·m</option><option value="hp">hp、lb-ft</option><option value="kw">kW、N·m</option><option value="kg">PS、kg-m</option></select></div>
+        <div class="field"><label for="gfx">3D 畫面</label><select id="gfx"><option value="auto">自動</option><option value="save">省電</option><option value="off">關閉</option></select></div>
         <h3>操作</h3>
         <p>按住油門踏板，手指越往上油門越大，放開就回彈。按「油門定住」後放手也不會回彈，方便一邊加負載一邊看數字。</p>
         <p>按 + 入檔就會上路，按「空檔」離檔。速克達只有 D 檔，變速比會自己滑動。</p>
@@ -163,6 +166,8 @@
 <script src="three.min.js"></script>
 <script src="stage.js"></script>
 <script src="checks.js"></script>
+<script src="veh.js"></script>
+<script src="scene.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,101 @@
+/* 3D vehicles: loads the finished models and gives them their materials. Needs three.js */
+const Veh = (() => {
+  const T = THREE, cache = new Map();
+  async function bytes(url) {
+    const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const b = await r.arrayBuffer(), u = new Uint8Array(b);
+    if (u[0] !== 31 || u[1] !== 139) return b;                                     // some servers unpack it on the way
+    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  function parse(buf) {
+    const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
+    for (const p of head.parts) {
+      const pos = new Float32Array(p.v * 3), nor = new Int16Array(p.v * 4), ao = new Uint8Array(p.v), q = new Uint16Array(buf.slice(o, o += p.v * 6)), b = new Uint8Array(buf, o, p.v * 4), v = p.v; o += v * 4;
+      for (let k = 0; k < 3; k++) for (let i = 0; i < p.v; i++) { pos[i * 3 + k] = p.lo[k] + q[k * p.v + i] * p.sc[k]; if (!head.nf) nor[i * 4 + k] = (b[k * v + i] << 24 >> 24) * 258; }
+      if (head.nf) for (let i = 0; i < v; i++) { const l = b[2 * v + i]; let x = (b[i] << 4 | l >> 4) / 2047.5 - 1, y = (b[v + i] << 4 | l & 15) / 2047.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } const k = 32767 / Math.hypot(x, y, z); nor[i * 4] = x * k; nor[i * 4 + 1] = y * k; nor[i * 4 + 2] = z * k; }
+      for (let i = 0; i < p.v; i++) ao[i] = b[3 * v + i] > 127 ? 0 : b[3 * v + i] * 2;
+      const D = p.big ? Int32Array : Int16Array, d = new D(buf.slice(o, o += p.f * 3 * D.BYTES_PER_ELEMENT)), ix = p.big ? new Uint32Array(p.f * 3) : new Uint16Array(p.f * 3); let s = 0; for (let i = 0; i < d.length; i++) { s += d[i]; ix[i] = s; }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); g.setAttribute('ao', new T.BufferAttribute(ao, 1, true)); g.setIndex(new T.BufferAttribute(ix, 1)); p.g = g;
+    }
+    return head;
+  }
+  const load = url => { if (!cache.has(url)) { cache.set(url, bytes(url).then(parse)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
+
+  /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
+  const env = { cab: { value: 0 }, lamps: { value: 0 }, roll: { value: 0 }, lampC: { value: new T.Color(1, .78, .5) }, lampH: { value: 5.2 }, lampZ: { value: 2.6 }, lampO: { value: 0 }, lampP: { value: 9 }, lampL: { value: 1.3 }, flash: { value: 0 }, flashP: { value: new T.Vector3() }, flashC: { value: new T.Color(1, .55, .22) } };
+  const HEAD_V = 'attribute float ao; varying float vAo; varying vec3 vOb; varying vec3 vWp;\n', HEAD_F = 'varying float vAo; varying vec3 vOb; varying vec3 vWp; uniform float cab, lamps, roll, lampH, lampZ, lampO, lampP, lampL, flash; uniform vec3 lampC, flashP, flashC;\n';
+  function dress(m, extra = '') {
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, env); s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = ao; vOb = position; vWp = (modelMatrix * vec4(position, 1.)).xyz;');
+      s.fragmentShader = HEAD_F + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + extra).replace('#include <aomap_fragment>', `
+        float a2 = vAo * vAo; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * mix(a2, vAo, .5) + cab * diffuseColor.rgb * (.5 + .5 * normal.y); float so = smoothstep(.0, .75, vAo); reflectedLight.indirectSpecular *= so; reflectedLight.directDiffuse *= mix(.35, 1., so); reflectedLight.directSpecular *= so;
+        #ifdef CLEARCOAT
+          clearcoatRadiance *= so;
+        #endif
+        vec3 wn = inverseTransformDirection(normal, viewMatrix), wv = normalize(vWp - cameraPosition), wr = reflect(wv, wn); float fr = .04 + .96 * pow(1. - max(0., dot(-wv, wn)), 5.);
+        if (lamps > 0.) {                                             // rows of tunnel lamps sliding over the body
+          float up = step(.02, wr.y), t = (lampH - vWp.y) / max(.02, wr.y); vec2 h = vWp.xz + wr.xz * t; float px = abs(fract((h.x + roll) / lampP) - .5) * lampP, k = LAMPK, ed = .05 + t * k, on = smoothstep(lampL * .5 + ed, lampL * .5 - ed, px) * smoothstep(.13 + ed, .13 - ed * .6, abs(abs(h.y - lampO) - lampZ));
+          reflectedLight.directSpecular += lampC * lamps * up * on * so * mix(vec3(fr), material.specularColor, SPECK) * REFL / (1. + 6. * k);
+          float dl = 0.; for (int i = -1; i < 2; i++) { vec3 L = vec3((floor((vWp.x + roll) / lampP) + float(i) + .5) * lampP - roll, lampH, lampO + (vWp.z > lampO ? 1. : -1.) * lampZ) - vWp; dl += max(0., dot(normalize(L), wn)) / (1. + .035 * dot(L, L)); }
+          reflectedLight.directDiffuse += lampC * lamps * .05 * dl * mix(.3, 1., so) * diffuseColor.rgb;
+        }
+        if (flash > 0.) { vec3 L = flashP - vWp; float d2 = dot(L, L) + .02; reflectedLight.directDiffuse += flashC * flash * max(0., dot(normalize(L), wn) * .7 + .3) / d2 * .10 * diffuseColor.rgb; reflectedLight.directSpecular += flashC * flash * fr * pow(max(0., dot(wr, normalize(L))), 24.) / d2 * .3; }
+      `.replace('LAMPK', (m.clearcoat ? .012 : .03 + m.roughness * .25).toFixed(3)).replace('SPECK', m.metalness > .7 ? '1.' : '0.').replace('REFL', m.clearcoat ? '1.' : (1.05 - m.roughness).toFixed(2))); };
+    m.customProgramCacheKey = () => extra + m.type + m.metalness + m.roughness + (m.clearcoat || 0); return m;
+  }
+  const HEX = `{ vec3 an = abs(normalize(vNormal)); vec2 q = abs(vOb.x) > 99. ? vOb.xy : vec2(vOb.z, vOb.y) * 52.; vec2 r = vec2(1., 1.732), h = r * .5, a = mod(q, r) - h, b = mod(q - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b; g = abs(g); float e = .5 - max(dot(g, normalize(r)), g.x); diffuseColor.rgb = mix(vec3(.045), vec3(.002), smoothstep(.07, .12, e)); }`;
+  const TREAD = `{ float r = length(vOb.xy); float g = fract(atan(vOb.y, vOb.x) * 9.55 + abs(vOb.z) * 9.) ; float rim = smoothstep(.985, 1., r / TR); diffuseColor.rgb *= 1. - .55 * rim * smoothstep(.12, .0, abs(g - .5)) * smoothstep(.03, .05, abs(vOb.z)); diffuseColor.rgb *= 1. + .35 * smoothstep(.0008, .0, abs(fract(r * 45.) - .5) * .02) * (1. - rim); }`;
+  const CARBON = `{ vec2 q = (abs(normalize(vNormal).y) > .6 ? vOb.xz : vOb.xy + vOb.zz) * 190.; vec2 c = floor(q); float s = mod(c.x + c.y, 4.) < 2. ? .5 + .5 * sin(q.x * 3.14) : .5 + .5 * cos(q.y * 3.14); diffuseColor.rgb *= .55 + 1.1 * s; }`;
+  const DISC = `{ float r = length(vOb.xy), a = atan(vOb.y, vOb.x); vec2 q = vec2(a * 5.73 + r * 40., r * 62.); float h = length((fract(q) - .5) * vec2(r * .175 * 62. / 5.73 * 3.2, 1.)); diffuseColor.rgb *= mix(.2, 1., smoothstep(.16, .22, h)) * (.92 + .08 * sin(r * 2600.)); }`;
+  const M = (o, x) => dress(new T.MeshStandardMaterial(o), x), P = (o, x) => dress(new T.MeshPhysicalMaterial(o), x), C = h => new T.Color(h).convertSRGBToLinear();
+  const paint = c => { const metal = c.finish === 'metal', matt = c.finish === 'matt', pearl = c.finish === 'pearl'; return P({ color: C(c.hex), metalness: metal ? .55 : pearl ? .28 : 0, roughness: matt ? .55 : metal ? .34 : .42, clearcoat: matt ? .15 : 1, clearcoatRoughness: matt ? .6 : .025, envMapIntensity: 1 }, metal ? 'diffuseColor.rgb *= .9 + .22 * fract(sin(dot(floor(vOb * 900.), vec3(12.99, 78.23, 37.7))) * 43758.5);' : ''); };
+  function materials(col = {}) {
+    const c = h => ({ hex: h, finish: col.finish }), two = 2, m = {
+      paint: paint(col), paint2: paint({ hex: col.hex2 || '#111214', finish: col.finish2 || 'solid' }), paint3: paint({ hex: col.hex3 || '#c9cbcc', finish: col.finish3 || 'solid' }), paint4: paint({ hex: col.hex4 || '#b01018', finish: 'solid' }),
+      glass: P({ color: 0x0a0d0f, roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .01, transparent: true, opacity: .62, side: T.DoubleSide }), tint: P({ color: 0x040506, roughness: .05, clearcoat: 1, clearcoatRoughness: .01 }), screen: P({ color: 0x20262a, roughness: .04, clearcoat: 1, clearcoatRoughness: .01, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }),
+      gloss: P({ color: 0x060607, roughness: .25, clearcoat: 1, clearcoatRoughness: .04 }), black: M({ color: 0x0d0d0e, roughness: .62 }), rubber: M({ color: 0x0a0a0a, roughness: .85 }), gap: M({ color: 0x010101, roughness: 1 }), well: M({ color: 0x050505, roughness: 1, side: T.DoubleSide }), grey: M({ color: 0x3b3d40, roughness: .5, metalness: .3 }),
+      grille: M({ color: 0x0a0a0a, roughness: .6 }, HEX), carbon: P({ color: 0x1a1b1d, roughness: .35, metalness: .3, clearcoat: 1, clearcoatRoughness: .04 }, CARBON), seat: M({ color: 0x111113, roughness: .78 }), leather: M({ color: C(col.seat || '#1a1614'), roughness: .62 }), inside: M({ color: 0x141416, roughness: .9 }), skin: M({ color: C(col.suit || '#16171a'), roughness: .5 }), skin2: M({ color: C(col.suit2 || '#d8d9da'), roughness: .45 }),
+      tyre: M({ color: 0x0b0b0c, roughness: .82 }, TREAD.replace('TR', (col.R || .33).toFixed(4))), rim: M({ color: C(col.rim || '#b9bcc0'), roughness: col.rimR || .28, metalness: col.rimM === undefined ? .85 : col.rimM }), rim2: M({ color: C(col.rim2 || '#17181a'), roughness: .35, metalness: .5 }),
+      chrome: M({ color: 0xd8dadd, roughness: .06, metalness: 1 }), metal: M({ color: 0x9a9da1, roughness: .32, metalness: 1 }), alu: M({ color: 0x8d9094, roughness: .42, metalness: .9 }), dark: M({ color: 0x26282b, roughness: .4, metalness: .8 }), titan: M({ color: 0x8c8078, roughness: .28, metalness: 1 }, 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .13, .30), .5 * smoothstep(.0, 1., .5 + .5 * sin(vOb.x * 14.)));'), burnt: M({ color: 0x3a2c26, roughness: .45, metalness: .9 }), gold: M({ color: C('#b8862e'), roughness: .3, metalness: .95 }), frame: M({ color: C(col.frame || '#121315'), roughness: .4, metalness: col.frameM === undefined ? .3 : col.frameM }), case: M({ color: C(col.case || '#2a2c2f'), roughness: .5, metalness: .55 }), spring: M({ color: C(col.spring || '#c8a21e'), roughness: .4, metalness: .3 }),
+      disc: M({ color: 0xb4b7ba, roughness: .38, metalness: .8 }, DISC), caliper: P({ color: C(col.caliper || '#8f1016'), roughness: .4, clearcoat: .6 }), exh: M({ color: 0x0c0a09, roughness: .95, side: T.DoubleSide }), mirror: M({ color: 0xffffff, roughness: .02, metalness: 1 }),
+      red: P({ color: C('#7a0508'), roughness: .2, clearcoat: 1, clearcoatRoughness: .02, emissive: C('#ff1408'), emissiveIntensity: .10 }), ledr: P({ color: C('#a00a0a'), roughness: .3, clearcoat: 1, emissive: C('#ff0a04'), emissiveIntensity: 1.1 }), amber: P({ color: C('#c25a06'), roughness: .25, clearcoat: 1, emissive: C('#ff7a10'), emissiveIntensity: .05 }), clear: P({ color: C('#9aa0a5'), roughness: .12, metalness: .3, clearcoat: 1, clearcoatRoughness: .01 }), lens: P({ color: C('#1d2023'), roughness: .1, metalness: .5, clearcoat: 1, clearcoatRoughness: .01 }), reflector: M({ color: 0xcfd3d6, roughness: .12, metalness: 1 }), led: P({ color: 0xffffff, roughness: .3, emissive: C('#eaf2ff'), emissiveIntensity: 1.6 }), bulb: P({ color: 0xffffff, roughness: .2, clearcoat: 1, emissive: C('#fff0d8'), emissiveIntensity: 1.6 }),
+      plate: M({ color: 0xd9dadb, roughness: .5 }), white: M({ color: 0xc9cacb, roughness: .5 }), dash: M({ color: 0x000000, roughness: .3, emissive: C('#9fc4ff'), emissiveIntensity: .5 }) };
+    return m;
+  }
+  /* live instruments: on the model's own display if it has one, else on a small binnacle behind the steering wheel */
+  function dials(body, m, p) {
+    if (m.wheel && !m.bike) p = null; if (!p && !m.wheel) return null; const c = document.createElement('canvas'), W = 320, H = m.bike ? 200 : 128; c.width = W; c.height = H; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; let w, h, at, up;
+    if (p) { const a = p.g.boundingBox || (p.g.computeBoundingBox(), p.g.boundingBox), hz = p.n === 'half' ? a.max.z : (a.max.z - a.min.z) / 2; at = new T.Vector3((a.min.x + a.max.x) / 2, (a.min.y + a.max.y) / 2, p.n === 'half' ? 0 : (a.min.z + a.max.z) / 2); up = new T.Vector3(a.max.x - a.min.x, a.max.y - a.min.y, 0); w = hz * 2; h = up.length(); if (w < .03 || h < .02) return null; h = Math.min(h, w * .8); up.normalize(); }
+    else { w = .27; h = .108; at = new T.Vector3(m.wheel[0] + .105, m.wheel[1] + .078, m.wheel[2]); up = new T.Vector3(.30, 1, 0).normalize(); }
+    const n = new T.Vector3(-up.y, up.x, 0), mt = new T.MeshBasicMaterial({ map: t, toneMapped: false }); mt.color.setScalar(.85); const q = new T.Mesh(new T.PlaneGeometry(w, h), mt); q.matrixAutoUpdate = false; q.matrix.makeBasis(new T.Vector3(0, 0, 1), up, n).setPosition(at.addScaledVector(n, .004)); body.add(q);
+    if (!p) { const k = new T.Mesh(new T.BoxGeometry(w + .05, h + .03, .05), M({ color: 0x0b0b0c, roughness: .85 })); k.geometry.setAttribute('ao', new T.BufferAttribute(new Uint8Array(24).fill(200), 1, true)); k.matrixAutoUpdate = false; k.matrix.copy(q.matrix).setPosition(at.clone().addScaledVector(n, -.030)); body.add(k); }
+    return o => { const r = Math.min(1, o.rpm / (o.max || 8000)), red = (o.red || 7000) / (o.max || 8000), S = H / 128; g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); const N = 40; for (let i = 0; i < N; i++) { const x = 12 + i * (W - 24) / N, on = i / N < r, hot = i / N >= red, hh = 20 * S + i * .5 * S; g.fillStyle = on ? hot ? '#ff3a24' : '#e8f1ff' : hot ? '#4a1410' : '#1d242d'; g.fillRect(x, 44 * S - hh + 6, (W - 24) / N - 2.5, hh); }
+      g.fillStyle = '#f4f8ff'; g.textBaseline = 'alphabetic'; g.font = `700 ${58 * S}px "Barlow Semi Condensed",sans-serif`; g.textAlign = 'right'; g.fillText(Math.round(o.v * 3.6), W * .60, 112 * S); g.font = `600 ${17 * S}px "Barlow Semi Condensed",sans-serif`; g.textAlign = 'left'; g.fillStyle = '#8fa3b8'; g.fillText('km/h', W * .625, 112 * S); g.fillText(Math.round(o.rpm / 10) * 10, 14, 112 * S); g.fillStyle = '#ffb02e'; g.textAlign = 'right'; g.font = `700 ${50 * S}px "Barlow Semi Condensed",sans-serif`; g.fillText(o.cvt ? 'D' : o.gear || 'N', W - 14, 110 * S); t.needsUpdate = true; };
+  }
+  /* returns the vehicle with +x ahead, +y up, +z to the right: body (moves on its springs) and wheels are separate */
+  function make(head, col) {
+    const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }, rider = []; mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD.replace('TR', (R[1] || R[0]).toFixed(4))); root.add(body);
+    const spin = [[], []];
+    for (const p of head.parts) {
+      const w = p.n === 'wf' ? 0 : p.n === 'wr' ? 1 : -1, mt = mats[w === 1 && p.m === 'tyre' ? 'tyre2' : p.m] || mats.black, put = (g, flip) => { const m = new T.Mesh(p.g, mt); m.castShadow = !/glass|screen|gap/.test(p.m); m.receiveShadow = true; m.name = p.m; if (flip) m.scale.z = -1; if (/glass|screen/.test(p.m)) m.renderOrder = 3; g.add(m); return m; };
+      if (w < 0) { const a = put(body); if (p.n === 'half') put(body, true); p.g.computeBoundingBox(); if (!/skin|helmet/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = p.n === 'half' ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb|reflector)$/.test(p.m) && q.max.x > 0) lampB.f.push([p.m === 'reflector' ? 1 : 2, c.setX(q.max.x)]); if (/^(ledr|red)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'red' ? 1 : 2, c.setX(q.min.x)]); }
+      else if (M0.z && M0.z[w]) for (const s of [1, -1]) { let h = spin[w].find(q => q.userData.s === s); if (!h) { h = new T.Group(); h.userData.s = s; h.position.z = s * M0.z[w]; hub[w].add(h); spin[w].push(h); } put(h, s < 0); }
+      else { let h = spin[w][0]; if (!h) { h = new T.Group(); hub[w].add(h); spin[w].push(h); } put(h); }
+    }
+    /* the shell seen from inside: roof lining, pillars and doors, only for the driver's view */
+    const lining = M({ color: C('#2b2c2e'), roughness: .95, side: T.BackSide }), inner = []; for (const m of [...body.children]) if (/^(paint\d?|gloss|black|carbon|chrome|grey|alu)$/.test(m.name)) { const q = new T.Mesh(m.geometry, lining); q.scale.copy(m.scale); q.visible = false; q.name = 'lining'; body.add(q); inner.push(q); } mats.lining = lining;
+    const pick = l => l.length ? l.sort((a, b) => b[0] - a[0])[0][1] : null, glow = [mats.led, mats.bulb]; let was = false;
+    return { root, body, hub, spin, meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : Math.max(-bb.min.z, bb.max.z) * .93), top: M0.top || bb.max.y, lamp: pick(lampB.f), rearLamp: pick(lampB.r),
+      turn(a) { for (const k of [0, 1]) for (const h of spin[k]) h.rotation.z = -a / R[k]; },
+      lights(on, brake) { glow.forEach(m => m.emissiveIntensity = on ? 9 : 2.2); mats.red.emissiveIntensity = .06 + (on ? .35 : 0) + (brake ? 1.6 : 0); mats.ledr.emissiveIntensity = 1.1 + (on ? 1.4 : 0) + (brake ? 5 : 0); },
+      dials: dials(body, M0, head.parts.find(p => p.m === 'dash')),
+      driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; const g = mats.glass; g.opacity = inside ? .10 : .62; g.envMapIntensity = inside ? .35 : 1; g.side = inside ? T.FrontSide : T.DoubleSide; g.needsUpdate = true; },
+      mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; }); g.userData = { b, h }; return g; },
+      reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
+  }
+  async function sky(url) {
+    const w = 512, h = 256, b = new Uint8Array(await bytes(url)), n = w * h, f = new Float32Array(n * 4);
+    for (let y = 0; y < h; y++) { const c = [0, 0, 0, 0]; for (let x = 0; x < w; x++) { const i = y * w + x; for (let k = 0; k < 4; k++) c[k] = c[k] + b[k * n + i] & 255; const e = Math.pow(2, c[3] - 136); for (let k = 0; k < 3; k++) f[((h - 1 - y) * w + x) * 4 + k] = c[k] * e; f[((h - 1 - y) * w + x) * 4 + 3] = 1; } }
+    const t = new T.DataTexture(f, w, h, T.RGBAFormat, T.FloatType); t.mapping = T.EquirectangularReflectionMapping; t.magFilter = t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return t;
+  }
+  return { load, make, sky, env, dress, bytes, materials };
+})();

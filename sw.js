@@ -1,7 +1,7 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    VERSION must equal the one in app.js. A new value is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.8.3', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', DEV = /^(localhost|127\.)/.test(location.hostname);
-const FILES = ['./', 'style.css', 'core.js', 'presets.js', 'three.min.js', 'stage.js', 'checks.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const VERSION = '1.9.0', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', CARS = 'powerband-models-', DEV = /^(localhost|127\.)/.test(location.hostname);
+const FILES = ['./', 'style.css', 'core.js', 'presets.js', 'three.min.js', 'stage.js', 'checks.js', 'veh.js', 'scene.js', 'sky.bin', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const got = await Promise.all(FILES.map(async f => { const r = await fetch(f + '?v=' + VERSION, { cache: 'reload' }); if (!r.ok) throw new Error(f + ' ' + r.status); return [f, r]; }));
@@ -9,7 +9,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL); await Promise.all(got.map(([f, r]) => c.put(f, r)));
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('powerband-') && k !== SHELL && k !== FONTS) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('powerband-') && k !== SHELL && k !== FONTS && !k.startsWith(CARS)) await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });      // the page decides when a new version takes over
@@ -23,7 +23,11 @@ const font = async r => {
   const c = await caches.open(FONTS), hit = await c.match(r), net = () => fetch(r).then(a => { if (a.ok) c.put(r, a.clone()); return a; });
   if (!hit) return net(); if (new URL(r.url).hostname === 'fonts.googleapis.com') net().catch(() => { }); return hit;
 };
+/* the 3D model of a vehicle is kept from the first time it is shown; ?v= is the edition of the models */
+const model = async (r, u) => {
+  const name = CARS + (u.searchParams.get('v') || 0), c = await caches.open(name), hit = await c.match(r); if (hit) return hit; const a = await fetch(r); if (a.ok) { c.put(r, a.clone()); for (const k of await caches.keys()) if (k.startsWith(CARS) && k !== name) caches.delete(k); } return a;
+};
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
-  if (u.origin === location.origin) e.respondWith(shell(r)); else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(font(r));
+  if (u.origin === location.origin) e.respondWith(/\/m\/[a-z0-9]+\.bin$/.test(u.pathname) ? model(r, u) : shell(r)); else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(font(r));
 });

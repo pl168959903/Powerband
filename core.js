@@ -55,7 +55,7 @@ function EngineCore() {
       this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(24); this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
-      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0;
+      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.bang = 0;
       if (cfg) this.configure(cfg);
     }
 
@@ -289,7 +289,7 @@ function EngineCore() {
           const pd = Math.max(2e4, P0 + 2 * aE), gz = g * RG * dt / V;
           if (p > pd) { me = Math.min(this.orf(Ae, p, T, pd, Ze + gz * T), .25 * m / dt); p -= gz * T * me; m -= me * dt; acc.eT += me * T; acc.eM += me; }
           else { const Tu = this.Tex * .85; me = -this.orf(Ae, pd, Tu, p, Ze + gz * Tu); const d = -me * dt; p += gz * Tu * -me; xb = (xb * m + d) / (m + d); m += d; }
-          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popR * 34 * 120 / (wRpm * n * this.q)) { const u = this.rnd(); this.pop[i] = (.4 + .96 * u * u) * this.popA; } this.unb[i] = 0; }
+          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popR * 34 * 120 / (wRpm * n * this.q)) { const u = this.rnd(), k = .4 + .96 * u * u; this.pop[i] = k * this.popA; this.bang = Math.max(this.bang, k * this.popA / (9e4 * Math.max(.2, c.popV))); } this.unb[i] = 0; }
         }
         mE += me; if (this.pop[i] > 100) { pE += this.pop[i] * (1 + .5 * this.rnd()); this.pop[i] *= 1 - 350 * dt; }
         if (last) {
@@ -611,7 +611,7 @@ function EngineCore() {
       const o = this.avg, rpm = this.w * 9.5493, pw = o.tq * this.w;
       const s = { rpm, phi: this.phi, tq: o.tq, kw: pw / 1e3, map: this.fixed ? o.map : this.ppl, ve: o.ve, egt: o.egt, pmax: o.pmax, xr: o.xr,
         bsfc: pw > 500 ? o.fuel * this.w / (4 * PI) * this.q / pw * 3.6e9 : 0, thr: this.thr, pb: this.pb, load: this.Tb, gear: this.gear, vr: this.vr || 0, req: this.reqGear, cgear: this.ctl.gear, v: this.v, s: this.s, nt: this.nt, cut: this.cut, ret: this.ret || 0, cam: this.camF,
-        t100: this.t100, sweep: this.sweepT, done: !!this.sweepDone, cyc: this.cycles };
+        t100: this.t100, sweep: this.sweepT, done: !!this.sweepDone, cyc: this.cycles, bang: this.bang }; this.bang = 0;                // bang = strongest backfire since the page last asked, for the flames
       if (full) { s.trace = this.trace.slice(); s.pin = this.pin.slice(); s.pex = this.pex.slice(); }
       return s;
     }
