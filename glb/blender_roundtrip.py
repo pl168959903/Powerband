@@ -1,0 +1,3 @@
+import bpy,sys,time; a,b,ed=sys.argv[-3:]; bpy.ops.wm.read_factory_settings(use_empty=True); t=time.time(); bpy.ops.import_scene.gltf(filepath=a,merge_vertices=False); print('import',round(time.time()-t,1),'s',len(bpy.data.objects),'objects',len(bpy.data.meshes),'meshes',len(bpy.data.materials),'materials; attributes',[x.name for x in bpy.data.meshes[0].attributes][:6])
+if ed!='-': exec(open(ed).read())
+bpy.ops.wm.save_as_mainfile(filepath=b.replace('.glb','.blend'),compress=True); bpy.ops.export_scene.gltf(filepath=b,export_attributes=True,export_extras=True,export_apply=False,export_animations=False); print('done',round(time.time()-t,1),'s')
