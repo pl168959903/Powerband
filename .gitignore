@@ -2,7 +2,7 @@ web/
 rb/
 out/
 pose/
-site/
+site
 material/
 __pycache__/
 *.so
