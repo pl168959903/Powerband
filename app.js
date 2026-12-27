@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.7.2';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.7.3';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -8,7 +8,7 @@ const byId = id => PRESETS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
 let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', slow = calm ? 0 : 60, visPhi = 0, env = 'open', seat = 'out', road = true, muted = false, view = 'engine';
-const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
+const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
 const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
 
@@ -156,7 +156,7 @@ const GROUPS = [
 ];
 for (const [t, fs] of GROUPS) { const g = document.createElement('details'); g.name = 'spec'; g.innerHTML = `<summary>${t}</summary>`; g.open = t === '缸體'; $('groups').append(g);
   for (const [k, n, u, a, b, s, m] of fs) field(g, Array.isArray(u) ? { k, t: n, opts: u } : { k, t: n, u, a, b, s, m }, () => cfg, () => changed()); }
-const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['bark', '啟動聲浪', '%', 0, 150, 5, 100], ['pops', '收油回火', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
+const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['vSt', '啟動馬達', '%', 0, 200, 5, 100], ['bark', '啟動聲浪', '%', 0, 150, 5, 100], ['pops', '收油回火', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
 field($('soundGroups'), { k: 'dyn', t: '各車音量', opts: [['1', '有差別'], ['0', '一樣大']] }, () => ({ get dyn() { return mix.dyn; }, set dyn(v) { mix.dyn = +v; } }), () => { send({ ctl: { dyn: mix.dyn } }); touched(); });
 field($('soundGroups'), { k: 'bov', t: '洩氣閥', opts: [['1', '外洩'], ['0', '原廠回流'], ['2', '沒有裝']] }, () => ({ get bov() { return mix.bov; }, set bov(v) { mix.bov = +v; } }), () => { send({ ctl: { bov: mix.bov } }); touched(); });
 const turboRows = [$('soundGroups').lastChild];
