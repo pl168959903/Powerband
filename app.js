@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.7.9';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.8.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -7,7 +7,7 @@ const nf = (x, d = 0) => (Math.abs(x) < .5 * 10 ** -d ? 0 : x).toLocaleString('e
 const byId = id => PRESETS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
-let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', slow = calm ? 0 : 60, visPhi = 0, env = 'open', seat = 'out', road = true, muted = false, view = 'engine';
+let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', spd = 60, still = calm, visPhi = 0, env = 'open', seat = 'out', road = true, muted = false, view = 'engine';
 const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
 const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
@@ -118,7 +118,7 @@ function load(id) {
   endDash(1); pass.v0 = 0; const was = running(); preset = byId(id) || PRESETS[0]; cfg = copy(preset.cfg); kindTab = preset.kind; send({ park: 1 });
   setCtl({ gear: 0, mode: 'free', target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4), grade: 0, auto: cfg.cvt ? 0 : ctl.auto }); paintAuto(); paintMode(); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
 }
-const state = () => ({ v: 5, id: preset.id, cfg: same() ? null : cfg, unit, mix, env, seat, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
+const state = () => ({ v: 5, id: preset.id, cfg: same() ? null : cfg, unit, spd, mix, env, seat, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
 function save() { try { localStorage.setItem('powerband', JSON.stringify(state())); } catch (e) { } window.claude?.hot?.snapshot(state); }
 
 /* ---------- small builders ---------- */
@@ -483,8 +483,11 @@ addEventListener('keyup', e => { if (e.key === 'ArrowUp') floor(false); if (e.ke
 
 $('undo').onclick = () => { clearTimeout(tHist); pushHist(); if (hist.length < 2) return; hist.pop(); const s = JSON.parse(hist[hist.length - 1]); preset = byId(s.id); cfg = s.cfg; setAround(s.on); if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1, noHist: 1 }); $('undo').disabled = hist.length < 2; };
 $('reset').onclick = () => { cfg = copy(preset.cfg); setAround(JSON.parse(FRESH)); if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1 }); };
-const paintFreeze = () => $('freeze').setAttribute('aria-pressed', !slow);
-$('freeze').onclick = () => { slow = slow ? 0 : 60; paintFreeze(); }; $('crankAt').oninput = e => { slow = 0; paintFreeze(); visPhi = +e.target.value; dirty = true; };
+/* the animation runs at the true engine speed divided by spd; 1 = not slowed down at all */
+const SPDS = [1, 2, 5, 10, 30, 60, 200], paintFreeze = () => { $('freeze').setAttribute('aria-pressed', still); $('spd').value = spd; dirty = true; };
+$('spd').innerHTML = SPDS.map(k => `<option value="${k}">${k > 1 ? '1/' + k + ' 速' : '不減速'}</option>`).join('');
+$('spd').onchange = e => { spd = +e.target.value; still = false; paintFreeze(); save(); };
+$('freeze').onclick = () => { still = !still; paintFreeze(); }; $('crankAt').oninput = e => { still = true; paintFreeze(); visPhi = +e.target.value; };
 
 /* ---------- frame loop ---------- */
 const LIVE = [['tq', '輸出扭力'], ['pw', '輸出馬力'], ['wh', '輪上馬力'], ['ab', '負載機吸收'], ['map', '歧管壓力'], ['ve', '進氣效率'], ['egt', '排氣溫度'], ['pmax', '最大缸壓'], ['bsfc', '油耗率'], ['t100', '0–100 km/h']];
@@ -494,9 +497,10 @@ function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1e3); last = now;
   if (live !== 'worklet') { if (live === 'page' && (running() || sim.v > .01 || !snap)) { let n = Math.round(dt * 48000); while (n > 0) { sim.render(null, null, Math.min(n, 512)); n -= 512; } } take(sim.snap(now - tScope > 200)); }
   const s = snap; if (!s) return; if (after && ctl.ign && s.rpm > cfg.idle * .7) { const f = after; after = null; crankT = 0; f(); }
-  if (slow && s.rpm > 20) { visPhi = (visPhi + s.rpm * 6 * dt / slow * sim.q) % 720; if (document.activeElement !== $('crankAt')) $('crankAt').value = visPhi; dirty = true; }
-  if (view === 'engine') { $('crankOut').textContent = Math.round(visPhi / sim.q) + '°'; fillRange($('crankAt')); if (stage && (wideMq.matches || $('cfg').hidden) && (dirty || stage.moving() || (slow && s.rpm > 20))) { dirty = false; stage.frame(visPhi, sim, clamp(s.kw / (curve.length ? peak(curve, 'kw').kw : 300), 0, 1) ** 1.5); } }
-  const h = $('head'); if (h) h.style.left = visPhi / 7.2 + '%'; const near = s.rpm > cfg.redline * .985; $('revFill').style.transform = `scaleX(${clamp(s.rpm / revMax, 0, 1)})`; $('revFill').classList.toggle('red', near);
+  const turns = !still && s.rpm > 20, rate = turns ? s.rpm * 6 / spd * sim.q : 0, whirl = rate > QUIET;      // whirl: too fast for the angle read-outs to be of use
+  if (turns) { visPhi = (visPhi + rate * dt) % 720; if (!whirl && document.activeElement !== $('crankAt')) $('crankAt').value = visPhi; dirty = true; }
+  if (view === 'engine') { $('crankOut').textContent = whirl ? '–' : Math.round(visPhi / sim.q) + '°'; fillRange($('crankAt')); if (stage && (wideMq.matches || $('cfg').hidden) && (dirty || stage.moving())) { dirty = false; stage.frame(visPhi, sim, clamp(s.kw / (curve.length ? peak(curve, 'kw').kw : 300), 0, 1) ** 1.5, rate * dt, rate); } }
+  const h = $('head'); if (h) { h.hidden = whirl; h.style.left = visPhi / 7.2 + '%'; } const near = s.rpm > cfg.redline * .985; $('revFill').style.transform = `scaleX(${clamp(s.rpm / revMax, 0, 1)})`; $('revFill').classList.toggle('red', near);
   $('up').classList.toggle('hint', !ctl.auto && s.gear > 0 && s.gear < cfg.gears.length && s.rpm > cfg.redline * .93); if (ctl.mode === 'sweep') paintThr(s.thr); else if (shownThr !== Math.round(ctl.thr * 100)) paintThr(ctl.thr);
   if (view === 'curve') for (const [id, y] of [['chT', s.tq], ['chP', s.kw]]) { const g = geo[id]; if (g) { g.now.setAttribute('cx', g.X(Math.min(s.rpm, g.xm))); g.now.setAttribute('cy', g.Y(y * g.ku)); } }
   if (ctl.mode === 'sweep') { const q = pull[pull.length - 1]; if (s.sweep > 1.3 && s.rpm > (q ? q.rpm : 0) + cfg.redline / 90) { pull.push({ rpm: s.rpm, tq: s.tq, kw: s.tq * s.rpm / 9549.3 }); if (pull.length % 3 === 0) paintCurves(); } if (s.done) { setMode('free'); paintCurves(); } }
@@ -515,7 +519,7 @@ function boot(d) {   // d: state kept across a republish
   if (s && s.v === 4) {                                            // before 1.6 the full data were saved. If nothing differs but what 1.6 itself corrected, the vehicle was stock
     s.v = 5; const p = byId(s.id), c = s.cfg; if (p && c) { const own = Object.keys(c).some(k => JSON.stringify(c[k]) !== JSON.stringify(p.cfg[k]) && !(k === 'uneq' && !c.uneq) && !(k === 'primary' && c.primary / p.cfg.primary > .9 && c.primary / p.cfg.primary < 1.3)); if (!own) s.cfg = null; }
   }
-  if (s && s.v === 5 && byId(s.id) && (!s.cfg || s.cfg.cyl)) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; road = s.road !== false; pass.d = clamp(+s.d || 5, 2, 30); ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
+  if (s && s.v === 5 && byId(s.id) && (!s.cfg || s.cfg.cyl)) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; if (SPDS.includes(s.spd)) spd = s.spd; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; road = s.road !== false; pass.d = clamp(+s.d || 5, 2, 30); ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
   for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
   kindTab = preset.kind; $('unit').value = unit; setCtl({ ...ctl, ...mix, target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4) });
   stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; paintAuto(); paintEar(); paintFreeze(); paintMode(); paintNav(); setThr(0); changed({ now: 1, all: 1, noHist: 1 }); pushHist(); paintDock(); requestAnimationFrame(loop);

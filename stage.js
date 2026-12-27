@@ -1,5 +1,6 @@
 /* The cutaway engine. One unit = 100 mm. The crank axis is z, "up" is y.
    A pin at angle a sits at (sin a, cos a), so angles grow clockwise seen from the front. */
+const QUIET = 2160;      // degrees a second: above this every cylinder fires more than three times a second, too fast to read stroke by stroke
 function createStage(canvas, labelBox) {
   if (typeof THREE === 'undefined') return null;
   let renderer;
@@ -44,10 +45,11 @@ function createStage(canvas, labelBox) {
   }
   const setLabels = n => { labels = Array.from({ length: n }, (_, i) => { const s = document.createElement('span'); s.textContent = i + 1; return s; }); labelBox.replaceChildren(...labels); };
   /* gas colour tells the stroke: intake pale blue, compression deeper, burn yellow to orange, exhaust smoke */
+  const cM = new THREE.Color(0xb08a70); let soft = 0;      // soft: 0 = full colours, up to .7 when the strokes follow each other too fast to read, so nothing flashes
   function tint(m, th, label) {
     let op, st; if (th < 180) { const f = th < 12 ? th / 12 : Math.max(0, 1 - (th - 12) / 150); cA.set(0xffe27a); cB.set(0xff5a12); m.color.copy(cB).lerp(cA, f * f); op = .28 + .68 * f; st = '爆'; }
     else if (th < 360) { m.color.set(0x7b7470); op = .42; st = '排'; } else if (th < 540) { m.color.set(0xa8d4ff); op = .22; st = '進'; } else { const f = (th - 540) / 180; m.color.set(0x7db4ff); op = .22 + .4 * f * f; st = '壓'; if (th > 700) { m.color.set(0xffe9a0); op = .9; } }
-    m.opacity = op; if (label.dataset.s !== st) label.dataset.s = st;
+    if (soft) { m.color.lerp(cM, soft); op += (.4 - op) * soft; st = ''; } m.opacity = op; if (label.dataset.s !== st) label.dataset.s = st;
   }
 
   /* Rotary engine. The housing is the curve the three tips draw; a tip at angle a (clockwise from the top) touches it at R u(a) + e u(3a).
@@ -172,13 +174,24 @@ function createStage(canvas, labelBox) {
     az = vee ? 34 : 56; el = c.layout === 'H' ? 32 : 15;
   }
 
+  /* Fast motion. A screen shows some 60 pictures a second, a crank at 6000 rpm turns 100 times in that second: single pictures would jump about and even seem to run backwards.
+     So the picture is exposed like film, over the whole angle turned since the last one: several positions within that angle are drawn and added up, and a little of the last picture stays. */
+  let acc = null, shot = null, budget = 6, beat = 16, seen = 0, trail = false;
+  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Scene(), pic = { t: { value: null }, k: { value: 1 } }, keep = { k: { value: 0 } };
+  const pass = (uniforms, body, src, dst) => new THREE.ShaderMaterial({ uniforms, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: body, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: src, blendDst: dst });
+  const add = pass(pic, 'uniform sampler2D t;uniform float k;varying vec2 v;void main(){gl_FragColor=texture2D(t,v)*k;}', THREE.OneFactor, THREE.OneFactor), fade = pass(keep, 'uniform float k;void main(){gl_FragColor=vec4(0.,0.,0.,k);}', THREE.ZeroFactor, THREE.SrcAlphaFactor), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add); quad.frustumCulled = false; sheet.add(quad);
+  const lay = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sheet, flat); }, corner = new THREE.Vector2();
+  function film() {
+    const W = canvas.width, H = canvas.height; if (acc && acc.width === W && acc.height === H) return; if (acc) { acc.dispose(); shot.dispose(); }
+    const o = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false }, fine = renderer.capabilities.isWebGL2 && renderer.extensions.get('EXT_color_buffer_float');
+    acc = new THREE.WebGLRenderTarget(W, H, { ...o, type: fine ? THREE.HalfFloatType : THREE.UnsignedByteType }); shot = new THREE.DataTexture(null, W, H, THREE.RGBAFormat); shot.minFilter = shot.magFilter = THREE.NearestFilter; shot.needsUpdate = true; trail = false;
+  }
+
   const v3 = new THREE.Vector3();
   let glow = 0;
-  function frame(phi, core, heat) {
-    if (!parts) return; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    const pr = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    const { deck, b, r, l } = parts, ez = 1.25; if (parts.rot) frameRotary(phi, core); else parts.crank.rotation.z = -phi * D;
-    if (!parts.rot) for (let i = 0; i < parts.n; i++) {
+  function pose(phi, core) {
+    const { deck, b, r, l } = parts, ez = 1.25; if (parts.rot) return frameRotary(phi, core); parts.crank.rotation.z = -phi * D;
+    for (let i = 0; i < parts.n; i++) {
       const u = parts['c' + i], th = (((phi + core.off[i]) % 720) + 720) % 720, a = th * D, y = r * Math.cos(a) + Math.sqrt(l * l - (r * Math.sin(a)) ** 2), px = r * Math.sin(a), py = r * Math.cos(a);
       u.pi.position.y = y; u.rod.position.set(px, py, 0); u.rod.rotation.z = Math.atan2(px, y - py);
       const crown = y + b * .34, hh = Math.max(.02, deck - crown); u.gas.scale.y = hh; u.gas.position.y = crown + hh / 2;
@@ -187,16 +200,30 @@ function createStage(canvas, labelBox) {
       for (const s of u.cams) s.lb.rotation.z = Math.PI - (th - (s.kind === 'i' ? 360 + cfg.inC : 360 - cfg.exC)) / 2 * D;
       tint(u.gm, th, labels[i]);
     }
+  }
+  /* span: degrees turned since the last picture; rate: degrees a second */
+  function frame(phi, core, heat, span = 0, rate = 0) {
+    if (!parts) return; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+    const pr = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    soft = Math.max(0, Math.min(.7, (rate - QUIET) / 4000 + .15 * (rate > QUIET))); const hide = parts.rot && rate > QUIET ? '0' : ''; if (labelBox.style.opacity !== hide) labelBox.style.opacity = hide;
     glow += (Math.max(0, Math.min(.5, heat * .5)) - glow) * .04; M.pipe.emissiveIntensity = glow;
     /* leave room for the labels on top and the animation controls below */
     const bxl = 10, bxr = 10, byt = h > 420 ? 34 : 22, byb = h > 420 ? 66 : 50, sw = (w - bxl - bxr) / w, sh = (h - byt - byb) / h, ty = Math.tan(14 * D) * sh, tx = Math.tan(14 * D) * cam.aspect * sw, A = az * D, E = el * D;
     const ca = Math.cos(A), sa = Math.sin(A), ce = Math.cos(E), se = Math.sin(E); R = 0; for (const c of parts.corners) { const zc = (c.x * sa + c.z * ca) * ce + c.y * se, xc = c.x * ca - c.z * sa, yc = c.y * ce - (c.x * sa + c.z * ca) * se; R = Math.max(R, zc + Math.abs(xc) / tx, zc + Math.abs(yc) / ty); }
     cam.position.set(target.x + R * ce * sa, target.y + R * se, target.z + R * ce * ca); cam.lookAt(target);
-    cam.setViewOffset(w, h, (bxr - bxl) / 2, (byb - byt) / 2, w, h); renderer.render(scene, cam);
+    cam.setViewOffset(w, h, (bxr - bxl) / 2, (byb - byt) / 2, w, h);
+    if (span < 10) { trail = false; pose(phi, core); renderer.render(scene, cam); }
+    else {
+      const now = performance.now(), gap = now - seen; seen = now; if (gap < 200) beat += (gap - beat) * .08; if (beat > 24 && budget > 2) { budget--; beat = 16; }      // a slow phone gets fewer positions, not fewer pictures
+      film(); const n = Math.max(2, Math.min(budget, Math.ceil(span / 8))), stay = trail && !drag ? Math.min(.6, span / 200) : 0;
+      renderer.autoClear = false; keep.k.value = stay; lay(fade, acc); pic.t.value = shot; pic.k.value = (1 - stay) / n;
+      for (let i = 0; i < n; i++) { pose(phi - span * (i + Math.random()) / n, core); renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, cam); renderer.copyFramebufferToTexture(corner, shot); lay(add, acc); }
+      renderer.setRenderTarget(null); renderer.clear(); pic.t.value = acc.texture; pic.k.value = 1; lay(add, null); renderer.autoClear = true; trail = true;
+    }
     for (let i = 0; i < parts.n; i++) { v3.copy(parts['c' + i].top).project(cam); labels[i].style.transform = `translate(${((v3.x + 1) / 2 * w).toFixed(1)}px,${((1 - v3.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; }
   }
   let drag = null; canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, az, el]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!drag) return; az = drag[2] - (e.clientX - drag[0]) * .4; el = Math.max(-12, Math.min(80, drag[3] + (e.clientY - drag[1]) * .3)); });
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => drag = null);
-  return { build, frame, moving: () => !!drag };
+  return { build, frame, moving: () => !!drag, positions: () => budget };
 }
