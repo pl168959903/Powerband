@@ -365,7 +365,8 @@ function EngineCore() {
       this.ease += ((this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * 9;   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it
       /* exhaust valve: stays shut at low speed and part throttle, opens above cfg.flap or on a floored throttle */
       const fo = !cfg.flap || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
-      const vk = this.v / 27.8; this.gT += (.05 * this.roll * Math.pow(vk, 1.6) - this.gT) * Math.min(1, h * 12); this.gW += (.045 * Math.sqrt(cfg.cda / .6) * Math.pow(vk, 2.6) - this.gW) * Math.min(1, h * 12);
+      /* wind and tyres. Above 100 km/h they gain about 7 dB up to 180, as measured inside fast road cars; the pitch of both rises as well, which the ear counts as louder */
+      const vk = this.v / 27.8; this.gT += (.05 * this.roll * Math.pow(vk, vk > 1 ? .7 : 1.6) - this.gT) * Math.min(1, h * 12); this.gW += (.045 * Math.sqrt(cfg.cda / .6) * Math.pow(vk, vk > 1 ? .9 : 2.6) - this.gW) * Math.min(1, h * 12);
       this.popW = c.thr > .3 && this.thr > .3 ? 1 : this.popW * Math.exp(-h * 1.3);
       this.dN += ((rpm - this.rN) / idle / h * .1 - this.dN) * Math.min(1, h * 14); this.rN = rpm;
       let want = c.thr;
