@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.7.6';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.7.7';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -8,7 +8,7 @@ const byId = id => PRESETS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
 let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', slow = calm ? 0 : 60, visPhi = 0, env = 'open', seat = 'out', road = true, muted = false, view = 'engine';
-const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
+const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
 const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
 
@@ -150,13 +150,13 @@ const GROUPS = [
   ['氣門與凸輪', [['valves', '每缸氣門', [[2, '2'], [4, '4']]], ['inDur', '進氣開啟角度', '°', 200, 320, 1], ['exDur', '排氣開啟角度', '°', 200, 320, 1], ['inC', '進氣中心', '° 上死點後', 90, 125, 1], ['exC', '排氣中心', '° 上死點前', 90, 130, 1], ['lift', '氣門揚程', 'mm', 4, 17, .1], ['io', '進氣口開啟', '° 上死點後', -30, 60, 1], ['ic', '進氣口關閉', '° 下死點後', 20, 110, 1], ['eo', '排氣口開啟', '° 下死點前', 30, 110, 1], ['ec', '排氣口關閉', '° 上死點後', -20, 80, 1], ['portI', '進氣口面積', 'cm²', 6, 34, .1], ['portE', '排氣口面積', 'cm²', 5, 26, .1], ['vvt', '高角度凸輪切換', 'rpm，0 為不切換', 0, 12000, 100]]],
   ['進氣與增壓', [['runner', '進氣歧管長度', 'mm', 80, 600, 5], ['itb', '節流閥', [[false, '共用'], [true, '每缸獨立']]], ['boost', '增壓', 'bar', 0, 2.5, .05], ['spool', '全增壓轉速', 'rpm', 1200, 7000, 100], ['flow', '汽缸頭流量', '倍', .6, 1.5, .01]]],
   ['排氣管', [['primary', '頭段長度', 'mm', 200, 1200, 5], ['uneq', '頭段不等長', '%', 0, 100, 1], ['join', '頭段匯合', [[false, '4-1'], [true, '4-2-1']]], ['tail', '後段總長', 'm', .4, 5, .1], ['xpipe', '兩側互通', [[false, '獨立'], [true, 'X 管']]], ['outz', '排氣口高度', 'cm', 15, 110, 1, 100]]],
-  ['消音器與回火', [['sil', '型式', [['cham', '多腔'], ['twin', '兩段'], ['str', '直通'], ['short', '短筒']]], ['mlen', '消音器長度', 'm', .15, 1.2, .01], ['muffler', '消音程度', '%', 0, 100, 1, 100], ['flap', '閥門開啟轉速', 'rpm，0 為沒有', 0, 12000, 100], ['pop', '收油回火程度', '%', 0, 100, 1, 100]]],
+  ['消音器與回火', [['sil', '型式', [['cham', '多腔'], ['twin', '兩段'], ['str', '直通'], ['short', '短筒']]], ['mlen', '消音器長度', 'm', .15, 1.2, .01], ['muffler', '消音程度', '%', 0, 100, 1, 100], ['flap', '閥門開啟轉速', 'rpm，0 為沒有', 0, 12000, 100], ['pop', '這台車的回火程度', '%', 0, 100, 1, 100]]],
   ['點火與供油', [['spark', '點火提前修正', '° 相對最佳', -20, 15, 1], ['lambda', '空燃比 λ', '', .7, 1.2, .01]]],
   ['轉速', [['redline', '斷油轉速', 'rpm', 3000, 20000, 100], ['idle', '怠速', 'rpm', 500, 2500, 50]]]
 ];
 for (const [t, fs] of GROUPS) { const g = document.createElement('details'); g.name = 'spec'; g.innerHTML = `<summary>${t}</summary>`; g.open = t === '缸體'; $('groups').append(g);
   for (const [k, n, u, a, b, s, m] of fs) field(g, Array.isArray(u) ? { k, t: n, opts: u } : { k, t: n, u, a, b, s, m }, () => cfg, () => changed()); }
-const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['vSt', '啟動馬達', '%', 0, 200, 5, 100], ['bark', '啟動聲浪', '%', 0, 150, 5, 100], ['pops', '收油回火', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
+const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['vSt', '啟動馬達', '%', 0, 200, 5, 100], ['bark', '啟動聲浪', '%', 0, 150, 5, 100], ['popV', '回火音量', '%', 0, 250, 5, 100], ['pops', '回火次數', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
 field($('soundGroups'), { k: 'dyn', t: '各車音量', opts: [['1', '有差別'], ['0', '一樣大']] }, () => ({ get dyn() { return mix.dyn; }, set dyn(v) { mix.dyn = +v; } }), () => { send({ ctl: { dyn: mix.dyn } }); touched(); });
 field($('soundGroups'), { k: 'bov', t: '洩氣閥', opts: [['1', '外洩'], ['0', '原廠回流'], ['2', '沒有裝']] }, () => ({ get bov() { return mix.bov; }, set bov(v) { mix.bov = +v; } }), () => { send({ ctl: { bov: mix.bov } }); touched(); });
 const turboRows = [$('soundGroups').lastChild];

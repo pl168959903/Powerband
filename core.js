@@ -43,7 +43,7 @@ function EngineCore() {
       this.phi = 0; this.w = 95; this.wi = 0; this.rs = 12345;
       this.fixed = false;       // hold crank speed exactly (steady-state dyno points)
       this.ctl = { thr: 0, ign: 1, start: 0, mode: 'free', target: 3000, loadT: 50, grade: 0, gear: 0, brake: 0, auto: 0,
-                   vEx: 1, vIn: .5, vMech: .35, vAir: .5, vary: 1, rasp: .8, pops: .4, vol: .7, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1 };
+                   vEx: 1, vIn: .5, vMech: .35, vAir: .5, vary: 1, rasp: .8, pops: .4, vol: .7, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 };
       this.gear = 0; this.reqGear = 0; this.shiftT = 0; this.clutch = 1; this.v = 0; this.shiftUp = false;
       this.thr = 0; this.idleI = 1; this.idleA = 1; this.trim = 0; this.thrA = 0; this.dN = 0; this.rN = 0; this.pb = 0; this.loadI = 0; this.Tload = 0; this.cut = false;
       this.ppl = P0 * .28; this.Tex = 800; this.t = 0; this.s = 0;
@@ -385,7 +385,7 @@ function EngineCore() {
       /* Backfire: one bang burns what several cylinders sent out unburnt, so in an engine built to do it each one is worth about three full-throttle exhaust pulses.
          They come thickest right after the lift. Engines with a low setting only puff now and then */
       this.popW = c.thr > .3 && this.thr > .3 ? 1 : this.popW * Math.exp(-h * 1.3);
-      { const a = this.pop0, w = this.popW; this.popR = a * w * (c.thr < .1 ? 1 + a * w * w : 1); this.popA = 9e4 * (.25 + 3.4 * a * a / (a * a + .13)); }
+      { const a = this.pop0, w = this.popW, z = a * a / (a * a + .03); this.popR = a * w * (c.thr < .1 ? 1 + a * w * w : 1) * (1 + .5 * z); this.popA = 9e4 * c.popV * (.25 + 3.4 * a * a / (a * a + .13)) * (1 + 1.4 * z) * (this.sB && cfg.cyl.length > 2 ? 1 + .9 * z : 1); }      // as loud as full throttle in cars that do it, as in recordings; z leaves the tame ones as they were
       this.dN += ((rpm - this.rN) / idle / h * .1 - this.dN) * Math.min(1, h * 14); this.rN = rpm;
       let want = c.thr;
       if (c.mode === 'sweep') want = 1;
