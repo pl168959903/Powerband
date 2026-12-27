@@ -1,0 +1,3872 @@
+{
+ "c125": {
+  "gen": "2018-on",
+  "l": 1915,
+  "w": 720,
+  "h": 1000,
+  "wb": 1245,
+  "seat": 780,
+  "tyreF": "70/90-17",
+  "tyreR": "80/90-17",
+  "color": {
+   "name": "Pearl Niltava Blue",
+   "main": "#2A5580",
+   "second": "#DADCD8",
+   "accent": "#8E2A2A",
+   "frame": "#2A5580",
+   "wheel": "#B8BBBD"
+  },
+  "type": "cub",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round (LED, ring-shaped outer light), set in handlebar cowl",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "wide off-white leg shields curving from headstock to footboard",
+   "S-shaped body: front fender, leg shield, side cover in one flowing line",
+   "floating solo saddle on slim body-colour tail",
+   "full chain case and chrome trim on side covers"
+  ],
+  "src": [
+   "https://honda.co.uk/motorcycles/range/125cc/super-cub-c125/specifications.html",
+   "https://hondanews.com/en-US/powersports/releases/2024-honda-super-cub-c125-specifications"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ],
+  "note": "accent = dark red saddle seen on the launch blue version"
+ },
+ "cyg": {
+  "gen": "6th gen, 2020-on",
+  "l": 1935,
+  "w": 690,
+  "h": 1160,
+  "wb": 1340,
+  "seat": 785,
+  "tyreF": "120/70-12",
+  "tyreR": "130/70-12",
+  "color": {
+   "name": "Racing Blue / black (勁戰 競技藍)",
+   "main": "#1B3F94",
+   "second": "#17181A",
+   "accent": "#C9CDD1",
+   "frame": "#17181A",
+   "wheel": "#1C1D1F"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, two slanted lenses in a pointed M-shaped nose",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "sharp creased front apron with beak-like fender",
+   "flat floorboard, short stubby tail kicked up",
+   "twin rear shocks, engine on the swing unit",
+   "split tail lamp with slim vertical bars"
+  ],
+  "src": [],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.wheel"
+  ],
+  "note": "search returned no figures for the 6th gen; numbers are recalled from the Japanese-market Cygnus Gryphus sheet"
+ },
+ "drg": {
+  "gen": "DRG BT 158, 2020-on",
+  "l": 1990,
+  "w": 755,
+  "h": 1115,
+  "wb": 1380,
+  "seat": 790,
+  "tyreF": "110/70-13",
+  "tyreR": "130/70-13",
+  "color": {
+   "name": "Matte titanium grey / black",
+   "main": "#6C7074",
+   "second": "#1A1B1D",
+   "accent": "#D8232A",
+   "frame": "#17181A",
+   "wheel": "#1C1D1F"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "quad-lens LED in two slanted eyes with Y-shaped running lights",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "angular dragon-face front with deep side cuts",
+   "floating tail: open gap under the seat section",
+   "horizontal centre-mounted single rear shock",
+   "central tunnel between narrow foot wells"
+  ],
+  "src": [
+   "https://uptogo.com.tw/?p=237276",
+   "https://uptogo.com.tw/?p=39076"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.accent",
+   "swingarm"
+  ],
+  "note": "only the floating tail and centre shock came from search text; all dimensions are estimates"
+ },
+ "nmax": {
+  "gen": "2015-2020",
+  "l": 1955,
+  "w": 740,
+  "h": 1115,
+  "wb": 1350,
+  "seat": 765,
+  "tyreF": "110/70-13",
+  "tyreR": "130/70-13",
+  "color": {
+   "name": "Power Red",
+   "main": "#B3121D",
+   "second": "#2A2B2D",
+   "accent": "#9EA2A6",
+   "frame": "#17181A",
+   "wheel": "#26272A"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "triple LED, two low beams plus central high beam in a wide V nose",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "silver boomerang panel under the seat on each side",
+   "short dark flyscreen on broad nose",
+   "raised centre tunnel with angled foot boards",
+   "twin rear shocks, thick stepped seat"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2018/GPD155/Factsheets/2018-GPD155_en.pdf",
+   "https://www.1000ps.com/en-us/model/8865/yamaha-nmax-155/2017"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name"
+  ]
+ },
+ "jet": {
+  "gen": "JET SL+ 158, 2022-on",
+  "l": 1885,
+  "w": 695,
+  "h": 1110,
+  "wb": 1290,
+  "seat": 785,
+  "tyreF": "110/70-12",
+  "tyreR": "130/70-12",
+  "color": {
+   "name": "White / black / red",
+   "main": "#EEF0F0",
+   "second": "#18191B",
+   "accent": "#D3222A",
+   "frame": "#17181A",
+   "wheel": "#1C1D1F"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED projectors, narrow slanted eyes",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "compact sharp-edged front apron with pointed fender",
+   "flat floorboard",
+   "upswept slim tail with gap below",
+   "twin rear shocks"
+  ],
+  "src": [
+   "https://www.kingautos.net/354334",
+   "https://cars.tvbs.com.tw/report/171710"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.accent"
+  ],
+  "note": "search gave wheelbase 1290, 260/220 mm discs and Maxxis R1N tyres without sizes"
+ },
+ "krv": {
+  "gen": "KRV 180, 2021-on",
+  "l": 1980,
+  "w": 755,
+  "h": 1085,
+  "wb": 1405,
+  "seat": 795,
+  "tyreF": "110/70-13",
+  "tyreR": "130/70-13",
+  "color": {
+   "name": "Cement grey / black",
+   "main": "#8E9396",
+   "second": "#18191B",
+   "accent": "#C8202A",
+   "frame": "#1B1C1E",
+   "wheel": "#1C1D1F"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED with wing-shaped running lights",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "independent aluminium rear swingarm behind a frame-mounted engine",
+   "split floating tail with integrated grab rails",
+   "broad angular front with short smoked screen",
+   "central tunnel, no flat floor"
+  ],
+  "src": [
+   "https://cars.tvbs.com.tw/car-news/118980",
+   "https://cars.tvbs.com.tw/car-news/73890",
+   "https://www.carmudi.com.ph/new-motorcycles/kymco/krv-180i-tcs/specifications",
+   "https://www.bikewale.com/news/kymco-krv-180-maxiscooter-unveiled-at-2021-beijing-motor-show/"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.main",
+   "color.accent"
+  ],
+  "note": "seat height is the Philippine KRV 180i TCS figure"
+ },
+ "vespa": {
+  "gen": "2019-2022",
+  "l": 1950,
+  "w": 755,
+  "h": 1170,
+  "wb": 1375,
+  "seat": 790,
+  "tyreF": "120/70-12",
+  "tyreR": "130/70-12",
+  "color": {
+   "name": "Rosso Passione",
+   "main": "#B01722",
+   "second": "#C9CCCE",
+   "accent": "#6B3F26",
+   "frame": "#B01722",
+   "wheel": "#A7AAAD"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single round LED in the handlebar nacelle",
+  "swingarm": "double",
+  "fork": "single-sided link arm (no fork)",
+  "discs": 1,
+  "features": [
+   "pressed-steel monocoque: wide flat leg shield, narrow waist, bulging teardrop rear cowls",
+   "vertical 'tie' horn cover down the centre of the leg shield",
+   "chrome edge strip round the leg shield",
+   "single-sided front arm with exposed coil spring, rounded front fender"
+  ],
+  "src": [
+   "https://www.1000ps.com/en-gb/model/9621/vespa-gts-300-hpe",
+   "https://motorcycles.autotrader.com/motorcycle-research/model-info/2020-vespa-gts_250-supersport_300_hpe-overview",
+   "https://www.motorcycle.com/specs/vespa/scooter/2021/gts/300-touring-hpe/detail.html"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "swingarm"
+  ]
+ },
+ "xmax": {
+  "gen": "2017-2022",
+  "l": 2185,
+  "w": 775,
+  "h": 1415,
+  "wb": 1540,
+  "seat": 795,
+  "tyreF": "120/70-15",
+  "tyreR": "140/70-14",
+  "color": {
+   "name": "Quasar Bronze",
+   "main": "#6B5A4A",
+   "second": "#1D1E20",
+   "accent": "#B4B7BA",
+   "frame": "#17181A",
+   "wheel": "#232427"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED with angry eyebrow running lights",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "tall smoked windscreen (1465 mm high in upper position)",
+   "boomerang side panels under the seat",
+   "X-shaped centre of the front apron",
+   "wide stepped seat, high centre tunnel"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2018/XMAX300/Factsheets/2018-XMAX300_en.pdf",
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2021/XMAX300/Factsheets/2021-XMAX300_en.pdf"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.main"
+  ]
+ },
+ "forza": {
+  "gen": "2021-on",
+  "l": 2147,
+  "w": 754,
+  "h": 1507,
+  "wb": 1510,
+  "seat": 780,
+  "tyreF": "120/70-15",
+  "tyreR": "140/70-14",
+  "color": {
+   "name": "Mat Cynos Gray Metallic, red graphics (Special Edition)",
+   "main": "#5C6063",
+   "second": "#1C1D1F",
+   "accent": "#B8202A",
+   "frame": "#17181A",
+   "wheel": "#232427"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin slim LED, swept-back slits",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "electric windscreen on tall nose",
+   "long horizontal crease from nose to tail",
+   "mirrors on the fairing with built-in indicators",
+   "broad stepped seat"
+  ],
+  "src": [
+   "https://honda.co.uk/motorcycles/range/scooter/forza-350/specifications.html",
+   "https://www.marshall.co.uk/honda-bikes/new-bikes/forza-350",
+   "https://www.padgettsmotorcycles.com/honda/25ym-honda-forza-350/"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [],
+  "note": "height includes the raised screen; another listing gives 2140 x 754 x 1470"
+ },
+ "tmax": {
+  "gen": "2020-2021",
+  "l": 2200,
+  "w": 765,
+  "h": 1420,
+  "wb": 1575,
+  "seat": 800,
+  "tyreF": "120/70R15",
+  "tyreR": "160/60R15",
+  "color": {
+   "name": "Sword Grey",
+   "main": "#7A7E82",
+   "second": "#1F2022",
+   "accent": "#A8834A",
+   "frame": "#1B1C1E",
+   "wheel": "#232427"
+  },
+  "type": "scooter",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, slim split eyes",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "aluminium motorcycle-style swingarm with belt drive",
+   "boomerang side panel around the foot board",
+   "T-shaped tail lamp",
+   "short electric or fixed screen on wide nose"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2020/XP500A/Factsheets/2020-XP500A_fr-BE.pdf",
+   "https://motorcyclespecs.co.za/model/yamaha/yamaha_tmax_560_20.html"
+  ],
+  "unsure": [
+   "h",
+   "wb",
+   "seat",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent",
+   "color.wheel"
+  ]
+ },
+ "z25": {
+  "gen": "2020-on",
+  "l": 1980,
+  "w": 750,
+  "h": 1110,
+  "wb": 1380,
+  "seat": 785,
+  "tyreF": "110/70R17",
+  "tyreR": "150/60R17",
+  "color": {
+   "name": "Lime Green x Ebony (KRT)",
+   "main": "#58B822",
+   "second": "#111214",
+   "accent": "#F2F3F1",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, narrow slanted, ram-air slot between them",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 1,
+  "features": [
+   "layered angular side fairing in green with black lower",
+   "central ram-air intake below the nose tip",
+   "steel trellis frame mostly hidden",
+   "sharp upswept split tail"
+  ],
+  "src": [
+   "https://www.motorcyclespecs.co.za/model/kawasaki/Kawasaki_zx25r_ninja.html",
+   "https://kawasakileisurebikes.ph/motorcycles/supersports/ninja-zx-25r-standard",
+   "https://www.totalmotorcycle.com/motorcycles/2026/2026-kawasaki-ninja-zx25rr"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "i1": {
+  "gen": "2014-2021",
+  "l": 2085,
+  "w": 750,
+  "h": 1095,
+  "wb": 1410,
+  "seat": 785,
+  "tyreF": "90/100-18",
+  "tyreR": "110/90-18",
+  "color": {
+   "name": "Yamaha Black, gold pinstripe",
+   "main": "#0E0E10",
+   "second": "#C8CBCE",
+   "accent": "#C8A24A",
+   "frame": "#121214",
+   "wheel": "#C6C8CA"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round, chrome shell",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "slim teardrop tank",
+   "air-cooled finned upright single, kick starter on the right",
+   "chrome fenders, wire-spoked wheels",
+   "flat ribbed bench seat with chrome trim"
+  ],
+  "src": [
+   "https://www.motorcycle.com/specs/yamaha/standard/2018/sr400/base/detail.html",
+   "https://www.bikez.com/motorcycles/yamaha_sr400_2016.php"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "p2": {
+  "gen": "2021-2024",
+  "l": 2085,
+  "w": 780,
+  "h": 1105,
+  "wb": 1400,
+  "seat": 805,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Icon Blue",
+   "main": "#1C3F94",
+   "second": "#1A1B1E",
+   "accent": "#8D9297",
+   "frame": "#17181A",
+   "wheel": "#1E4BB5"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single central LED projector between two Y-shaped running lights",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "low compact face with no fairing",
+   "tank with wing-shaped side covers",
+   "short upswept tail, open steel backbone frame",
+   "silencer tucked low ahead of the rear wheel"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2024/MT07A/Factsheets/2024-MT07A_en.pdf",
+   "https://www.yamahamotorsports.com/models/25-mt-07/specs"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "i3": {
+  "gen": "2021",
+  "l": 2090,
+  "w": 795,
+  "h": 1190,
+  "wb": 1430,
+  "seat": 825,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Storm Fluo",
+   "main": "#A9ADAF",
+   "second": "#1C1D1F",
+   "accent": "#FF4A2B",
+   "frame": "#3A3C3F",
+   "wheel": "#FF4A2B"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 2,
+   "side": "belly",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single central LED projector with two T/Y-shaped running lights",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "very small one-eye face pushed low",
+   "wide aluminium Deltabox frame beside a short tank",
+   "tank side intake scoops",
+   "fluorescent red-orange wheels, stub tail"
+  ],
+  "src": [
+   "https://bikez.com/motorcycles/yamaha_mt-09_2021.php",
+   "https://www.webbikeworld.com/2021-yamaha-mt-09/"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.frame"
+  ],
+  "note": "two short pipes exit left and right under the swingarm pivot"
+ },
+ "v2": {
+  "gen": "XL1200C Custom, 2014-2020",
+  "l": 2225,
+  "w": 840,
+  "h": 1150,
+  "wb": 1519,
+  "seat": 725,
+  "tyreF": "130/90B16",
+  "tyreR": "150/80B16",
+  "color": {
+   "name": "Vivid Black",
+   "main": "#0B0B0C",
+   "second": "#CDD0D3",
+   "accent": "#C8641E",
+   "frame": "#0E0E10",
+   "wheel": "#9FA2A5"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 2,
+   "side": "right",
+   "style": "slash-cut",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round, chrome shell",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "small teardrop tank high on the backbone",
+   "exposed 45-degree V-twin with chrome pushrod tubes",
+   "oval air cleaner on the right between the cylinders",
+   "low solo seat, twin rear shocks, bobbed fender"
+  ],
+  "src": [
+   "https://www.motorcycle.com/specs/harley-davidson/standard/2015/sportster/1200-custom/detail.html",
+   "https://www.motorcycle.com/specs/harley-davidson/standard/2018/sportster/1200-custom/detail.html"
+  ],
+  "unsure": [
+   "seat",
+   "tyreF",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "seat",
+   "color.accent",
+   "color.wheel"
+  ],
+  "note": "length and wheelbase from the 2015 page, width and height from the 2018 page; 2007 sheet: 2294 long, seat 711"
+ },
+ "x4": {
+  "gen": "2020-2024",
+  "l": 2055,
+  "w": 690,
+  "h": 1165,
+  "wb": 1405,
+  "seat": 855,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/55ZR17",
+  "color": {
+   "name": "Icon Blue / Yamaha Black",
+   "main": "#1C3F94",
+   "second": "#0F1013",
+   "accent": "#6FA9DC",
+   "frame": "#2B2D30",
+   "wheel": "#1E4BB5"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "twin small LED hidden under the nose, thin slit running lights above",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "nose with a wide central ram-air mouth, lights tucked below",
+   "one-piece rounded side fairing with a tall vent",
+   "tail with two open slots under a pointed seat cowl",
+   "upward-braced aluminium swingarm"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2024/YZF1000R1/Factsheets/2024-YZF1000R1_en.pdf",
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2022/YZF1000R1/Factsheets/2022-YZF1000R1_en.pdf"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "pv4": {
+  "gen": "2022-2024",
+  "l": 2070,
+  "w": 755,
+  "h": 1130,
+  "wb": 1469,
+  "seat": 850,
+  "tyreF": "120/70ZR17",
+  "tyreR": "200/60ZR17",
+  "color": {
+   "name": "Ducati Red",
+   "main": "#D0121B",
+   "second": "#1E1F21",
+   "accent": "#F2F2F2",
+   "frame": "#5B5D60",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 2,
+   "side": "belly",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED slits under slim V running lights, set inside two nose intakes",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "double-plane winglets on each side of the nose",
+   "large side fairing cut away to show the V4 and front frame",
+   "short sharp tail with twin through-openings",
+   "single-sided swingarm, wheel fully visible from the right"
+  ],
+  "src": [
+   "https://www.ducati.com/us/en/bikes/panigale/panigale-v4-2024",
+   "https://www.ultimatespecs.com/motorcycles-specs/ducati/ducati-panigale-v4-2020",
+   "https://www.cycleworld.com/2018-ducati-panigale-v4-will-be-available-in-two-trim-levels/"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h",
+   "exhaust"
+  ],
+  "note": "2025-on model changes to a double-sided swingarm"
+ },
+ "n400": {
+  "gen": "2018-2023",
+  "l": 1990,
+  "w": 710,
+  "h": 1120,
+  "wb": 1370,
+  "seat": 785,
+  "tyreF": "110/70R17",
+  "tyreR": "150/60R17",
+  "color": {
+   "name": "Lime Green / Ebony (KRT Edition)",
+   "main": "#58B822",
+   "second": "#111214",
+   "accent": "#F2F3F1",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, wide slanted eyes",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "H2-inspired nose with a chin spoiler lip",
+   "floating side fairing with large vent behind the front wheel",
+   "steel trellis frame visible at the side",
+   "two-piece seat, short raised tail"
+  ],
+  "src": [
+   "https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2022-ninja-400",
+   "https://www.team-bhp.com/new-bikes/kawasaki/ninja-400/specifications/",
+   "https://www.motorcycle.com/mini-features/first-look-2018-kawasaki-ninja-400.html"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "sv650": {
+  "gen": "2016-on",
+  "l": 2140,
+  "w": 760,
+  "h": 1090,
+  "wb": 1445,
+  "seat": 785,
+  "tyreF": "120/70ZR17",
+  "tyreR": "160/60ZR17",
+  "color": {
+   "name": "White body, blue trellis frame, blue wheels",
+   "main": "#F0F2F2",
+   "second": "#1A1B1D",
+   "accent": "#1D4FA3",
+   "frame": "#1D4FA3",
+   "wheel": "#1D4FA3"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single round",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "coloured steel trellis frame fully exposed",
+   "narrow 90-degree V-twin",
+   "slim tank, one-piece narrow-waisted seat",
+   "slim pointed tail"
+  ],
+  "src": [
+   "https://www.globalsuzuki.com/motorcycle/smgs/products/2026sv650/",
+   "https://www.cycleworld.com/suzuki-sv650-2/",
+   "https://www.suzukicycles.com/street/2026/sv650-abs"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.main"
+  ],
+  "note": "blue frame and wheels are confirmed for the 2026 US bike; the white body colour is a guess"
+ },
+ "cbr6": {
+  "gen": "2024-on",
+  "l": 2030,
+  "w": 685,
+  "h": 1140,
+  "wb": 1370,
+  "seat": 820,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Grand Prix Red (HRC tricolour)",
+   "main": "#CC1322",
+   "second": "#1B3570",
+   "accent": "#F4F4F4",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "under seat",
+   "style": "short stubby",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "twin LED, slim swept eyes",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "triangular centre-up exhaust under the tail",
+   "small winglet on each side of the nose",
+   "central ram-air mouth between the lamps",
+   "compact stubby tail"
+  ],
+  "src": [
+   "https://powersports.honda.com/motorcycle/supersport/cbr600rr/2024/cbr600rr",
+   "https://honda.co.uk/motorcycles/range/super-sport/cbr600rr/specifications-and-price.html",
+   "https://www.motorcyclespecs.co.za/model/Honda/honda-cbr600rr-2024.html",
+   "https://motorcyclenews.com/bike-reviews/honda/cbr600rr/2024"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "cbr65": {
+  "gen": "2021-on",
+  "l": 2120,
+  "w": 750,
+  "h": 1150,
+  "wb": 1450,
+  "seat": 810,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Grand Prix Red",
+   "main": "#CC1322",
+   "second": "#141517",
+   "accent": "#F4F4F4",
+   "frame": "#232427",
+   "wheel": "#1C1D1F"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "twin LED, narrow slanted",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "four parallel header pipes sweeping down to the right",
+   "fairing cut high to show the inline four",
+   "short, high tail cut off before the rear axle",
+   "stepped two-piece seat"
+  ],
+  "src": [
+   "https://motorcycles.honda.com.au/models/onroad/supersport/cbr650r/specifications",
+   "https://hondanews.eu/eu/en/motorcycles/media/pressreleases/351749/2022-honda-cbr650r"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "s1k": {
+  "gen": "2023-on",
+  "l": 2073,
+  "w": 848,
+  "h": 1205,
+  "wb": 1457,
+  "seat": 832,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/55ZR17",
+  "color": {
+   "name": "Light White non-metallic / M Motorsport",
+   "main": "#F4F5F5",
+   "second": "#1D2F6F",
+   "accent": "#D9222A",
+   "frame": "#2C2E31",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "twin LED slits, slim and symmetrical",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "biplane winglets on the upper fairing",
+   "blue and red M stripes over white bodywork",
+   "underslung-braced aluminium swingarm",
+   "short tail with split seat"
+  ],
+  "src": [
+   "https://www.motorcyclespecs.co.za/model/bmw/bmw-s1000rr-2025.html",
+   "https://www.bmw-motorrad.dk/en/models/sport/s1000rr/technicaldata.html",
+   "https://www.press.bmwgroup.com/global/article/detail/T0403947EN/the-new-bmw-s-1000-rr"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "h2": {
+  "gen": "2015-on",
+  "l": 2085,
+  "w": 770,
+  "h": 1125,
+  "wb": 1455,
+  "seat": 825,
+  "tyreF": "120/70ZR17",
+  "tyreR": "200/55ZR17",
+  "color": {
+   "name": "Mirror Coated Spark Black",
+   "main": "#2A2D30",
+   "second": "#141517",
+   "accent": "#3DAE2B",
+   "frame": "#3DAE2B",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single small central LED under a pointed nose, slit running lights at the sides",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "green steel trellis frame showing through the fairing",
+   "highly reflective silver-black mirror paint",
+   "chin spoiler and blade-like lower fairing edges",
+   "star-pattern five-spoke rear wheel on a single-sided swingarm"
+  ],
+  "src": [
+   "https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2025-ninja-h2-abs",
+   "https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2026-ninja-h2-abs"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "exhaust"
+  ],
+  "note": "exhaust side is from memory and may be left"
+ },
+ "busa": {
+  "gen": "2021-on",
+  "l": 2180,
+  "w": 735,
+  "h": 1165,
+  "wb": 1480,
+  "seat": 800,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/50ZR17",
+  "color": {
+   "name": "Glass Sparkle Black / Candy Burnt Gold",
+   "main": "#121214",
+   "second": "#A8743A",
+   "accent": "#C98B3C",
+   "frame": "#3A3B3D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "slash-cut",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "vertically stacked LED in a central teardrop, flanked by intake slots with position lights",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "bulbous rounded nose and long swept side fairing",
+   "V-shaped side vent with bright trim strip",
+   "kanji decal on the fairing side",
+   "raised hump on the tail behind the rider"
+  ],
+  "src": [
+   "https://www.globalsuzuki.com/globalnews/2021/0205a.html",
+   "https://suzuki.co.nz/motorcycles/model/HAYABUSA/sport",
+   "https://suzukicycles.org/Hayabusa/GSX1300R-Hayabusa-3.shtml"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.frame"
+  ]
+ },
+ "gs": {
+  "gen": "2019-2023",
+  "l": 2207,
+  "w": 953,
+  "h": 1430,
+  "wb": 1514,
+  "seat": 850,
+  "tyreF": "120/70R19",
+  "tyreR": "170/60R17",
+  "color": {
+   "name": "Light White / Racing Blue / Racing Red (Style HP)",
+   "main": "#F2F3F3",
+   "second": "#1F3E8C",
+   "accent": "#D3222A",
+   "frame": "#1F3E8C",
+   "wheel": "#1B1C1E"
+  },
+  "type": "adventure",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "twin, asymmetrical: one large and one small LED side by side",
+  "swingarm": "single-sided",
+  "fork": "telelever (single strut, conventional-looking tubes)",
+  "discs": 2,
+  "features": [
+   "beak above the front wheel under the lamps",
+   "horizontal boxer cylinders sticking out both sides",
+   "adjustable upright windscreen, wide bars with hand guards",
+   "tubular rear rack, shaft drive in the swingarm"
+  ],
+  "src": [
+   "https://www.ultimatespecs.com/motorcycles-specs/bmw/bmw-r-1250-gs-2023",
+   "https://www.bmw-motorrad.com.my/en/models/adventure/r1250gs/technicaldata.html",
+   "https://www.press.bmwgroup.com/india/article/attachment/T0337529EN/485214"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.frame",
+   "color.wheel"
+  ],
+  "note": "sourced alternative scheme: Triple Black = Black Storm Metallic / black / Achat Grey"
+ },
+ "sdr": {
+  "gen": "2020-2023",
+  "l": 2130,
+  "w": 840,
+  "h": 1120,
+  "wb": 1497,
+  "seat": 835,
+  "tyreF": "120/70ZR17",
+  "tyreR": "200/55ZR17",
+  "color": {
+   "name": "Orange / black",
+   "main": "#F26A0F",
+   "second": "#17181A",
+   "accent": "#F4F4F4",
+   "frame": "#F26A0F",
+   "wheel": "#17181A"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "split LED: two vertical halves with an air gap between",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "orange steel trellis frame around a 75-degree V-twin",
+   "sharp tank spoilers pointing forward past the fork",
+   "razor-thin floating tail",
+   "mask-like split headlamp, no fairing"
+  ],
+  "src": [
+   "https://www.bennetts.co.uk/bikesocial/news-and-views/news/2019/november/ktm-new-1290-super-duke-r-2020-spec",
+   "https://en.wikipedia.com/wiki/KTM_1290_Super_Duke_R",
+   "https://www.ultimatespecs.com/motorcycles-specs/ktm/ktm-1290-super-duke-r-2020"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h",
+   "color.wheel"
+  ]
+ },
+ "gold": {
+  "gen": "GL1800 Tour, 2018-on",
+  "l": 2615,
+  "w": 905,
+  "h": 1430,
+  "wb": 1695,
+  "seat": 744,
+  "tyreF": "130/70R18",
+  "tyreR": "200/55R16",
+  "color": {
+   "name": "Candy Ardent Red",
+   "main": "#7A0F1A",
+   "second": "#1B1C1F",
+   "accent": "#C4C7CA",
+   "frame": "#3A3C3F",
+   "wheel": "#7C7F83"
+  },
+  "type": "tourer",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "slash-cut",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "twin LED: two rows of small lenses in a wide split face",
+  "swingarm": "single-sided",
+  "fork": "double wishbone (single thick upright, no telescopic fork)",
+  "discs": 2,
+  "features": [
+   "flat-six cylinder heads exposed low on both sides",
+   "tall electric windscreen (about 1555 mm raised)",
+   "large top trunk with backrest and two side cases",
+   "layered side cowls with a big vent ahead of the rider's knees"
+  ],
+  "src": [
+   "https://hondanews.com/en-US/releases/release-1503019bd8a757ea08267d794429be36-2023-honda-gold-wing-specifications",
+   "https://www.ultimatespecs.com/motorcycles-specs/honda/honda-gl-1800-gold-wing-tour-2022"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.wheel"
+  ]
+ },
+ "fat": {
+  "gen": "FLFBS, 2018-2024",
+  "l": 2370,
+  "w": 985,
+  "h": 1095,
+  "wb": 1665,
+  "seat": 675,
+  "tyreF": "160/60R18",
+  "tyreR": "240/40R18",
+  "color": {
+   "name": "Vivid Black",
+   "main": "#0B0B0C",
+   "second": "#CDD0D3",
+   "accent": "#CDD0D3",
+   "frame": "#0E0E10",
+   "wheel": "#C8CACC"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 2,
+   "side": "right",
+   "style": "slash-cut",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single LED with a horizontal bar element, in a wide chrome nacelle",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "solid disc-style aluminium wheels front and rear",
+   "very wide 240 rear tyre under a full fender",
+   "fat chrome-covered fork legs joined into the nacelle",
+   "5-gallon teardrop tank with chrome console, hidden rear shock"
+  ],
+  "src": [
+   "https://h-dmediakit.com/epapi-get/pdf/bikepages/specs/2022/flfbs/specifications_flfbs_eu.pdf",
+   "https://www.motorcycle.com/specs/harley-davidson/cruiser/2024/softail/fat-boy-114/detail.html",
+   "https://pcbharley.com/showroom/4/harley-davidson/3/motorcycles/1316/13979/flfbsfatboy114"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [],
+  "note": "seat 675 unladen, 658 laden"
+ },
+ "r3": {
+  "gen": "2020-on",
+  "l": 2365,
+  "w": 889,
+  "h": 1065,
+  "wb": 1677,
+  "seat": 773,
+  "tyreF": "150/80R17",
+  "tyreR": "240/50R16",
+  "color": {
+   "name": "Korosi Red / Phantom Black",
+   "main": "#A9141C",
+   "second": "#151617",
+   "accent": "#B9BCBF",
+   "frame": "#1B1C1E",
+   "wheel": "#1C1D1F"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 3,
+   "side": "both",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin round-ish LED side by side",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "three huge hydroformed header pipes curving down the right",
+   "longitudinal inline-three with ribbed covers",
+   "single-sided swingarm with shaft, 240 rear tyre",
+   "muscular roadster stance: short tail, sculpted tank"
+  ],
+  "src": [
+   "https://triumphmotorcycles.com/motorcycles/prior-model-year/2024/rocket-3-r",
+   "https://www.triumphmotorcycles.co.uk/motorcycles/rocket-3/rocket-3/specification-2023"
+  ],
+  "unsure": [
+   "l",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "exhaust"
+  ],
+  "note": "outlet split assumed two right, one left; height excludes mirrors"
+ },
+ "gsxr1k": {
+  "gen": "2017-on",
+  "l": 2075,
+  "w": 705,
+  "h": 1145,
+  "wb": 1420,
+  "seat": 825,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/55ZR17",
+  "color": {
+   "name": "Metallic Triton Blue",
+   "main": "#1546A0",
+   "second": "#141517",
+   "accent": "#F2F4F5",
+   "frame": "#1C1D1F",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single central stacked LED, slim running-light bars above the two ram-air intakes",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "narrow nose with ram-air slots at both sides of the lamp",
+   "all-blue side fairing with large GSX-R lettering",
+   "wide-section triangular silencer",
+   "rounded short tail"
+  ],
+  "src": [
+   "https://www.globalsuzuki.com/motorcycle/smgs/products/2026gsx-r1000r/",
+   "https://suzukicycles.com/-/media/project/cycles/files/product-brochures/2025/sportbike/2025sportbikegsxr1000rosr30.pdf"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.wheel",
+   "color.frame"
+  ]
+ },
+ "gsxs1k": {
+  "gen": "2021-on",
+  "l": 2115,
+  "w": 810,
+  "h": 1080,
+  "wb": 1460,
+  "seat": 810,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/50ZR17",
+  "color": {
+   "name": "Metallic Triton Blue",
+   "main": "#1546A0",
+   "second": "#17181A",
+   "accent": "#8F959A",
+   "frame": "#232427",
+   "wheel": "#1C1D1F"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "two hexagonal LED lenses stacked vertically",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "tall narrow face with stacked lamps",
+   "winglet-like blades on the tank shrouds",
+   "sharp-edged tank with layered side panels",
+   "short boxy silencer low ahead of the rear wheel"
+  ],
+  "src": [
+   "https://www.motorcyclespecs.co.za/model/suzu/suzuki_gsx-s1000_21.html",
+   "https://www.globalsuzuki.com/globalnews/2021/0426.html",
+   "https://www.cycleworld.com/story/bikes/2022-suzuki-gsx-s1000-first-look/"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.wheel"
+  ]
+ },
+ "gsxr75": {
+  "gen": "2011-on",
+  "l": 2030,
+  "w": 710,
+  "h": 1135,
+  "wb": 1390,
+  "seat": 810,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Pearl Brilliant White / Metallic Triton Blue",
+   "main": "#F3F4F4",
+   "second": "#1546A0",
+   "accent": "#141517",
+   "frame": "#232427",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single central trapezoid with two stacked bulbs, ram-air intakes at both sides",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "classic GSX-R blue/white diagonal split on the side fairing",
+   "rounded nose with wide ram-air slots",
+   "fat triangular silencer low on the right",
+   "aluminium twin-spar frame visible above the fairing"
+  ],
+  "src": [
+   "https://suzukicycles.com/-/media/project/cycles/files/product-brochures/2025/sportbike/2025sportbikegsxr750osr30.pdf",
+   "https://www.globalsuzuki.com/motorcycle/smgs/products/2025gsx-r750/",
+   "https://www.ultimatespecs.com/motorcycles-specs/suzuki/suzuki-gsx-r750-2022"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "gsxr6": {
+  "gen": "2011-on",
+  "l": 2030,
+  "w": 710,
+  "h": 1135,
+  "wb": 1385,
+  "seat": 810,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Pearl Brilliant White / Metallic Matte Stellar Blue",
+   "main": "#F3F4F4",
+   "second": "#34588F",
+   "accent": "#141517",
+   "frame": "#232427",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single central trapezoid with two stacked bulbs, ram-air intakes at both sides",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "same bodywork as the GSX-R750 (use graphics to tell them apart)",
+   "rounded nose with wide ram-air slots",
+   "fat triangular silencer low on the right",
+   "aluminium twin-spar frame visible above the fairing"
+  ],
+  "src": [
+   "https://suzukicycles.com/-/media/project/cycles/files/product-brochures/2025/sportbike/2025sportbikegsxr600osr30.pdf",
+   "https://www.globalsuzuki.com/motorcycle/smgs/products/2027gsx-r600/",
+   "https://www.ultimatespecs.com/motorcycles-specs/suzuki/suzuki-gsx-r600-2008"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [],
+  "note": "tyre sizes come from a 2008-model listing"
+ },
+ "gsx8": {
+  "gen": "2023-on",
+  "l": 2115,
+  "w": 775,
+  "h": 1105,
+  "wb": 1465,
+  "seat": 810,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Glass Sparkle Black / Pearl Cosmic Blue",
+   "main": "#1B4FA8",
+   "second": "#141517",
+   "accent": "#8F959A",
+   "frame": "#1C1D1F",
+   "wheel": "#1D56B8"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "two hexagonal LED lenses stacked vertically",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "slim stacked-lamp face",
+   "large pointed tank shrouds reaching the radiator",
+   "very short silencer hidden low by the footpeg",
+   "thin floating tail on a visible steel subframe"
+  ],
+  "src": [
+   "https://suzukicycles.com/-/media/project/cycles/files/product-brochures/2025/street/2025streetgsx8sosr20.pdf",
+   "https://www.motorcycledb.com/GSX_8S_2025/68845",
+   "https://www.zigwheels.my/new-motorcycles/suzuki/gsx-8s/faq/what-are-the-colors-options-available-in-suzuki-gsx-8s"
+  ],
+  "unsure": [
+   "wb",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.wheel"
+  ]
+ },
+ "cbr1k": {
+  "gen": "2020-on",
+  "l": 2100,
+  "w": 745,
+  "h": 1140,
+  "wb": 1455,
+  "seat": 830,
+  "tyreF": "120/70ZR17",
+  "tyreR": "200/55ZR17",
+  "color": {
+   "name": "Grand Prix Red (tricolour)",
+   "main": "#CF1420",
+   "second": "#16306F",
+   "accent": "#F4F4F4",
+   "frame": "#1A1B1D",
+   "wheel": "#1A1B1D"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "twin very slim LED slits",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "winglets enclosed inside a duct on each side of the fairing",
+   "large central ram-air mouth between the lamps",
+   "low, long nose and wide belly fairing reaching the rear tyre",
+   "gold-coloured fork tubes on the SP"
+  ],
+  "src": [
+   "https://motorcycles.honda.com.au/models/onroad/supersport/cbr1000rr-r-sp/specifications",
+   "https://powersports.honda.com/motorcycle/supersport/cbr1000rr-r-fireblade-sp/2027/cbr1000rr-r-fireblade-sp",
+   "https://powersports.honda.com/-/media/products/family/cbr1000rr-r-fireblade-sp/brochures/2025/2025-cbr1000rr-r-fireblade-sp-brochure.pdf"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "cb4": {
+  "gen": "NC42, to 2022",
+  "l": 2080,
+  "w": 745,
+  "h": 1080,
+  "wb": 1410,
+  "seat": 755,
+  "tyreF": "120/60ZR17",
+  "tyreR": "160/60ZR17",
+  "color": {
+   "name": "Atmosphere Blue Metallic, white stripe",
+   "main": "#24508E",
+   "second": "#F0F1F1",
+   "accent": "#C4C7CA",
+   "frame": "#141517",
+   "wheel": "#1C1D1F"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "single round LED",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "four chrome header pipes in front of an inline four",
+   "muscular tank with a two-tone stripe running into the side covers",
+   "twin rear shocks",
+   "stepped seat with short upswept tail cowl"
+  ],
+  "src": [
+   "https://www.honda.co.jp/motor-lineup/discontinue/CB400SF/assets/files/CB400_SPEC_SP.pdf"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.main",
+   "color.wheel"
+  ],
+  "note": "a different new CB400 Super Four E-Clutch (NC70, 2110 x 770 x 1085, seat 780) is now on sale; this entry is the classic VTEC bike"
+ },
+ "vfr": {
+  "gen": "2014-2020",
+  "l": 2134,
+  "w": 748,
+  "h": 1203,
+  "wb": 1460,
+  "seat": 789,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Candy Prominence Red",
+   "main": "#B20D1E",
+   "second": "#1A1B1D",
+   "accent": "#C4C7CA",
+   "frame": "#1F2022",
+   "wheel": "#2A2B2D"
+  },
+  "type": "sport-tourer",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "X/V-shaped twin LED in one wide lens",
+  "swingarm": "single-sided",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "layered double-skin side fairing hiding the radiator",
+   "single-sided swingarm with ten-spoke wheel exposed",
+   "tall rounded screen, upright bars",
+   "full rear seat with grab handles"
+  ],
+  "src": [
+   "https://hondanews.eu/eu/en/motorcycles/media/pressreleases/35085/2014-vfr800f-press-pack",
+   "https://hondanews.com/en-US/releases/release-6c63df5dbcc84b659896243ecc86a7d5-2014-honda-interceptor-specifications"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "exhaust"
+  ]
+ },
+ "reb": {
+  "gen": "2021-on",
+  "l": 2240,
+  "w": 853,
+  "h": 1115,
+  "wb": 1520,
+  "seat": 700,
+  "tyreF": "130/70-18",
+  "tyreR": "180/65-16",
+  "color": {
+   "name": "Bordeaux Red Metallic",
+   "main": "#5A1820",
+   "second": "#161719",
+   "accent": "#8B8E91",
+   "frame": "#141517",
+   "wheel": "#1A1B1D"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single round LED with four square inner lenses",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "flat-bottomed tank sloping down to the seat, set high",
+   "fat front tyre and chopped fenders",
+   "solo-style low scooped seat",
+   "large upswept silencer, twin rear shocks"
+  ],
+  "src": [
+   "https://Honda.co.uk/motorcycles/range/street/cmx1100-rebel/specifications.html",
+   "https://hondanews.com/en-US/powersports/releases/2023-honda-rebel-1100-specifications"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.main"
+  ]
+ },
+ "cb13": {
+  "gen": "SC54 (8BL), to 2025",
+  "l": 2200,
+  "w": 795,
+  "h": 1125,
+  "wb": 1520,
+  "seat": 780,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Pearl Sunbeam White, red stripe",
+   "main": "#F0EEE8",
+   "second": "#B8141F",
+   "accent": "#C4C7CA",
+   "frame": "#141517",
+   "wheel": "#1C1D1F"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "single round LED",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "huge inline four with four chrome headers",
+   "wide square-shouldered tank with bold two-tone stripe",
+   "twin rear shocks with reservoirs",
+   "stepped seat, small angular tail cowl"
+  ],
+  "src": [
+   "https://www.honda.co.jp/CB1300/spec/",
+   "https://www.honda.co.jp/CB1300/sp/",
+   "https://www.honda.co.jp/factbook/motor/cb1300sf/200301/021.html"
+  ],
+  "unsure": [
+   "wb",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.second",
+   "color.wheel"
+  ],
+  "note": "2003 sheet gives wheelbase 1515; white is listed for the SP Final Edition"
+ },
+ "r6": {
+  "gen": "2017-2020",
+  "l": 2040,
+  "w": 695,
+  "h": 1150,
+  "wb": 1375,
+  "seat": 850,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Racing Blu",
+   "main": "#163A93",
+   "second": "#17181A",
+   "accent": "#E9ECEE",
+   "frame": "#232427",
+   "wheel": "#1E4BB5"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "twin small LED sunk in two nose recesses, slim running lights above",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "R1-style nose with central ram-air mouth",
+   "tail with two open slots",
+   "sharp two-layer side fairing with a high vent",
+   "short silencer hidden low by the swingarm pivot"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2019/YZF600R6/Factsheets/2019-YZF600R6_en.pdf",
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2020/YZF600R6/Factsheets/2020-YZF600R6_en.pdf",
+   "https://www.autotrader.co.uk/bikes/content/everything-you-need-to-know-about-the-2017-yamaha-r6"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.wheel"
+  ]
+ },
+ "mt10": {
+  "gen": "2022-on",
+  "l": 2100,
+  "w": 800,
+  "h": 1165,
+  "wb": 1405,
+  "seat": 835,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/55ZR17",
+  "color": {
+   "name": "Cyan Storm",
+   "main": "#8D9499",
+   "second": "#1B1C1E",
+   "accent": "#12B5CB",
+   "frame": "#2B2D30",
+   "wheel": "#12B5CB"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "twin small LED projectors with slim running lights above, robot-like face",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "large tank-side intake ducts",
+   "broad aluminium Deltabox frame exposed",
+   "cyan wheels against grey body",
+   "layered angular shrouds, short high tail"
+  ],
+  "src": [
+   "https://www.motoplanete.us/yamaha/9019/mt-10-1000-2022/contact.html",
+   "https://www.motorcycle.com/specs/yamaha/standard/2022/mt/10-sp/detail.html",
+   "https://ultimatemotorcycling.com/2026/12/15/2022-yamaha-mt-10-buyers-guide/"
+  ],
+  "unsure": [
+   "w",
+   "h",
+   "wb",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.frame"
+  ]
+ },
+ "yr3": {
+  "gen": "2019-2024",
+  "l": 2090,
+  "w": 730,
+  "h": 1140,
+  "wb": 1380,
+  "seat": 780,
+  "tyreF": "110/70-17",
+  "tyreR": "140/70-17",
+  "color": {
+   "name": "Icon Blue",
+   "main": "#1C3F94",
+   "second": "#141517",
+   "accent": "#6FA9DC",
+   "frame": "#17181A",
+   "wheel": "#1E4BB5"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin slim LED at the sides of a central intake-like recess",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 1,
+  "features": [
+   "M1-style nose with a central duct",
+   "layered side fairing with cross-over panels",
+   "slim tail with split seat",
+   "tank dropped low with wide shoulders"
+  ],
+  "src": [
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2022/YZF-R320/Factsheets/2022-YZF-R320_en.pdf",
+   "https://cdn2.yamaha-motor.eu/prod/product-assets/2024/YZF-R320/Factsheets/2024-YZF-R320_en.pdf",
+   "https://yamahamotorsports.com/models/yzf-r3/specs"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "vmax": {
+  "gen": "2009-2020",
+  "l": 2395,
+  "w": 820,
+  "h": 1190,
+  "wb": 1700,
+  "seat": 775,
+  "tyreF": "120/70R18",
+  "tyreR": "200/50R18",
+  "color": {
+   "name": "Matte Raven Black",
+   "main": "#1A1A1B",
+   "second": "#B7BABD",
+   "accent": "#8E6A45",
+   "frame": "#17181A",
+   "wheel": "#232427"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 4,
+   "side": "both",
+   "style": "twin stacked",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "single, rounded trapezoid",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "big brushed-aluminium intake scoops on both sides of the tank",
+   "exposed 65-degree V4 with large finned covers",
+   "solo seat with a high lumbar step",
+   "round tachometer standing on the bars, shaft drive"
+  ],
+  "src": [
+   "https://www.cyclechaos.com/wiki/Yamaha_V-Max_1700",
+   "https://www.1000ps.com/en-us/model/3761/yamaha-v-max/2017",
+   "https://www.motorcycle.com/specs/yamaha/standard/2017/vmax/base/detail.html"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "zx10": {
+  "gen": "2021-2025",
+  "l": 2085,
+  "w": 750,
+  "h": 1185,
+  "wb": 1450,
+  "seat": 835,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/55ZR17",
+  "color": {
+   "name": "Lime Green / Ebony / Pearl Blizzard White (KRT)",
+   "main": "#58B822",
+   "second": "#111214",
+   "accent": "#F2F3F1",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin very small LED close to the central ram-air mouth",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "winglets moulded into the upper nose cowl",
+   "broad flat nose with large central intake",
+   "tall bubble windscreen",
+   "aluminium twin-spar frame, short pointed tail"
+  ],
+  "src": [
+   "https://kawasaki.com.au/en-au/motorcycle/ninja/supersport/ninja-zx-10r/2025-ninja-zx-10r",
+   "https://kawasaki.com/en-us/products/ProductSpecSheetPDF/2025-ninja-zx-10r"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "zx6": {
+  "gen": "2024-on",
+  "l": 2025,
+  "w": 710,
+  "h": 1100,
+  "wb": 1400,
+  "seat": 830,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Lime Green / Ebony / Pearl Blizzard White (KRT)",
+   "main": "#58B822",
+   "second": "#111214",
+   "accent": "#F2F3F1",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, sharp slanted, small lower side running lights",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "central ram-air slot between the lamps",
+   "layered side fairing with winglet-like edges",
+   "large triangular low silencer",
+   "sharp raised tail"
+  ],
+  "src": [
+   "https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2025-ninja-zx-6r-krt-edition",
+   "https://www.kawasaki.com.au/en-au/products/ProductSpecSheetPDF/2026-ninja-zx-6r",
+   "https://www.motorcycle.com/specs/kawasaki/sport/2025/ninja-zx-6r/krt-edition/detail.html"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "zx4": {
+  "gen": "2023-on",
+  "l": 1990,
+  "w": 765,
+  "h": 1110,
+  "wb": 1380,
+  "seat": 800,
+  "tyreF": "120/70ZR17",
+  "tyreR": "160/60ZR17",
+  "color": {
+   "name": "Lime Green / Ebony / Pearl Blizzard White (ZX-4RR KRT)",
+   "main": "#58B822",
+   "second": "#111214",
+   "accent": "#F2F3F1",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, narrow slanted",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "same body family as the ZX-25R with wider tyres and twin front discs",
+   "ram-air intake in the nose centre",
+   "steel trellis frame partly visible",
+   "short upswept tail"
+  ],
+  "src": [
+   "https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2025-ninja-zx-4rr-krt-edition-abs",
+   "https://www.webbikeworld.com/kawasaki-ninja-zx-4r/",
+   "https://www.kawasaki.com/en-us/motorcycle/ninja/supersport/ninja-zx-4r/2026-ninja-zx-4rr-abs"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [],
+  "note": "sourced alternative scheme: Metallic Matte Graphenesteel Gray / Metallic Spark Black"
+ },
+ "z9": {
+  "gen": "2020-2024",
+  "l": 2070,
+  "w": 825,
+  "h": 1080,
+  "wb": 1455,
+  "seat": 820,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Candy Lime Green / Metallic Spark Black",
+   "main": "#4DAA2E",
+   "second": "#17181A",
+   "accent": "#3B3E41",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, very low narrow slits in a crouching face",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "crouched nose-down stance, lamp lower than the tank",
+   "steel trellis frame partly visible",
+   "large tank shrouds pointing forward",
+   "Z-shaped tail lamp in a sharp tail"
+  ],
+  "src": [
+   "https://www.91wheels.com/bikes/kawasaki/z900/colours",
+   "https://www.visordown.com/news/kawasaki-z650-s-and-z900-gain-three-new-colours-2027"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "seat",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.frame"
+  ],
+  "note": "search text gave colours only; dimensions are recalled"
+ },
+ "n650": {
+  "gen": "2020-2026",
+  "l": 2055,
+  "w": 740,
+  "h": 1145,
+  "wb": 1410,
+  "seat": 790,
+  "tyreF": "120/70ZR17",
+  "tyreR": "160/60ZR17",
+  "color": {
+   "name": "Lime Green / Ebony (KRT Edition)",
+   "main": "#58B822",
+   "second": "#111214",
+   "accent": "#F2F3F1",
+   "frame": "#1A1B1D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED, slanted",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "short silencer under the engine ahead of the rear wheel",
+   "H2-style layered nose with chin lip",
+   "steel trellis frame with curved spars",
+   "offset lay-down rear shock visible on the right"
+  ],
+  "src": [
+   "https://www.kawasaki.com.au/en-au/products/ProductSpecSheetPDF/2026-ninja-650-full-power",
+   "https://hawaii.kawasaki.com/en-la/motorcycle/ninja/sport/ninja-650/2025-ninja-650-krt-edition-abs"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "w8": {
+  "gen": "2019-on",
+  "l": 2190,
+  "w": 790,
+  "h": 1075,
+  "wb": 1465,
+  "seat": 790,
+  "tyreF": "100/90-19",
+  "tyreR": "130/80-18",
+  "color": {
+   "name": "Metallic Imperial Red / Metallic Diablo Black",
+   "main": "#6E1018",
+   "second": "#101012",
+   "accent": "#C9A24B",
+   "frame": "#121214",
+   "wheel": "#C6C8CA"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round, chrome shell",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "vertical bevel-drive tower on the right of the cylinder",
+   "teardrop tank with rubber knee pads and pinstripe",
+   "chrome fenders and wire-spoked wheels",
+   "long flat bench seat, twin rear shocks"
+  ],
+  "src": [
+   "https://www.kawasaki.co.th/en/motorcycle/w800",
+   "https://www.kawasaki.com/en-us/products/ProductSpecSheetPDF/2024-w800-abs",
+   "https://www.ultimatespecs.com/motorcycles-specs/kawasaki/kawasaki-w800-2022"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "pv2": {
+  "gen": "2020-2024 (955 cc)",
+  "l": 2056,
+  "w": 745,
+  "h": 1115,
+  "wb": 1436,
+  "seat": 840,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/60ZR17",
+  "color": {
+   "name": "Ducati Red",
+   "main": "#D0121B",
+   "second": "#1E1F21",
+   "accent": "#F2F2F2",
+   "frame": "#3A3C3F",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED slits under V-shaped running lights inside two nose intakes",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "double-layer side fairing like the V4 but without winglets",
+   "five-spoke black wheels, rear fully visible",
+   "short silencer under the engine",
+   "slim tail with two openings"
+  ],
+  "src": [
+   "https://www.ducati.com/us/en/bikes/panigale/panigale-v2-my24",
+   "https://1000ps.com/en-us/model/9917/ducati-panigale-v2/2020",
+   "https://www.ultimatespecs.com/motorcycles-specs/ducati/ducati-panigale-v2-2020"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [],
+  "note": "2025-on model has a double-sided swingarm and 1465 wheelbase"
+ },
+ "scr": {
+  "gen": "Icon, 2023-on",
+  "l": 2100,
+  "w": 855,
+  "h": 1150,
+  "wb": 1449,
+  "seat": 795,
+  "tyreF": "110/80R18",
+  "tyreR": "180/55R17",
+  "color": {
+   "name": "'62 Yellow",
+   "main": "#F6B800",
+   "second": "#17181A",
+   "accent": "#B7BABC",
+   "frame": "#17181A",
+   "wheel": "#1A1B1D"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single round LED with an X inside",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 1,
+  "features": [
+   "teardrop tank with swappable side panels",
+   "air-cooled L-twin inside a small steel trellis frame",
+   "wide flat bar and short upright seat",
+   "chunky semi-knobbly tyres, stub tail"
+  ],
+  "src": [
+   "https://www.scramblerducati.com/en-gb/bikes/icon",
+   "https://www.ultimatespecs.com/motorcycles-specs/ducati/ducati-scrambler-icon-2023"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "exhaust"
+  ],
+  "note": "first-generation bikes show two stacked outlets"
+ },
+ "st765": {
+  "gen": "2023-on",
+  "l": 2065,
+  "w": 792,
+  "h": 1064,
+  "wb": 1399,
+  "seat": 836,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Silver Ice with Baja Orange and Storm Grey",
+   "main": "#C9CCCF",
+   "second": "#3A3D40",
+   "accent": "#F26322",
+   "frame": "#2A2C2F",
+   "wheel": "#17181A"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED bug-eyes with eyebrow running lights",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "two separate pointed lamps under a tiny flyscreen",
+   "tank with sharp shoulder intakes",
+   "belly pan and pointed seat cowl on the RS",
+   "gull-wing shaped swingarm"
+  ],
+  "src": [
+   "https://triumphmotorcycles.co.uk/motorcycles/roadsters/street-triple-765/specification",
+   "https://triumphmotorcycles.co.uk/motorcycles/roadsters/street-triple-765/street-triple-765-rs-2023"
+  ],
+  "unsure": [
+   "l",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "color.name"
+  ],
+  "note": "width is the handlebar width, height excludes mirrors"
+ },
+ "t120": {
+  "gen": "2016-on",
+  "l": 2230,
+  "w": 780,
+  "h": 1100,
+  "wb": 1450,
+  "seat": 790,
+  "tyreF": "100/90-18",
+  "tyreR": "150/70R17",
+  "color": {
+   "name": "Cordovan Red / Silver Ice",
+   "main": "#6A1420",
+   "second": "#C9CCCE",
+   "accent": "#C2A35A",
+   "frame": "#121214",
+   "wheel": "#C6C8CA"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round LED, chrome rim",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 2,
+  "features": [
+   "two-tone teardrop tank with knee pads and hand-painted coach line",
+   "finned upright parallel twin with polished covers",
+   "peashooter silencers straight back on both sides",
+   "flat piped bench seat, wire-spoked wheels, chrome fenders"
+  ],
+  "src": [
+   "https://www.triumphmotorcycles.co.uk/motorcycles/classic/bonneville-t120/specification",
+   "https://www.ultimatespecs.com/motorcycles-specs/triumph/triumph-bonneville-t120-2023",
+   "https://ultimatemotorcycling.com/2026/12/20/2022-triumph-bonneville-t120-buyers-guide/"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ],
+  "note": "width is the handlebar width, height excludes mirrors"
+ },
+ "rsv4": {
+  "gen": "2021-on",
+  "l": 2055,
+  "w": 735,
+  "h": 1148,
+  "wb": 1439,
+  "seat": 851,
+  "tyreF": "120/70ZR17",
+  "tyreR": "200/55ZR17",
+  "color": {
+   "name": "Black / grey with red graphics",
+   "main": "#17181A",
+   "second": "#3A3C3F",
+   "accent": "#D11A22",
+   "frame": "#6D7073",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "titanium",
+   "hex": "#9A938A"
+  },
+  "lamp": "triple LED: central lens with a pointed lamp each side, angular running lights",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "double-wall fairing sides that form built-in winglets",
+   "long sharp nose",
+   "bare aluminium perimeter frame",
+   "underslung-braced swingarm, tiny tail"
+  ],
+  "src": [
+   "https://www.motorcycle.com/specs/aprilia/sport/2023/rsv4/factory-1100/detail.html",
+   "https://www.motoboom.ro/downloads/Aprilia_RSV4_1100_Factory_data_sheet_EN.pdf"
+  ],
+  "unsure": [
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.name",
+   "color.wheel"
+  ]
+ },
+ "rs66": {
+  "gen": "2020-on",
+  "l": 1995,
+  "w": 745,
+  "h": 1130,
+  "wb": 1370,
+  "seat": 820,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Acid Gold",
+   "main": "#C8B72E",
+   "second": "#1A1B1D",
+   "accent": "#D8232A",
+   "frame": "#1F2022",
+   "wheel": "#1A1B1D"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 1,
+   "side": "belly",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "twin LED with angular perimeter running lights, small centre lens",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "double-skin side fairing with a slot acting as a winglet",
+   "open fairing showing the parallel twin",
+   "short silencer under the engine",
+   "slim tail with floating seat cowl"
+  ],
+  "src": [
+   "https://bikez.com/models/aprilia_rs_660.php",
+   "https://www.ultimatespecs.com/motorcycles-specs/aprilia/aprilia-rs-660-2023"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "wb",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "h",
+   "color.wheel",
+   "color.accent"
+  ]
+ },
+ "d390": {
+  "gen": "2024-on",
+  "l": 2002,
+  "w": 873,
+  "h": 1100,
+  "wb": 1357,
+  "seat": 820,
+  "tyreF": "110/70R17",
+  "tyreR": "150/60R17",
+  "color": {
+   "name": "Electronic Orange",
+   "main": "#F0620F",
+   "second": "#1A1B1D",
+   "accent": "#F4F4F4",
+   "frame": "#F0620F",
+   "wheel": "#F0620F"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "belly",
+   "style": "short stubby",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "central LED with boomerang running lights at both sides",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 1,
+  "features": [
+   "oversized tank shrouds reaching past the fork",
+   "exposed steel trellis frame with contrasting subframe",
+   "curved asymmetrical swingarm, offset rear shock",
+   "orange wheels"
+  ],
+  "src": [
+   "https://en.wikipedia.org/wiki/KTM_390_series",
+   "https://www.ktm.com/en-ie/models/naked-bike/2024-ktm-390-duke/technical-specifications.html",
+   "https://ktm.com/en-eg/models/naked-bike/2025-ktm-390-duke.html"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h"
+  ],
+  "note": "length and width are Wikipedia series figures that seem to be for the older body; it gives height 1267, probably with mirrors, so h here is an estimate to the instrument top"
+ },
+ "d890": {
+  "gen": "2020-2023",
+  "l": 2085,
+  "w": 810,
+  "h": 1090,
+  "wb": 1482,
+  "seat": 834,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Black / grey with orange frame",
+   "main": "#23272B",
+   "second": "#5C6165",
+   "accent": "#F26A0F",
+   "frame": "#F26A0F",
+   "wheel": "#17181A"
+  },
+  "type": "naked",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "short stubby",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "split LED: two vertical halves with an air gap between",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "orange tubular steel frame wrapped over a compact parallel twin",
+   "sharp forward-pointing tank spoilers",
+   "upswept silencer beside the tail",
+   "thin high tail"
+  ],
+  "src": [
+   "https://www.ktm.com/en-au/models/naked-bike/2023-ktm-890-duker/technical-specifications.html"
+  ],
+  "unsure": [
+   "l",
+   "w",
+   "h",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "l",
+   "w",
+   "h",
+   "color.main",
+   "color.wheel"
+  ]
+ },
+ "nine": {
+  "gen": "2014-2023",
+  "l": 2105,
+  "w": 870,
+  "h": 1240,
+  "wb": 1487,
+  "seat": 805,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Blackstorm Metallic / brushed aluminium",
+   "main": "#15161A",
+   "second": "#B9BCBE",
+   "accent": "#B08A45",
+   "frame": "#17181A",
+   "wheel": "#1B1C1E"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 2,
+   "side": "left",
+   "style": "twin stacked",
+   "finish": "stainless",
+   "hex": "#A9ACAF"
+  },
+  "lamp": "single round with a small central badge",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "horizontal boxer cylinders sticking out both sides",
+   "tank with brushed-aluminium side flanks",
+   "gold upside-down fork, wire-spoked wheels with black rims",
+   "single-sided shaft swingarm, removable rear subframe"
+  ],
+  "src": [
+   "https://www.press.bmwgroup.com/india/article/attachment/T0326750EN/472654",
+   "https://www.ultimatespecs.com/motorcycles-specs/bmw/bmw-r-ninet-2018"
+  ],
+  "unsure": [
+   "w",
+   "h",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "w",
+   "h"
+  ],
+  "note": "sources disagree on length: 2105, 2175 and 2220"
+ },
+ "k16": {
+  "gen": "2017-2021",
+  "l": 2324,
+  "w": 1000,
+  "h": 1440,
+  "wb": 1618,
+  "seat": 810,
+  "tyreF": "120/70ZR17",
+  "tyreR": "190/55ZR17",
+  "color": {
+   "name": "Mars Red metallic",
+   "main": "#8E1B22",
+   "second": "#1C1D20",
+   "accent": "#B9BCBE",
+   "frame": "#232427",
+   "wheel": "#4A4C4F"
+  },
+  "type": "tourer",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "central swivelling main lamp between two ring-shaped lights",
+  "swingarm": "single-sided",
+  "fork": "duolever (hub-like twin wishbones, looks like one solid fork)",
+  "discs": 2,
+  "features": [
+   "very wide full fairing with leg shields",
+   "tall electric windscreen",
+   "colour-matched side cases",
+   "each silencer ends in three round holes"
+  ],
+  "src": [
+   "https://www.bmw-motorrad.co.uk/en/models/tour/k1600gt/technicaldata.html",
+   "https://www.bmwmotorcycles.com/en/models/tour/k1600gt/technicaldata.html",
+   "https://press.bmwgroup.com/romania/article/attachment/T0264484RO/368440",
+   "https://www.ultimatespecs.com/motorcycles-specs/bmw/bmw-k-1600-gt-2018"
+  ],
+  "unsure": [
+   "w",
+   "h",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": []
+ },
+ "f3": {
+  "gen": "2013-2023",
+  "l": 2060,
+  "w": 730,
+  "h": 1110,
+  "wb": 1380,
+  "seat": 830,
+  "tyreF": "120/70ZR17",
+  "tyreR": "180/55ZR17",
+  "color": {
+   "name": "Ago Red / Ago Silver",
+   "main": "#C3111C",
+   "second": "#B9BDC1",
+   "accent": "#17181A",
+   "frame": "#2A2B2D",
+   "wheel": "#17181A"
+  },
+  "type": "superbike",
+  "exhaust": {
+   "n": 3,
+   "side": "right",
+   "style": "twin stacked",
+   "finish": "black+stainless",
+   "hex": "#4A4C4F"
+  },
+  "lamp": "single vertical diamond-shaped lamp",
+  "swingarm": "single-sided",
+  "fork": "upside-down",
+  "discs": 2,
+  "features": [
+   "three short slash-cut pipes stacked like organ pipes on the right",
+   "single-sided swingarm, wheel fully exposed",
+   "small rounded nose with one lamp",
+   "tail with an open gap under the seat cowl"
+  ],
+  "src": [
+   "https://www.webbikeworld.com/2021-mv-agusta-f3-800/",
+   "https://www.carmudi.com.ph/new-motorcycles/mv-agusta/f3-800/specifications/"
+  ],
+  "unsure": [
+   "h",
+   "tyreF",
+   "tyreR",
+   "color.name",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "h",
+   "color.frame"
+  ],
+  "note": "exhaust style: three outlets in a stack, not two"
+ },
+ "sps": {
+  "gen": "2021-on",
+  "l": 2270,
+  "w": 840,
+  "h": 1085,
+  "wb": 1520,
+  "seat": 755,
+  "tyreF": "160/70R17",
+  "tyreR": "180/70R16",
+  "color": {
+   "name": "White Onyx Pearl",
+   "main": "#E9E7E1",
+   "second": "#1A1A1B",
+   "accent": "#7A5C3E",
+   "frame": "#17181A",
+   "wheel": "#1A1B1D"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 2,
+   "side": "right",
+   "style": "twin stacked",
+   "finish": "black",
+   "hex": "#1B1C1E"
+  },
+  "lamp": "single LED in a horizontal pill shape",
+  "swingarm": "double",
+  "fork": "upside-down",
+  "discs": 1,
+  "features": [
+   "two high-mounted pipes with wide heat shield along the right side",
+   "small flat tank flowing into a thin solo tail",
+   "very fat front tyre",
+   "liquid-cooled V-twin with bronze-brown covers"
+  ],
+  "src": [
+   "https://h-dmediakit.com/epapi-get/pdf/bikepages/specs/2023/rh1250s/specifications_rh1250s_us.pdf",
+   "https://serviceinfo.harley-davidson.com/sip/service/procedure/2016995364208680419/BLAISE/1515901/en_US?nid=4866",
+   "https://www.harley-davidson.com/ap/en/motorcycles/sportster-s.html?color=m04b"
+  ],
+  "unsure": [
+   "seat",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [],
+  "note": "seat 734 laden in the source; 755 is the unladen figure from memory"
+ },
+ "scout": {
+  "gen": "2015-2024",
+  "l": 2324,
+  "w": 917,
+  "h": 1068,
+  "wb": 1562,
+  "seat": 649,
+  "tyreF": "130/90B16",
+  "tyreR": "150/80B16",
+  "color": {
+   "name": "Maroon Metallic",
+   "main": "#4E1218",
+   "second": "#17181A",
+   "accent": "#C9CCCE",
+   "frame": "#1B1C1E",
+   "wheel": "#2A2B2D"
+  },
+  "type": "cruiser",
+  "exhaust": {
+   "n": 2,
+   "side": "right",
+   "style": "slash-cut",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "cast-aluminium frame wrapping the radiator between two front tubes",
+   "long low teardrop tank",
+   "deep valanced fenders",
+   "solo leather saddle, steeply laid-down twin rear shocks"
+  ],
+  "src": [
+   "https://publications.polaris.com/owner/owners-manuals/0000883517.xml/$/0000893059",
+   "https://publications.polaris.com/owner/owners-manuals/0000837922.xml/$/0000842802",
+   "https://www.indianmotorcycle.com/en-us/scout/specs///"
+  ],
+  "unsure": [
+   "wb",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent",
+   "color.wheel"
+  ],
+  "note": "seat 649 is laden; wheelbase 1562 is listed for the 2025 bike, an older manual gives 1575"
+ },
+ "int650": {
+  "gen": "2018-on",
+  "l": 2119,
+  "w": 835,
+  "h": 1067,
+  "wb": 1398,
+  "seat": 804,
+  "tyreF": "100/90-18",
+  "tyreR": "130/70-18",
+  "color": {
+   "name": "Orange Crush",
+   "main": "#D9601A",
+   "second": "#C9CCCE",
+   "accent": "#17181A",
+   "frame": "#121214",
+   "wheel": "#C6C8CA"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round, chrome rim",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "teardrop tank with chrome filler cap",
+   "air/oil-cooled parallel twin with polished covers",
+   "slightly upswept twin silencers",
+   "quilted flat bench seat, wide braced bar, wire-spoked wheels"
+  ],
+  "src": [
+   "https://royalenfield.com/content/dam/open-pdf/royal-enfield-interceptor-650-technical-specifications.pdf",
+   "https://www.91wheels.com/bikes/royalenfield/interceptor-650"
+  ],
+  "unsure": [
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.accent"
+  ]
+ },
+ "guz": {
+  "gen": "V7 Stone 850, 2021-on",
+  "l": 2185,
+  "w": 800,
+  "h": 1100,
+  "wb": 1463,
+  "seat": 780,
+  "tyreF": "100/90-18",
+  "tyreR": "150/70-17",
+  "color": {
+   "name": "Azzurro Ghiaccio",
+   "main": "#8FA9B5",
+   "second": "#17181A",
+   "accent": "#C4C7CA",
+   "frame": "#141517",
+   "wheel": "#1A1B1D"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 2,
+   "side": "both",
+   "style": "long can",
+   "finish": "black",
+   "hex": "#1B1C1E"
+  },
+  "lamp": "single round LED with an eagle-shaped running light",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "air-cooled V-twin mounted across the frame, one cylinder out each side",
+   "sculpted tank with knee cut-outs",
+   "shaft drive on the right of the swingarm",
+   "flat bench seat, twin rear shocks, slim fenders"
+  ],
+  "src": [
+   "https://www.motoplanete.us/moto-guzzi/10566/850-V7-Stone-2024/contact.html",
+   "https://bikez.com/motorcycles/moto_guzzi_v7_stone_2021.php"
+  ],
+  "unsure": [
+   "w",
+   "h",
+   "tyreF",
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "w",
+   "h"
+  ]
+ },
+ "cb350": {
+  "gen": "2021-on",
+  "l": 2180,
+  "w": 790,
+  "h": 1105,
+  "wb": 1440,
+  "seat": 800,
+  "tyreF": "100/90-19",
+  "tyreR": "130/70-18",
+  "color": {
+   "name": "Candy Chromosphere Red",
+   "main": "#9E1220",
+   "second": "#C9CCCE",
+   "accent": "#17181A",
+   "frame": "#141517",
+   "wheel": "#1C1D1F"
+  },
+  "type": "classic",
+  "exhaust": {
+   "n": 1,
+   "side": "right",
+   "style": "long can",
+   "finish": "chrome",
+   "hex": "#D0D3D6"
+  },
+  "lamp": "single round LED",
+  "swingarm": "double",
+  "fork": "conventional",
+  "discs": 1,
+  "features": [
+   "tall upright air-cooled single with deep square fins",
+   "rounded tank with a large side badge",
+   "chrome fenders and covered fork tubes",
+   "thick stepped bench seat, twin rear shocks"
+  ],
+  "src": [
+   "https://motor-fan.jp/article/150674/",
+   "https://www.honda.co.jp/GB350/assets/files/GB350_SPEC_SP.pdf",
+   "https://young-machine.com/honda/gb350/"
+  ],
+  "unsure": [
+   "tyreR",
+   "color.main",
+   "color.second",
+   "color.accent",
+   "color.frame",
+   "color.wheel",
+   "exhaust",
+   "lamp",
+   "swingarm",
+   "fork",
+   "discs",
+   "features"
+  ],
+  "shaky": [
+   "color.wheel"
+  ],
+  "note": "red was dropped in 2023"
+ }
+}

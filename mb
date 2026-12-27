@@ -1,0 +1,4 @@
+#!/bin/bash
+# mb id 'json views' [W H cols] [photos] : build without the rider and look closely (batch sb1)
+cd "$(dirname "$0")"; export PYTHONPATH=$PWD/kit NR=${NR-1}; id=$1; v=$2; shift 2
+timeout 100 python3 -W ignore bikes/$id.py && timeout 100 ln -sf $id.json looks/${id}_.json && timeout 100 node shotb.js ${id}_ "$v" "$PWD/out/b_$id.jpg" "$@"

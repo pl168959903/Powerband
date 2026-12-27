@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas><script src="three.min.js"></script><script src="veh.js"></script><script src="scene.js"></script><script>
+const cv=document.getElementById('c');let X;
+async function go(w,h,id,col){cv.style.width=w+'px';cv.style.height=h+'px';window.W=w;window.H=h;X=X||Scene3D.create(cv);if(!X)return 'no webgl2';X.fix(1);await X.load(id,col);return X.state()}
+function run(o,n,dt,F){let s=o.s-(o.v*dt*(n-1));const t0=performance.now();for(let i=0;i<n;i++){X.frame(Object.assign({on:1,thr:.6,brk:0,gear:3,rpm:5000,max:9000,red:8000,d:5,a:0,place:'open',seat:'out',rough:0},o,{s,bangs:o.bangAt===n-1-i?o.bang:0}),dt,W,H,F||{x:0,y:0,w:W,h:H});s+=o.v*dt}const g=X.debug();return JSON.stringify({ms:Math.round((performance.now()-t0)/n),tri:g.info.triangles,calls:g.info.calls,half:g.V.half,top:g.V.top,fov:g.cam.fov})}
+</script>

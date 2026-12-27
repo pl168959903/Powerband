@@ -1,0 +1,2051 @@
+{
+ "i4": {
+  "variant": "Honda S2000 AP1, 1999-2003 (Japanese spec sheet)",
+  "l": 4135,
+  "w": 1750,
+  "h": 1285,
+  "wb": 2400,
+  "tf": 1470,
+  "tr": 1510,
+  "gc": 130,
+  "tyreF": "205/55R16",
+  "tyreR": "225/50R16",
+  "color": {
+   "name": "New Formula Red",
+   "code": "R-510",
+   "hex": "#C8141C",
+   "alt": {
+    "name": "Grand Prix White",
+    "code": "NH-565",
+    "hex": "#F1F2EE"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right, one tip per side",
+   "y": 285,
+   "d": 80,
+   "pts": [
+    [
+     -480,
+     285
+    ],
+    [
+     480,
+     285
+    ]
+   ]
+  },
+  "wheel": "16 in, 5 plain single spokes, silver; rear rim wider",
+  "wing": "none (bare boot lid; no factory spoiler on the standard car)",
+  "features": [
+   "Long flat bonnet, very short boot: front axle far forward, cabin sits just ahead of rear axle",
+   "Black fabric soft top, small rear window; with top down two black roll hoops behind the seats",
+   "Headlamps: narrow swept-back triangles, clear lens, pointed at the outer rear end",
+   "Nose: no upper grille, one wide low trapezoid mouth with body-colour bumper, H badge above",
+   "Tail lamps: angular wrap-around units each with two round lamps inside (triple-circle LED lamps are 2004+ only)",
+   "Flanks almost flat with one straight crease from front arch to rear arch"
+  ],
+  "src": [
+   "https://www.honda.co.jp/factbook/auto/s2000/199904/050.html",
+   "https://www.honda.co.jp/auto-archive/s2000/2001/shogen.html",
+   "https://hondanews.com/en-US/releases/release-f2746c65655e8b91355b94004c34c4b0-2004-honda-s2000-body-2",
+   "https://www.paintscratch.com/touch_up_paint/Honda/2000-Honda-S2000-New-Formula-Red-Clearcoat-R-510.html",
+   "https://www.s2000.club/ap1body.html"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "v6": {
+  "variant": "Nissan 350Z Z33 coupe, US 2003-05, 18 in wheels",
+  "l": 4310,
+  "w": 1816,
+  "h": 1316,
+  "wb": 2650,
+  "tf": 1534,
+  "tr": 1544,
+  "gc": 108,
+  "tyreF": "225/45R18",
+  "tyreR": "245/45R18",
+  "color": {
+   "name": "Le Mans Sunset Metallic",
+   "code": "A17",
+   "hex": "#B8521E",
+   "alt": {
+    "name": "Silverstone / Chrome Silver Metallic",
+    "code": null,
+    "hex": "#B9BCBE"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right, one tip per side, in cut-outs of the black lower bumper",
+   "y": 290,
+   "d": 90,
+   "pts": [
+    [
+     -430,
+     290
+    ],
+    [
+     430,
+     290
+    ]
+   ]
+  },
+  "wheel": "18 in, 5 wide single spokes, silver",
+  "wing": "none on base/Touring; Track has a low boot lip about 40 mm",
+  "features": [
+   "Arched fastback roof falling in one curve to a short high tail",
+   "Vertical aluminium bar door handles at the rear edge of the door",
+   "Headlamps: tall upright wedge shapes that climb over the front wings",
+   "Tail lamps: tall vertical arrow/boomerang shapes at the body corners, echoing the headlamps",
+   "Front: one big trapezoid black mouth, no separate upper grille",
+   "Triangular quarter window that ends in a sharp upward point; strongly flared arches, short overhangs"
+  ],
+  "src": [
+   "https://www.auto-data.net/en/nissan-350z-z33-3.5-i-v6-24v-283hp-568",
+   "https://www.carsales.com.au/research/nissan/350z/2003/track",
+   "https://www.carsguide.com.au/nissan/350z/car-dimensions/2003",
+   "https://shop.paintscratch.com/colors/nissan/lemans-sunset-metallic-a17"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "gc",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "h4": {
+  "variant": "Subaru Impreza WRX STI GDB, 2006-07 \"hawkeye\" facelift (applied model F/G)",
+  "l": 4465,
+  "w": 1740,
+  "h": 1425,
+  "wb": 2540,
+  "tf": 1490,
+  "tr": 1495,
+  "gc": 140,
+  "tyreF": "225/45R17",
+  "tyreR": "225/45R17",
+  "color": {
+   "name": "World Rally Blue Pearl (WR Blue Mica)",
+   "code": "02C",
+   "hex": "#15439B",
+   "wheelHex": "#B08D3E"
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "round",
+   "pos": "right side only",
+   "y": 290,
+   "d": 100,
+   "pts": [
+    [
+     480,
+     290
+    ]
+   ]
+  },
+  "wheel": "17 in x 8 BBS forged, about 10 slim spokes, gold",
+  "wing": "tall pedestal wing on the boot, single blade on two outer end supports, about 230 mm above the boot lid; plus small roof vane at rear edge of roof",
+  "features": [
+   "Large trapezoid bonnet scoop, open to the front",
+   "Hawkeye headlamps: wedge shapes with a scooped lower inner corner, dark interior",
+   "Three-part grille: small central trapezoid with two wing-shaped side openings",
+   "Boxy four-door saloon with frameless door glass",
+   "Blistered front and rear arches, black mesh lower intake with round fog-lamp covers",
+   "Tail lamps: angled quadrilaterals on the corners, red with clear round inner elements"
+  ],
+  "src": [
+   "https://www.carsales.com.au/research/subaru/impreza/2006/wrx-sti/",
+   "https://www.carsguide.com.au/subaru/impreza/car-dimensions/2006",
+   "https://221616.com/catalog/subaru/impreza/199211_200706/10031522/",
+   "https://www.hagerty.com/media/?p=6165",
+   "https://www.supercars.net/blog/2006-subaru-impreza-wrx-sti",
+   "https://paintscratch.com/touch_up_paint/Subaru/2006-Subaru-Impreza-W-R-Blue-Pearl-Clearcoat-02C.html",
+   "https://www.carandclassic.com/car/C1235138"
+  ],
+  "unsure": [
+   "color.hex",
+   "gc (figure is for a 2004-05 Spec C)",
+   "tyreF",
+   "tyreR (Japan: 235/45R17)",
+   "exhaust.n",
+   "exhaust.pos",
+   "exhaust.shape",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "i6": {
+  "variant": "BMW M3 E46 coupe",
+  "l": 4492,
+  "w": 1780,
+  "h": 1372,
+  "wb": 2731,
+  "tf": 1508,
+  "tr": 1525,
+  "gc": 105,
+  "tyreF": "225/45R18",
+  "tyreR": "255/40R18",
+  "color": {
+   "name": "Laguna Seca Blue",
+   "code": "448",
+   "hex": "#2F7FC4",
+   "alt": {
+    "name": "Phoenix Yellow Metallic",
+    "code": "445",
+    "hex": "#C9A227"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round",
+   "pos": "two pairs, left+right",
+   "y": 300,
+   "d": 78,
+   "pts": [
+    [
+     -515,
+     300
+    ],
+    [
+     -425,
+     300
+    ],
+    [
+     425,
+     300
+    ],
+    [
+     515,
+     300
+    ]
+   ]
+  },
+  "wheel": "18 in M double spoke (style 67): 5 pairs of thin twin spokes, satin grey-silver",
+  "wing": "small body-colour boot lip, about 25 mm",
+  "features": [
+   "Raised power dome along the centre of the bonnet",
+   "Front wings: black vertical gill with chrome bar and M3 badge behind the front wheel",
+   "Double-kidney grille with chrome frame, two round lamps per side behind one clear lens",
+   "Two-door coupe roof with the Hofmeister kink at the rear side window",
+   "Tail lamps: L-shaped, red with clear strip, wrapping into the wing",
+   "Swollen arches front and rear; small aerodynamic door mirrors on twin arms"
+  ],
+  "src": [
+   "https://www.auto-data.net/en/compare?carId1=9873",
+   "https://www.auto-data.net/en/bmw-m3-coupe-e46-3.2-333hp-53858",
+   "https://www.goauto.com.au/amp/bmw/3-series/m3-coupe/2016-06-28/41991.html",
+   "https://www.carwhere.com/car-colors/bmw/blue",
+   "https://bimmertips.com/bmw-e46-m3-paint-codes-color-options/"
+  ],
+  "unsure": [
+   "h (some sources 1383)",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "i5": {
+  "variant": "Audi RS 3 SEDAN 8V facelift, 2017 (Sportback would be l 4335, w 1800, h 1411)",
+  "l": 4479,
+  "w": 1802,
+  "h": 1397,
+  "wb": 2631,
+  "tf": 1559,
+  "tr": 1528,
+  "gc": 120,
+  "tyreF": "235/35R19",
+  "tyreR": "235/35R19",
+  "color": {
+   "name": "Nardo Grey",
+   "code": "LY7C",
+   "hex": "#8A8D8F",
+   "alt": {
+    "name": "Catalunya Red Metallic",
+    "code": null,
+    "hex": "#8E1220"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "oval, about 145 wide x 90 high",
+   "pos": "left+right, one large oval per side in the diffuser",
+   "y": 320,
+   "d": 115,
+   "pts": [
+    [
+     -510,
+     320
+    ],
+    [
+     510,
+     320
+    ]
+   ]
+  },
+  "wheel": "19 in, 5-arm design with Y-split arms, titanium grey",
+  "wing": "thin boot lip, about 20 mm, body colour or gloss black",
+  "features": [
+   "Single-frame grille: big hexagon with gloss black honeycomb mesh and \"quattro\" lettering in the lower intake",
+   "Tall black side intakes in the bumper corners with vertical blade",
+   "Wedge LED headlamps with a stepped lower edge",
+   "Flared front arches, wider than the rear",
+   "Tail lamps: slim horizontal wedges split by the boot lid",
+   "Black rear diffuser with vertical fins between two oval pipes"
+  ],
+  "src": [
+   "https://www.carexpert.com.au/audi/rs3/2017/base/exterior-and-dimensions",
+   "https://www.auto-data.net/en/audi-rs-3-sedan-8v-facelift-2017-2.5-tfsi-400hp-quattro-s-tronic-27838",
+   "https://autodeadline.com.au/Content/Audi/A3-releases/Article/New-engine-and-an-even-sharper-look-the-new-Audi-RS-3-Sportback/1031/5248/21865",
+   "https://www.audi-mediacenter.com:443/en/compact-top-athletes-audi-rs-3-sedan-and-rs-3-sportback-7361/facts-and-figures-7366",
+   "https://www.carwhere.com/car-colors/audi/nardo-grey"
+  ],
+  "unsure": [
+   "h",
+   "gc",
+   "tyreF",
+   "tyreR",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "gtr": {
+  "variant": "Nissan GT-R R35 Premium, model year 2017 facelift",
+  "l": 4710,
+  "w": 1895,
+  "h": 1370,
+  "wb": 2780,
+  "tf": 1590,
+  "tr": 1600,
+  "gc": 105,
+  "tyreF": "255/40R20",
+  "tyreR": "285/35R20",
+  "color": {
+   "name": "Blaze Metallic (Japan: Ultimate Shiny Orange)",
+   "code": "EBG",
+   "hex": "#C4541B",
+   "alt": {
+    "name": "Super Silver / Ultimate Metal Silver",
+    "code": "KAB",
+    "hex": "#A9ACAF"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round",
+   "pos": "two pairs, left+right",
+   "y": 320,
+   "d": 120,
+   "pts": [
+    [
+     -610,
+     320
+    ],
+    [
+     -465,
+     320
+    ],
+    [
+     465,
+     320
+    ],
+    [
+     610,
+     320
+    ]
+   ]
+  },
+  "wheel": "20 in forged, thin Y-spokes (about 7-10 Y pairs), dark hyper grey",
+  "wing": "low fixed wing on two short pedestals on the boot, about 120 mm above the boot lid, body colour",
+  "features": [
+   "Four round ring-shaped LED tail lamps, two per side, outer larger",
+   "V-motion grille: matt-chrome V around a tall mesh mouth",
+   "Kinked C-pillar: roof line drops then breaks in a straight angular blade",
+   "Front wing vent slot directly behind the front wheel",
+   "Bonnet with central bulge and two small NACA ducts",
+   "Tall slab nose, near-vertical headlamps running up the wings with lightning-bolt LED line; silver lower rear diffuser"
+  ],
+  "src": [
+   "https://australiancar.reviews/_pdfs/Nissan_GT-R_R35_Specifications_201701.pdf",
+   "https://www.carexpert.com.au/nissan/gt-r/2017-premium-edition-3-8l-coupe-4x4-petrol-manual-jomfk5fg20160902",
+   "https://www.vehiclesizes.com/cars/nissan/gt-r/gt-r-r35-facelift-2016-coupe-2017",
+   "https://history.nissan.co.jp/GT-R/R35/1607/exterior_interior.html",
+   "https://global.nissannews.com/en/releases/nissan-gt-r-undergoes-significant-transformation-armed-with-a-fresh-new-look-and-more-power"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "v8x": {
+  "variant": "Chevrolet Corvette C6 base coupe, 2005-13",
+  "l": 4435,
+  "w": 1844,
+  "h": 1246,
+  "wb": 2686,
+  "tf": 1577,
+  "tr": 1542,
+  "gc": 125,
+  "tyreF": "245/40R18",
+  "tyreR": "285/35R19",
+  "color": {
+   "name": "Velocity Yellow Tintcoat",
+   "code": "45U",
+   "hex": "#F5C400",
+   "alt": {
+    "name": "Victory Red",
+    "code": "74U",
+    "hex": "#C4121C"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round",
+   "pos": "centre, four in one row in the middle of the diffuser",
+   "y": 320,
+   "d": 88,
+   "pts": [
+    [
+     -165,
+     320
+    ],
+    [
+     -55,
+     320
+    ],
+    [
+     55,
+     320
+    ],
+    [
+     165,
+     320
+    ]
+   ]
+  },
+  "wheel": "5 single spokes, silver; 18 in front, 19 in rear",
+  "wing": "none (flat tail edge, lip only on Z06/Grand Sport)",
+  "features": [
+   "Four round red tail lamps in a row on a flat body-colour tail panel",
+   "Four round exhaust tips clustered in the centre",
+   "Exposed headlamps under clear teardrop covers (first Corvette since 1962 without pop-ups)",
+   "Side cove: slanted vent behind front wheel running into the door",
+   "Large wrap-around curved glass hatch; body-colour lift-out roof panel between black pillars",
+   "Long low bonnet with raised front wings, cabin set far back"
+  ],
+  "src": [
+   "https://corvetteactioncenter.com/specs/c6/2005/specs.html",
+   "https://www.corvetteactioncenter.com/specs/c6/2012/2012_corvette_dimensions.html",
+   "https://corvetteactioncenter.com/specs/c6/2005/2005press1.html",
+   "https://www.topgear.com/car-reviews/corvette/60-v8-2dr/spec",
+   "https://www.corvetteforum.com/forums/c6-corvette-general-discussion/1903145-paint-codes.html"
+  ],
+  "unsure": [
+   "gc",
+   "tyreF",
+   "color.hex",
+   "color.alt.hex",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "h6": {
+  "variant": "Porsche 911 GT3 991.2, 2017",
+  "l": 4562,
+  "w": 1852,
+  "h": 1271,
+  "wb": 2457,
+  "tf": 1551,
+  "tr": 1555,
+  "gc": 100,
+  "tyreF": "245/35R20",
+  "tyreR": "305/30R20",
+  "color": {
+   "name": "Miami Blue",
+   "code": "M5C",
+   "hex": "#1AA5C8",
+   "alt": {
+    "name": "Racing Yellow",
+    "code": "1S1",
+    "hex": "#F7CF00"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "centre, close pair",
+   "y": 350,
+   "d": 100,
+   "pts": [
+    [
+     -62,
+     350
+    ],
+    [
+     62,
+     350
+    ]
+   ]
+  },
+  "wheel": "20 in forged centre-lock, 5 pairs of twin spokes with one central nut, dark grey or black",
+  "wing": "fixed wing on two uprights with end plates, blade about 260 mm above the engine lid, near roof height",
+  "features": [
+   "Round headlamps on high front wings, four-point LED",
+   "Classic 911 curve from roof to tail, wide rear hips",
+   "Front bumper: three black intakes with thin horizontal blades, black air-outlet slot at the front edge of the bonnet",
+   "Slim horizontal LED tail lamps",
+   "Black vents behind the rear wheels in the bumper corners",
+   "Engine lid with two rearward-facing ram-air scoops below the wing"
+  ],
+  "src": [
+   "https://newsroom.porsche.com:443/dam/jcr:48c46ea8-77ba-42f0-9891-ddff55e82cb4/PCNA18_1000_us.pdf.PDF",
+   "https://www.stuttcars.com/?p=441294",
+   "https://auto-data.net/en/porsche-911-991-ii-gt3-4.0-500hp-29495",
+   "https://whichcar.com.au/news/geneva-motor-show-2018-porsche-9912-911-gt3-revealed",
+   "https://www.carwhere.com/paint-codes/porsche"
+  ],
+  "unsure": [
+   "gc",
+   "color.hex",
+   "color.alt.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "v8f": {
+  "variant": "Ferrari 458 Italia, 2010",
+  "l": 4527,
+  "w": 1937,
+  "h": 1213,
+  "wb": 2650,
+  "tf": 1672,
+  "tr": 1606,
+  "gc": 115,
+  "tyreF": "235/35R20",
+  "tyreR": "295/35R20",
+  "color": {
+   "name": "Rosso Corsa",
+   "code": "322",
+   "hex": "#CC0A16",
+   "alt": {
+    "name": "Giallo Modena",
+    "code": "4305",
+    "hex": "#F5C200"
+   }
+  },
+  "exhaust": {
+   "n": 3,
+   "shape": "round",
+   "pos": "centre, three in one row between the diffuser halves",
+   "y": 340,
+   "d": 95,
+   "pts": [
+    [
+     -125,
+     340
+    ],
+    [
+     0,
+     340
+    ],
+    [
+     125,
+     340
+    ]
+   ]
+  },
+  "wheel": "20 in, 5 twin spokes, silver",
+  "wing": "none; small upturned body lip at the tail",
+  "features": [
+   "Three round pipes in a row in the centre of the tail",
+   "One round red LED tail lamp per side set on top of the tail edge",
+   "Headlamps: tall, narrow, swept vertically over the wings with a column of LEDs",
+   "Single wide front mouth with two small black winglets inside",
+   "Glass engine cover behind the cabin; roof flows into flying buttress lines",
+   "Deep crease along the door rising to the rear wheel arch"
+  ],
+  "src": [
+   "https://www.carsales.com.au/research/ferrari/458-italia/2010/no-badge/",
+   "https://www.carsales.com.au/editorial/details/ferrari-458-italia-in-detail-16027",
+   "https://www.ultimatespecs.com/car-specs/Ferrari/35710/Ferrari-458-Italia-.html",
+   "https://newatlas.com/ferrari-458-italia-debuts-at-frankfurt/12850/",
+   "https://velocetoday.com/wyss-on-the-best-looking-ferrari-in-years/"
+  ],
+  "unsure": [
+   "gc",
+   "color",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "v10": {
+  "variant": "Lexus LFA, 2010-12",
+  "l": 4505,
+  "w": 1895,
+  "h": 1220,
+  "wb": 2605,
+  "tf": 1580,
+  "tr": 1570,
+  "gc": 110,
+  "tyreF": "265/35R20",
+  "tyreR": "305/30R20",
+  "color": {
+   "name": "Whitest White",
+   "code": null,
+   "hex": "#F2F3F2",
+   "alt": {
+    "name": "Sunset Orange",
+    "code": null,
+    "hex": "#D8571B"
+   }
+  },
+  "exhaust": {
+   "n": 3,
+   "shape": "round",
+   "pos": "centre, inverted triangle: two on top, one below",
+   "y": 350,
+   "d": 90,
+   "pts": [
+    [
+     -55,
+     390
+    ],
+    [
+     55,
+     390
+    ],
+    [
+     0,
+     300
+    ]
+   ]
+  },
+  "wheel": "20 in BBS forged, 10 slim spokes, silver or dark",
+  "wing": "retractable carbon wing with gurney flap in the boot lid: flush when parked, about 150 mm up above 80 km/h",
+  "features": [
+   "Three stacked round pipes in the centre of a black carbon diffuser",
+   "Thin horizontal tail lamps above two huge black mesh vents that fill the rear corners",
+   "Side air intakes behind the rear quarter window at shoulder height, plus one low ahead of the rear wheel",
+   "Long bonnet with two rear-edge slots; cabin tapers strongly in plan view to the rear",
+   "Slim angular L-shaped headlamps, wide low spindle-like front intake with large triangular corner openings",
+   "Door mirrors on thin arms set outboard to feed the rear intakes"
+  ],
+  "src": [
+   "https://media.toyota.co.uk/gazoo-racing-lexus-lfa/",
+   "https://media.lexus.co.uk/lexus-lfa/",
+   "https://www.honestjohn.co.uk/lexus/lfa",
+   "https://www.carsguide.com.au/lexus/lf/lfa/car-dimensions/2012",
+   "https://supercarnostalgia.com/blog/lexus-lfa",
+   "https://www.cars.com/articles/2009/10/lexus-lf-a-first-look"
+  ],
+  "unsure": [
+   "color.code",
+   "color.hex",
+   "color.alt.hex",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "v12": {
+  "variant": "Ferrari 812 Superfast, 2017",
+  "l": 4657,
+  "w": 1971,
+  "h": 1276,
+  "wb": 2720,
+  "tf": 1672,
+  "tr": 1645,
+  "gc": 110,
+  "tyreF": "275/35R20",
+  "tyreR": "315/35R20",
+  "color": {
+   "name": "Rosso Settanta Anni (Rosso 70 Anni)",
+   "code": null,
+   "hex": "#A30D16",
+   "alt": {
+    "name": "Giallo Modena",
+    "code": "4305",
+    "hex": "#F5C200"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round",
+   "pos": "two pairs, left+right",
+   "y": 330,
+   "d": 100,
+   "pts": [
+    [
+     -600,
+     330
+    ],
+    [
+     -485,
+     330
+    ],
+    [
+     485,
+     330
+    ],
+    [
+     600,
+     330
+    ]
+   ]
+  },
+  "wheel": "20 in forged, 5 twin-spoke groups (10 spokes), silver or dark grey",
+  "wing": "none separate; high cut-off tail shaped as a full-width ducktail, about 40 mm lip",
+  "features": [
+   "Four round tail lamps, two per side, at the far corners under a black-shadowed tail edge",
+   "Very long bonnet, cabin set back over the rear axle, two-box fastback",
+   "Front wing cut-away: deep vertical air outlet behind the front wheel cutting into the door",
+   "Strong upper side crease rising into a muscular rear haunch",
+   "LED headlamps blended with slots on the bonnet edge",
+   "Wide egg-crate front grille with black side ducts; large finned rear diffuser"
+  ],
+  "src": [
+   "https://www.encycarpedia.com/it/ferrari/17-812-superfast-coupe",
+   "https://www.carexpert.com.au/ferrari/812/2024/dimensions",
+   "https://www.carsguide.com.au/ferrari/812/2017",
+   "https://www.ultimatespecs.com/car-specs/Ferrari/108983/Ferrari-812-Superfast-.html",
+   "https://autodesignmagazine.com/en/2017/02/ferrari-812-superfast-a-new-supercar-for-geneva-2017/",
+   "https://corporate.ferrari.com/en/ferrari-812-superfast-new-extreme-performance-v12-berlinetta"
+  ],
+  "unsure": [
+   "color.code",
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "ae86": {
+  "variant": "Toyota Sprinter Trueno AE86 GT-APEX 3-door, early (zenki) 1983-85",
+  "l": 4205,
+  "w": 1625,
+  "h": 1335,
+  "wb": 2400,
+  "tf": 1355,
+  "tr": 1345,
+  "gc": 150,
+  "tyreF": "185/60R14",
+  "tyreR": "185/60R14",
+  "color": {
+   "name": "High-Tech Two-Tone (white over black)",
+   "code": null,
+   "hex": "#F0F0EB",
+   "hex2": "#17181A",
+   "split": "black below the side moulding line, bumpers and sills; white above, bonnet, roof and hatch"
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "round",
+   "pos": "right side only (side not confirmed)",
+   "y": 260,
+   "d": 50,
+   "pts": [
+    [
+     470,
+     260
+    ]
+   ]
+  },
+  "wheel": "14 in alloy, silver, 8 short spokes (period look: 8 deep spokes, black with polished lip)",
+  "wing": "small black rubber lip on the lower edge of the tailgate glass, about 30 mm",
+  "features": [
+   "Pop-up headlamps: closed = flat black-edged nose with two rectangular lids; open = rectangular single lamp per side",
+   "Two-tone: white upper body, black lower body",
+   "Three-door fastback with large sloped rear glass and thick black pillar trim",
+   "Tail lamps: wide flat rectangles, red with amber and clear sections, black panel between",
+   "Square-edged thin black bumpers, amber corner lamps",
+   "Narrow body with small wheels and tall tyre sidewalls"
+  ],
+  "src": [
+   "https://www.toyota-global.com/company/history_of_toyota/75years/vehicle_lineage/car/id60009032/",
+   "https://auto.ru/catalog/cars/toyota/sprinter_trueno/specifications/",
+   "https://wikiwiki.jp/zeus-car/TOYOTA",
+   "https://gran-turismo.fandom.com/wiki/Toyota_Sprinter_Trueno_3door_1600GT_APEX_(AE86)_%2783",
+   "https://www.hks-power.co.jp/en/product_db/muffler/db/4726"
+  ],
+  "unsure": [
+   "tf",
+   "tr",
+   "gc",
+   "tyreF",
+   "tyreR (13 in: 185/70R13)",
+   "color.code",
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "mx5": {
+  "variant": "Mazda MX-5 ND roadster 2.0, 17 in",
+  "l": 3915,
+  "w": 1735,
+  "h": 1230,
+  "wb": 2310,
+  "tf": 1495,
+  "tr": 1505,
+  "gc": 125,
+  "tyreF": "205/45R17",
+  "tyreR": "205/45R17",
+  "color": {
+   "name": "Soul Red Crystal Metallic (2015-17: Soul Red Premium 41V)",
+   "code": "46V",
+   "hex": "#9E1023",
+   "alt": {
+    "name": "Ceramic Metallic",
+    "code": "47A",
+    "hex": "#C6CAC7"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "right side only, two tips side by side",
+   "y": 270,
+   "d": 61,
+   "pts": [
+    [
+     400,
+     270
+    ],
+    [
+     480,
+     270
+    ]
+   ]
+  },
+  "wheel": "17 in, 10 thin spokes, dark gunmetal",
+  "wing": "none; slightly raised boot edge",
+  "features": [
+   "Very short overhangs, small open two-seater with low black fabric top",
+   "Headlamps: narrow slanted slits, sharp and low",
+   "Tail lamps: round ring plus a half-ring pointing inward",
+   "Front wings bulge high above the wheels, bonnet lower between them",
+   "Wide low oval-trapezoid mouth without upper grille",
+   "Flank with one deep S-curve: waist dips at the door and rises over the rear wheel"
+  ],
+  "src": [
+   "https://www.carexpert.com.au/mazda/mx-5/base/exterior-and-dimensions",
+   "https://www.auto-data.net/en/compare&carId1=23233&carId2=&carId3=",
+   "https://paultan.org/research/mazda/mx-5/nd/2.0-auto-2015/",
+   "https://ecatalog.mazdausa.com/images/uploads/SimplePart%20-%20Mazda/attachments/Instruction%2046V.pdf",
+   "https://www.tegiwa.com/products/rse-full-titanium-exhaust-mazda-mx5-nd-mk4-15-24",
+   "https://www.borla.com/products/mazda-mx-5-miata-axle-back-exhaust-system-11919"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "exhaust.shape",
+   "exhaust.y",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "ek9": {
+  "variant": "Honda Civic Type R EK9, 1997-98 (from 9/1998 l=4185)",
+  "l": 4180,
+  "w": 1695,
+  "h": 1360,
+  "wb": 2620,
+  "tf": 1480,
+  "tr": 1480,
+  "gc": 135,
+  "tyreF": "195/55R15",
+  "tyreR": "195/55R15",
+  "color": {
+   "name": "Championship White",
+   "code": "NH-0",
+   "hex": "#F2EFE1",
+   "wheelHex": "#F2EFE1",
+   "badge": "red H badge front and rear"
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "round, slightly flattened",
+   "pos": "right side only",
+   "y": 270,
+   "d": 75,
+   "pts": [
+    [
+     430,
+     270
+    ]
+   ]
+  },
+  "wheel": "15 in x 6, 5-stud, 7 single spokes, painted Championship White",
+  "wing": "body-colour spoiler at the top edge of the tailgate, about 60 mm high, extends the roof line",
+  "features": [
+   "Boxy three-door hatchback with near-vertical short tail and low bonnet",
+   "White wheels on white body, red Honda badges",
+   "Black mesh grille slot, thin; clear rectangular headlamps rounded at the outer end",
+   "Deep front lip below the bumper, slim side skirts",
+   "Tail lamps: tall quadrilaterals beside the tailgate, red with clear/amber band",
+   "Large rear side window behind a thick B-pillar"
+  ],
+  "src": [
+   "https://221616.com/catalog/honda/civic/199509_200009/2001466/",
+   "https://goo-net-exchange.com/catalog/HONDA__CIVIC/2001466",
+   "https://www.honda.co.jp/factbook/auto/CIVIC/19970822/cv97-013.html",
+   "https://www.Wikipedia.org/wiki/EK9",
+   "https://www.ebay.com/itm/394313884331"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.code",
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "rx7": {
+  "variant": "Mazda RX-7 FD3S series 8 (1999-2002) body, Type RS/RZ wheels",
+  "l": 4285,
+  "w": 1760,
+  "h": 1230,
+  "wb": 2425,
+  "tf": 1460,
+  "tr": 1460,
+  "gc": 135,
+  "tyreF": "235/45R17",
+  "tyreR": "255/40R17",
+  "color": {
+   "name": "Competition Yellow Mica (1993-95 cars; the later yellow is Sunburst Yellow)",
+   "code": "J9",
+   "hex": "#F2BE0A",
+   "alt": {
+    "name": "Innocent Blue Mica",
+    "code": null,
+    "hex": "#2A4E8F"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "one side only, two tips side by side, right (side not confirmed)",
+   "y": 265,
+   "d": 70,
+   "pts": [
+    [
+     395,
+     265
+    ],
+    [
+     475,
+     265
+    ]
+   ]
+  },
+  "wheel": "17 in, 5 single spokes, silver (RZ: BBS mesh)",
+  "wing": "boot wing on two side supports, about 130 mm above the tail, slightly arched",
+  "features": [
+   "Smooth organic coupe with no sharp edges, double-bubble roof, very low bonnet",
+   "Pop-up headlamps: closed lids flush in the wings",
+   "Three round red lamps per side behind one dark oval tail lamp cover (1996 on)",
+   "Large curved rear glass hatch flowing into a rounded tail",
+   "Vent slot behind the front wheel in the wing, running into the door dip",
+   "Front: large central mouth with two rounded corner ducts and round position lamps"
+  ],
+  "src": [
+   "https://www.carsales.com.au/research/mazda/rx-7/1998/no-badge/046dac28-6a5e-49d5-9935-9733953cd588/",
+   "https://www.j-pn.co.uk/jdm-auto-data-listing/Mazda-RX-7-Type-RZ-(GF-FD3S)/1463/",
+   "https://www.tc-v.com/specifications/mazda/rx-7/typer_mt/7870/",
+   "https://www.rx7.net.nz/jpnspc.htm",
+   "https://mazdarx7fd3s.blogspot.com/p/mazda-rx7-fd3s-paint-codes.html",
+   "https://autoexe-store.com/en-us/products/stainless-muffler-rx-7"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "exhaust.pos",
+   "exhaust.shape",
+   "exhaust.y",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "rx8": {
+  "variant": "Mazda RX-8 SE3P, 2003-08, 18 in",
+  "l": 4435,
+  "w": 1770,
+  "h": 1340,
+  "wb": 2700,
+  "tf": 1500,
+  "tr": 1505,
+  "gc": 119,
+  "tyreF": "225/45R18",
+  "tyreR": "225/45R18",
+  "color": {
+   "name": "Velocity Red Mica",
+   "code": "27A",
+   "hex": "#A2161D",
+   "alt": {
+    "name": "Winning Blue Metallic",
+    "code": "27B",
+    "hex": "#1F62B8"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right, one large tip per side",
+   "y": 290,
+   "d": 95,
+   "pts": [
+    [
+     -520,
+     290
+    ],
+    [
+     520,
+     290
+    ]
+   ]
+  },
+  "wheel": "18 in, 5 single spokes with rotor-shaped triangular cut-outs, silver",
+  "wing": "none or thin boot lip about 25 mm",
+  "features": [
+   "Four doors without visible rear handles: short rear-hinged rear doors, no B-pillar line break",
+   "Bonnet with a triangular rotor-shaped raised bulge at the front",
+   "Strongly arched front wings, higher than the bonnet",
+   "Small vent with side repeater behind the front wheel",
+   "Tail lamps: round red lamps inside clear housings at the corners",
+   "Rotor-triangle motif in lower rear bumper centre; wide low front mouth"
+  ],
+  "src": [
+   "https://portal.mazdausa.com/m176/MusaWeb/musa2/pdf/specs/specs_RX8.pdf",
+   "https://www.carsguide.com.au/mazda/rx-8/car-dimensions/2006",
+   "https://www.supercars.net/blog/2003→2008-mazda-rx-8/",
+   "https://www.cars.com/articles/2004-mazda-rx-8-whats-new-1420687138978",
+   "https://news.mazdausa.com/download/2005_RX-8-Full-line-release-FINAL.pdf",
+   "https://www.paintscratch.com/touch_up_paint/Mazda/2006-Mazda-RX8-Velocity-Red-Mica-Tricoat-27A.html"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "fl5": {
+  "variant": "Honda Civic Type R FL5, 2022 on (Japanese spec sheet)",
+  "l": 4595,
+  "w": 1890,
+  "h": 1405,
+  "wb": 2735,
+  "tf": 1625,
+  "tr": 1615,
+  "gc": 125,
+  "tyreF": "265/30R19",
+  "tyreR": "265/30R19",
+  "color": {
+   "name": "Championship White",
+   "code": "NH-0",
+   "hex": "#F2EFE1",
+   "badge": "red H badge front and rear",
+   "alt": {
+    "name": "Racing Blue Pearl",
+    "code": null,
+    "hex": "#1D55B0"
+   }
+  },
+  "exhaust": {
+   "n": 3,
+   "shape": "round",
+   "pos": "centre, three in a row, middle one larger",
+   "y": 330,
+   "d": 100,
+   "pts": [
+    [
+     -135,
+     330,
+     88
+    ],
+    [
+     0,
+     330,
+     115
+    ],
+    [
+     135,
+     330,
+     88
+    ]
+   ]
+  },
+  "wheel": "19 in, 10 thin spokes in 5 pairs, matt black, reverse-lip rim",
+  "wing": "separate wing on two slim black aluminium stands at the tailgate edge, gloss black blade about 200 mm above the lid",
+  "features": [
+   "Three central round pipes, the middle one largest",
+   "Slim L-shaped LED tail lamps linked by a thin line across the tailgate",
+   "Low coupe-like five-door fastback roof",
+   "Bonnet with one wide black air outlet near its front",
+   "Vertical vent behind each front wheel",
+   "Black honeycomb grille with red H badge, wide lower mouth, black side sills and diffuser"
+  ],
+  "src": [
+   "https://global.honda/CIVICTYPE-R/common/pdf/civictype-r_spec_list.pdf",
+   "https://www.auto-data.net/en/honda-civic-type-r-fl5-2.0-329hp-48467",
+   "https://www.hondainfocenter.com/2027/civic-type-r/feature-guide/civic-type-r-specifications/",
+   "https://www.vehiclesizes.com/cars/honda/civic-type-r/civic-type-r-fl5-hatchback-2023"
+  ],
+  "unsure": [
+   "color.code",
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "gti": {
+  "variant": "VW Golf GTI Mk8, 2020-23",
+  "l": 4287,
+  "w": 1789,
+  "h": 1471,
+  "wb": 2627,
+  "tf": 1535,
+  "tr": 1513,
+  "gc": 119,
+  "tyreF": "225/40R18",
+  "tyreR": "225/40R18",
+  "color": {
+   "name": "Kings Red Metallic",
+   "code": "LC3J / P8",
+   "hex": "#A01420",
+   "alt": {
+    "name": "Pure White",
+    "code": "0Q0Q",
+    "hex": "#F2F3F1"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right, one tip per side",
+   "y": 300,
+   "d": 100,
+   "pts": [
+    [
+     -520,
+     300
+    ],
+    [
+     520,
+     300
+    ]
+   ]
+  },
+  "wheel": "18 in \"Richmond\": 5 wide spokes with black pocket inserts, diamond-cut silver",
+  "wing": "roof-edge spoiler above the rear window, body colour with black lip, about 50 mm",
+  "features": [
+   "Thin red line across the slim grille, continuing into the headlamps, with a white light bar",
+   "Huge black honeycomb lower grille with five small fog lights per side in an X pattern",
+   "Classic Golf thick C-pillar in one plane with the rear door",
+   "Low, slim LED headlamps sweeping into the wing",
+   "Tail lamps: flat angular LED units, split by the tailgate; GTI letters centred under the VW badge",
+   "Red GTI badge on the front wing; black diffuser"
+  ],
+  "src": [
+   "https://www.carexpert.com.au/volkswagen/golf/2021/gti/exterior-and-dimensions",
+   "https://paultan.org/research/volkswagen/golf-gti/mk8/",
+   "https://www.parkers.co.uk/volkswagen/golf/gti-2020/specs",
+   "https://www.iseecars.com/car/2025-volkswagen-golf_gti-dimensions",
+   "https://www.volkswagen-newsroom.com/en/the-new-golf-gti-international-media-drive-6282/design-of-the-new-golf-gti-6284?set_locale=true",
+   "https://www.paintscratch.com/touch_up_paint/Volkswagen/2023-Volkswagen-GTI-Kings-Red-Tricoat-LC3J-P8.html"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "yaris": {
+  "variant": "Toyota GR Yaris, 2020-23",
+  "l": 3995,
+  "w": 1805,
+  "h": 1455,
+  "wb": 2560,
+  "tf": 1535,
+  "tr": 1565,
+  "gc": 124,
+  "tyreF": "225/40R18",
+  "tyreR": "225/40R18",
+  "color": {
+   "name": "Emotional Red II",
+   "code": "3U5",
+   "hex": "#AE1020",
+   "roofHex": "#1B1C1E",
+   "alt": {
+    "name": "Super White II",
+    "code": "040",
+    "hex": "#F3F4F2"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right, one tip per side",
+   "y": 290,
+   "d": 95,
+   "pts": [
+    [
+     -470,
+     290
+    ],
+    [
+     470,
+     290
+    ]
+   ]
+  },
+  "wheel": "18 in BBS forged, 10 thin spokes, black (some markets: 15-spoke cast)",
+  "wing": "roof-edge spoiler above the rear window, black, about 60 mm",
+  "features": [
+   "Three doors, very short, with hugely flared rear arches",
+   "Black forged-carbon roof, dropping toward the tail",
+   "Big black rectangular mesh grille taking most of the front, GR badge",
+   "Vertical slots at the front bumper corners",
+   "Tail lamps: small C-shaped units joined by a dark bar",
+   "Black lower rear bumper and diffuser; short stubby bonnet"
+  ],
+  "src": [
+   "https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240704-GR-Yaris-Tech-Specs.pdf",
+   "https://www.carexpert.com.au/toyota/yaris/2023/gr/exterior-and-dimensions",
+   "https://www.toyota.iq/Assets/ContentFiles/GR YARIS - eCatalogue (EN)_072352960.pdf",
+   "https://mag.toyota.co.uk/gr-yaris-bodywork-how-it-is-bespoke/"
+  ],
+  "unsure": [
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "evo": {
+  "variant": "Mitsubishi Lancer Evolution IX GSR/MR, 2005-07",
+  "l": 4490,
+  "w": 1770,
+  "h": 1450,
+  "wb": 2625,
+  "tf": 1515,
+  "tr": 1515,
+  "gc": 140,
+  "tyreF": "235/45R17",
+  "tyreR": "235/45R17",
+  "color": {
+   "name": "Rally Red",
+   "code": "P26",
+   "hex": "#B5121B",
+   "alt": {
+    "name": "Electric Blue Pearl",
+    "code": "T70",
+    "hex": "#1D3F96"
+   }
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "round",
+   "pos": "right side only",
+   "y": 290,
+   "d": 100,
+   "pts": [
+    [
+     490,
+     290
+    ]
+   ]
+  },
+  "wheel": "17 in x 8 Enkei, 10 thin spokes in 5 pairs, silver-grey (MR: BBS forged)",
+  "wing": "tall boot wing: horizontal black carbon blade on two body-colour outer stands, about 250 mm above the boot lid",
+  "features": [
+   "Boxy four-door saloon with muscular flared arches",
+   "Large lower front opening showing the silver intercooler; two small oval vents beside it",
+   "Two-part upper grille split by a body-colour nose pillar",
+   "Bonnet with large rear-facing black vent and small scoop",
+   "Slanted multi-lens headlamps with dark interior",
+   "Tail lamps: angular, clear outer with round red inner elements; black rear diffuser; row of small fins (vortex generators) on the roof rear edge"
+  ],
+  "src": [
+   "https://www.auto-data.net/en/compare?carId1=15649",
+   "https://cars-data.com/en/mitsubishi/lancer-evolution/2005/ix--41966/specs",
+   "https://www.topgear.com/car-reviews/mitsubishi/20-fq-340-4dr/spec",
+   "https://media.mitsubishicars.com/en-US/releases/release-afebe5d6655d289c9af4e6914b06fc18-new-mitsubishi-lancer-evolution-ix-rockets-forward-with-brute-power-and-race-inspired-performance",
+   "https://automotivetouchup.com/touch-up-paint/mitsubishi/2007/lancer-evolution",
+   "https://www.automotivetouchup.com/touch-up-paint/mitsubishi/2006/lancer-evolution",
+   "https://www.tomei-p.co.jp/manuals_data/pdf/ct9a_ti_muffler.pdf"
+  ],
+  "unsure": [
+   "color.code",
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "gr86": {
+  "variant": "Toyota GR86, 2022 on, 18 in",
+  "l": 4265,
+  "w": 1775,
+  "h": 1310,
+  "wb": 2575,
+  "tf": 1520,
+  "tr": 1550,
+  "gc": 130,
+  "tyreF": "215/40R18",
+  "tyreR": "215/40R18",
+  "color": {
+   "name": "Track bRED (Europe: Ignition Red)",
+   "code": "DCK",
+   "hex": "#B01019",
+   "alt": {
+    "name": "Neptune",
+    "code": "DAR",
+    "hex": "#1E4C8C"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right, one large tip per side",
+   "y": 290,
+   "d": 110,
+   "pts": [
+    [
+     -490,
+     290
+    ],
+    [
+     490,
+     290
+    ]
+   ]
+  },
+  "wheel": "18 in, 10 thin twisted spokes, matt black",
+  "wing": "integrated ducktail: boot lid turned up about 60 mm across the full width",
+  "features": [
+   "Ducktail boot edge that wraps around to the tail lamps",
+   "Tail lamps: C-shaped light bars linked by a dark strip",
+   "Front: wide trapezoid mesh mouth low down with two slotted corner ducts",
+   "Working air outlet behind the front wheel, running into a black sill fin",
+   "Coupe cabin with thin pillars, bulged arches front and rear, low bonnet",
+   "Swept-back headlamps with L-shaped LED line; black lower rear bumper"
+  ],
+  "src": [
+   "https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/230123M-GR86-Tech-Spec.pdf",
+   "https://www.carsguide.com.au/toyota/gr86/car-dimensions/2023",
+   "https://www.paintscratch.com/touch_up_paint/Toyota/GR86.html",
+   "https://paintscratch.com/touch_up_paint/Toyota/2023-Toyota-86.html",
+   "https://pressroom.toyota.com/toyota-celebrates-the-pure-sports-car-with-2023-gr86-special-edition/"
+  ],
+  "unsure": [
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "r34": {
+  "variant": "Nissan Skyline GT-R V-Spec BNR34, 1999-2000",
+  "l": 4600,
+  "w": 1785,
+  "h": 1360,
+  "wb": 2665,
+  "tf": 1480,
+  "tr": 1490,
+  "gc": 130,
+  "tyreF": "245/40R18",
+  "tyreR": "245/40R18",
+  "color": {
+   "name": "Bayside Blue",
+   "code": "TV2",
+   "hex": "#1C4DA0",
+   "alt": {
+    "name": "Sonic Silver / Athlete Silver",
+    "code": null,
+    "hex": "#B4B8BC"
+   }
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "round, slightly oval",
+   "pos": "right side only",
+   "y": 290,
+   "d": 100,
+   "pts": [
+    [
+     490,
+     290
+    ]
+   ]
+  },
+  "wheel": "18 in x 9 forged, 6 single spokes, silver-grey",
+  "wing": "two-element boot wing on two centre-set uprights, adjustable, about 200 mm above the boot lid; body colour (blade)",
+  "features": [
+   "Four round tail lamps, two per side, outer ones larger",
+   "Boxy two-door coupe: flat sides, upright cabin, thick C-pillar",
+   "Wide squared front mouth with intercooler behind; narrow grille slot with GT-R badge above",
+   "Angular headlamps, almost rectangular, sloping down to the grille",
+   "Large flared front wings and rear arches with sharp edges",
+   "Carbon rear diffuser under the bumper (V-Spec), front underbody panel; bonnet without NACA duct (that is V-Spec II)"
+  ],
+  "src": [
+   "https://www.nissan-global.com/EN/HERITAGE/280_skyline_gt-r_v-spec_ii.html",
+   "https://221616.com/catalog/nissan/skyline/199805_200208/1501419/",
+   "https://supercarnostalgia.com/blog/nissan-r34-skyline-gt-r",
+   "https://www.importavehicle.com/blog/tv2-bayside-blue-a-stunning-color-for-your-nissan",
+   "https://www.hks-power.co.jp/en/product_db/muffler/db/11298"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos (only indirect: an HKS part is right-side only)",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "a80": {
+  "variant": "Toyota Supra A80 RZ / Turbo, 1993-98, with big wing",
+  "l": 4520,
+  "w": 1810,
+  "h": 1275,
+  "wb": 2550,
+  "tf": 1520,
+  "tr": 1525,
+  "gc": 130,
+  "tyreF": "235/45R17",
+  "tyreR": "255/40R17",
+  "color": {
+   "name": "Renaissance Red (also sold as Super Red)",
+   "code": "3L2",
+   "hex": "#B4121A",
+   "alt": {
+    "name": "Alpine Silver Metallic",
+    "code": "199",
+    "hex": "#B8BBBD"
+   }
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "oval, about 125 wide x 95 high",
+   "pos": "left side only",
+   "y": 290,
+   "d": 110,
+   "pts": [
+    [
+     -440,
+     290
+    ]
+   ]
+  },
+  "wheel": "17 in, 5 wide single spokes, silver",
+  "wing": "tall one-piece hoop wing rising from the rear corners, top about 280 mm above the tail, close to roof height",
+  "features": [
+   "Hoop wing arching from wing to wing over the tail",
+   "Four round red-and-clear lamps per side cluster inside a dark oval housing (three to four circles visible)",
+   "Rounded long bonnet and low wide glasshouse merging into a large rear hatch",
+   "Headlamps: teardrop clear covers with three round lamps",
+   "Front: three separate openings, large centre mouth and two side ducts",
+   "Smooth bulging rear haunches; small intake ahead of the rear wheel on turbo cars"
+  ],
+  "src": [
+   "https://www.carsales.com.au/research/toyota/supra/1997/rz",
+   "https://toyota.jp/ucar/catalog/brand-TOYOTA/car-SUPRA/199305/1000910/",
+   "https://221616.com/catalog/toyota/supra/199305_200207/1000907/",
+   "https://www.automotivetouchup.com/touch-up-paint/toyota/1997/supra",
+   "https://cobby.jp/supra-muffler.html"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos (source states left for the non-turbo)",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "nsx": {
+  "variant": "Honda NSX NA1, 1990-93",
+  "l": 4430,
+  "w": 1810,
+  "h": 1170,
+  "wb": 2530,
+  "tf": 1510,
+  "tr": 1530,
+  "gc": 135,
+  "tyreF": "205/50R15",
+  "tyreR": "225/50R16",
+  "color": {
+   "name": "Formula Red",
+   "code": "R-77",
+   "hex": "#C0141B",
+   "roofHex": "#141517",
+   "alt": {
+    "name": "Berlina Black",
+    "code": "NH-547",
+    "hex": "#121315"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "oval, about 110 wide x 65 high",
+   "pos": "left+right, one flat oval per side",
+   "y": 300,
+   "d": 85,
+   "pts": [
+    [
+     -330,
+     300
+    ],
+    [
+     330,
+     300
+    ]
+   ]
+  },
+  "wheel": "15 in front, 16 in rear, 5 single flat spokes with small round holes near the rim, silver",
+  "wing": "integrated arch spoiler: a thin blade bridging the rear corners about 90 mm above the tail, open underneath, body colour",
+  "features": [
+   "Black roof and pillars on a coloured body",
+   "Mid-engined proportions: cabin far forward, long low flat tail",
+   "Full-width red tail lamp bar across the whole rear",
+   "Pop-up headlamps, very low pointed nose, thin black mouth",
+   "Large black side intake behind the door with a vertical edge",
+   "Wrap-around fighter-canopy glasshouse with thin pillars; vertical engine-cover window"
+  ],
+  "src": [
+   "https://www.honda.co.jp/factbook/auto/NSX/19900913/ns90-036.html",
+   "https://automotivetouchup.com/touch-up-paint/acura/1991/nsx",
+   "https://nsxprime.com/goto/post?id=2060974",
+   "https://j-garage.com/honda/nsxspec1.html"
+  ],
+  "unsure": [
+   "tyreF",
+   "tyreR",
+   "color.hex",
+   "exhaust.n",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "gt350": {
+  "variant": "Ford Shelby GT350 S550, 2016 (not the R)",
+  "l": 4798,
+  "w": 1928,
+  "h": 1377,
+  "wb": 2720,
+  "tf": 1608,
+  "tr": 1618,
+  "gc": 130,
+  "tyreF": "295/35R19",
+  "tyreR": "305/35R19",
+  "color": {
+   "name": "Oxford White with blue stripes",
+   "code": "YZ",
+   "hex": "#F1F2EF",
+   "hex2": "#1F4FA3",
+   "split": "two wide longitudinal stripes over bonnet, roof and boot, each about 250 mm wide, 60 mm apart",
+   "alt": {
+    "name": "Avalanche Gray",
+    "code": null,
+    "hex": "#8E9396"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round",
+   "pos": "two pairs, left+right",
+   "y": 310,
+   "d": 100,
+   "pts": [
+    [
+     -640,
+     310
+    ],
+    [
+     -525,
+     310
+    ],
+    [
+     525,
+     310
+    ],
+    [
+     640,
+     310
+    ]
+   ]
+  },
+  "wheel": "19 in, 5 pairs of Y/twin spokes (10 spokes), gloss black",
+  "wing": "low boot lip with upturned edge, about 50 mm, black or body colour",
+  "features": [
+   "Three vertical red bars per side as tail lamps on a black panel, Cobra badge in the centre",
+   "Fastback roof with flat triangular quarter window",
+   "Bonnet lower and drooped at the nose, one wide black vent in the middle",
+   "Vertical vent behind each front wheel with a thin fin",
+   "Large black trapezoid grille with cobra set off-centre; deep lower splitter",
+   "Slanted narrow headlamps with three LED slashes; finned black rear diffuser"
+  ],
+  "src": [
+   "https://media.ford.com/content/dam/fordmedia/North%20America/US/2015/08/24/gt350-gt350r-tech-specs.pdf",
+   "https://www.mustangspecs.com/2016-ford-mustang-shelby-gt350/",
+   "https://autotk.com/ford/shelby-gt350/2016",
+   "https://www.topspeed.com/cars/car-news/shelby-gt350-and-gt350r-order-guide-leaked-ar167171.html",
+   "https://thedrive.com/new-cars/2915/2017-shelby-gt350-offers-the-sexiest-mustang-colors-yet"
+  ],
+  "unsure": [
+   "gc (one site says 150)",
+   "color",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "m5": {
+  "variant": "BMW M5 E60 saloon, 2005-10",
+  "l": 4855,
+  "w": 1846,
+  "h": 1469,
+  "wb": 2889,
+  "tf": 1580,
+  "tr": 1566,
+  "gc": 120,
+  "tyreF": "255/40R19",
+  "tyreR": "285/35R19",
+  "color": {
+   "name": "Interlagos Blue Metallic",
+   "code": "A30",
+   "hex": "#20357C",
+   "alt": {
+    "name": "Sepang Bronze Metallic",
+    "code": "A32",
+    "hex": "#6B5A48"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round",
+   "pos": "two pairs, left+right",
+   "y": 310,
+   "d": 82,
+   "pts": [
+    [
+     -560,
+     310
+    ],
+    [
+     -465,
+     310
+    ],
+    [
+     465,
+     310
+    ],
+    [
+     560,
+     310
+    ]
+   ]
+  },
+  "wheel": "19 in M double spoke (style 166): 5 pairs of twin spokes, silver-grey",
+  "wing": "none (small moulded boot edge)",
+  "features": [
+   "Large four-door saloon with short front overhang",
+   "Headlamps with swept upper \"eyebrow\" pulled back into the wing",
+   "Kidney grille, three black openings in a deep front bumper, no fog lamps",
+   "Black/chrome gill with M5 badge behind each front wheel",
+   "Tail lamps: horizontal L-shapes pulled far into the wings, following the raised \"Bangle\" boot lid",
+   "Four round pipes in a black finned rear apron, no visible silencer"
+  ],
+  "src": [
+   "https://www.auto-data.net/en/bmw-m5-e60-5.0-v10-507hp-smg-9871",
+   "https://www.press.bmwgroup.com/usa/article/attachment/T0141998EN_US/361020",
+   "https://bimmertips.com/?p=2522",
+   "https://www.paintscratch.com/touch_up_paint/BMW/2010-BMW-M5-Interlogos-Blue-Pearl-Clearcoat-A30.html"
+  ],
+  "unsure": [
+   "gc",
+   "tyreF",
+   "tyreR",
+   "color.hex",
+   "exhaust.n",
+   "exhaust.shape",
+   "exhaust.pos",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "cgt": {
+  "variant": "Porsche Carrera GT (980), 2003-06",
+  "l": 4613,
+  "w": 1921,
+  "h": 1166,
+  "wb": 2730,
+  "tf": 1612,
+  "tr": 1587,
+  "gc": 88,
+  "tyreF": "265/35R19",
+  "tyreR": "335/30R20",
+  "color": {
+   "name": "GT Silver Metallic",
+   "code": "M7Z",
+   "hex": "#B3B6B6",
+   "alt": {
+    "name": "Fayence Yellow",
+    "code": null,
+    "hex": "#F0B800"
+   }
+  },
+  "exhaust": {
+   "n": 2,
+   "shape": "round",
+   "pos": "left+right of centre, set in the diffuser",
+   "y": 400,
+   "d": 130,
+   "pts": [
+    [
+     -330,
+     400
+    ],
+    [
+     330,
+     400
+    ]
+   ]
+  },
+  "wheel": "forged magnesium, 5 single slim spokes, silver, centre-lock; 19 in front, 20 in rear",
+  "wing": "full-width retractable wing between the rear haunches: flush when parked, about 160 mm up at speed",
+  "features": [
+   "Two humps with black mesh covers behind the seats, over the engine, running back to the tail",
+   "Two large round pipes high in a big black carbon diffuser",
+   "Tail lamps set into the ends of the raised rear wings with a flat deck between",
+   "Open car with two lift-out carbon roof panels; cabin far forward",
+   "Very large side opening behind the front wheel and a deep black intake ahead of the rear wheel",
+   "Upright oval headlamps with round inner lamps; three wide black front intakes"
+  ],
+  "src": [
+   "https://www.auto-data.net/en/porsche-carrera-gt-5.7-i-v10-40v-612hp-6692",
+   "https://www.excellence-mag.com/resources/specs/259",
+   "https://www.conceptcarz.com/s8455/porsche-carrera-gt.aspx",
+   "https://www.carwhere.com/paint-codes/porsche",
+   "https://wikiwand.com/en/articles/Porsche_Carrera_GT",
+   "https://www.topspeed.com/cars/porsche/2004-porsche-carrera-gt-ar1033.html",
+   "https://www.vehiclesizes.com/cars/porsche/carrera-gt/carrera-gt-cabriolet-2004/images/147738-rear-dual-exhaust-carbon-fiber-diffuser"
+  ],
+  "unsure": [
+   "color.hex",
+   "color.alt.hex",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "hura": {
+  "variant": "Lamborghini Huracan LP610-4 coupe, 2014-19",
+  "l": 4459,
+  "w": 1924,
+  "h": 1165,
+  "wb": 2620,
+  "tf": 1668,
+  "tr": 1620,
+  "gc": 125,
+  "tyreF": "245/30R20",
+  "tyreR": "305/30R20",
+  "color": {
+   "name": "Verde Mantis",
+   "code": "L0L6",
+   "hex": "#62B82B",
+   "alt": {
+    "name": "Arancio Borealis",
+    "code": "L0E2",
+    "hex": "#F26B1D"
+   }
+  },
+  "exhaust": {
+   "n": 4,
+   "shape": "round pipes in oval perforated chrome surrounds",
+   "pos": "two pairs, left+right of the diffuser",
+   "y": 360,
+   "d": 85,
+   "pts": [
+    [
+     -545,
+     360
+    ],
+    [
+     -440,
+     360
+    ],
+    [
+     440,
+     360
+    ],
+    [
+     545,
+     360
+    ]
+   ]
+  },
+  "wheel": "20 in \"Giano\": 5 Y-shaped double spokes, silver or gloss black with silver edges",
+  "wing": "none movable; body-colour edge at the tail, about 25 mm",
+  "features": [
+   "One unbroken wedge line from nose to tail, windscreen almost in line with the bonnet",
+   "Hexagonal side windows: glasshouse outline ends in a point behind the door",
+   "Y-shaped LED lines in slim headlamps, repeated in thin horizontal Y tail lamps",
+   "Tail: full-width black mesh panel between the lamps, four pipes at the outer edges",
+   "Black louvred or glass engine cover",
+   "Low side intake behind the door cut as a triangle; three-dimensional front with two large hexagon intakes"
+  ],
+  "src": [
+   "https://www.pistonheads.com/news/general-pistonheads/lamborghini-huracan--full-press-pack/29540",
+   "https://www.auto-data.net/en/lamborghini-huracan-lp-610-4-5.2-v10-610hp-awd-ldf-22766",
+   "https://zeperfs.com/en/fiche5170-lamborghini-huracan-lp-610-4.htm",
+   "https://www.cardekho.com/car-faqs/lamborghini/huracan-evo/ground-clearance-of-huracan-before-and-after-lifting-system-is-applied-2212367.htm",
+   "https://www.automotivetouchup.com/touch-up-paint/lamborghini/2015/all-models",
+   "https://www.carwhere.com/car-colors/lamborghini/orange"
+  ],
+  "unsure": [
+   "gc (figure is for the Huracan EVO)",
+   "color.hex",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ },
+ "avent": {
+  "variant": "Lamborghini Aventador LP700-4 coupe, 2011-16",
+  "l": 4780,
+  "w": 2030,
+  "h": 1136,
+  "wb": 2700,
+  "tf": 1720,
+  "tr": 1700,
+  "gc": 115,
+  "tyreF": "255/35R19",
+  "tyreR": "335/30R20",
+  "color": {
+   "name": "Arancio Argos",
+   "code": "0117",
+   "hex": "#D94A14",
+   "alt": {
+    "name": "Giallo Orion",
+    "code": "0056",
+    "hex": "#F6B700"
+   }
+  },
+  "exhaust": {
+   "n": 1,
+   "shape": "wide hexagon, about 300 wide x 130 high",
+   "pos": "centre, one big outlet with round pipes inside",
+   "y": 350,
+   "d": 215,
+   "pts": [
+    [
+     0,
+     350
+    ]
+   ]
+  },
+  "wheel": "19 in front, 20 in rear, \"Dione\": 5 twin spokes angled as Y, dark grey with silver edges",
+  "wing": "movable flap in the tail edge: flush when parked, raised about 60 mm and tilted at speed",
+  "features": [
+   "One large central hexagon exhaust",
+   "Three Y-shaped red LED elements per side in black tail panels (six Ys in total)",
+   "Y-shaped LED line in the headlamps; arrow nose with two huge angular intakes",
+   "Scissor doors, windscreen and roof forming one flat wedge",
+   "Very large black side intakes behind the doors, plus a second one at the shoulder",
+   "Engine cover of stepped hexagonal slats; wide open black mesh tail above a finned diffuser"
+  ],
+  "src": [
+   "https://www.lambocars.com/aventador-lp700-4-2/",
+   "https://www.topgear.com/car-reviews/lamborghini/lp-700-4-2dr-isr/spec",
+   "https://www.auto-data.net/en/compare&carId1=17484&carId2=&carId3=",
+   "https://www.supercars.net/cars/5139.html",
+   "https://en.wikipedia.com/wiki/Aventador",
+   "https://www.paintscratch.com/touch_up_paint/Lamborghini/All-Models.html",
+   "https://www.autoblog.com/2011/02/28/2012-lamborghini-aventador-lp700-4-in-depth/"
+  ],
+  "unsure": [
+   "gc",
+   "tyreF",
+   "color.hex",
+   "color.alt.hex",
+   "exhaust.y",
+   "exhaust.d",
+   "exhaust.pts",
+   "wheel",
+   "wing",
+   "features"
+  ]
+ }
+}

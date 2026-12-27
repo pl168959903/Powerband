@@ -1,0 +1,11 @@
+web/
+rb/
+out/
+pose/
+site/
+material/
+__pycache__/
+*.so
+*.bin
+*.pkl
+_*

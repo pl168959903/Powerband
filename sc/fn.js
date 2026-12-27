@@ -1,0 +1,10 @@
+// fn.js id… : quick look at what lights and where the flames come out (cones), out/fn_<id>.jpg
+// top: rear by day, lights off / braking / pipes;  bottom: rear with lights on / front with ignition only / front with lights on.  a few seconds a vehicle
+const { chromium } = require('playwright'),http=require('http'),fs=require('fs'),cp=require('child_process'),D=__dirname+'/..',P='./site',ids=process.argv.slice(2),W=460,H=310;
+(async()=>{const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=u==='/fnq.html'?__dirname+u:u.startsWith('/m/')?(process.env.M||D+'/web/m')+u.slice(2):P+u;fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':/html$/.test(f)?'text/html':/js$/.test(f)?'text/javascript':'application/octet-stream'});r.end(b)})}).listen(0);
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:W,height:H}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://localhost:${srv.address().port}/fnq.html`);await p.evaluate(([w,h])=>setup(w,h),[W,H]);
+for(const id of ids){const L=D+`/looks/${id}.json`,look=fs.existsSync(L)?JSON.parse(fs.readFileSync(L)):{};const m=await p.evaluate(([u,l])=>put(u,l),[`m/${id}.bin?${Date.now()}`,look]),k=m.bike,im=[];
+const rear=k?{p:[-3.6,1.25,1.5],t:[-.45,.62,0],fov:22}:{p:[-6.2,1.35,2.2],t:[-1.6,.62,0],fov:23},front=k?{p:[3.7,1.2,1.3],t:[.4,.75,0],fov:22}:{p:[6.4,1.25,2.3],t:[1.6,.58,0],fov:23};
+for(const o of [{...rear,key:1},{...rear,key:1,brk:1},{...rear,key:1,fire:1,v:60},{...rear,key:1,on:1,dark:1},{...front,key:1},{...front,key:1,on:1,dark:1}]){await p.evaluate(o=>pic(o),{...o,w:W,h:H});const f=`/tmp/fq_${process.pid}_${im.length}.png`;await p.screenshot({path:f});im.push(f)}
+cp.execFileSync('montage',[...im,'-tile','3x2','-geometry','+3+3','-background','#ccc','-quality','88',D+`/out/fn_${id}.jpg`]);im.forEach(f=>fs.unlinkSync(f));console.log('out/fn_'+id+'.jpg',m.L.toFixed(2)+' m')}
+await b.close();srv.close()})()
