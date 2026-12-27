@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.7.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.7.1';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -31,8 +31,10 @@ async function audioOn() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
     gain = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = 0;
-    const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off peaks instead of clipping them
-    gain.connect(dry); gain.connect(conv); conv.connect(wet); dry.connect(half); wet.connect(half); half.connect(lim); lim.connect(ac.destination); setEnv();
+    const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25 * .9; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off what still gets through
+    /* twice as loud as the simulation's own scale, so a phone does not need its volume at the top. The compressor only catches the very tops: any more, and a car going by would no longer swell */
+    const loud = ac.createGain(), comp = ac.createDynamicsCompressor(); loud.gain.value = 2; comp.threshold.value = -2; comp.knee.value = 3; comp.ratio.value = 12; comp.attack.value = .002; comp.release.value = .1;
+    gain.connect(dry); gain.connect(conv); conv.connect(wet); dry.connect(loud); wet.connect(loud); loud.connect(comp); comp.connect(half); half.connect(lim); lim.connect(ac.destination); setEnv();
     paths = [0, 1, 2, 3, 4].map(() => { const c = ac.createConvolver(); c.normalize = false; c.connect(gain); return c; });
   }
   await ac.resume();

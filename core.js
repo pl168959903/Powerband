@@ -52,10 +52,10 @@ function EngineCore() {
       this.acc = { W: 0, ang: 0, air: 0, fuel: 0, map: 0, n: 0, pmax: 0, eT: 0, eM: 0, xr: 0, load: 0 };
       this.cycles = 0; this.Tb = 0;
       this.trace = new Float32Array(720); this.pin = new Float32Array(720); this.pex = new Float32Array(720);
-      this.env = .1; this.ease = 1;
+      this.env = .1; this.ease = 1; this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
-      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0;
+      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0;
       if (cfg) this.configure(cfg);
     }
 
@@ -282,9 +282,9 @@ function EngineCore() {
           const pd = Math.max(2e4, P0 + 2 * aE), gz = g * RG * dt / V;
           if (p > pd) { me = Math.min(this.orf(Ae, p, T, pd, Ze + gz * T), .25 * m / dt); p -= gz * T * me; m -= me * dt; acc.eT += me * T; acc.eM += me; }
           else { const Tu = this.Tex * .85; me = -this.orf(Ae, pd, Tu, p, Ze + gz * Tu); const d = -me * dt; p += gz * Tu * -me; xb = (xb * m + d) / (m + d); m += d; }
-          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popW * this.pop0 * 34 * 120 / (wRpm * n * this.q)) this.pop[i] = (.35 + .65 * Math.abs(this.rnd())) * 9e4 * (.25 + 1.35 * Math.pow(this.pop0, 1.3)); this.unb[i] = 0; }
+          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popR * 34 * 120 / (wRpm * n * this.q)) { const u = this.rnd(); this.pop[i] = (.4 + .96 * u * u) * this.popA; } this.unb[i] = 0; }
         }
-        mE += me; if (this.pop[i] > 100) { pE += this.pop[i]; this.pop[i] *= 1 - 700 * dt; }
+        mE += me; if (this.pop[i] > 100) { pE += this.pop[i] * (1 + .5 * this.rnd()); this.pop[i] *= 1 - 350 * dt; }
         if (last) {
           let wx = aE + Ze * mE;
           if (this.aud && mE > 0) wx += this.rnd() * .05 * c.vAir * Ze * mE;   // turbulence of the jet through the valve: silent whenever the valve is shut
@@ -365,11 +365,15 @@ function EngineCore() {
       if (!this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .0015; this.setExSpeed(); }
       if (ec % 8 === 0) { if (this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .2; this.setExSpeed(); } this.setCam(); }
       this.ease += ((this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * 9;   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it
+      if (cfg.idl) this.up += (1 + clamp(2.2 - 1.2 * rpm / idle, 0, 1) * (cfg.idl - 1) - this.up) * h * 5; else this.up = 1;   // a few engines came out far too quiet at idle next to their own full throttle
       /* exhaust valve: stays shut at low speed and part throttle, opens above cfg.flap or on a floored throttle */
       const fo = !cfg.flap || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
       /* wind and tyres. Above 100 km/h they gain about 7 dB up to 180, as measured inside fast road cars; the pitch of both rises as well, which the ear counts as louder */
       const vk = this.v / 27.8; this.gT += (.05 * this.roll * Math.pow(vk, vk > 1 ? .7 : 1.6) - this.gT) * Math.min(1, h * 12); this.gW += (.045 * Math.sqrt(cfg.cda / .6) * Math.pow(vk, vk > 1 ? .9 : 2.6) - this.gW) * Math.min(1, h * 12);
+      /* Backfire: one bang burns what several cylinders sent out unburnt, so in an engine built to do it each one is worth about three full-throttle exhaust pulses.
+         They come thickest right after the lift. Engines with a low setting only puff now and then */
       this.popW = c.thr > .3 && this.thr > .3 ? 1 : this.popW * Math.exp(-h * 1.3);
+      { const a = this.pop0, w = this.popW; this.popR = a * w * (c.thr < .1 ? 1 + a * w * w : 1); this.popA = 9e4 * (.25 + 3.4 * a * a / (a * a + .13)); }
       this.dN += ((rpm - this.rN) / idle / h * .1 - this.dN) * Math.min(1, h * 14); this.rN = rpm;
       let want = c.thr;
       if (c.mode === 'sweep') want = 1;
@@ -490,7 +494,7 @@ function EngineCore() {
         /* loudness levelling so idle stays audible next to full load. It follows what an ear hears, not the deep bass, and is slow enough to leave every hit its punch */
         const mix = (two ? .85 * (a + b) : a) + .5 * x + .5 * m; lps[2] += kv * (mix - lps[2]); let lv = Math.abs(mix) * .85 + Math.abs(mix - lps[2]) * .65;
         if (two) { const d = .85 * (a - b); lps[3] += kv * (d - lps[3]); const ld = Math.abs(d) * .85 + Math.abs(d - lps[3]) * .65; lv = .85 * Math.sqrt(lv * lv + ld * ld); }   // two tailpipes in opposite phase cancel in the sum but not in the ears
-        this.env += (lv - this.env) * (lv > this.env ? 26 : 2.2) / fs; const gv = c.vol * .81 * this.ease * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6);
+        this.env += (lv - this.env) * (lv > this.env ? 26 : 2.2) / fs; const gv = c.vol * .81 * this.ease * this.up * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6);
         A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.v > .3 ? this.wheels(fs, rn) * c.vRoll : 0)) * c.vol;
       }
       this.ck = k;
