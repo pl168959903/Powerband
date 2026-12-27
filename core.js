@@ -43,7 +43,7 @@ function EngineCore() {
       this.phi = 0; this.w = 95; this.wi = 0; this.rs = 12345;
       this.fixed = false;       // hold crank speed exactly (steady-state dyno points)
       this.ctl = { thr: 0, ign: 1, start: 0, mode: 'free', target: 3000, loadT: 50, grade: 0, gear: 0, brake: 0, auto: 0,
-                   vEx: 1, vIn: .5, vMech: .35, vAir: .5, vary: 1, rasp: .8, pops: .4, vol: .7, vTur: 1, bov: 1, vRoll: 1, dyn: 1 };
+                   vEx: 1, vIn: .5, vMech: .35, vAir: .5, vary: 1, rasp: .8, pops: .4, vol: .7, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1 };
       this.gear = 0; this.reqGear = 0; this.shiftT = 0; this.clutch = 1; this.v = 0; this.shiftUp = false;
       this.thr = 0; this.idleI = 1; this.idleA = 1; this.trim = 0; this.thrA = 0; this.dN = 0; this.rN = 0; this.pb = 0; this.loadI = 0; this.Tload = 0; this.cut = false;
       this.ppl = P0 * .28; this.Tex = 800; this.t = 0; this.s = 0;
@@ -52,7 +52,7 @@ function EngineCore() {
       this.acc = { W: 0, ang: 0, air: 0, fuel: 0, map: 0, n: 0, pmax: 0, eT: 0, eM: 0, xr: 0, load: 0 };
       this.cycles = 0; this.Tb = 0;
       this.trace = new Float32Array(720); this.pin = new Float32Array(720); this.pex = new Float32Array(720);
-      this.env = .1; this.ease = 1; this.up = 1;
+      this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.bo = this.br = 0; this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
       this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0;
@@ -138,6 +138,7 @@ function EngineCore() {
       if (this.tn) { const U = tipSpeed(cfg.boost), D = clamp(Math.sqrt(4 * mref / this.tn / (PI * 1.18 * .18 * U)), .034, .1); this.tN = cfg.blower ? cfg.spool / 60 * cfg.blower : U / PI / D; this.ks = clamp(Math.sqrt(.056 / D), .8, 1.25); } else { this.tN = 1; this.nt = this.pv = this.vent = 0; }
       if (this.ctl.bov === 2 && this.tN !== tN) this.pv = this.vent = this.vo = this.bp[3] = this.bp[8] = 0;   // another wheel does not inherit a surge
       this.pop0 = cfg.pop === undefined ? .4 : cfg.pop;
+      this.bark = clamp(Math.max(this.pop0 * 1.6, cfg.cyl.length >= 8 && !cfg.rotors ? .9 : 0), 0, 1);   // how much of a show it makes of starting
 
       /* friction, inertia */
       this.J = cfg.inertia; this.Tcap = this.Ve * 1e3 * 260 * (1 + cfg.boost) + 20;
@@ -353,7 +354,7 @@ function EngineCore() {
     }
 
     /* turn the key: from rest, with nothing left over from the engine that ran before */
-    crank() { this.w = 0; this.thr = 0; this.fired = 0; this.shiftT = 0; this.gear = this.reqGear = this.ctl.gear; this.cut = this.fcut = false; this.Tf = 0; this.idleI = 1; this.dN = 0; this.rN = 0; this.ctl.ign = 1; this.ctl.start = 1; }
+    crank() { this.bt = -1; this.bw = 0; this.w = 0; this.thr = 0; this.fired = 0; this.shiftT = 0; this.gear = this.reqGear = this.ctl.gear; this.cut = this.fcut = false; this.Tf = 0; this.idleI = 1; this.dN = 0; this.rN = 0; this.ctl.ign = 1; this.ctl.start = 1; }
 
     /* gearbox ratio of gear g. A scooter has one "gear": the variator slides from gears[0] (short) to cvt[0] (tall) and holds the engine near cvt[1] rpm at full throttle */
     ratio(g) { return this.cfg.cvt ? this.vr || this.cfg.gears[0] : this.cfg.gears[g - 1]; }
@@ -364,10 +365,10 @@ function EngineCore() {
       const ec = this._ec = (this._ec | 0) + 1;
       if (!this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .0015; this.setExSpeed(); }
       if (ec % 8 === 0) { if (this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .2; this.setExSpeed(); } this.setCam(); }
-      this.ease += ((this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * 9;   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it
+      const show = this.late / 22; this.ease += ((show > .1 ? 1 + 1.1 * show : this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * (show > .5 ? 22 : 9);   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it, and the bark at start-up is let through at its real strength
       if (cfg.idl) this.up += (1 + clamp(2.2 - 1.2 * rpm / idle, 0, 1) * (cfg.idl - 1) - this.up) * h * 5; else this.up = 1;   // a few engines came out far too quiet at idle next to their own full throttle
       /* exhaust valve: stays shut at low speed and part throttle, opens above cfg.flap or on a floored throttle */
-      const fo = !cfg.flap || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
+      const fo = !cfg.flap || this.late > .5 || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
       /* wind and tyres. Above 100 km/h they gain about 7 dB up to 180, as measured inside fast road cars; the pitch of both rises as well, which the ear counts as louder */
       const vk = this.v / 27.8; this.gT += (.05 * this.roll * Math.pow(vk, vk > 1 ? .7 : 1.6) - this.gT) * Math.min(1, h * 12); this.gW += (.045 * Math.sqrt(cfg.cda / .6) * Math.pow(vk, vk > 1 ? .9 : 2.6) - this.gW) * Math.min(1, h * 12);
       /* Backfire: one bang burns what several cylinders sent out unburnt, so in an engine built to do it each one is worth about three full-throttle exhaust pulses.
@@ -378,6 +379,16 @@ function EngineCore() {
       let want = c.thr;
       if (c.mode === 'sweep') want = 1;
       if (c.start) want = Math.min(want, .1);          // while cranking the throttle stays nearly shut and the clutch open
+      /* The bark of a sports car as it catches: the engine computer opens the throttle by itself, fires late so that the mixture still burns on its way out, and holds the exhaust valves open.
+         The revs shoot up, then sink back to idle. bt = seconds since it caught (-1: still cranking). Touch the throttle or put it in gear and it is over */
+      if (this.bt < 0 && c.start && rpm > idle * .7) { this.bt = 0; this.bw = this.gear || c.gear ? 0 : Math.min(1.5, this.bark * c.bark); }
+      this.late = 0;
+      if (this.bt >= 0 && this.bt < 3) {
+        this.bt += h; if (c.thr > .05 || c.gear || c.mode !== 'free' && c.mode !== 'road') this.bw = 0;
+        const b = Math.min(1.2, this.bw), t = this.bt, top = (clamp(cfg.redline * .34, idle * 1.6, Math.max(2800, idle * 2.5)) - idle) * b, goal = idle + top * (t < .4 ? 1 : Math.exp((.4 - t) * 1.5));
+        if (b > .1) { const up = (rpm - this.br) / h; this.bo += (up - this.bo) * Math.min(1, h * 40); want = clamp(.1 * b * Math.min(1, goal / idle - 1) + (goal - rpm - this.bo * .09) / 2600, 0, .22 + .23 * b); this.late = 22 * Math.min(1, b) * Math.exp(-t * .9); }
+        this.br = rpm;
+      } else { this.bo = 0; this.br = rpm; }
       /* gear change: drop the clutch, cut or blip, re-engage */
       if (c.gear !== this.reqGear) { this.shiftUp = c.gear > this.reqGear; this.reqGear = c.gear; this.shiftT = .2; }
       if (this.shiftT > 0) {
@@ -392,7 +403,7 @@ function EngineCore() {
       if (this.thr < .02 && !this.fixed) {
         const er = (idle - rpm) / idle, low = clamp(er - .2, 0, .5); if (er > -.9 && er < .5) this.idleI = clamp(this.idleI + (er * .7 + low * 5) * h, .35, 3);
         this.idleA = clamp(this.idleI + .9 * er + 7 * low - 3 * this.dN, this.idleI * .6, 3.5 + 7 * low); this.trim = clamp(15 - er * 90 + this.dN * 60, -4, 32);   // 'low': about to stall, so the idle valve opens wide
-      } else { this.idleA = this.idleI; this.trim = 0; }
+      } else { this.idleA = this.idleI; this.trim = this.late; }
       if (c.start && rpm > idle * .75) { this.fired = (this.fired || 0) + h; if (this.fired > .4) { c.start = 0; this.fired = 0; } }
       if (rpm > cfg.redline) this.cut = true; else if (rpm < cfg.redline - Math.max(120, cfg.redline * .018)) this.cut = false;
       if (this.fixed) this.cut = false;
