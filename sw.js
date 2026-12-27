@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    VERSION must equal the one in app.js. A new value is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.8.2', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.8.3', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = ['./', 'style.css', 'core.js', 'presets.js', 'three.min.js', 'stage.js', 'checks.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil((async () => {

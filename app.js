@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.8.2';   // shown on the page; raise it with every update, the same in sw.js, and add a line to 版本紀錄 in README.md
+const VERSION = '1.8.3';   // shown on the page; raise it with every update, the same in sw.js, and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -7,14 +7,14 @@ const nf = (x, d = 0) => (Math.abs(x) < .5 * 10 ** -d ? 0 : x).toLocaleString('e
 const byId = id => PRESETS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
-let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', spd = 60, still = calm, visPhi = 0, env = 'open', seat = 'out', road = true, muted = false, view = 'engine';
-const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
+let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', spd = 60, still = calm, visPhi = 0, env = 'open', seat = 'out', spk = touch, road = true, muted = false, view = 'engine';
+const mix = { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
 const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
 
 /* ---------- engine host: runs in the page until sound is on, then on the audio thread ---------- */
 const sim = new Core.Sim(48000, cfg); sim.w = 0;
-let ac = null, node = null, live = 'page', gain, dry, wet, conv, paths = [], ear = null, passer = null, pathKey = '', tPath = 0;
+let ac = null, node = null, live = 'page', gain, flat, small, dry, wet, conv, paths = [], ear = null, passer = null, pathKey = '', tPath = 0;
 const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.run) sim.launch(...o.run); if (o.road && passer) Object.assign(passer, o.road); } };
 const setCtl = o => { Object.assign(ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o }); };
 setCtl({ ...ctl, ...mix });
@@ -32,9 +32,14 @@ async function audioOn() {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
     gain = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = 0;
     const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25 * .9; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off what still gets through
-    /* twice as loud as the simulation's own scale, so a phone does not need its volume at the top. The compressor only catches the very tops: any more, and a car going by would no longer swell */
-    const loud = ac.createGain(), comp = ac.createDynamicsCompressor(); loud.gain.value = 2; comp.threshold.value = -2; comp.knee.value = 3; comp.ratio.value = 12; comp.attack.value = .002; comp.release.value = .1;
-    gain.connect(dry); gain.connect(conv); conv.connect(wet); dry.connect(loud); wet.connect(loud); loud.connect(comp); comp.connect(half); half.connect(lim); lim.connect(ac.destination); setEnv();
+    /* Volume stage. Straight path: louder than the simulation's own scale; the compressor only catches the tops, less of it at the roadside, where a car going by must swell.
+       Phone speaker path: such a speaker plays next to nothing below 400 Hz, and an idle has most of its sound there. So the bass is held back to leave room, the rest comes forward,
+       and overtones made from the bass itself carry the beat of the engine into what the speaker can play. Nothing but the engine's own sound goes in */
+    const G = v => { const g = ac.createGain(); g.gain.value = v; return g; }, F = (type, f, q = .707) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, comp = (t, k, r, a, l) => { const c = ac.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = l; return c; }, chain = (...n) => n.reduce((a, b) => (a.connect(b), b));
+    const sum = G(1), top = comp(-2, 3, 12, .002, .1), bend = ac.createWaveShaper(); flat = G(0); small = G(0); bend.oversample = '2x'; bend.curve = Float32Array.from({ length: pts }, (_, i) => { const y = Math.tanh(5 * (i / (pts - 1) * 2 - 1)); return y + .35 * Math.abs(y); });
+    chain(flat, sum, top, half, lim, ac.destination); chain(small, F('lowpass', 260), F('lowpass', 260), comp(-10, 6, 6, .004, .15), G(.6), sum); chain(small, F('highpass', 260), F('highpass', 260), comp(-1, 2, 2, .003, .12), G(1.6), sum);
+    chain(small, F('lowpass', 260), F('highpass', 45), comp(-24, 6, 4, .004, .2), bend, F('highpass', 380, .8), F('highpass', 380, .8), F('lowpass', 2200, .6), G(.35), sum);
+    gain.connect(dry); gain.connect(conv); conv.connect(wet); for (const g of [dry, wet]) { g.connect(flat); g.connect(small); } setEnv(); setOut(true);
     paths = [0, 1, 2, 3, 4].map(() => { const c = ac.createConvolver(); c.normalize = false; c.connect(gain); return c; });
   }
   await ac.resume();
@@ -58,9 +63,11 @@ const place = () => road && view === 'listen' ? 'road' : seat;
 function setPath() {
   if (!ac) return; const key = JSON.stringify([cfg.mass >= 400, cfg.muffler, cfg.sil, cfg.mlen, cfg.outz, Core.swept(cfg), cfg.cyl.length, cfg.rotors, Core.groups(cfg), place()]); if (key === pathKey) return;
   const first = !pathKey, put = () => { const on = place() === 'road'; paths.forEach((c, i) => { c.disconnect(); if (on && ear.join) c.connect(ear.join, 0, i < 2 ? 0 : 1); else if (on) c.connect(ear, 0, i < 2 ? 0 : 1); else c.connect(gain); }); ear.disconnect(); if (on) ear.connect(gain); send({ road: { on, d: pass.d, hold: false, key: Math.random() } });
-    Core.acoustics(cfg, place(), ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setMute(); };
+    Core.acoustics(cfg, place(), ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setOut(); setMute(); };
   pathKey = key; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);   // dip for a moment so the change does not click
 }
+/* the straight path or the one for a phone's own speaker; less push at the roadside, so that a car going by still swells */
+const setOut = now => { if (!ac) return; const r = place() === 'road'; for (const [g, v] of [[flat, spk ? 0 : r ? 2.4 : 3.4], [small, spk ? (r ? 1.2 : 2.4) : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
 const setMute = () => { if (gain) gain.gain.setTargetAtTime(muted ? 0 : 1, ac.currentTime, .03); $('snd').setAttribute('aria-pressed', !muted); };
 /* no sound from a hidden tab, and wake up again after a phone call or a locked screen */
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { floor(false); ac.suspend(); } else ac.resume(); });
@@ -97,8 +104,8 @@ const tqU = x => x * U()[0], pwU = x => x * U()[2];
 let tCfg = 0, tCurve = 0, tHist = 0, tStall = 0;
 const same = () => JSON.stringify(cfg) === JSON.stringify(preset.cfg);
 /* everything besides the vehicle that can be set: the sound sliders, and where one listens. Undo and reset cover these as well */
-const around = () => ({ mix: { ...mix }, env, seat, road, d: pass.d, v0: pass.v0 }), FRESH = JSON.stringify(around()), untouched = () => same() && JSON.stringify(around()) === FRESH;
-function setAround(o) { Object.assign(mix, o.mix); env = o.env; seat = o.seat; road = o.road; if (!road) endDash(); pass.d = o.d; pass.v0 = o.v0; setEnv(); send({ ctl: { ...mix }, road: { d: pass.d } }); setPath(); }
+const around = () => ({ mix: { ...mix }, env, seat, spk, road, d: pass.d, v0: pass.v0 }), FRESH = JSON.stringify(around()), untouched = () => same() && JSON.stringify(around()) === FRESH;
+function setAround(o) { Object.assign(mix, o.mix); env = o.env; seat = o.seat; spk = o.spk; road = o.road; if (!road) endDash(); pass.d = o.d; pass.v0 = o.v0; setEnv(); send({ ctl: { ...mix }, road: { d: pass.d } }); setPath(); setOut(); }
 function touched() { histSoon(); $('reset').disabled = untouched(); save(); }      // a setting outside the vehicle was changed
 function changed(o = {}) {
   clearTimeout(tStall); if (running() && !cranking()) tStall = setTimeout(() => { if (ctl.ign && snap && snap.rpm < 60) startUp(); }, 900);   // an edit may stall a small engine
@@ -118,7 +125,7 @@ function load(id) {
   endDash(1); pass.v0 = 0; const was = running(); preset = byId(id) || PRESETS[0]; cfg = copy(preset.cfg); kindTab = preset.kind; send({ park: 1 });
   setCtl({ gear: 0, mode: 'free', target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4), grade: 0, auto: cfg.cvt ? 0 : ctl.auto }); paintAuto(); paintMode(); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
 }
-const state = () => ({ v: 5, id: preset.id, cfg: same() ? null : cfg, unit, spd, mix, env, seat, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
+const state = () => ({ v: 6, id: preset.id, cfg: same() ? null : cfg, unit, spd, mix, env, seat, spk, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
 function save() { try { localStorage.setItem('powerband', JSON.stringify(state())); } catch (e) { } window.claude?.hot?.snapshot(state); }
 
 /* ---------- small builders ---------- */
@@ -156,7 +163,8 @@ const GROUPS = [
 ];
 for (const [t, fs] of GROUPS) { const g = document.createElement('details'); g.name = 'spec'; g.innerHTML = `<summary>${t}</summary>`; g.open = t === '缸體'; $('groups').append(g);
   for (const [k, n, u, a, b, s, m] of fs) field(g, Array.isArray(u) ? { k, t: n, opts: u } : { k, t: n, u, a, b, s, m }, () => cfg, () => changed()); }
-const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['vSt', '啟動馬達', '%', 0, 200, 5, 100], ['bark', '啟動聲浪', '%', 0, 150, 5, 100], ['popV', '回火音量', '%', 0, 250, 5, 100], ['pops', '回火次數', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
+const SND = [['vol', '總音量', '%', 0, 150, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['vSt', '啟動馬達', '%', 0, 200, 5, 100], ['bark', '啟動聲浪', '%', 0, 150, 5, 100], ['popV', '回火音量', '%', 0, 250, 5, 100], ['pops', '回火次數', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
+field($('soundGroups'), { k: 'spk', t: '喇叭', opts: [['1', '手機喇叭'], ['0', '耳機、音響']] }, () => ({ get spk() { return +spk; }, set spk(v) { spk = !!+v; } }), () => { setOut(); touched(); });
 field($('soundGroups'), { k: 'dyn', t: '各車音量', opts: [['1', '有差別'], ['0', '一樣大']] }, () => ({ get dyn() { return mix.dyn; }, set dyn(v) { mix.dyn = +v; } }), () => { send({ ctl: { dyn: mix.dyn } }); touched(); });
 field($('soundGroups'), { k: 'bov', t: '洩氣閥', opts: [['1', '外洩'], ['0', '原廠回流'], ['2', '沒有裝']] }, () => ({ get bov() { return mix.bov; }, set bov(v) { mix.bov = +v; } }), () => { send({ ctl: { bov: mix.bov } }); touched(); });
 const turboRows = [$('soundGroups').lastChild];
@@ -519,7 +527,8 @@ function boot(d) {   // d: state kept across a republish
   if (s && s.v === 4) {                                            // before 1.6 the full data were saved. If nothing differs but what 1.6 itself corrected, the vehicle was stock
     s.v = 5; const p = byId(s.id), c = s.cfg; if (p && c) { const own = Object.keys(c).some(k => JSON.stringify(c[k]) !== JSON.stringify(p.cfg[k]) && !(k === 'uneq' && !c.uneq) && !(k === 'primary' && c.primary / p.cfg.primary > .9 && c.primary / p.cfg.primary < 1.3)); if (!own) s.cfg = null; }
   }
-  if (s && s.v === 5 && byId(s.id) && (!s.cfg || s.cfg.cyl)) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; if (SPDS.includes(s.spd)) spd = s.spd; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; road = s.road !== false; pass.d = clamp(+s.d || 5, 2, 30); ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
+  if (s && s.v === 5) { s.v = 6; if (s.mix && s.mix.vol === .7) s.mix.vol = 1; }      // the old starting volume
+  if (s && s.v === 6 && byId(s.id) && (!s.cfg || s.cfg.cyl)) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; if (SPDS.includes(s.spd)) spd = s.spd; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') spk = s.spk; road = s.road !== false; pass.d = clamp(+s.d || 5, 2, 30); ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
   for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
   kindTab = preset.kind; $('unit').value = unit; setCtl({ ...ctl, ...mix, target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4) });
   stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; paintAuto(); paintEar(); paintFreeze(); paintMode(); paintNav(); setThr(0); changed({ now: 1, all: 1, noHist: 1 }); pushHist(); paintDock(); requestAnimationFrame(loop);
