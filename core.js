@@ -52,7 +52,7 @@ function EngineCore() {
       this.acc = { W: 0, ang: 0, air: 0, fuel: 0, map: 0, n: 0, pmax: 0, eT: 0, eM: 0, xr: 0, load: 0 };
       this.cycles = 0; this.Tb = 0;
       this.trace = new Float32Array(720); this.pin = new Float32Array(720); this.pex = new Float32Array(720);
-      this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(8); this.up = 1;
+      this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(12); this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
       this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0;
@@ -138,10 +138,12 @@ function EngineCore() {
       if (this.tn) { const U = tipSpeed(cfg.boost), D = clamp(Math.sqrt(4 * mref / this.tn / (PI * 1.18 * .18 * U)), .034, .1); this.tN = cfg.blower ? cfg.spool / 60 * cfg.blower : U / PI / D; this.ks = clamp(Math.sqrt(.056 / D), .8, 1.25); } else { this.tN = 1; this.nt = this.pv = this.vent = 0; }
       if (this.ctl.bov === 2 && this.tN !== tN) this.pv = this.vent = this.vo = this.bp[3] = this.bp[8] = 0;   // another wheel does not inherit a surge
       this.pop0 = cfg.pop === undefined ? .4 : cfg.pop;
-      /* starter motor: the speed it turns the crank at, and how many gear teeth pass per turn of the crank. A motorcycle's small motor sits behind a long gear train and sings higher; a car's drives the toothed ring of the flywheel */
+      /* starter motor: the speed it turns the crank at, how many turns the motor makes for one of the crank, and the teeth on its pinion */
       const bike = cfg.mass < 400, odd = cfg.rotors ? .5 : (cfg.bore * 7.3 + cfg.stroke * 3.1) % 1;
-      this.sC = bike ? clamp(26.5 * Math.pow(.0009 / this.Ve, .2), 22, 38) : 21.5 * Math.pow(.002 / this.Ve, .1); this.sZ = (bike ? 204 : 132) * (.9 + .2 * odd); this.sB = bike;
+      this.sC = bike ? clamp(26.5 * Math.pow(.0009 / this.Ve, .2), 22, 38) : 20.5 * Math.pow(.002 / this.Ve, .1); this.sZ = (bike ? 27 * 26.5 / this.sC * 1.45 : 44) * (.9 + .2 * odd); this.sT = 9 + Math.round(3 * odd); this.sB = bike;
       this.bark = clamp(Math.max(this.pop0 * 1.6, cfg.cyl.length >= 8 && !cfg.rotors ? .9 : 0), 0, 1);   // how much of a show it makes of starting
+      /* how loud the starter is. In recordings a motorcycle's is as loud as the engine it starts; a car's sits behind the engine bay some 20 dB below the bark, and the louder the exhaust the less of the motor is left to hear */
+      this.sG = bike ? .88 * Math.sqrt(clamp(this.Ve * 1e3, .1, 1)) * (.25 + .75 * Math.min(1, this.bark / .4)) : .11;
 
       /* friction, inertia */
       this.J = cfg.inertia; this.Tcap = this.Ve * 1e3 * 260 * (1 + cfg.boost) + 20;
@@ -256,7 +258,7 @@ function EngineCore() {
           const fresh = m * (1 - xb), lam = cfg.lambda, air = fresh * lam * AFR / (1 + lam * AFR);
           acc.air += air; acc.xr += xb;
           const on = c.ign && !this.cut && !this.fcut && wRpm > 60 && xb < .62 && this.hold <= 0;
-          if (on) { this.lit = true;
+          if (on) {
             const fuel = air / (lam * AFR); acc.fuel += fuel;
             const oxy = lam < 1 ? lam * (1 - .25 * (1 - lam)) : 1;
             const live = this.aud ? c.vary : 0, rough = Math.max(0, xb - .1), var1 = live ? Math.max(.35, 1 + live * (this.uE[i] + this.gauss() * ((rot ? .13 : .05) + .45 * rough))) : 1 + this.rnd() * (.035 + .16 * Math.max(0, xb - .12));
@@ -271,7 +273,7 @@ function EngineCore() {
         if (this.burn[i]) {
           const ts = th > 360 ? th - 720 : th, z = (ts - this.cs[i]) / this.cd[i];
           if (z > 0) {
-            this.burn[i] = 2;
+            this.burn[i] = 2; this.lit = true;
             const fr = z >= 1.05 ? 1 : 1 - Math.exp(-5 * z * z * z), dQ = this.cQ[i] * (fr - this.cf[i]);
             p += (g - 1) * dQ / V; this.cf[i] = fr; xb = this.cx0[i] + (1 - this.cx0[i]) * fr;
             if (z >= 1.05) this.burn[i] = 3;
@@ -354,13 +356,15 @@ function EngineCore() {
         let Ts = 0; if (c.start && wRpm < 420) Ts = clamp((30 - w) * this.Ve * 1e3 * 6, 0, this.Ve * 1e3 * 75 + 25) + Math.max(0, -Tg) * this.q * clamp((24 - w) / 8, 0, 1);   // at crawling speed the starter also carries the compression, as a decompressor would: a small single never sticks
         let nw = w + (Tg * this.q - Tf + Ts - this.Tload) / this.J * dt; if (nw < 0) nw = 0;
         /* until the first cylinder fires the starter turns the engine: steadily, but dipping each time one comes up on compression */
-        if (c.start && !this.lit) { this.tq += (-Tg - this.tq) * Math.min(1, dt * 400); this.tqp = Math.max(1e-3, this.tqp * (1 - dt * 1.5), Math.abs(this.tq)); nw = this.tS < .035 ? 0 : w + (this.sC * (1 - .24 * clamp(this.tq / this.tqp, -.7, 1)) - w) * Math.min(1, dt * 45); }
+        if (c.start && !this.lit) { this.tq += (-Tg - this.tq) * Math.min(1, dt * 400); this.tqp = Math.max(1e-3, this.tqp * (1 - dt * 1.5), Math.abs(this.tq)); const L = clamp(this.tq / this.tqp, -1, 1); this.sN = Math.max(0, -L); this.sL = .55 + .45 * Math.max(0, L); nw = this.tS < .035 ? 0 : w + (this.sC * (L > 0 ? 1 - .3 * L : 1 - .4 * L) - w) * Math.min(1, dt * 45); }
+        /* one-way clutch: past top dead centre the squeezed gas throws the crank ahead and the motor spins free, until the next cylinder slows the crank and the clutch grabs again */
+        if (c.start) { if (this.lit) { this.sL = .55; this.sN = 0; } this.mw += (1.5 * this.sC - this.mw) * Math.min(1, dt * 9); if (this.mw >= nw) { if (this.fr > .012) this.sK = 1; this.fr = 0; this.mw = nw; } else { this.fr += dt; this.sL = 0; } }
         this.w = nw;
       }
     }
 
     /* turn the key: from rest, with nothing left over from the engine that ran before */
-    crank() { this.hold = (this.sB ? .5 : .62 + .02 * this.cfg.cyl.length) * (1 + .15 * this.rnd()); this.lit = false; this.tq = 0; this.tqp = 2.5e5 * this.Ve / (this.cfg.rotors || this.cfg.cyl.length); this.tS = this.sa1 = 0; this.sw = 0; this.sv = 1; this.bt = -1; this.bw = 0; this.w = 0; this.thr = 0; this.fired = 0; this.shiftT = 0; this.gear = this.reqGear = this.ctl.gear; this.cut = this.fcut = false; this.Tf = 0; this.idleI = 1; this.dN = 0; this.rN = 0; this.ctl.ign = 1; this.ctl.start = 1; }
+    crank() { this.hold = (this.sB ? .5 : .55 - .25 * this.bark) * (1 + .15 * this.rnd()); this.mw = this.sL = this.sN = this.sK = this.fr = 0; this.lit = false; this.tq = 0; this.tqp = 2.5e5 * this.Ve / (this.cfg.rotors || this.cfg.cyl.length); this.tS = this.sa1 = 0; this.sw = 0; this.sv = 1; this.bt = -1; this.bw = 0; this.w = 0; this.thr = 0; this.fired = 0; this.shiftT = 0; this.gear = this.reqGear = this.ctl.gear; this.cut = this.fcut = false; this.Tf = 0; this.idleI = 1; this.dN = 0; this.rN = 0; this.ctl.ign = 1; this.ctl.start = 1; }
 
     /* gearbox ratio of gear g. A scooter has one "gear": the variator slides from gears[0] (short) to cvt[0] (tall) and holds the engine near cvt[1] rpm at full throttle */
     ratio(g) { return this.cfg.cvt ? this.vr || this.cfg.gears[0] : this.cfg.gears[g - 1]; }
@@ -371,7 +375,7 @@ function EngineCore() {
       const ec = this._ec = (this._ec | 0) + 1;
       if (!this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .0015; this.setExSpeed(); }
       if (ec % 8 === 0) { if (this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .2; this.setExSpeed(); } this.setCam(); }
-      const show = this.late / 22; this.ease += ((show > .1 ? 1 + 1.1 * show : this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * (show > .5 ? 22 : 9);   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it, and the bark at start-up is let through at its real strength
+      const show = this.show; this.ease += ((show > .02 ? 1 + show : this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * (show > .5 ? 22 : 9);   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it, and the bark at start-up is let through at its real strength
       if (cfg.idl) this.up += (1 + clamp(2.2 - 1.2 * rpm / idle, 0, 1) * (cfg.idl - 1) - this.up) * h * 5; else this.up = 1;   // a few engines came out far too quiet at idle next to their own full throttle
       /* exhaust valve: stays shut at low speed and part throttle, opens above cfg.flap or on a floored throttle */
       const fo = !cfg.flap || this.late > .5 || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
@@ -389,11 +393,16 @@ function EngineCore() {
          The revs shoot up, then sink back to idle. bt = seconds since it caught (-1: still cranking). Touch the throttle or put it in gear and it is over */
       if (this.bt < 0 && c.start && rpm > idle * .7) { this.bt = 0; this.bw = this.gear || c.gear ? 0 : Math.min(1.5, this.bark * c.bark); }
       if (!c.ign) c.start = 0;                         // key off in the middle of starting
-      this.late = 0; this.tS += h; if (c.start && this.hold > 0) this.hold -= h;
-      if (this.bt >= 0 && this.bt < 3) {
+      this.late = this.show = 0; this.tS += h; if (c.start && this.hold > 0) this.hold -= h;
+      const lng = this.sB ? 1.6 : .85;
+      if (this.bt >= 0 && this.bt < (this.sB ? 7 : 4)) {
         this.bt += h; if (c.thr > .05 || c.gear || c.mode !== 'free' && c.mode !== 'road') this.bw = 0;
-        const b = Math.min(1.2, this.bw), t = this.bt, top = (clamp(cfg.redline * .34, idle * 1.6, Math.max(2800, idle * 2.5)) - idle) * b, goal = idle + top * (t < .4 ? 1 : Math.exp((.4 - t) * 1.5));
-        if (b > .1) { const up = (rpm - this.br) / h; this.bo += (up - this.bo) * Math.min(1, h * 40); want = clamp(.1 * b * Math.min(1, goal / idle - 1) + (goal - rpm - this.bo * .09) / 2600, 0, .22 + .23 * b); this.late = 22 * Math.min(1, b) * Math.exp(-t * .9); }
+        const b = Math.min(1.2, this.bw), t = this.bt, top = this.sB ? (Math.max(2100, idle * 1.6) - idle) * Math.min(1, 2 * b) : (clamp(cfg.redline * .34, idle * 1.6, Math.max(2800, idle * 2.5)) - idle) * b, goal = idle + top * (this.sB ? t < lng ? 1 : Math.exp((lng - t) * .6) : t < .4 ? 1 : Math.exp((.4 - t) * 1.2));
+        if (b > .1) {
+          /* the air stays on for the better part of a second; the spark, not the throttle, keeps the revs in check. So little of the heat becomes work and most of it goes roaring down the pipe */
+          const up = (rpm - this.br) / h, hold = t < lng ? 1 : Math.exp((lng - t) * (this.sB ? .7 : 1.1)); this.bo += (up - this.bo) * Math.min(1, h * 40); const er = clamp((rpm + this.bo * .06 - goal) / 700, -1, 1);
+          this.show = Math.min(1, b) * hold; want = clamp(((this.sB ? .1 : .3) * this.show + .02) * (1 - (er > 0 ? .8 : .4) * er), 0, .4); this.late = clamp(30 + 34 * er, 4, 62) * Math.min(1, 2.5 * this.show);
+        }
         this.br = rpm;
       } else { this.bo = 0; this.br = rpm; }
       /* gear change: drop the clutch, cut or blip, re-engage */
@@ -487,6 +496,7 @@ function EngineCore() {
       /* a turbine in the exhaust stands in the way of every pulse: it takes off the edge, less so once the wastegate opens. Behind a closed exhaust valve only the low notes get through */
       const tb1 = this.tn && !cfg.blower ? 1 : 0, kT = 1 - Math.exp(-2 * PI * 620 / fs), kF = 1 - Math.exp(-2 * PI * 520 / fs), kR = 1 - Math.exp(-2 * PI * 230 / fs), kQ = 1 - Math.exp(-2 * PI * 55 / fs), rum = 2.3 * c.vAir * Math.sqrt(fs / 48000), tl = this.tl, rn = this.rn, blow = this.tn && !cfg.blower ? .35 : cfg.itb ? 1.6 : .8, kI = cfg.itb ? .4 : .22;
       const two = this.ng > 1, tur = (two ? .3 : .5) * c.vAir * (tb1 ? 1.5 : 1), calm = 1.8e-4 / this.Gx, wander = 5.5 * c.vary * Math.min(1, this.dT / 40);
+      const sh = Math.min(1, this.show);                    // start-up bark: the hot gas sweeps the pipes through their resonances, so the level is held more firmly than while driving
       for (let s = 0; s < N; s++) {
         if (k-- <= 0) { this.control(32 / fs); k = 31; }
         let s0 = 0, s1 = 0; for (let q = 0; q < this.K; q++) { this.tick(); s0 += sn[0]; s1 += sn[1]; }
@@ -512,28 +522,34 @@ function EngineCore() {
         /* loudness levelling so idle stays audible next to full load. It follows what an ear hears, not the deep bass, and is slow enough to leave every hit its punch */
         const mix = (two ? .85 * (a + b) : a) + .5 * x + .5 * m; lps[2] += kv * (mix - lps[2]); let lv = Math.abs(mix) * .85 + Math.abs(mix - lps[2]) * .65;
         if (two) { const d = .85 * (a - b); lps[3] += kv * (d - lps[3]); const ld = Math.abs(d) * .85 + Math.abs(d - lps[3]) * .65; lv = .85 * Math.sqrt(lv * lv + ld * ld); }   // two tailpipes in opposite phase cancel in the sum but not in the ears
-        this.env += (lv - this.env) * (lv > this.env ? 26 : 2.2) / fs; const gv = c.vol * .81 * this.ease * this.up * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6);
+        this.env += (lv - this.env) * (lv > this.env ? 26 + 50 * sh : 2.2 + 12 * sh) / fs; if (c.start && this.bt < 0 && this.env < .05) this.env = .05; const gv = c.vol * .81 * this.ease * this.up * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6) * (sh > .01 ? Math.pow(.07 / (.0016 + this.env), .4 * sh) : 1);
         A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.v > .3 ? this.wheels(fs, rn) * c.vRoll : 0) + (this.sv > .001 ? this.starter(fs) * c.vSt : 0)) * c.vol;
       }
       this.ck = k;
     }
 
-    /* tyres and wind, one sample. The tread slaps the road at a rate set by speed and tyre size, spread out by the rough surface; wind is a low rush that grows faster than anything else */
-    /* Starter motor, one sample. Measured on a four-cylinder motorcycle: a relay clicks, about 30 ms later the motor bites, and its gears sing at 750-1050 Hz with two or three overtones,
-       sinking and swelling every time a cylinder is squeezed. The brushes hiss around 6 kHz. When the engine catches, the one-way clutch lets go and the motor runs down.
-       The pitch is nothing but crank speed times gear teeth */
+    /* Starter motor, one sample. Measured on 14 cold starts of modern superbikes and 5 of fast cars. It is a coarse grinding between 1 and 3 kHz rather than a note:
+       the pinion's teeth meet at some 1,700 per second, and because the pinion never runs quite true the note is split by the motor's own turning into a dense bundle, all of it scraping.
+       Every squeeze drags the bundle down by a third; past top dead centre the clutch lets go and it drops back by some 11 dB; the next squeeze grabs with a bite, eight times a second.
+       Below it the engine's body thuds. From behind a car only a breath of all this is left */
     starter(fs) {
-      const y = this.sp, on = this.ctl.start && this.bt < 0, dt = 1 / fs, w = this.rnd(); this.sa1 += dt; let o = 0;
-      if (this.sa1 < .12) { const t = this.sa1; y[4] = .5 * y[4] + .5 * w; o += (w - y[4]) * .5 * Math.exp(-t / .0035); if (!this.sB && t > .022) { const u = t - .022; o += (.5 * Math.sin(2 * PI * 210 * u) + .22 * Math.sin(2 * PI * 930 * u)) * Math.exp(-u / .012); } }
-      if (on) this.sw += (Math.min(this.w, 1.2 * this.sC) - this.sw) * Math.min(1, 220 * dt); else { this.sw *= 1 - 3.5 * dt; this.sv *= 1 - 11 * dt; }
-      if (this.sa1 < .035) return o * .5;
-      const sq = clamp(this.tq / this.tqp, 0, 1), load = on && !this.lit ? .22 + .78 * sq * sq : .35; y[1] += (load - y[1]) * Math.min(1, 90 * dt); y[2] += (w - y[2]) * .02;
-      const ph = y[0] = (y[0] + this.sw * this.sZ * dt) % (200 * PI), a = this.sB ? .8 : .5, b = this.sB ? .6 : .8, rough = 1 + 7 * y[2];
-      const teeth = (a * Math.sin(ph) + b * Math.sin(2 * ph + .7) + .35 * Math.sin(3 * ph + 1.9) + .22 * Math.sin(4 * ph + .4)) * rough;
-      const k = 2 * Math.sin(PI * Math.min(.16, this.sw * this.sZ * 1.12 / fs)); y[5] += k * y[6]; y[6] += k * (w - y[5] - .35 * y[6]);          // brushes and the fast first gear
-      y[7] += .25 * (w * (1 + .8 * Math.sin(ph)) - y[7]);
-      return o * .5 + this.sv * Math.min(1, this.sw / 8) * (this.sB ? 1 : .8) * (.5 * y[1] * teeth + (.35 + .65 * y[1]) * (.3 * y[5] + .5 * y[7]));
+      const y = this.sp, on = this.ctl.start && this.bt < 0, dt = 1 / fs, w = this.rnd(), bike = this.sB; this.sa1 += dt; let o = 0;
+      if (this.sa1 < .1) { y[4] = .5 * y[4] + .5 * w; o = .6 * (w - y[4]) * Math.exp(-this.sa1 / .003); }                                    // relay
+      if (on) this.sw += (this.mw - this.sw) * Math.min(1, 300 * dt); else { this.sw *= 1 - 6 * dt; this.sv *= 1 - 25 * dt; }
+      if (this.sK) { this.sK = 0; y[8] = 1; } y[8] *= 1 - 60 * dt;
+      const tl = on ? .32 + .68 * this.sL * (this.sL > 0 ? 1 : 0) : 0; y[1] += (tl - y[1]) * Math.min(1, (tl > y[1] ? 700 : 70) * dt); y[9] += ((on ? this.sN : 0) - y[9]) * Math.min(1, 60 * dt);
+      y[2] += (w - y[2]) * .03; const m = y[0] = (y[0] + this.sw * this.sZ * dt) % (200 * PI), t = this.sT * m, l = y[1] * (1 + .8 * y[8]);
+      const run = 1 + .9 * Math.sin(m) + .7 * Math.sin(2 * m + 1) + .5 * Math.sin(3 * m + 2.2), rough = 1 + 6 * y[2];                          // pinion out of true, uneven teeth
+      const teeth = (Math.sin(t) + .45 * Math.sin(2 * t + .7) + .3 * Math.sin(.45 * t + 2)) * run * rough;
+      const k = 2 * Math.sin(PI * Math.min(.2, this.sw * this.sZ * this.sT * 1.15 / (2 * PI) / fs)), kb = 2 * Math.sin(PI * 68 / fs);
+      y[5] += k * y[6]; y[6] += k * (w * (1 + .5 * Math.sin(t)) - y[5] - .7 * y[6]);                                                          // the scraping, coloured by the same teeth
+      y[7] += kb * y[10]; y[10] += kb * (w - y[7] - .5 * y[10]);                                                                              // the thud of the block
+      const body = y[10] * (.5 + y[9]), sv = this.sv * Math.min(1, this.sw / 8);
+      if (bike) return this.sG * (o + sv * (l * (.16 * teeth + .62 * y[6] + .1 * w) + 1.1 * body));
+      y[11] += (1 - Math.exp(-2 * PI * 5000 / fs)) * (sv * (.45 + .55 * l) * (.05 * teeth + .75 * y[6] + .3 * w) - y[11]);
+      return this.sG * (.3 * o + y[11] + sv * body);
     }
+    /* tyres and wind, one sample. The tread slaps the road at a rate set by speed and tyre size, spread out by the rough surface; wind is a low rush that grows faster than anything else */
     wheels(fs, y) {
       const w = this.rnd(), k = 2 * Math.sin(PI * clamp(this.v * this.fT, 160, 1900) / fs);
       y[0] += k * y[1]; y[1] += k * (w - y[0] - 1.1 * y[1]); y[2] += .012 * (w - y[2]);
