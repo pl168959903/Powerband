@@ -1,5 +1,5 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.5.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
+const VERSION = '1.6.0';   // shown on the page; raise it with every update and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
 {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
@@ -8,7 +8,7 @@ const byId = id => PRESETS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
 let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', slow = calm ? 0 : 60, visPhi = 0, env = 'open', seat = 'out', road = true, muted = false, view = 'engine';
-const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
+const mix = { vol: .7, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
 const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
 
@@ -54,7 +54,7 @@ async function audioOn() {
 const place = () => road && view === 'listen' ? 'road' : seat;
 /* silencer, body, ground and listening place: five filters worked out from this engine's own dimensions (core.js, acoustics) */
 function setPath() {
-  if (!ac) return; const key = JSON.stringify([cfg.mass >= 400, cfg.muffler, cfg.tail, Core.swept(cfg), cfg.cyl.length, cfg.rotors, Core.groups(cfg), place()]); if (key === pathKey) return;
+  if (!ac) return; const key = JSON.stringify([cfg.mass >= 400, cfg.muffler, cfg.sil, cfg.mlen, cfg.outz, Core.swept(cfg), cfg.cyl.length, cfg.rotors, Core.groups(cfg), place()]); if (key === pathKey) return;
   const first = !pathKey, put = () => { const on = place() === 'road'; paths.forEach((c, i) => { c.disconnect(); if (on && ear.join) c.connect(ear.join, 0, i < 2 ? 0 : 1); else if (on) c.connect(ear, 0, i < 2 ? 0 : 1); else c.connect(gain); }); ear.disconnect(); if (on) ear.connect(gain); send({ road: { on, d: pass.d, hold: false, key: Math.random() } });
     Core.acoustics(cfg, place(), ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setMute(); };
   pathKey = key; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);   // dip for a moment so the change does not click
@@ -94,6 +94,10 @@ const tqU = x => x * U()[0], pwU = x => x * U()[2];
 /* ---------- configuration changes ---------- */
 let tCfg = 0, tCurve = 0, tHist = 0, tStall = 0;
 const same = () => JSON.stringify(cfg) === JSON.stringify(preset.cfg);
+/* everything besides the vehicle that can be set: the sound sliders, and where one listens. Undo and reset cover these as well */
+const around = () => ({ mix: { ...mix }, env, seat, road, d: pass.d, v0: pass.v0 }), FRESH = JSON.stringify(around()), untouched = () => same() && JSON.stringify(around()) === FRESH;
+function setAround(o) { Object.assign(mix, o.mix); env = o.env; seat = o.seat; road = o.road; if (!road) endDash(); pass.d = o.d; pass.v0 = o.v0; setEnv(); send({ ctl: { ...mix }, road: { d: pass.d } }); setPath(); }
+function touched() { histSoon(); $('reset').disabled = untouched(); save(); }      // a setting outside the vehicle was changed
 function changed(o = {}) {
   clearTimeout(tStall); if (running() && !cranking()) tStall = setTimeout(() => { if (ctl.ign && snap && snap.rpm < 60) startUp(); }, 900);   // an edit may stall a small engine
   if (!cfg.rotors) cfg.rod = Math.max(cfg.rod, Math.ceil(cfg.stroke * 1.2)); cfg.vee = cfg.layout === 'H' ? 180 : cfg.vee;
@@ -107,12 +111,12 @@ let ptr = false;
 function histSoon() { clearTimeout(tHist); tHist = setTimeout(() => ptr ? histSoon() : pushHist(), 350); }
 addEventListener('pointerdown', () => { if (hist.length) { clearTimeout(tHist); pushHist(); } ptr = true; }, true);
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, e => { if (t !== 'blur' || e.target === window) ptr = false; }, true);
-function pushHist() { const s = JSON.stringify({ id: preset.id, cfg }); if (hist[hist.length - 1] !== s) hist.push(s); if (hist.length > 60) hist.shift(); $('undo').disabled = hist.length < 2; }
+function pushHist() { const s = JSON.stringify({ id: preset.id, cfg, on: around() }); if (hist[hist.length - 1] !== s) hist.push(s); if (hist.length > 60) hist.shift(); $('undo').disabled = hist.length < 2; }
 function load(id) {
   endDash(1); pass.v0 = 0; const was = running(); preset = byId(id) || PRESETS[0]; cfg = copy(preset.cfg); kindTab = preset.kind; send({ park: 1 });
   setCtl({ gear: 0, mode: 'free', target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4), grade: 0, auto: cfg.cvt ? 0 : ctl.auto }); paintAuto(); paintMode(); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
 }
-const state = () => ({ v: 4, id: preset.id, cfg, unit, mix, env, seat, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
+const state = () => ({ v: 5, id: preset.id, cfg: same() ? null : cfg, unit, mix, env, seat, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
 function save() { try { localStorage.setItem('powerband', JSON.stringify(state())); } catch (e) { } window.claude?.hot?.snapshot(state); }
 
 /* ---------- small builders ---------- */
@@ -134,7 +138,7 @@ function field(box, f, obj, on) {
 /* some settings only make sense for pistons, others only for a rotary engine */
 const PISTON = new Set('bore stroke rod valves inDur exDur inC exC lift xpipe'.split(' ')), ROTARY = new Set('rr ecc wid io ic eo ec portI portE'.split(' ')), SAY = { vvt: ['高角度凸輪切換', '輔助進氣口開啟'], flow: ['汽缸頭流量', '氣口流量'] };
 const paintFields = () => {
-  const r = cfg.rotors ? 1 : 0; for (const e of $('groups').querySelectorAll('.fld')) { e.hidden = (r ? PISTON : ROTARY).has(e.dataset.k); if (SAY[e.dataset.k]) e.querySelector('label').firstChild.data = SAY[e.dataset.k][r]; }
+  const r = cfg.rotors ? 1 : 0, sides = Math.max(...Core.groups(cfg)) > 0; for (const e of $('groups').querySelectorAll('.fld')) { e.hidden = (r ? PISTON : ROTARY).has(e.dataset.k) || e.dataset.k === 'join' && (r || cfg.cyl.length !== 4 || sides) || e.dataset.k === 'xpipe' && !sides; if (SAY[e.dataset.k]) e.querySelector('label').firstChild.data = SAY[e.dataset.k][r]; }
   $('pisNote').hidden = !!r; $('groups').children[0].firstChild.textContent = r ? '轉子' : '缸體'; $('groups').children[1].firstChild.textContent = r ? '氣口' : '氣門與凸輪'; $('cfgTabs').firstChild.textContent = r ? '轉子' : '曲軸'; $('dataTabs').querySelector('[data-v=cyl]').textContent = r ? '第 1 面' : '第 1 缸'; $('scopeT').textContent = r ? '第 1 面的工作循環' : '第 1 缸的工作循環';
   painters.forEach(p => p());
 };
@@ -142,25 +146,25 @@ const paintFields = () => {
 const GROUPS = [
   ['缸體', [['bore', '缸徑', 'mm', 40, 130, .5], ['stroke', '行程', 'mm', 28, 130, .1], ['rod', '連桿長度', 'mm', 50, 240, .5], ['rr', '生成半徑', 'mm', 80, 130, .5], ['ecc', '偏心量', 'mm', 9, 20, .1], ['wid', '轉子寬度', 'mm', 50, 100, .5], ['cr', '壓縮比', '', 6, 16, .1], ['inertia', '轉動慣量', 'kg·m²', .005, .6, .001]]],
   ['氣門與凸輪', [['valves', '每缸氣門', [[2, '2'], [4, '4']]], ['inDur', '進氣開啟角度', '°', 200, 320, 1], ['exDur', '排氣開啟角度', '°', 200, 320, 1], ['inC', '進氣中心', '° 上死點後', 90, 125, 1], ['exC', '排氣中心', '° 上死點前', 90, 130, 1], ['lift', '氣門揚程', 'mm', 4, 17, .1], ['io', '進氣口開啟', '° 上死點後', -30, 60, 1], ['ic', '進氣口關閉', '° 下死點後', 20, 110, 1], ['eo', '排氣口開啟', '° 下死點前', 30, 110, 1], ['ec', '排氣口關閉', '° 上死點後', -20, 80, 1], ['portI', '進氣口面積', 'cm²', 6, 34, .1], ['portE', '排氣口面積', 'cm²', 5, 26, .1], ['vvt', '高角度凸輪切換', 'rpm，0 為不切換', 0, 12000, 100]]],
-  ['進氣與增壓', [['runner', '進氣歧管長度', 'mm', 80, 600, 5], ['boost', '增壓', 'bar', 0, 2.5, .05], ['spool', '全增壓轉速', 'rpm', 1200, 7000, 100], ['flow', '汽缸頭流量', '倍', .6, 1.3, .01]]],
-  ['排氣', [['primary', '排氣頭段長度', 'mm', 200, 1200, 5], ['uneq', '頭段不等長', '%', 0, 100, 1], ['tail', '後段總長', 'm', .4, 5, .1], ['muffler', '消音程度', '%', 0, 100, 1, 100], ['xpipe', '兩側互通', [[false, '獨立'], [true, 'X 管']]], ['pop', '收油回火程度', '%', 0, 100, 1, 100]]],
+  ['進氣與增壓', [['runner', '進氣歧管長度', 'mm', 80, 600, 5], ['itb', '節流閥', [[false, '共用'], [true, '每缸獨立']]], ['boost', '增壓', 'bar', 0, 2.5, .05], ['spool', '全增壓轉速', 'rpm', 1200, 7000, 100], ['flow', '汽缸頭流量', '倍', .6, 1.3, .01]]],
+  ['排氣管', [['primary', '頭段長度', 'mm', 200, 1200, 5], ['uneq', '頭段不等長', '%', 0, 100, 1], ['join', '頭段匯合', [[false, '4-1'], [true, '4-2-1']]], ['tail', '後段總長', 'm', .4, 5, .1], ['xpipe', '兩側互通', [[false, '獨立'], [true, 'X 管']]], ['outz', '排氣口高度', 'cm', 15, 110, 1, 100]]],
+  ['消音器與回火', [['sil', '型式', [['cham', '多腔'], ['twin', '兩段'], ['str', '直通'], ['short', '短筒']]], ['mlen', '消音器長度', 'm', .15, 1.2, .01], ['muffler', '消音程度', '%', 0, 100, 1, 100], ['flap', '閥門開啟轉速', 'rpm，0 為沒有', 0, 12000, 100], ['pop', '收油回火程度', '%', 0, 100, 1, 100]]],
   ['點火與供油', [['spark', '點火提前修正', '° 相對最佳', -20, 15, 1], ['lambda', '空燃比 λ', '', .7, 1.2, .01]]],
   ['轉速', [['redline', '斷油轉速', 'rpm', 3000, 20000, 100], ['idle', '怠速', 'rpm', 500, 2500, 50]]]
 ];
 for (const [t, fs] of GROUPS) { const g = document.createElement('details'); g.name = 'spec'; g.innerHTML = `<summary>${t}</summary>`; g.open = t === '缸體'; $('groups').append(g);
   for (const [k, n, u, a, b, s, m] of fs) field(g, Array.isArray(u) ? { k, t: n, opts: u } : { k, t: n, u, a, b, s, m }, () => cfg, () => changed()); }
-const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['pops', '收油回火', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100]];
-field($('soundGroups'), { k: 'env', t: '環境', opts: [['open', '空曠'], ['garage', '車庫'], ['tunnel', '隧道']] }, () => ({ get env() { return env; }, set env(v) { env = v; } }), () => { setEnv(); save(); });
-field($('soundGroups'), { k: 'seat', t: '聆聽位置', opts: [['out', '車尾'], ['in', '駕駛']] }, () => ({ get seat() { return seat; }, set seat(v) { seat = v; if (view === 'listen') road = false; } }), () => { setPath(); paintEar(); save(); });
-field($('soundGroups'), { k: 'bov', t: '洩氣閥', opts: [['1', '外洩'], ['0', '原廠回流'], ['2', '沒有裝']] }, () => ({ get bov() { return mix.bov; }, set bov(v) { mix.bov = +v; } }), () => { send({ ctl: { bov: mix.bov } }); save(); });
+const SND = [['vol', '總音量', '%', 0, 100, 1, 100], ['vEx', '排氣', '%', 0, 150, 1, 100], ['vIn', '進氣', '%', 0, 150, 1, 100], ['vMech', '機械', '%', 0, 150, 1, 100], ['vTur', '渦輪', '%', 0, 200, 1, 100], ['pops', '收油回火', '%', 0, 200, 5, 250], ['vAir', '氣流聲', '%', 0, 100, 1, 100], ['vRoll', '胎噪與風切', '%', 0, 200, 1, 100]];
+field($('soundGroups'), { k: 'dyn', t: '各車音量', opts: [['1', '有差別'], ['0', '一樣大']] }, () => ({ get dyn() { return mix.dyn; }, set dyn(v) { mix.dyn = +v; } }), () => { send({ ctl: { dyn: mix.dyn } }); touched(); });
+field($('soundGroups'), { k: 'bov', t: '洩氣閥', opts: [['1', '外洩'], ['0', '原廠回流'], ['2', '沒有裝']] }, () => ({ get bov() { return mix.bov; }, set bov(v) { mix.bov = +v; } }), () => { send({ ctl: { bov: mix.bov } }); touched(); });
 const turboRows = [$('soundGroups').lastChild];
-for (const [k, n, u, a, b, s, m] of SND) field($('soundGroups'), { k, t: n, u, a, b, s, m }, () => mix, f => { send({ ctl: { [f.k]: mix[f.k] } }); save(); });
+for (const [k, n, u, a, b, s, m] of SND) field($('soundGroups'), { k, t: n, u, a, b, s, m }, () => mix, f => { send({ ctl: { [f.k]: mix[f.k] } }); touched(); });
 for (const [k, n, u, a, b, s, m] of [['final', '終傳比', '', 2, 12, .001], ['tyre', '輪胎直徑', 'mm', 400, 800, 1, 2000], ['mass', '車重', 'kg', 80, 3000, 1], ['cda', '風阻面積 CdA', 'm²', .2, 1.2, .01]]) field($('carRows'), { k, t: n, u, a, b, s, m }, () => cfg, () => changed());
 
 /* ---------- car name, rev bar, gear ---------- */
 const litres = () => (cfg.rotors || cfg.cyl.length) * Core.swept(cfg) / 1e3;      // a rotary is counted by one chamber per rotor, as its makers do
 const layName = () => cfg.rotors ? ['單', '雙', '三', '四'][cfg.rotors - 1] + '轉子' : cfg.layout === 'I' ? (cfg.cyl.length === 1 ? '單缸' : `直列 ${cfg.cyl.length} 缸`) : cfg.layout === 'V' ? `V${cfg.cyl.length} ${cfg.vee}°` : `水平對臥 ${cfg.cyl.length} 缸`;
-function paintSpec() { const s = same(); $('carName').textContent = preset.name; $('carEng').textContent = s ? preset.eng : `已修改：${layName()}，${nf(litres() * 1000)} cc`; $('reset').disabled = s; }
+function paintSpec() { const s = same(); $('carName').textContent = preset.name; $('carEng').textContent = s ? preset.eng : `已修改：${layName()}，${nf(litres() * 1000)} cc`; $('reset').disabled = untouched(); }
 let revMax = 8000;
 function paintRev() {
   const svg = $('revTicks'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return; const fine = cfg.redline > 9500 ? 1000 : 500, big = cfg.redline > 9500 || W < 460 ? 2000 : 1000; revMax = Math.ceil(cfg.redline * 1.04 / 500) * 500;
@@ -420,12 +424,14 @@ let dash = null, linePass = null, lastS = 0, tHold = 0;
 const EAR = { out: '站在車尾 3 公尺，聽排氣管的聲音。', in: '坐在駕駛的位置，進氣和機械聲比較明顯。', road: '' };
 const topSpeed = () => curve.length ? Core.perf(curve, cfg).vmax : 160, gearKmh = g => cfg.redline / 9.5493 / (cfg.gears[g] * cfg.final) * cfg.tyre * 3.6;
 const inSpeed = () => pass.v0 || Math.round((cfg.cvt ? 45 : clamp(gearKmh(Math.min(2, cfg.gears.length - 1)) * .72, 50, 160)) / 5) * 5;
-const paintSeat = seg('earSeg', [['road', '路邊'], ['out', '車尾'], ['in', '駕駛']], () => road ? 'road' : seat, v => { if (v !== 'road') endDash(); road = v === 'road'; if (!road) seat = v; setPath(); paintEar(); paintFields(); save(); });
+$('envSel').onchange = e => { env = e.target.value; setEnv(); touched(); };
+const paintSeat = seg('earSeg', [['road', '路邊'], ['out', '車尾'], ['in', '駕駛']], () => road ? 'road' : seat, v => { if (v !== 'road') endDash(); road = v === 'road'; if (!road) seat = v; setPath(); paintEar(); touched(); });
+function paintIn() { const v = $('passV'); v.max = Math.round(clamp(topSpeed() * .85, 60, 300) / 5) * 5; v.value = inSpeed(); $('passVo').innerHTML = v.value + ' <small>km/h</small>'; fillRange(v); }
 function paintEar() {
-  paintSeat(); $('roadRows').hidden = !road; $('dash').hidden = !road; $('lineOut').hidden = !road; $('earHelp').hidden = road; $('earHelp').textContent = EAR[seat];
-  const v = $('passV'); v.max = Math.round(clamp(topSpeed() * .85, 60, 300) / 5) * 5; v.value = inSpeed(); $('passVo').textContent = v.value + ' km/h'; $('passD').value = pass.d; $('passDo').textContent = pass.d + ' m'; fillRange(v); fillRange($('passD')); $('dash').textContent = dash ? '停止' : '衝線'; turboRows.forEach(e => e.hidden = !(cfg.boost > 0) || !!cfg.blower); const t = $('f-vTur'); if (t) t.closest('.fld').hidden = !(cfg.boost > 0);
+  paintSeat(); $('envSel').value = env; $('roadRows').hidden = !road; $('earHelp').hidden = road; $('earHelp').textContent = EAR[seat];
+  paintIn(); $('passD').value = pass.d; $('passDo').innerHTML = pass.d + ' <small>m</small>'; fillRange($('passD')); $('dash').textContent = dash ? '停止' : '衝線'; turboRows.forEach(e => e.hidden = !(cfg.boost > 0) || !!cfg.blower); const t = $('f-vTur'); if (t) t.closest('.fld').hidden = !(cfg.boost > 0);
 }
-$('passD').oninput = e => { pass.d = +e.target.value; send({ road: { d: pass.d } }); paintEar(); save(); }; $('passV').oninput = e => { pass.v0 = +e.target.value; paintEar(); };
+$('passD').oninput = e => { pass.d = +e.target.value; send({ road: { d: pass.d } }); paintEar(); touched(); }; $('passV').oninput = e => { pass.v0 = +e.target.value; paintIn(); touched(); };
 /* the sound fades out, the vehicle is moved, and the sound fades in again */
 const jump = f => { clearTimeout(tHold); send({ road: { hold: true } }); tHold = setTimeout(() => { f(); send({ road: { hold: false } }); }, live === 'page' ? 0 : 260); };
 $('dash').onclick = () => {
@@ -445,13 +451,13 @@ function vehicle(x, y, len, two, rev) {   // seen from above, pointing right
   g2.restore();
 }
 function drawRoad(s) {
-  const mini = $('v-listen').clientHeight < 250; $('v-listen').classList.toggle('mini', mini); const W = roadCv.clientWidth, H = roadCv.clientHeight, k = Math.min(3, devicePixelRatio || 1); if (!W || H < 20) return; if (roadCv.width !== Math.round(W * k) || roadCv.height !== Math.round(H * k)) { roadCv.width = Math.round(W * k); roadCv.height = Math.round(H * k); } g2.setTransform(k, 0, 0, k, 0, 0); g2.clearRect(0, 0, W, H);
-  const two = cfg.mass < 400, num = '600 14px "Barlow Semi Condensed","Noto Sans TC",sans-serif', small = H < 190, bare = H < 100; g2.font = num; g2.textBaseline = 'middle';
+  const W = roadCv.clientWidth, H = roadCv.clientHeight, k = Math.min(3, devicePixelRatio || 1); if (!W || H < 20) return; if (roadCv.width !== Math.round(W * k) || roadCv.height !== Math.round(H * k)) { roadCv.width = Math.round(W * k); roadCv.height = Math.round(H * k); } g2.setTransform(k, 0, 0, k, 0, 0); g2.clearRect(0, 0, W, H);
+  const two = cfg.mass < 400, num = '600 14px "Barlow Semi Condensed","Noto Sans TC",sans-serif', small = H < 190, bare = H < 100, tiny = H < 56; g2.font = num; g2.textBaseline = 'middle';
   if (!road) {                                       // close-up with the listener marked
     const len = Math.min(W * .34, H * .9, 230), cx = W * .56, cy = H * .5; g2.fillStyle = C1.p2; g2.fillRect(0, cy - len * .34, W, len * .68); vehicle(cx, cy, len, two); const lx = seat === 'in' ? cx + (two ? -len * .05 : len * .02) : cx - len * 1.05, r = Math.max(7, len * .05);
     g2.fillStyle = C1.s2; g2.beginPath(); g2.arc(Math.max(20, lx), cy - (seat === 'in' && !two ? len * .1 : 0), r, 0, 7); g2.fill(); g2.fillStyle = C1.ink; g2.textAlign = 'center'; g2.fillText('你', Math.max(20, lx), Math.min(H - 8, cy + (seat === 'in' ? len * (two ? .28 : .21) + 10 : r + 12))); return;
   }
-  const span = W < 520 ? 75 : 130, X = x => W / 2 + x / span * W / 2, rw = small ? 30 : 46, ry = small ? 26 : H * .2, dy = bare ? (pass.d - 2) / 5 : 3 + Math.max(4, H * .5 - ry - rw / 2 - 18) * (pass.d - 2) / 28, ly = ry + rw / 2 + 8 + dy;
+  const span = W < 520 ? 75 : 130, X = x => W / 2 + x / span * W / 2, rw = tiny ? 18 : small ? 30 : 46, ry = tiny ? 10 : small ? 26 : H * .2, dy = tiny ? (pass.d - 2) / 14 : bare ? (pass.d - 2) / 5 : 3 + Math.max(4, H * .5 - ry - rw / 2 - 18) * (pass.d - 2) / 28, ly = ry + rw / 2 + (tiny ? 7 : 8) + dy;
   g2.fillStyle = C1.p2; g2.fillRect(0, ry - rw / 2, W, rw); g2.strokeStyle = C1.line; g2.setLineDash([14, 12]); g2.beginPath(); g2.moveTo(0, ry); g2.lineTo(W, ry); g2.stroke(); g2.setLineDash([]);
   for (let j = 0; j < 8; j++) for (let i = 0; i < 2; i++) { g2.fillStyle = (i + j) % 2 ? '#000' : C1.ink; g2.fillRect(W / 2 - 6 + i * 6, ry - rw / 2 + j * rw / 8, 6, rw / 8); }
   /* pitch heard along the road: the drop gets sharper the closer you stand and the faster it goes */
@@ -460,17 +466,18 @@ function drawRoad(s) {
   if (!bare) { g2.strokeStyle = C1.grid; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(0, ym); g2.lineTo(W, ym); g2.stroke(); g2.strokeStyle = C1.s1; g2.lineWidth = 2.5; g2.beginPath(); for (let i = 0; i <= 240; i++) { const x = -span + i / 240 * 2 * span; g2[i ? 'lineTo' : 'moveTo'](X(x), Y(f(x))); } g2.stroke();
   g2.fillStyle = C1.mut; g2.textAlign = 'left'; g2.fillText('聽到的音高 ' + pc(f(-span)), 8, Y(f(-span)) + 13); g2.textAlign = 'right'; g2.fillText(pc(f(span)), W - 8, Y(f(span)) - 11); }
   g2.strokeStyle = C1.line; g2.beginPath(); g2.moveTo(W / 2, ry + rw / 2); g2.lineTo(W / 2, ly - 8); g2.stroke(); g2.fillStyle = C1.s2; g2.beginPath(); g2.arc(W / 2, ly, 7, 0, 7); g2.fill(); g2.fillStyle = C1.ink; g2.textAlign = 'left'; g2.fillText('你', W / 2 + 13, ly);
-  const len = small ? 30 : 44, x = X(s.s); if (x > -len && x < W + len) { vehicle(x, ry, len, two); g2.fillStyle = C1.s1; const yy = Y(f(clamp(s.s, -span, span))); if (s.v > 1 && !bare) { g2.beginPath(); g2.arc(clamp(x, 5, W - 5), yy, 5, 0, 7); g2.fill(); } }
+  if (linePass) { g2.textAlign = 'right'; g2.fillText(`衝線 ${nf(linePass.v * 3.6)} km/h`, W - 8, ly); }
+  const len = tiny ? 20 : small ? 30 : 44, x = X(s.s); if (x > -len && x < W + len) { vehicle(x, ry, len, two); g2.fillStyle = C1.s1; const yy = Y(f(clamp(s.s, -span, span))); if (s.v > 1 && !bare) { g2.beginPath(); g2.arc(clamp(x, 5, W - 5), yy, 5, 0, 7); g2.fill(); } }
   else { g2.fillStyle = C1.ink; g2.textAlign = x < 0 ? 'left' : 'right'; g2.fillText(x < 0 ? `◀ ${nf(-s.s)} m` : `${nf(s.s)} m ▶`, x < 0 ? 10 : W - 10, ry); }
-  const t = linePass ? `衝線 ${nf(linePass.v * 3.6)} km/h` + (mini ? '' : `，音高 ${pc(linePass.up)} → ${pc(linePass.dn)}`) : ''; if ($('lineOut').textContent !== t) $('lineOut').textContent = t;
+  const t = linePass ? `衝線 ${nf(linePass.v * 3.6)} km/h，音高 ${pc(linePass.up)} → ${pc(linePass.dn)}` : ''; if ($('lineOut').textContent !== t) $('lineOut').textContent = t;
 }
 
 const typing = e => /^(INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(e.target.tagName) || $('picker').open;
 addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape' && !$('cfg').hidden) return openCfg(false); if (k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) floor(true); } else if (k === 'ArrowDown') { e.preventDefault(); if (!e.repeat) setBrk(1); } else if (e.repeat) return; else if (k === 'ArrowRight') step(1); else if (k === 'ArrowLeft') step(-1); else if (/^e$/i.test(k)) $('ign').click(); else if (/^m$/i.test(k)) $('snd').click(); });
 addEventListener('keyup', e => { if (e.key === 'ArrowUp') floor(false); if (e.key === 'ArrowDown') setBrk(0); }); addEventListener('blur', () => { floor(false); setBrk(0); });
 
-$('undo').onclick = () => { clearTimeout(tHist); pushHist(); if (hist.length < 2) return; hist.pop(); const s = JSON.parse(hist[hist.length - 1]); preset = byId(s.id); cfg = s.cfg; if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1, noHist: 1 }); $('undo').disabled = hist.length < 2; };
-$('reset').onclick = () => { cfg = copy(preset.cfg); if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1 }); };
+$('undo').onclick = () => { clearTimeout(tHist); pushHist(); if (hist.length < 2) return; hist.pop(); const s = JSON.parse(hist[hist.length - 1]); preset = byId(s.id); cfg = s.cfg; setAround(s.on); if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1, noHist: 1 }); $('undo').disabled = hist.length < 2; };
+$('reset').onclick = () => { cfg = copy(preset.cfg); setAround(JSON.parse(FRESH)); if (ctl.gear > cfg.gears.length) shift(cfg.gears.length); changed({ all: 1 }); };
 const paintFreeze = () => $('freeze').setAttribute('aria-pressed', !slow);
 $('freeze').onclick = () => { slow = slow ? 0 : 60; paintFreeze(); }; $('crankAt').oninput = e => { slow = 0; paintFreeze(); visPhi = +e.target.value; dirty = true; };
 
@@ -500,7 +507,10 @@ function boot(d) {   // d: state kept across a republish
   let s = d && d.v === 2 ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem('powerband')); } catch (e) { }
   if (s && s.v === 2) { s.v = 3; if (s.mix) delete s.mix.vAir; }   // the old airflow slider was a constant hiss
   if (s && s.v === 3) { s.v = 4; s.road = true; }
-  if (s && s.v === 4 && s.cfg && byId(s.id) && s.cfg.cyl) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; road = s.road !== false; pass.d = clamp(+s.d || 5, 2, 30); ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
+  if (s && s.v === 4) {                                            // before 1.6 the full data were saved. If nothing differs but what 1.6 itself corrected, the vehicle was stock
+    s.v = 5; const p = byId(s.id), c = s.cfg; if (p && c) { const own = Object.keys(c).some(k => JSON.stringify(c[k]) !== JSON.stringify(p.cfg[k]) && !(k === 'uneq' && !c.uneq) && !(k === 'primary' && c.primary / p.cfg.primary > .9 && c.primary / p.cfg.primary < 1.3)); if (!own) s.cfg = null; }
+  }
+  if (s && s.v === 5 && byId(s.id) && (!s.cfg || s.cfg.cyl)) { preset = byId(s.id); cfg = Object.assign(copy(preset.cfg), s.cfg); unit = s.unit || unit; Object.assign(mix, s.mix); env = s.env || env; seat = s.seat === 'in' ? 'in' : 'out'; road = s.road !== false; pass.d = clamp(+s.d || 5, 2, 30); ctl.auto = cfg.cvt ? 0 : +s.auto || 0; }
   for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
   kindTab = preset.kind; $('unit').value = unit; setCtl({ ...ctl, ...mix, target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4) });
   stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; paintAuto(); paintEar(); paintFreeze(); paintMode(); paintNav(); setThr(0); changed({ now: 1, all: 1, noHist: 1 }); pushHist(); paintDock(); requestAnimationFrame(loop);
