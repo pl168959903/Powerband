@@ -52,7 +52,7 @@ function EngineCore() {
       this.acc = { W: 0, ang: 0, air: 0, fuel: 0, map: 0, n: 0, pmax: 0, eT: 0, eM: 0, xr: 0, load: 0 };
       this.cycles = 0; this.Tb = 0;
       this.trace = new Float32Array(720); this.pin = new Float32Array(720); this.pex = new Float32Array(720);
-      this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(24); this.up = 1; this.fi = 0; this.ig = this.is = 0; this.gs = new Float64Array(6);
+      this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(24); this.up = 1; this.fi = 0; this.ig = this.is = 0; this.gs = new Float64Array(7);
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
       this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0;
@@ -378,7 +378,7 @@ function EngineCore() {
       if (ec % 8 === 0) { if (this.fixed) { this.Tex += (clamp(this.avg.egt, 420, 1500) - this.Tex) * .2; this.setExSpeed(); } this.setCam(); }
       const show = this.show; this.ease += ((show > .02 ? 1 + show : this.thr < .03 && rpm > idle * 1.7 ? .4 : 1) - this.ease) * h * (show > .5 ? 22 : 9);   // coasting on a shut throttle is far quieter than pulling, more so than the levelling below would leave it, and the bark at start-up is let through at its real strength
       if (cfg.idl) this.up += (1 + clamp(2.2 - 1.2 * rpm / idle, 0, 1) * (cfg.idl - 1) - this.up) * h * 5; else this.up = 1;   // a few engines came out far too quiet at idle next to their own full throttle
-      /* idling: cfg.gas = [rush of gas through the silencer, how far the sharp edge of every pulse is rounded off], both measured on real cars standing still. Gone as soon as the engine is made to work */
+      /* idling: cfg.gas = [how far the middle of the exhaust note (500-1500 Hz) comes forward, how far the sharp edge of every pulse is rounded off], both measured on real cars standing still. Gone as soon as the engine is made to work */
       { const on = cfg.gas ? clamp(2.7 - rpm / idle, 0, 1) * clamp((.25 - this.thr) / .15, 0, 1) * (1 - Math.min(1, this.show)) : 0, q = Math.min(1, h * 6); this.ig += (on * (cfg.gas ? cfg.gas[0] : 0) - this.ig) * q; this.is += (on * (cfg.gas ? cfg.gas[1] : 0) - this.is) * q; }
       if (this.fi > 0 && !(this.bt < 0 && c.start)) this.fi -= h;
       /* exhaust valve: stays shut at low speed and part throttle, opens above cfg.flap or on a floored throttle */
@@ -501,7 +501,7 @@ function EngineCore() {
       /* a turbine in the exhaust stands in the way of every pulse: it takes off the edge, less so once the wastegate opens. Behind a closed exhaust valve only the low notes get through */
       const tb1 = this.tn && !cfg.blower ? 1 : 0, kT = 1 - Math.exp(-2 * PI * 620 / fs), kF = 1 - Math.exp(-2 * PI * 520 / fs), kR = 1 - Math.exp(-2 * PI * 230 / fs), kQ = 1 - Math.exp(-2 * PI * 55 / fs), rum = 2.3 * c.vAir * Math.sqrt(fs / 48000), tl = this.tl, rn = this.rn, blow = this.tn && !cfg.blower ? .35 : cfg.itb ? 1.6 : .8, kI = cfg.itb ? .4 : .22;
       const two = this.ng > 1, tur = (two ? .3 : .5) * c.vAir * (tb1 ? 1.5 : 1), calm = 1.8e-4 / this.Gx, wander = 5.5 * c.vary * Math.min(1, this.dT / 40);
-      const kG = 1 - Math.exp(-2 * PI * 900 / fs), kH = 1 - Math.exp(-2 * PI * 350 / fs), kJ = 1 - Math.exp(-2 * PI * 5000 / fs), kS = 1 - Math.exp(-2 * PI * 1300 / fs);
+      const kG = 1 - Math.exp(-2 * PI * 45 / fs), kH = 1 - Math.exp(-2 * PI * 450 / fs), kJ = 1 - Math.exp(-2 * PI * 1100 / fs), kS = 1 - Math.exp(-2 * PI * 1300 / fs);
       const sh = Math.min(1, this.show);                    // start-up bark: the hot gas sweeps the pipes through their resonances, so the level is held more firmly than while driving
       for (let s = 0; s < N; s++) {
         if (k-- <= 0) { this.control(32 / fs); k = 31; }
@@ -524,12 +524,15 @@ function EngineCore() {
         if (two) { b = dc[2] = .9965 * (dc[2] + b - dc[3]) + (dc[3] = b, 0); lps[1] += kl * (b - lps[1]); b = lps[1]; }
         /* the stream of gas also rumbles: slow, irregular surges below 300 Hz. Recordings of real cars have far more down there than evenly firing cylinders alone would give */
         tl[4] += kR * (this.rnd() - tl[4]); tl[5] += kR * (tl[4] - tl[5]); tl[6] += kQ * (tl[5] - tl[6]); { const z = rum * (.45 + .55 * this.thr) * this.env * (tl[5] - tl[6]); a += z; if (two) b += z; }
-        if (this.ig + this.is > .001) { const G = this.gs; G[0] += kG * (this.rnd() - G[0]); G[1] += kH * (G[0] - G[1]); G[2] += kJ * (G[0] - G[1] - G[2]); const z = this.ig * (.45 * this.env + .55 * G[5]) * G[2]; G[3] += kS * (a - G[3]); a = G[3] + (1 - this.is) * (a - G[3]) + z; if (two) { G[4] += kS * (b - G[4]); b = G[4] + (1 - this.is) * (b - G[4]) + z; } }
+        if (this.ig + this.is > .001) {        // no hiss of any kind here: only the engine's own pulses, their middle brought forward, no two quite the same size
+          const G = this.gs; G[0] += kG * (this.rnd() - G[0]); const v = this.ig * Math.max(.1, 1 + 9 * G[0]);
+          G[1] += kH * (a - G[1]); G[2] += kJ * (a - G[1] - G[2]); G[3] += kS * (a - G[3]); a = G[3] + (1 - this.is) * (a - G[3]) + v * G[2];
+          if (two) { G[4] += kH * (b - G[4]); G[5] += kJ * (b - G[4] - G[5]); G[6] += kS * (b - G[6]); b = G[6] + (1 - this.is) * (b - G[6]) + v * G[5]; }
+        }
         x = dc[4] = .9965 * (dc[4] + x - dc[5]) + (dc[5] = x, 0); m = dc[6] = .9965 * (dc[6] + m - dc[7]) + (dc[7] = m, 0);
         /* loudness levelling so idle stays audible next to full load. It follows what an ear hears, not the deep bass, and is slow enough to leave every hit its punch */
         const mix = (two ? .85 * (a + b) : a) + .5 * x + .5 * m; lps[2] += kv * (mix - lps[2]); let lv = Math.abs(mix) * .85 + Math.abs(mix - lps[2]) * .65;
         if (two) { const d = .85 * (a - b); lps[3] += kv * (d - lps[3]); const ld = Math.abs(d) * .85 + Math.abs(d - lps[3]) * .65; lv = .85 * Math.sqrt(lv * lv + ld * ld); }   // two tailpipes in opposite phase cancel in the sum but not in the ears
-        this.gs[5] += kR * (lv - this.gs[5]);
         this.env += (lv - this.env) * (lv > this.env ? 26 + 50 * sh : 2.2 + 12 * sh) / fs; if (c.start && this.bt < 0 && this.env < .05) this.env = .05; const gv = c.vol * .81 * this.ease * this.up * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6) * (sh > .01 ? Math.pow(.07 / (.0016 + this.env), .4 * sh) : 1);
         A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.v > .3 ? this.wheels(fs, rn) * c.vRoll : 0) + (this.sv > .001 ? this.starter(fs) * c.vSt : 0)) * c.vol;
       }
