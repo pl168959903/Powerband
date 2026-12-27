@@ -81,7 +81,7 @@ svg text{font-family:var(--num);font-size:14px;fill:var(--mut)}svg text.k{fill:v
 #scope{flex:1;min-height:150px;width:100%}
 .scroll{overflow:auto;flex:1;min-height:0}
 table{border-collapse:collapse;width:100%;font-family:var(--num);font-variant-numeric:tabular-nums}th,td{padding:5px 10px 5px 0;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}th{font-weight:600;font-size:14px;color:var(--mut)}thead th{position:sticky;top:0;background:var(--bg)}.name{text-align:left;color:var(--mut)}td{font-size:17px;font-weight:600}#tbl td{font-size:15px;font-weight:500}
-#real td.name{font:400 14px "Noto Sans TC",sans-serif}#realNote{font-size:14px;color:var(--mut)}#realNote a{color:var(--ink);display:inline-block;padding:4px 12px 4px 0}
+#real td.name{font:400 14px "Noto Sans TC",sans-serif}#realNote{font-size:14px;color:var(--mut)}#cfgBody p a{color:var(--ink)}#realNote a{color:var(--ink);display:inline-block;padding:4px 12px 4px 0}
 
 /* ---------- deck ---------- */
 #deck{grid-area:deck;display:grid;gap:8px;padding:8px var(--gut) 12px;background:var(--p1);grid-template:"rev rev rev" auto "aux aux aux" auto "brk shift thr" clamp(116px,21dvh,190px)/1fr 92px 1.25fr;user-select:none;-webkit-user-select:none}

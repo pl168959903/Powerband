@@ -21,3 +21,51 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+
+------------------------------------------------------------------------
+
+Vehicle models (m/)
+
+The files in m/ are not covered by the MIT licence in LICENSE.
+
+The five models below are adapted from models published on Sketchfab under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/). The adapted files stay under that
+licence. All of them were changed: converted to this project's format, scaled to
+the published size, reduced, badges and lettering removed, and as listed.
+The authors have not endorsed this project.
+
+m/a80.bin
+  "Toyota Supra MK4"
+  https://sketchfab.com/3d-models/toyota-supra-mk4-3c6d255109cd4ecb882002d6fdccf71b
+  by samydepapelo3 (https://sketchfab.com/samydepapelo3)
+  Changes: own wheels, cabin and instruments, rear wing rebuilt.
+
+m/hura.bin
+  "'14 Lamborghini Huracan lp610-4"
+  https://sketchfab.com/3d-models/14-lamborghini-huracan-lp610-4-110a65f0051e42fc89ea37090ec52666
+  by S.K. (https://sketchfab.com/Streetsraker)
+  Changes: surfaces rounded, own wheels, exhaust, cabin and instruments.
+
+m/ae86.bin
+  "Toyota Sprinter Trueno AE86 Low Poly"
+  https://sketchfab.com/3d-models/toyota-sprinter-trueno-ae86-low-poly-c18a5ec7db7a453faafdc411c20d0572
+  by JustHandra (https://sketchfab.com/JustHandra)
+  Changes: lamps closed, two-tone paint, tail lamps, grille and shut lines added, own wheels, cabin and instruments.
+
+m/pv4.bin
+  "Ducati Panigale V4"
+  https://sketchfab.com/3d-models/ducati-panigale-v4-47f87e3d70f644289e34cbff91255d0c
+  by ROY (https://sketchfab.com/roy.gearloft.in)
+  Changes: own tyres, rider, instruments and number plate.
+
+m/p2.bin
+  "Motorcycle Yamaha - MT 07 2024"
+  https://sketchfab.com/3d-models/motorcycle-yamaha-mt-07-2024-5dc9fd1a7d81449e853c12f4f8858972
+  by Nell_A4 (https://sketchfab.com/Nell_A4)
+  Changes: surfaces smoothed, own wheels, swingarm, chain, mirrors, instruments, rider and number plate.
+
+All other models in m/ were made for this project. Copyright (c) 2026
+pl168959903. They are not covered by the MIT licence in LICENSE, and no licence
+is granted for them from version 1.10.0 on.

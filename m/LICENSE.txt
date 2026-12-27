@@ -1,0 +1,2 @@
+The vehicle models in this folder are not covered by the MIT licence of the code.
+Authors, licences and changes: see THIRD_PARTY_LICENSES in the folder above.
