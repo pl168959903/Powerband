@@ -108,6 +108,10 @@ def joint(b, S):
         if len(f): Q.append(spots(M.V, f, 80000))
     if not Q: return 9., P.mean(0)
     d, _ = cKDTree(np.vstack(Q)).query(P, workers=-1); k = d < d.min() + .003; return float(max(0, d.min() - .0012)), P[k].mean(0)
+def pieces(V, F):
+    """number of the connected piece each point belongs to"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    w = np.unique(np.round(V / 2e-4), axis=0, return_inverse=True)[1].ravel(); G = w[F]; n = w.max() + 1; return connected_components(coo_matrix((np.ones(2 * len(G)), (np.r_[G[:, 0], G[:, 1]], np.r_[G[:, 1], G[:, 2]])), (n, n)), False)[1][w]
 def tweak(b, ops):
     for o in ops:
         bad = set(o) - KEYS; assert not bad, f'tweak: unknown {bad}, known {sorted(KEYS)}'
@@ -136,10 +140,16 @@ def tweak(b, ops):
         K = A(o.get('scale', 1), float) * np.ones(3); out = -1. if side == '左' else 1.; d = A([-o.get('ahead', 0), o.get('up', 0), o.get('out', 0) * out], float); R = o.get('rot')
         def f(Q):
             q = Mesh((A(Q, float) - c) * K); q = q.rot(R[0], R[1] * (out if R[0] != 'z' else 1)) if R else q; 
-            if at != '接點': return q.V + c + d
-            h = np.linalg.norm(A(Q, float) - c, axis=1); w = np.clip(h / (.45 * far), 0, 1); return q.V + c + d * (w * w * (3 - 2 * w))[:, None]     # the foot stays, the stem stretches, the far part moves as one piece
-        far = max(1e-6, np.linalg.norm(P - c, axis=1).max())
-        for r, M, k in S: s = take(M, k); M.V[s] = f(M.V[s])
+            return q.V + c + d
+        L = [(M, take(M, k), k) for r, M, k in S]
+        if at == '接點':                                                  # the foot stays, the stem stretches, the far pieces are scaled round their own middle and moved by exactly d
+            H = [np.linalg.norm(M.V[s] - J, axis=1) for M, s, k in L]; far = max(h.max() for h in H); C = [pieces(M.V[s], M.F[k] - s.start) for M, s, k in L]; G = [np.array([h[g == j].min() > .25 * far for j in range(g.max() + 1)])[g] for h, g in zip(H, C)]
+            if not any(g.any() for g in G): G = [h > .45 * far for h in H]
+            Q = np.vstack([M.V[s][g] for (M, s, k), g in zip(L, G)]); c = (Q.min(0) + Q.max(0)) / 2; e = min(h[g].min() for h, g in zip(H, G) if g.any())
+            for (M, s, k), h, g in zip(L, H, G): w = np.clip(h / e, 0, 1); w = np.where(g, 1, w * w * (3 - 2 * w))[:, None]; M.V[s] += w * (f(M.V[s]) - M.V[s])
+            q = f(Q); q = (q.min(0) + q.max(0)) / 2 - c; print(f"遠端那塊的中心移動：往前 {-q[0] * 100:.1f}、往上 {q[1] * 100:.1f}、往外 {q[2] * out * 100:.1f} 公分")
+        else:
+            for M, s, k in L: M.V[s] = f(M.V[s])
         E = b.meta.get('exh', [])                                       # flames follow the pipe they come out of
         for e in E:
             p = A(e[:3], float); p = p * [1, 1, -1] if p[2] < 0 and not side else p

@@ -15,6 +15,6 @@ import gzip, struct
 def meta(n): r = gzip.decompress(open(f'{T}/{n}.bin', 'rb').read()); return json.loads(r[4:4 + struct.unpack('<I', r[:4])[0]])['meta']
 m, b, s = a['後照鏡'], R['big']['後照鏡'], R['one']['後照鏡']; w = lambda e, k: e['hi'][k] - e['lo'][k]
 ok('放大 1.1 倍', all(abs(w(b, k) / w(m, k) - 1.1) < .005 for k in range(3))); ok('往外 2 公分', abs(b['hi'][2] + b['lo'][2] - m['hi'][2] - m['lo'][2] - .04) < .001); ok('其他零件沒動', others('big', '後照鏡'))
-ok('只抬左邊', abs(s['hi'][1] - m['hi'][1] - .03) < .001 and abs(s['lo'][1] - m['lo'][1]) < .001 and abs(s['lo'][2] + m['hi'][2]) < .001); ok('接點固定不分離', '接點：貼合（改前貼合）' in O['foot'] and '注意' not in O['foot']); ok('分離會警告', '注意' in O['off']); ok('隱藏騎士', '騎士' not in R['gone'] and '騎士' in a)
+ok('只抬左邊', abs(s['hi'][1] - m['hi'][1] - .03) < .001 and abs(s['lo'][1] - m['lo'][1]) < .001 and abs(s['lo'][2] + m['hi'][2]) < .001); ok('接點固定不分離', '接點：貼合（改前貼合）' in O['foot'] and '注意' not in O['foot']); ok('遠端中心剛好移 2 公分', '往前 0.0、往上 0.0、往外 2.0 公分' in O['foot'] or '往前 -0.0、往上 0.0、往外 2.0 公分' in O['foot']); ok('分離會警告', '注意' in O['off']); ok('隱藏騎士', '騎士' not in R['gone'] and '騎士' in a)
 ok('噴火點跟著消音器', abs(meta('pipe')['exh'][0][1] - meta('none')['exh'][0][1] - .05) < .001); ok('換材質', R['paint']['前叉']['mats'] == ['gold']); ok('用行號指定', f'改 {LN}' in O['line']); ok('名稱打錯會列出清單', P['bad'].returncode != 0 and '後照鏡' in O['bad'])
 sys.exit(bad > 0)

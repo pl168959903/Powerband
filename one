@@ -29,7 +29,7 @@ def row(n, e): s = [b - c for b, c in zip(e['hi'], e['lo'])]; c = [(b + c) / 2 f
 def build(**k):
     r = sp.run([sys.executable, '-W', 'ignore', 'kit/x_parts.py', src], env=dict(env, PARTS=NEW, **k), capture_output=True, text=True); open(f'rb/{i}.txt', 'w').write(r.stdout + r.stderr)
     if r.returncode: print('重建失敗：', *(r.stdout + r.stderr).strip().split('\n')[-4:], sep='\n'); sys.exit(1)
-    [print(l) for l in r.stdout.split('\n') if l.startswith('改 ')]; r = sp.run([sys.executable, 'bundle.py', i], env=dict(env, SRC='./', OUT='out/m/'), capture_output=True, text=True); r.returncode and sys.exit(r.stderr[-600:])
+    [print(l) for l in r.stdout.split('\n') if l.startswith(('改 ', '遠端'))]; r = sp.run([sys.executable, 'bundle.py', i], env=dict(env, SRC='./', OUT='out/m/'), capture_output=True, text=True); r.returncode and sys.exit(r.stderr[-600:])
 if a[:1] == ['parts']:
     if not os.path.exists(IDX) and not os.path.exists(NEW): build()
     p = max((p for p in (IDX, NEW) if os.path.exists(p)), key=os.path.getmtime); D = json.load(open(p)); print('（最近一次重建的結果）' if p == NEW else '（網站版）'); q = a[1] if len(a) > 1 else None
