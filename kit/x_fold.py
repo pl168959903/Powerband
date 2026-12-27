@@ -209,7 +209,7 @@ def mirror(f, base, pos, P, l=.05, mat='black', arm='black', r=.0065, via=None, 
 
 def gaiter(f, p, q, r=.030, n=11, mat='rubber', to='half'):
     """ribbed rubber boot between two label points"""
-    p, q = f.a(*p), f.a(*q); L = np.linalg.norm(q - p); k = [(0, r * .7)] + [(t, r * (1.0 if i % 2 else .80)) for i, t in enumerate(np.linspace(.03, .97, 2 * n + 1))] + [(1, r * .75)]; M = lathe([(a, t * L) for t, a in k], 14, mat, 'y'); d = (q - p) / L; u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); w = np.cross(u, d); M.V = M.V @ np.stack([u, d, w]) + p; (f.b.half if to == 'half' else f.b.full).add(M)
+    p, q = f.a(*p), f.a(*q); L = np.linalg.norm(q - p); k = [(0, r * .7)] + [(t, r * (1.0 if i % 2 else .80)) for i, t in enumerate(np.linspace(.03, .97, 2 * n + 1))] + [(1, r * .75)]; M = lathe([(a, t * L) for t, a in k[::-1]], 18, mat, 'y'); d = (q - p) / L; u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); w = np.cross(u, d); M.V = M.V @ np.stack([u, d, w]) + p; (f.b.half if to == 'half' else f.b.full).add(M)
 def slits(f, a, b, c, n=7, w=.0045, mat='paint4', k0=.12, k1=.94, out='s'):
     """mesh graphic: bars parallel to b-c, filling the triangle a, b, c (names)"""
     A_, B, C = f.p[a], f.p[b], f.p[c]

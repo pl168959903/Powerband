@@ -11,10 +11,10 @@
 | `looks/` | 每台車的顏色 |
 | `cars.json`、`bikes.json`、`plates.json`、`clk.json` | 尺寸與規格、車牌、指針錶的位置 |
 | `bundle.py`、`clk.py` | 把做好的模型連同顏色和儀表資料打包成網站用的檔案 |
-| `func.py`、`chk/`、`sc/`、`tests/` | 檢查燈具與排氣管位置、拍檢查用的圖、網頁測試 |
+| `func.py`、`chk/`、`sc/`、`tests/` | 檢查燈具與排氣管位置、找出面朝內而看不到的零件（`chk/inside.py`）、拍檢查用的圖、網頁測試 |
 | `docs/` | 建模規格、零件功能、騎乘姿勢、各車招牌特徵 |
 
-**沒有放進來的：** 參考照片和影片、授權模型的原始檔。因為沒有這些，`cmp.py`、`grid.py`、`vcmp.py` 等對照照片的工具要自己準備 `material/` 資料夾才能用。
+**沒有放進來的：** 參考照片和影片、授權模型的原始檔。因為沒有這些，`cmp.py`、`cmp_cam.py`、`grid.py`、`vcmp.py` 等對照照片的工具要自己準備 `material/` 資料夾才能用。
 
 ## 重做模型
 需要 Python 3（numpy、scipy、shapely、pillow、trimesh、mapbox-earcut、embreex）、gcc；拍圖和測試另外需要 Node.js 的 Playwright 和 ffmpeg。所有指令都在這個資料夾執行。
