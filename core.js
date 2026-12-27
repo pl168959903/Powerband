@@ -60,6 +60,7 @@ function EngineCore() {
     }
 
     configure(cfg) {
+      this.fresh = true;   // flow and cylinder pressure jump when the engine is changed: that jump is not a sound
       this.cfg = cfg = JSON.parse(JSON.stringify(cfg));   // own copy: the page edits its object in place
       const n = this.n = cfg.cyl.length;
       const rot = this.rot = cfg.rotors | 0, qs = this.q = rot ? ROT : 1; this.np = rot || n;   // np = number of ports and pipes: the three faces of a rotor take turns at the same ones
@@ -470,7 +471,7 @@ function EngineCore() {
         let a = (s0 - h[0]) * fr * this.Gx * c.vEx, b = 0;
         if (two) { tb[1] += kt * (this.rnd() - tb[1]); { const u = Math.abs(s1); s1 *= 1 + tur * u / (u + calm) * tb[1]; } h[1] += kh * (s1 - h[1]); wob[1] += kw * (this.rnd() * wander * 9 - wob[1]); b = (s1 - h[1]) * fr * this.Gx * c.vEx; }
         /* induction: runner flow heard through the throttle opening */
-        const mi = this.mRun * (1 + .2 * c.vAir * tb[0]), di = (mi - this.lastIn) * fs; this.lastIn = mi; this.inLP += kI * (di - this.inLP);
+        const mi = this.mRun * (1 + .2 * c.vAir * tb[0]); if (this.fresh) { this.fresh = false; this.lastIn = mi; this.mlp = this.mechP / this.n; } const di = (mi - this.lastIn) * fs; this.lastIn = mi; this.inLP += kI * (di - this.inLP);
         let x = this.inLP * this.Gx * (.12 + .88 * this.thr) * 1.1 * blow / this.ng * c.vIn;
         /* block: knocked by the pressure rise of each explosion */
         const mp = this.mechP / this.n, dp = mp - this.mlp; this.mlp = mp; this.mbp += .55 * (dp - this.mbp); let m = this.mbp * 4e-5 * c.vMech;
