@@ -1,7 +1,9 @@
 /* The cutaway engine. One unit = 100 mm. The crank axis is z, "up" is y.
    A pin at angle a sits at (sin a, cos a), so angles grow clockwise seen from the front. */
-const QUIET = 2160;      // degrees a second: above this every cylinder fires more than three times a second, too fast to read stroke by stroke
-function createStage(canvas, labelBox) {
+import { Core } from '../sim/core.js';
+
+export const QUIET = 2160;      // degrees a second: above this every cylinder fires more than three times a second, too fast to read stroke by stroke
+export function createStage(canvas, labelBox) {
   if (typeof THREE === 'undefined') return null;
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { return null; }

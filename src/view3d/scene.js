@@ -1,0 +1,76 @@
+/* The scene around the vehicle: places, vehicle, cameras, flames, and the finished picture. Needs three.js.
+   Everything is drawn relative to the vehicle: it stays at the origin pointing to +x, and the world slides past. s = metres past the listener. */
+import * as Veh from './veh.js';
+import { modelUrl } from '../io/models.js';
+import { clamp } from '../util.js';
+import { camera, steady, wander } from './camera.js';
+import { flames } from './flame.js';
+import { mix, smooth, wrap } from './math.js';
+import { PLACES } from './places/index.js';
+import { posts } from './post.js';
+import { U, light } from './surface.js';
+import { noiseTex, signTex, treeTex } from './textures.js';
+
+const T = THREE;
+/* cv = canvas */
+export function create(cv) {
+  let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }); } catch (e) { return null; } const gl = R.getContext(), g2 = R.capabilities.isWebGL2 && gl.getExtension('EXT_color_buffer_float'); if (!g2) { R.dispose(); return null; } gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_color_buffer_half_float');
+  R.autoClear = false; R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.info.autoReset = true;
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), post = posts(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), post.last), Q = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; Q.add(quad);
+  U.nz.value = noiseTex(); U.tree.value = treeTex(); U.sign.value = signTex();
+  const sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 2.4, bottom: -2.4, near: 1, far: 18 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .02; S.add(sun);
+  const shade = new T.Mesh(new T.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .74, color: 0x000000 })); shade.receiveShadow = true; shade.position.y = .004; shade.renderOrder = 2; Object.assign(shade.material, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); S.add(shade);
+  const built = {}, envs = {}, skies = {}, back = new T.Color(), pm = new T.PMREMGenerator(R); let here = null, V = null, mir = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, top = 1, slow = 0, dead = false, view = 'out', orbit = { a: 0, b: 0 }, lit0 = 0, box = null;
+  const fire = flames(S), { C, aim } = camera(cam), tmp = new T.Vector3(); let fresh = 1, time = 0; const was = new T.Matrix4(), now = new T.Matrix4(), inv = new T.Matrix4();
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; });
+  const half = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }; let A = null, g = [];
+  function size(w, h, r) {
+    if (w === W && h === H && r === ratio) return; W = w; H = h; ratio = r; R.setPixelRatio(r); R.setSize(w, h, false); const x = Math.max(2, Math.floor(w * r)), y = Math.max(2, Math.floor(h * r)); if (A) { A.depthTexture.dispose(); A.dispose(); g.forEach(t => t.dispose()); }
+    A = new T.WebGLMultisampleRenderTarget(x, y, Object.assign({ depthBuffer: true, stencilBuffer: false }, half)); A.samples = r > 1.6 ? 2 : 4; A.depthTexture = new T.DepthTexture(x, y, T.UnsignedIntType); const t = k => new T.WebGLRenderTarget(Math.max(2, x / k | 0), Math.max(2, y / k | 0), Object.assign({ depthBuffer: false }, half)); g = [t(4), t(4), t(16), t(16)];
+  }
+  const run = (m, to) => { quad.material = m; R.setRenderTarget(to); R.render(Q, qc); };
+
+  /* place: build once, and take the reflections for the bodywork from it */
+  function enter(p) {
+    if (here === p) return; if (here) S.remove(built[here.id]); here = p; const G = built[p.id] ||= p.build(); S.add(G); light(p); back.setRGB(...p.back); fresh = 1;
+    sun.visible = shade.visible = !!p.sun; if (p.sun) { sun.color.setRGB(...p.sun.body); sun.position.copy(U.uSun.value).multiplyScalar(9); }
+    if (!envs[p.id]) { if (!p.sun) { const hid = V && V.root.visible; if (V) V.root.visible = false; if (mir) mir.visible = false; const s0 = U.uS.value, cp = G.position.clone(); G.position.y = -.9; const fl = G.userData.floor; if (fl) { fl.material.transparent = false; fl.material.blending = T.NoBlending; G.userData.shine.visible = false; } envs[p.id] = pm.fromScene(S, .02, .1, 400).texture; if (fl) { fl.material.transparent = true; fl.material.blending = T.CustomBlending; G.userData.shine.visible = true; } G.position.copy(cp); U.uS.value = s0; if (V) V.root.visible = hid; if (mir) mir.visible = true; } else if (skies[p.id]) envs[p.id] = pm.fromEquirectangular(skies[p.id]).texture; } S.environment = envs[p.id];
+  }
+
+  /* vehicle */
+  async function load(id, col) {
+    if (want === id) return true; want = id; state = 'loading';
+    try { for (const p of PLACES) if (p.sun && !skies[p.id]) skies[p.id] = await Veh.sky(p.sun.picture); const hd = await Veh.load(modelUrl(id)); if (want !== id) return true; if (V) { S.remove(V.root); if (mir) S.remove(mir); for (const m of Object.values(V.mats)) m.dispose(); } V = Veh.make(hd, col || hd.look || {}); S.add(V.root); box = V.box; dialT = 1; prep(); state = 'ready'; fresh = 1; if (here && here.sun && !envs[here.id]) { S.remove(built[here.id]); here = null; } return true; } catch (e) { console.warn('3D', id, e.message); if (want !== id) return true; state = 'none'; want = ''; return false; }
+  }
+  function prep() {
+    const m = V.meta, bk = !!m.bike; mir = V.mirror(); mir.visible = false; S.add(mir); U.car.value.set(m.L / 2, 1, bk ? .22 : V.half); U.headP.value.copy(V.lamp || new T.Vector3(m.L / 2, .65, bk ? 0 : .6)); U.tailP.value.copy(V.rearLamp || new T.Vector3(-m.L / 2, .8, bk ? 0 : .6));
+    fire.fit(m); V.move(0, lit0, 0);
+  }
+
+  /* lit headlamps dazzle a camera that looks into them */
+  const gl2 = [0, 1].map(() => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { e: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; uniform float e; void main() { float r = length(u), a = atan(u.y, u.x), g = max(0., 1. - r); g = g * g * (.10 + .10 / (.02 + r * r * 9.)) * (.8 + .2 * sin(a * 9. + 1.)) + .5 * exp(-r * r * 160.); gl_FragColor = vec4(vec3(1., .95, .86) * g * e, 0.); }', transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); q.renderOrder = 7; q.frustumCulled = false; q.visible = false; S.add(q); return q; });
+  function glare(lit, k, F) { const p = V.lamp; gl2.forEach((q, i) => { q.visible = false; if (!lit || !p || i && Math.abs(p.z) < .12) return; q.position.set(p.x + .06, p.y, i ? -p.z : p.z); tmp.copy(cam.position).sub(q.position); const ds = tmp.length(), c = tmp.x / ds; if (c < .25) return; const e = Math.pow((c - .25) / .75, 3); q.visible = true; q.quaternion.copy(cam.quaternion); q.scale.setScalar(clamp(ds * Math.tan(cam.fov * Math.PI / 360) * .34, .10, 1.1)); q.material.uniforms.e.value = e * (k ? 2.6 : .9); }); }
+
+  /* o = { s, v, a, thr, brk, gear, rpm, seat, d, place, bangs, on } ; F as above */
+  function frame(o, dt, w, h, F) {
+    if (dead || !V) return false; const t0 = performance.now(), dpr = Math.min(devicePixelRatio || 1, 2); steady(o.calm); size(w, h, clamp(dpr * top * lim, .5, 2)); if (view !== o.seat) { view = o.seat; orbit = { a: 0, b: 0 }; fresh = 1; } enter(PLACES.find(p => p.id === o.place) || PLACES[0]); dt = clamp(dt, .001, .1); time += dt; const m = V.meta; if (Math.abs(o.s - (frame.s === undefined ? o.s : frame.s)) > 20) fresh = 1; frame.s = o.s;
+    /* body: squats and dives a little, trembles with the engine */
+    const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); const aim0 = clamp(C.ax * .0022, -.022, .016); C.pv += ((aim0 - C.pit) * 130 - C.pv * 13) * dt; C.pit += C.pv * dt; if (fresh) { C.pit = C.pv = 0; } V.body.rotation.z = C.pit + wander(time * 11, 4) * Math.min(1, o.v / 50) * .0012; V.body.position.y = wander(time * 9, 6) * Math.min(1, o.v / 50) * .003 + (o.on ? Math.sin(time * o.rpm * .1047 * .5) * .00045 * clamp(1800 / (o.rpm + 300), 0, 1.4) : 0); V.turn(o.s);
+    const sunny = !!here.sun, E = Veh.env; U.uS.value = o.s; U.uV.value = o.v; U.uTime.value = time; E.roll.value = o.s % E.lampP.value; const lit = (!sunny || m.bike) && o.on ? 1 : 0; U.head.value = sunny ? 0 : lit * 1.15; U.tail.value = (lit ? .5 : 0) + (o.brk > .05 ? 1.6 : 0); E.cab.value = o.seat === 'in' ? (sunny ? .45 : .8) : 0; V.lights(lit, o.brk > .05 ? 1 : 0, o.on); V.move(dt, lit, o.v); lit0 = lit;
+    if (sunny) { const u = wrap(o.s - here.sun.bridge), b = here.sun.bridge === undefined ? 1 : 1 - smooth(-6.5, -4, u) * smooth(6.5, 4, u); sun.intensity = here.sun.strong * b; shade.material.opacity = .74 * b; } mir.visible = !!here.mirror; if (mir.visible) V.reflect(mir);
+    V.driver(o.seat === 'in'); if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); aim(o, dt, F, { V, here, orbit, time, fresh, W, H }); if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam); glare(lit, !sunny, F);
+    R.setRenderTarget(A); R.setClearColor(back, 0); R.clear(); R.render(S, cam);
+    const p = post, x = A.width, y = A.height; p.down.uniforms.a.value = A.texture; p.down.uniforms.px.value.set(1 / x, 1 / y); p.down.uniforms.cut.value = 1.5; run(p.down, g[0]); const bl = (f, a, b, r) => { p.blur.uniforms.a.value = f.texture; p.blur.uniforms.d.value.set(r / f.width, 0); run(p.blur, a); p.blur.uniforms.a.value = a.texture; p.blur.uniforms.d.value.set(0, r / a.height); run(p.blur, b); }; bl(g[0], g[1], g[0], 1); p.down.uniforms.a.value = g[0].texture; p.down.uniforms.px.value.set(1.5 / g[0].width, 1.5 / g[0].height); p.down.uniforms.cut.value = 0; run(p.down, g[2]); bl(g[2], g[3], g[2], 1.1);
+    now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); inv.copy(now).invert(); const n = p.last.uniforms, sh = .5 * Math.min(1 / 60, dt) / dt; n.a.value = A.texture; n.z.value = A.depthTexture; n.g1.value = g[0].texture; n.g2.value = g[2].texture; n.now.value.copy(now); n.inv.value.copy(inv); n.foc.value.set(C.foc.x * F.h * y / h, C.foc.y * F.h * y / h, 1 / C.foc.z); if (fresh) was.copy(now);
+    /* only the time the shutter is open counts: half of a sixtieth */
+    for (let i = 0; i < 16; i++) n.was.value.elements[i] = mix(now.elements[i], was.elements[i], sh); n.dx.value = fresh ? 0 : o.v * dt * sh; n.turn.value = o.v / (m.R[0] || .33) / 120; n.wheel.value.set(m.ax[0], m.R[0], m.ax[1], m.R[1]); n.wz.value.set(m.bike ? 0 : V.half * .62, m.bike ? .11 : V.half * 1.02, 0); n.px.value.set(1 / x, 1 / y); n.time.value = time % 10; n.expo.value = here.exposure; n.taps.value = top < .75 ? 7 : 11; n.maxB.value = y * .22; n.vig.value = o.seat === 'road' ? .75 : .5;
+    { const fy = F.h / H / 2 / Math.tan(cam.fov * Math.PI / 360); n.nz.value = U.nz.value; n.haz.value.set(!sunny || o.calm ? 0 : clamp(.85e-3 * fy, .003, .018), 0); C.hot += ((o.on ? .35 + .65 * o.thr * Math.min(1, o.rpm / (o.max || 8000)) : 0) - C.hot) * (1 - Math.exp(-dt / (o.on ? .8 : 5)));
+      /* the plume: rises at a standstill, is drawn out behind when moving */
+      n.heat.value = 0; const l = fire.list; if (C.hot > .05 && l.length && o.seat !== 'in' && !o.calm) { const f0 = l[0], f1 = l[l.length - 1], lm = (o.seat === 'out' ? 1 : 1.3) + Math.min(o.seat === 'out' ? .5 : 1.8, o.v * .05), up = .5 / (1 + o.v * .25); let ok = 1, ds = 0; [f0, f1].forEach((f, i) => { const q = tmp.copy(f.p); ds = q.distanceTo(cam.position); q.project(cam); if (q.z > 1) ok = 0; const x0 = q.x * .5 + .5, y0 = q.y * .5 + .5; q.copy(f.p).addScaledVector(f.dir, lm); q.y += up; q.project(cam); if (q.z > 1) ok = 0; n.pl.value[i].set(x0, y0, q.x * .5 + .5, q.y * .5 + .5); }); if (ok) { n.pr.value.set(.055 / ds * fy, .27 / ds * fy, ds); n.heat.value = (.012 + .030 * C.hot) / ds * fy; } } }
+    run(p.last, null); was.copy(now); fresh = 0;
+    /* keep up on slower devices: fewer pixels rather than fewer frames */
+    if (frame.last) { const q = t0 - frame.last; if (q < 200) slow += ((q > 24 ? 1 : q < 18.5 ? -.35 : 0) - slow * .02); if (slow > 14 && top > .4) { top = Math.max(.4, top * .82); slow = 0; } else if (slow < -60 && top < 1 && !frame.capped) { top = Math.min(1, top * 1.12); slow = 0; if (++tries > 2) frame.capped = true; } } frame.last = t0; return true;
+  }
+  let tries = 0, dialT = 1, lim = 1;
+  return { load, frame, turn(a, b) { orbit.a += a; orbit.b = clamp(orbit.b + b, -.6, 1.2); if (view === 'in') { orbit.a = clamp(orbit.a, -2.6, 2.6); orbit.b = clamp(orbit.b, -.7, .6); } }, home() { orbit.a = orbit.b = 0; }, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, A, R, flames: fire.list, top, info: R.info.render }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, fix(x) { top = x; frame.capped = true; } };
+}

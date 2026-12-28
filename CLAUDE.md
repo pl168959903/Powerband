@@ -43,15 +43,16 @@
 
 ## 4. 發版
 1. 只測有改動的地方。測試全過就直接推送更新網站，不必再問。
-2. `app.js` 和 `sw.js` 的 `VERSION` 要相同。`m/*.bin` 有變動時，`app.js` 的 `MODELS` 加 1。
+2. 版號只改 `src/version.js`（`m/*.bin` 有變動時 `MODELS` 也加 1），再執行 `node dev/files.mjs`，它會更新 `sw.js` 和 `index.html`。
 3. `README.md` 的版本紀錄最上面加一列。
 4. 提交訊息用中文。推到 `main` 會自動部署，之後確認線上版號。
 5. 使用者另有一份私人頁面（artifact，標題 Powerband），同步更新有改動的檔案。
 
 ## 5. 架構
-- 車資料和網站程式分開：加車不改程式，加功能不改車資料。網站程式裡不寫死任何一台車。目標架構見 `HANDOFF.md`。
+- 車資料和網站程式分開：加車不改程式，加功能不改車資料。網站程式裡不寫死任何一台車。
+- **改網站程式先讀 `src/README.md`（一頁）**：各資料夾的分工、事件，和怎麼加車、場景、面板。只有 `src/io/` 碰網路和儲存。
 - **每台車的模型都是獨立的，沒有共用零件。** 改一台車不能影響別台。
-- 車輛資料只從 `cars.js` 進入程式，內容是 `data/cars.json`。**`data/cars.json` 和 `m/*.bin` 是私人存放庫 `powerband-cars` 編譯出來的，不要手改。**
+- 車輛資料只從 `src/io/cars.js` 進入程式，內容是 `data/cars.json`。**`data/cars.json` 和 `m/*.bin` 是私人存放庫 `powerband-cars` 編譯出來的，不要手改。**
 
 ## 6. 授權與隱私
 - 非商業個人作品。程式碼是 MIT；車輛模型的作者和授權逐一列在 `THIRD_PARTY_LICENSES`。

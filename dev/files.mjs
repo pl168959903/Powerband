@@ -1,0 +1,34 @@
+/* node dev/files.mjs           copies the version and the list of files into sw.js and index.html, then checks the structure of src/
+   node dev/files.mjs --check   only checks. The deployment runs this and stops when something is wrong or out of date */
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
+const only = process.argv.includes('--check'), bad = [], text = f => fs.readFileSync(f, 'utf8'), code = f => text(f).replace(/\/\*[\s\S]*?\*\//g, '');
+
+/* every file the page needs, found by following index.html and the imports from there */
+const EXTRA = ['data/cars.json', 'sky.bin', 'manifest.webmanifest', 'icons/icon-192.png'], found = [], from = {};
+const follow = (f, by) => {
+  if (!fs.existsSync(f)) return bad.push(`${by} 要用的 ${f} 不存在`); (from[by] ||= []).push(f); if (found.includes(f)) return; found.push(f);
+  if (f.endsWith('.js')) for (const [, a, b] of code(f).matchAll(/(?:^|;)\s*(?:import|export)\b[^'"`;]*?from\s*'(\.[^']+)'|\bimport\s*\(?\s*'(\.[^']+)'/gm)) follow(path.posix.join(path.posix.dirname(f), a || b), f);
+};
+for (const [, a, b] of text('index.html').matchAll(/<script[^>]* src="([^":]+)"|<link rel="stylesheet" href="([^":]+)"/g)) follow(a || b, 'index.html');
+for (const f of EXTRA) follow(f, 'dev/files.mjs');
+
+/* who may use whom: a layer only knows the ones named here. app.js joins them and may use everything */
+const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], view3d: ['view3d', 'sim', 'io'], ui: ['ui', 'audio', 'view3d', 'sim', 'io'] }, STATE = ['audio', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
+const all = fs.readdirSync('src', { recursive: true }).map(f => 'src/' + f.split(path.sep).join('/')).filter(f => f.endsWith('.js'));
+const ids = JSON.parse(text('data/cars.json')).cars.map(c => c.id), OUTSIDE = /\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|caches|serviceWorker)\b/;
+for (const f of all) {
+  const c = code(f), l = layer(f); if (!found.includes(f)) bad.push(`${f} 沒有任何檔案載入它`);
+  if (l !== 'io') { const m = c.match(OUTSIDE); if (m) bad.push(`${f} 用到 ${m[1]}，只有 src/io/ 可以碰網路和儲存`); }
+  if (l) for (const t of from[f] || []) { const to = layer(t); if (to ? !LAYERS[l]?.includes(to) : /app\.js|edit\.js|drive\.js/.test(t) && l !== 'ui' || /state\.js/.test(t) && !STATE.includes(l)) bad.push(`${f} 不該使用 ${t}`); }
+  for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);
+}
+
+/* what is generated: the list the installed app keeps, and in the page the modules and vehicle data to fetch at once (otherwise the browser finds them one layer of imports after the other) */
+const wrap = list => list.reduce((o, f) => { const l = o[o.length - 1]; if ((l + f).length > 150) o.push(f); else o[o.length - 1] = l ? l + ', ' + f : f; return o; }, ['']).join(',\n  ');
+const version = text('src/version.js').match(/VERSION = '([^']+)'/)[1], write = (f, change) => {
+  const old = text(f), now = change(old); if (now === old) return; if (only) bad.push(`${f} 的版號或檔案清單過期，請執行 node dev/files.mjs`); else { fs.writeFileSync(f, now); console.log(f + ' 已更新'); }
+};
+write('sw.js', t => t.replace(/VERSION = '[^']*'/, `VERSION = '${version}'`).replace(/(\/\* files \*\/ )\[[\s\S]*?\](?=;)/, (_, a) => a + '[\n  ' + wrap(["'./'", ...found.map(f => `'${f}'`)]) + '\n]'));
+write('index.html', t => t.replace(/(<!-- modules[^>]*-->\n)(<link rel="(?:modulepreload|preload)"[^\n]*\n)*/, (_, a) => a + '<link rel="preload" href="data/cars.json" as="fetch" crossorigin>\n' + found.filter(f => f.startsWith('src/')).map(f => `<link rel="modulepreload" href="${f}">\n`).join('')));
+console.log(bad.length ? bad.join('\n') : `v${version}，${found.length} 個檔案，結構檢查通過`); process.exit(bad.length ? 1 : 0);

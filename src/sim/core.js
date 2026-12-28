@@ -2,7 +2,7 @@
    One self-contained function, so the same source runs in three places:
    the page (silent mode), an AudioWorklet (live sound) and a Worker (dyno curves).
    Units are SI inside: Pa, m3, kg, K, rad/s. Angles in the cycle are degrees, 0 = firing TDC. */
-function EngineCore() {
+export default function EngineCore() {
   const RG = 287, P0 = 101325, PI = Math.PI, R2D = 180 / PI;
   const NT = 1440;              // table resolution: 0.5 degree over a 720 degree cycle
   const CL = 1024, GL = 4096;   // delay line lengths (per cylinder / per exhaust bank)
@@ -747,4 +747,4 @@ function EngineCore() {
 
   return { Sim, Pass, LOOP, point, perf, acoustics, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, chambers, swept, flank, ROT, PHASE, P0 };
 }
-if (typeof module !== 'undefined') module.exports = EngineCore;
+export const Core = EngineCore();

@@ -15,6 +15,54 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" crossorigin="anonymous" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
+<!-- modules: written by node dev/files.mjs -->
+<link rel="preload" href="data/cars.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="src/app.js">
+<link rel="modulepreload" href="src/audio/host.js">
+<link rel="modulepreload" href="src/audio/threads.js">
+<link rel="modulepreload" href="src/sim/core.js">
+<link rel="modulepreload" href="src/state.js">
+<link rel="modulepreload" href="src/util.js">
+<link rel="modulepreload" href="src/drive.js">
+<link rel="modulepreload" href="src/edit.js">
+<link rel="modulepreload" href="src/audio/curves.js">
+<link rel="modulepreload" href="src/io/store.js">
+<link rel="modulepreload" href="src/io/cars.js">
+<link rel="modulepreload" href="src/version.js">
+<link rel="modulepreload" href="src/ui/nodata.js">
+<link rel="modulepreload" href="src/ui/checks.js">
+<link rel="modulepreload" href="src/sim/checks.js">
+<link rel="modulepreload" href="src/sim/layout.js">
+<link rel="modulepreload" href="src/ui/dom.js">
+<link rel="modulepreload" href="src/ui/groups.js">
+<link rel="modulepreload" href="src/ui/engine.js">
+<link rel="modulepreload" href="src/view3d/stage.js">
+<link rel="modulepreload" href="src/ui/crank.js">
+<link rel="modulepreload" href="src/ui/cockpit.js">
+<link rel="modulepreload" href="src/ui/nav.js">
+<link rel="modulepreload" href="src/ui/settings.js">
+<link rel="modulepreload" href="src/ui/gearbox.js">
+<link rel="modulepreload" href="src/ui/picker.js">
+<link rel="modulepreload" href="src/ui/load.js">
+<link rel="modulepreload" href="src/ui/curves.js">
+<link rel="modulepreload" href="src/ui/data.js">
+<link rel="modulepreload" href="src/ui/listen.js">
+<link rel="modulepreload" href="src/view3d/scene.js">
+<link rel="modulepreload" href="src/view3d/veh.js">
+<link rel="modulepreload" href="src/io/models.js">
+<link rel="modulepreload" href="src/view3d/camera.js">
+<link rel="modulepreload" href="src/view3d/math.js">
+<link rel="modulepreload" href="src/view3d/flame.js">
+<link rel="modulepreload" href="src/view3d/surface.js">
+<link rel="modulepreload" href="src/view3d/places/index.js">
+<link rel="modulepreload" href="src/view3d/places/motorway.js">
+<link rel="modulepreload" href="src/view3d/places/garage.js">
+<link rel="modulepreload" href="src/view3d/places/tunnel.js">
+<link rel="modulepreload" href="src/view3d/post.js">
+<link rel="modulepreload" href="src/view3d/textures.js">
+<link rel="modulepreload" href="src/ui/roadmap.js">
+<link rel="modulepreload" href="src/ui/install.js">
+<link rel="modulepreload" href="src/io/pwa.js">
 </head>
 <body>
 <div id="app">
@@ -43,7 +91,7 @@
 
     <section id="v-listen" class="v" hidden>
       <canvas id="sceneCv" role="img" aria-label="車輛的 3D 畫面，拖曳可以轉動視角"></canvas><p id="sceneMsg" role="status" hidden>載入車輛模型…</p>
-      <div class="tools"><div class="seg" id="earSeg" role="group" aria-label="聽聲角度"></div><select id="envSel" aria-label="地點"><option value="open">公路</option><option value="garage">車庫</option><option value="tunnel">隧道</option></select></div>
+      <div class="tools"><div class="seg" id="earSeg" role="group" aria-label="聽聲角度"></div><select id="envSel" aria-label="地點"></select></div>
       <div id="sceneGap"></div>
       <canvas id="roadCv" role="img" aria-label="俯視圖：車在路上的位置、你站的地方，以及聽到的音高變化"></canvas>
       <p class="peaks" id="lineOut" role="status"></p>
@@ -163,13 +211,7 @@
   <div id="pickList"></div>
 </dialog>
 
-<script src="cars.js"></script>
-<script src="core.js"></script>
 <script src="three.min.js"></script>
-<script src="stage.js"></script>
-<script src="checks.js"></script>
-<script src="veh.js"></script>
-<script src="scene.js"></script>
-<script src="app.js"></script>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>
