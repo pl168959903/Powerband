@@ -1,13 +1,13 @@
 /* Page logic: driving controls, views, settings, charts, and moving the engine between page and audio thread. */
-const VERSION = '1.12.2', MODELS = '6';   // shown on the page; raise it with every update, the same in sw.js, and add a line to 版本紀錄 in README.md
+const VERSION = '1.12.3', MODELS = '6';   // shown on the page; raise it with every update, the same in sw.js, and add a line to 版本紀錄 in README.md
 const Core = EngineCore();
-{
+VehicleData.then(({ cars: CARS, first: FIRST }) => {
 const $ = id => document.getElementById(id), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), copy = o => JSON.parse(JSON.stringify(o));
 const nf = (x, d = 0) => (Math.abs(x) < .5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-const byId = id => PRESETS.find(p => p.id === id);
+const byId = id => CARS.find(p => p.id === id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wideMq = matchMedia('(min-width:900px) and (min-height:501px)'), touch = matchMedia('(pointer:coarse)').matches;
 
-let preset = byId('i4'), cfg = copy(preset.cfg), unit = 'ps', spd = 60, still = calm, visPhi = 0, env = 'open', seat = 'out', spk = touch, road = true, muted = false, view = 'engine', gfx = 'auto';
+let preset = byId(FIRST), cfg = copy(preset.cfg), unit = 'ps', spd = 60, still = calm, visPhi = 0, env = 'open', seat = 'out', spk = touch, road = true, muted = false, view = 'engine', gfx = 'auto';
 const mix = { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 }, pass = { d: 5, v0: 0 };   // pass: metres from the road, km/h on the way in (0 = pick for this car)
 const ctl = { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 };
 let snap = null, curve = [], kept = null, pull = [], hist = [], hover = -1, gearWait = 0, trace = null;
@@ -122,7 +122,7 @@ addEventListener('pointerdown', () => { if (hist.length) { clearTimeout(tHist); 
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, e => { if (t !== 'blur' || e.target === window) ptr = false; }, true);
 function pushHist() { const s = JSON.stringify({ id: preset.id, cfg, on: around() }); if (hist[hist.length - 1] !== s) hist.push(s); if (hist.length > 60) hist.shift(); $('undo').disabled = hist.length < 2; }
 function load(id) {
-  endDash(1); pass.v0 = 0; const was = running(); preset = byId(id) || PRESETS[0]; cfg = copy(preset.cfg); kindTab = preset.kind; send({ park: 1 });
+  endDash(1); pass.v0 = 0; const was = running(); preset = byId(id) || CARS[0]; cfg = copy(preset.cfg); kindTab = preset.kind; send({ park: 1 });
   setCtl({ gear: 0, mode: 'free', target: Math.round(cfg.redline * .45 / 100) * 100, loadT: Math.round(preset.ref[2] * .4), grade: 0, auto: cfg.cvt ? 0 : ctl.auto }); paintAuto(); paintMode(); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
 }
 const state = () => ({ v: 6, id: preset.id, gfx, cfg: same() ? null : cfg, unit, spd, mix, env, seat, spk, road, d: pass.d, auto: dash ? dash.auto : ctl.auto });
@@ -206,9 +206,9 @@ addEventListener('popstate', () => { pushed = false; if ($('picker').open) $('pi
 let kindTab = 'car', brandTab = '';
 const paintKind = seg('kindSeg', [['moto', '機車'], ['bike', '重機'], ['car', '汽車']], () => kindTab, v => { kindTab = v; brandTab = ''; paintList(); });
 const FROM = { 台灣: 'KYMCO SYM', 印度: 'Royal', 美國: 'Harley-Davidson Indian Chevrolet Ford', 歐洲: 'BMW Ducati KTM Triumph Aprilia MV Moto Vespa Audi VW Porsche Ferrari Lamborghini' }, home = p => Object.keys(FROM).find(k => FROM[k].split(' ').includes(p.name.split(' ')[0])) || '日本';
-const brand = p => p.name.match(/^(MV Agusta|Moto Guzzi|Royal Enfield|\S+)/)[0];
+const brand = p => p.brand;
 function paintList() {       // by country, weakest first; one make at a time if wanted
-  const kin = PRESETS.filter(p => p.kind === kindTab), all = kin.filter(p => !brandTab || brand(p) === brandTab).sort((a, b) => a.ref[0] - b.ref[0]), n = {}; for (const p of kin) n[brand(p)] = (n[brand(p)] || 0) + 1;
+  const kin = CARS.filter(p => p.kind === kindTab), all = kin.filter(p => !brandTab || brand(p) === brandTab).sort((a, b) => a.ref[0] - b.ref[0]), n = {}; for (const p of kin) n[brand(p)] = (n[brand(p)] || 0) + 1;
   const bar = $('brandBar'); bar.hidden = kin.length < 15; bar.innerHTML = [['', '全部', kin.length], ...Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(b => [b, b, n[b]])].map(([v, t, k]) => `<button type="button" data-b="${v}" aria-pressed="${v === brandTab}">${t}<small>${k}</small></button>`).join(''); bar.querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'center' });
   $('pickList').innerHTML = ['台灣', '日本', '歐洲', '美國', '印度'].map(g => { const l = all.filter(p => home(p) === g); return l.length ? `<h3>${g}</h3>` + l.map(p => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === preset.id}"><b>${p.name}</b><span>${p.ref[0]} PS</span><small>${p.eng}</small><small>${p.ref[2]} N·m，${nf(p.cfg.mass)} kg</small></button>`).join('') : ''; }).join(''); $('pickList').scrollTop = 0; $('pickList').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
 }
@@ -293,7 +293,10 @@ function sharedPins() {           // same pin for each left/right pair, with the
   for (let m = 0; m < 1 << cfg.cyl.length; m++) { cfg.cyl.forEach((c, i) => c.k = m >> i & 1); const f = Core.fireAngles(cfg).sort((a, b) => a - b), e = f.reduce((s, x, i) => s + (i < f.length - 1 ? f[i + 1] - x : 720 - x + f[0]) ** 2, 0); if (!best || e < best.e - .01) best = { e, m }; }
   cfg.cyl.forEach((c, i) => c.k = best.m >> i & 1);
 }
-function crossPlane() { const src = byId(cfg.layout === 'I' ? 'x4' : 'v8x').cfg; cfg.cyl = copy(src.cyl); if (cfg.layout !== 'I') setVee(cfg.vee); }
+/* cross-plane crankshafts: a four in line and a V8 of 90 degrees */
+const CROSS = { I: [{ b: 0, bank: 0, pin: 0, k: 0 }, { b: 0, bank: 0, pin: 270, k: 0 }, { b: 0, bank: 0, pin: 90, k: 1 }, { b: 0, bank: 0, pin: 180, k: 0 }],
+  V: [{ b: 0, bank: -45, pin: 315, k: 1 }, { b: 1, bank: 45, pin: 135, k: 1 }, { b: 0, bank: -45, pin: 45, k: 0 }, { b: 1, bank: 45, pin: 225, k: 0 }, { b: 0, bank: -45, pin: 225, k: 0 }, { b: 1, bank: 45, pin: 45, k: 1 }, { b: 0, bank: -45, pin: 135, k: 1 }, { b: 1, bank: 45, pin: 315, k: 1 }] };
+function crossPlane() { cfg.cyl = copy(CROSS[cfg.layout === 'I' ? 'I' : 'V']); if (cfg.layout !== 'I') setVee(cfg.vee); }
 function setVee(v) { cfg.vee = v; for (const c of cfg.cyl) c.bank = cfg.layout === 'I' ? 0 : c.b ? v / 2 : -v / 2; }
 function setLayout(l) { let n = cfg.cyl.length; if (l !== 'I' && n % 2) n = Math.min(12, n + 1); if (l === cfg.layout) return; cfg.layout = l; cfg.vee = l === 'H' ? 180 : l === 'V' ? (n === 6 || n === 12 ? 60 : n === 10 ? 72 : 90) : 0; cfg.cyl = evenCyl(n); changed({ all: 1 }); }
 function setRotors(n) { n = clamp(n, 1, 4); if (n === cfg.rotors) return; cfg.inertia = +(cfg.inertia * (n + 1.5) / (cfg.rotors + 1.5)).toFixed(3); cfg.rotors = n; cfg.cyl = Core.chambers(n); changed({ all: 1 }); }
@@ -585,4 +588,4 @@ function asApp() {
 }
 asApp();
 const hot = window.claude?.hot; if (hot?.ready) hot.ready(boot); else boot(hot?.data);
-}
+}, () => { });      // cars.js says so on the page when the data cannot be read

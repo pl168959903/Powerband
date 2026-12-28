@@ -26,7 +26,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir _site
-          cp -r index.html ./*.js ./*.css manifest.webmanifest sky.bin m icons LICENSE THIRD_PARTY_LICENSES _site/
+          cp -r index.html ./*.js ./*.css manifest.webmanifest sky.bin m data icons LICENSE THIRD_PARTY_LICENSES _site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

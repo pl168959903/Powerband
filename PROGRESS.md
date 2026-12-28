@@ -1,40 +1,36 @@
 # Powerband 進度
 
-更新：2026-12-28｜線上版本：**v1.12.2**
+更新：2026-12-28｜線上版本：**v1.12.3**
 
 ## 現況
 - 94 台車（29 台汽車、65 台兩輪車）都有 3D 模型，也都對照過實車照片和影片。
 - 沒有進行中的功能修改。
-- 改模型的效率問題已處理：`modelling` 分支有單一指令 `./one`、零件名稱和微調表，用法在 `docs/quick.md`（一頁）。
-- JET 已改成「一台車一個資料夾、零件用標準 `.glb`」：`modelling` 分支的 `vehicles/jet/`，45 個零件檔，約 2.3 MB。拆開再組回，8 個角度的畫面改動都是 0.0%；用 Blender 放大後照鏡再放回去，只有後照鏡改變，左右都有變。網站上的 JET 沒有改變，所以沒有發新版。
-- **下一件事：`HANDOFF.md` 第二輪**，JET 的所有資料收成一個資料夾，網站改讀編譯結果。要先等使用者建立私人存放庫 `powerband-cars`。
-- **等使用者用桌面版 Blender 試改 `後照鏡.glb`。** 這不擋第二、三輪，但要在第四輪批次轉換之前完成。
-- 使用者交回改好的零件時：放進 `../modelling/vehicles/jet/parts/`（檔名相同），執行 `./one jet 後照鏡`，把圖給使用者看；同意後才 `./one jet save` 並發版。
+- 車輛資料和網站程式已分開：網站讀 `data/cars.json`，由私人存放庫 `powerband-cars` 編譯產生。94 台的引擎參數和原本逐項相同。
+- JET 是完整樣本：`powerband-cars/cars/jet/` 放了它的車名、尺寸、車色、車牌、引擎、45 個模型零件、8 張照片、8 張影片截圖、2 段短片。NMAX 試拆過整個流程，畫面 0.0% 改變（只是試驗，沒有存）。
+- **下一件事：** 使用者看過 JET 資料夾、也用桌面版 Blender 試改過 `後照鏡.glb` 之後，做 `HANDOFF.md` 第四輪（其餘 93 台）。在那之前可以先做第三輪（拆 `app.js`）。
+- 使用者交回改好的零件時：放進 `../powerband-cars/cars/jet/model/parts/`（檔名相同），在 `tools/` 執行 `./one jet 後照鏡`，把圖給使用者看；同意後才 `./one jet save` 並發版。
+- 直接從電腦雙擊打開 `index.html` 不再能用（瀏覽器不准本機檔案讀資料檔）。要用網址或本機伺服器。
 
 ## 東西放在哪
 | 位置 | 內容 |
 |---|---|
-| `main` 分支 | 網站。推送後自動部署 |
-| `main` 的 `m/<代號>.bin` | 網站用的模型，自訂壓縮格式，Blender 打不開 |
-| [`modelling` 分支](https://github.com/pl168959903/Powerband/tree/modelling) | 建模程式、檢查工具、測試。用法在該分支的 `README.md` |
-| `modelling` 的 `one`、`docs/quick.md` | 改一台車的唯一指令，和一頁說明 |
-| `modelling` 的 `vehicles/` | 一台車一個資料夾：`car.json`、`說明.md`、`parts/*.glb`。規格和 Blender 用法在該資料夾的 `README.md` |
-| `modelling` 的 `parts/`、`tweak/` | 每台車的零件清單；依零件名稱的微調 |
-| `modelling` 的 `glb/` | `.bin` 與 `.glb` 互轉、送進 Blender 的試驗程式 |
-| `modelling` 的 `sound/` | 聲音測試工具 |
-| `modelling` 的 `tools/tokens.py` | 統計對話用量 |
+| 這裡（公開）的 `main` 分支 | 網站。推送後自動部署 |
+| `data/cars.json`、`m/<代號>.bin` | 編譯結果：車輛資料、模型 |
+| [`powerband-cars`](https://github.com/pl168959903/powerband-cars)（私人） | 車輛資料夾、參考資料、建模和聲音工具。從它的 `README.md` 開始看 |
+| `powerband-cars` 的 `cars/README.md` | 車輛資料夾的格式、Blender 用法、怎麼加一台車 |
+| `powerband-cars` 的 `tools/docs/quick.md` | 改一台車模型的一頁說明 |
+| 舊的 `modelling` 分支 | 已搬進 `powerband-cars/tools/`，內容不再更新 |
 
-取用建模分支（在網站資料夾裡執行）：
+取用私人存放庫（在網站資料夾裡執行）：
 ```bash
-git fetch origin modelling:modelling
-git worktree add ../modelling modelling
-ln -s "$PWD" ../modelling/site
+git clone https://github.com/pl168959903/powerband-cars ../powerband-cars
+ln -s "$PWD" ../powerband-cars/tools/site
 ```
 
-參考照片、影片和授權模型原始檔不在 GitHub，在使用者的 Google Drive，需要時請使用者提供。A80、Huracán、AE86、Panigale V4、MT-07 這 5 台沒有原始檔就不能重做。
+JET 以外的參考照片、影片和授權模型原始檔不在 GitHub，在使用者的 Google Drive，需要時請使用者提供。A80、Huracán、AE86、Panigale V4、MT-07 這 5 台沒有原始檔就不能重做。
 
 ## 待決定
-- `modelling` 分支搬進私人存放庫後，要不要刪除。
+- 舊的 `modelling` 分支要不要刪除。內容和歷史都已在 `powerband-cars`。
 - 加細節從哪台車開始。建議先做 JET（參考照片和影片已經有了），請使用者在手機上確認流暢，再做其他車。檔案變大後手機跑不跑得動，還沒量過。
 - 其餘車輛的批次轉換：等使用者看過 JET 的完整資料夾，也用桌面版 Blender 試過再開始。
 - 騎士是否可以隱藏、換衣服。JET 的騎士已經拆成衣服、手套、靴子、安全帽、配件五個檔，但網站上還沒有這個功能。
@@ -54,6 +50,7 @@ ln -s "$PWD" ../modelling/site
 
 ## 最近完成
 完整紀錄在 `README.md` 的版本紀錄。
+- v1.12.3：交辦第二輪，JET 收成一個資料夾，網站改讀 `data/cars.json`。
 - 交辦第一輪：JET 拆成零件檔（網站沒有改變，不發版）。
 - v1.12.2：JET SL+ 換成新款 V 字車頭；修正面朝內而看不到的零件，共更新 66 台。
 - v1.12.1：修正隼誤用舊版騎士。

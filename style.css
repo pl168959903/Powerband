@@ -163,3 +163,4 @@ dialog{margin:auto;width:min(620px,92vw);height:min(760px,88vh);border:1px solid
 @media(max-width:380px){#real td{font-size:14px;letter-spacing:-.01em}#real td+td::before{font-size:11px}}
 @media(max-width:380px){#aux{gap:6px}#aux button{padding:0 4px;font-size:14px}#aux .seg{flex:1.5}}
 @media(max-width:380px){#laySeg button{padding:0 3px;font-size:14px}}
+#noData{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;margin:0;padding:20px;background:#000;text-align:center}
