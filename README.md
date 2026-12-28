@@ -13,12 +13,14 @@
 ## 內容
 | 位置 | 用途 |
 |---|---|
+| [`vehicles/`](vehicles/README.md) | 一台車一個資料夾，零件是標準 `.glb`，可以用 Blender 改。有資料夾的車以這裡為準（目前：JET SL+） |
 | `bikes/`、`cars/` | 每台車一支程式，檔名就是車的代號 |
 | `imp/` | 五台由授權模型修改而來的車（A80、AE86、Huracán、Panigale V4、MT-07）的轉換程式，要自備原始模型才能跑 |
 | `kit/` | 共用零件：車身曲面、輪胎輪圈、燈具、引擎、排氣管；`x_rider.py`、`x_pose.py` 是騎士和騎乘姿勢 |
 | `looks/` | 每台車的顏色 |
 | `one` | 一個指令跑完一輪：改、重建、檢查、比對、拍圖 |
 | `kit/x_parts.py` | 替每個零件取名字，並套用 `tweak/<車>.json` 的微調 |
+| `kit/x_files.py` | 把車拆成 `vehicles/<車>/`，再從零件檔組回來 |
 | `parts/` | 每台車的零件清單：名稱、大小、位置、在程式第幾行。`tools/index.sh` 重做全部 |
 | `cars.json`、`bikes.json`、`plates.json`、`clk.json` | 尺寸與規格、車牌、指針錶的位置 |
 | `bundle.py`、`clk.py` | 把做好的模型連同顏色和儀表資料打包成網站用的檔案 |

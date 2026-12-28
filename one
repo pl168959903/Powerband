@@ -8,6 +8,8 @@
   ./one jet save                 把做好的檔案放進 site/m，並更新零件清單
   ./one fn stamp                 查共用函式：在哪個檔、參數、說明（可只打一部分）
   ./one jet glb                  輸出零件有名字的 out/jet.glb，給 Blender 用
+  ./one jet split [零件]          由原本的程式拆成 vehicles/jet/（每個零件一個 .glb）；已拆過的車只重寫指定的零件
+有 vehicles/<車>/ 的車，以零件檔為準，不再執行 cars/、bikes/ 的程式。
 微調欄位：scale 倍率（或 前後,上下,左右）｜ahead 往前 up 往上 out 往外（公尺）｜rot=y,10 轉幾度｜at=接點|中|底|頂|前|後|內 以哪裡為準｜side=左|右 只改一邊｜mat=材質 只改這種材質｜paint=材質 換材質｜hide=1 隱藏"""
 import sys, os, json, re, subprocess as sp, time, shutil, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H); a = sys.argv[1:]; T0 = time.time()
@@ -24,26 +26,31 @@ if i in ('a80', 'ae86', 'hura', 'p2', 'pv4'): sys.exit(f'{i} 是由授權模型�
 for d in ('web/m', 'rb', 'out/m', 'out/parts', 'tweak', 'parts', 'pose'): os.makedirs(d, exist_ok=True)
 if not os.path.exists('kit/libdec.so'): sp.run('gcc -O2 -shared -fPIC -o kit/libdec.so kit/dec.c -lm', shell=True, check=True)
 if not os.path.exists('site/m'): sys.exit('先執行：ln -s <網站資料夾> site')
+V = f'vehicles/{i}'; V = V if os.path.exists(V + '/car.json') else None
 env = dict(os.environ, PYTHONPATH=H + '/kit', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1'); IDX, NEW, TW, BIN, OLD = f'parts/{i}.json', f'out/parts/{i}.json', f'tweak/{i}.json', f'out/m/{i}.bin', f'site/m/{i}.bin'
-def row(n, e): s = [b - c for b, c in zip(e['hi'], e['lo'])]; c = [(b + c) / 2 for b, c in zip(e['hi'], e['lo'])]; return f"{n}｜{e['n']} 面｜長{s[0]:.3f} 高{s[1]:.3f} 寬{s[2]:.3f}｜前後{c[0]:+.2f} 高{c[1]:.2f} 左右{c[2]:.2f}｜{'兩側' if 'half' in e['at'] else '單件'}｜{src} 第 {','.join(map(str, e['lines'][:6]))} 行"
+def row(n, e): s = [b - c for b, c in zip(e['hi'], e['lo'])]; c = [(b + c) / 2 for b, c in zip(e['hi'], e['lo'])]; return f"{n}｜{e['n']} 面｜長{s[0]:.3f} 高{s[1]:.3f} 寬{s[2]:.3f}｜前後{c[0]:+.2f} 高{c[1]:.2f} 左右{c[2]:.2f}｜{'兩側' if 'half' in e['at'] else '單件'}｜" + (f'{V}/parts/{n}*.glb' if V else f"{src} 第 {','.join(map(str, e['lines'][:6]))} 行")
 def build(**k):
     r = sp.run([sys.executable, '-W', 'ignore', 'kit/x_parts.py', src], env=dict(env, PARTS=NEW, **k), capture_output=True, text=True); open(f'rb/{i}.txt', 'w').write(r.stdout + r.stderr)
     if r.returncode: print('重建失敗：', *(r.stdout + r.stderr).strip().split('\n')[-4:], sep='\n'); sys.exit(1)
-    [print(l) for l in r.stdout.split('\n') if l.startswith(('改 ', '遠端'))]; r = sp.run([sys.executable, 'bundle.py', i], env=dict(env, SRC='./', OUT='out/m/'), capture_output=True, text=True); r.returncode and sys.exit(r.stderr[-600:])
+    [print(l) for l in r.stdout.split('\n') if l.startswith(('改 ', '遠端', '零件 '))]; r = sp.run([sys.executable, 'bundle.py', i], env=dict(env, SRC='./', OUT='out/m/'), capture_output=True, text=True); r.returncode and sys.exit(r.stderr[-600:])
 if a[:1] == ['parts']:
     if not os.path.exists(IDX) and not os.path.exists(NEW): build()
     p = max((p for p in (IDX, NEW) if os.path.exists(p)), key=os.path.getmtime); D = json.load(open(p)); print('（最近一次重建的結果）' if p == NEW else '（網站版）'); q = a[1] if len(a) > 1 else None
     if q: [print(row(n, e), '｜材質', ' '.join(e['mats'])) for n, e in D.items() if q in n]
-    else: L = sorted((n for n in D if re.fullmatch(r'L\d+', n)), key=lambda n: int(n[1:])); print('有名字：', '、'.join(n for n in D if n not in L)); print(f'只有行號（{src}）：', ' '.join(L))
+    else: L = sorted((n for n in D if re.fullmatch(r'L\d+', n)), key=lambda n: int(n[1:])); print('有名字：', '、'.join(n for n in D if n not in L)); L and print(f'只有行號（{src}）：', ' '.join(L)); V and print(f'零件檔在 {V}/parts/，清單在 {V}/car.json')
     sys.exit()
 if a[:1] == ['glb']: build(GLB=f'out/{i}.glb'); print(f'out/{i}.glb', os.path.getsize(f'out/{i}.glb') // 1024, 'KB'); sys.exit()
+if a[:1] == ['split']:
+    r = sp.run([sys.executable, '-W', 'ignore', 'kit/x_parts.py', src], env=dict(env, SPLIT=' '.join(a[1:])), capture_output=True, text=True); sys.exit((r.stdout + r.stderr).strip()[-900:] if r.returncode else print('\n'.join(l for l in r.stdout.split('\n') if l.startswith('零件 '))))
 if a[:1] == ['save']:
-    if not os.path.exists(BIN) or os.path.getmtime(BIN) < max(os.path.getmtime(p) for p in (src, TW) if os.path.exists(p)): sys.exit('程式或微調比成品新，先執行 ./one ' + i)
+    if not os.path.exists(BIN) or os.path.getmtime(BIN) < max(os.path.getmtime(p) for p in ([V + '/car.json', TW] + [q.path for q in os.scandir(V + '/parts')] if V else [src, TW]) if os.path.exists(p)): sys.exit('程式或微調比成品新，先執行 ./one ' + i)
     shutil.copy(BIN, OLD); shutil.copy(NEW, IDX); print(f'已放進 site/m/{i}.bin（{os.path.getsize(OLD) // 1024} KB）。發版時記得 MODELS 加 1'); sys.exit()
 L = json.load(open(TW)) if os.path.exists(TW) else []; focus = None; back = list(L)
 if a[:1] == ['undo']: L and print('拿掉', L.pop())
 elif a:
-    focus = a[0]; o = {'part': focus}
+    focus = a[0]
+    if os.path.exists(NEW) and focus not in (D := json.load(open(NEW))) and any(focus in n for n in D): focus = f'.*{focus}.*'       # 騎士, 煞車 = every part with that word in its name
+    o = {'part': focus}
     for x in a[1:]:
         k, v = x.split('=', 1); V = v.split(',')
         o[k] = ([V[0], float(V[1])] if k == 'rot' else [float(q) for q in V] if len(V) > 1 else True if k == 'hide' else v if k in ('at', 'side', 'mat', 'paint', 'note') else float(v))

@@ -115,6 +115,8 @@ def pieces(V, F):
 def tweak(b, ops):
     for o in ops:
         bad = set(o) - KEYS; assert not bad, f'tweak: unknown {bad}, known {sorted(KEYS)}'
+        every = {n for r, M in roots(b) for n in names(r, M)}
+        if not any(re.fullmatch(o['part'], n) for n in every) and any(o['part'] in n for n in every): o = dict(o, part=f'.*{o["part"]}.*')      # 騎士 = every part with that word in its name
         side = o.get('side'); S = []; seen = set()
         for r, M in list(roots(b)):
             N = names(r, M); seen |= set(N); k = np.array([re.fullmatch(o['part'], n) is not None for n in N])
@@ -195,6 +197,7 @@ def install():
         if 'save' in c.__dict__: c.save = wrap(c.__dict__['save'])
 
 def before(b):
+    if 'SPLIT' in os.environ: import x_files; x_files.split(b, os.environ['SPLIT'].split()); sys.stdout.flush(); os._exit(0)      # parts are taken before the unseen faces go
     p = os.environ.get('TWEAK') or f'{ROOT}/tweak/{b.id}.json'
     if os.path.exists(p) and not os.environ.get('NOTWEAK'): tweak(b, json.load(open(p)))
 def after(b):
@@ -202,11 +205,14 @@ def after(b):
     if os.environ.get('GLB'): export(b, os.environ['GLB'])
 
 if __name__ == '__main__':
-    import x_parts as X; f = os.path.abspath(sys.argv[1]); assert os.path.basename(f)[:-3] not in IMPORTED, '授權模型修改的車，要用 imp/ 的轉換程式重做'; X.CAR[0] = f; sys.path.insert(0, os.path.dirname(f)); bike = os.sep + 'bikes' + os.sep in f
+    import x_parts as X; f = os.path.abspath(sys.argv[1]); D = os.environ.get('VEH') or f'{ROOT}/vehicles/{os.path.basename(f)[:-3]}'; D = D if os.path.exists(D + '/car.json') and 'SPLIT' not in os.environ else None      # a vehicle with its own folder is put together from its part files; its program is no longer run
+    assert D or os.path.basename(f)[:-3] not in IMPORTED, '授權模型修改的車，要用 imp/ 的轉換程式重做'; X.CAR[0] = f; sys.path.insert(0, os.path.dirname(f)); bike = os.sep + 'bikes' + os.sep in f
     if bike: import x_rider; x_rider.install()
     else:
         import glob, importlib
         src = open(f).read()
         for n in sorted(os.path.basename(p)[:-3] for p in glob.glob(HERE + '/x_*.py')):
             if re.search(rf'\b{n}\b', src): importlib.import_module(n)
-    X.install(); sys.argv = [f]; runpy.run_path(f, run_name='__main__')
+    X.install(); sys.argv = [f]
+    if D: import x_files; print(x_files.build(D))
+    else: runpy.run_path(f, run_name='__main__')
