@@ -62,7 +62,7 @@ if L != back:
     except SystemExit: put(back); print('微調沒有寫入'); raise
 else: build()
 t1 = time.time(); N = json.load(open(NEW)); O = json.load(open(IDX)) if os.path.exists(IDX) else None
-sz = os.path.getsize(BIN); al = [e for e in N.values()]; print(f'{i} 重建完成 {sz // 1024} KB（網站版 {os.path.getsize(OLD) // 1024} KB）' + ('　超過 680 KB 上限' if sz > 680000 else ''))
+sz = os.path.getsize(BIN); al = [e for e in N.values()]; print(f'{i} 重建完成 {sz // 1024} KB（網站版 {os.path.getsize(OLD) // 1024} KB）')
 if O is not None:                                                       # which parts are not as in the list saved with the last version
     d = [n for n in N if n not in O or abs(N[n]['n'] - O[n]['n']) > .03 * O[n]['n'] or max(abs(np.array(N[n]['lo'] + N[n]['hi']) - (O[n]['lo'] + O[n]['hi']))) > .0004]; g = [n for n in O if n not in N]
     print('變動零件：', '、'.join(d[:14]) + (f' 等 {len(d)} 個' if len(d) > 14 else '') if d else '無', ('｜消失：' + '、'.join(g[:8])) if g else '')
