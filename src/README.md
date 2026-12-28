@@ -53,7 +53,7 @@
 | `turn(C, k, dx, dy, pix)`、`grab(C, k, 射線)` | 手指拖了幾像素、手指按下的地方。沒有 `turn` 就不能拖。轉了多少放 `C.orbit` |
 | `zoom` | `[最小, 最大]` 縮放倍率，自己用 `lens.js` 的 `zoomed` 套進 `fov`。沒有就不能縮放 |
 
-`cameras/lens.js` 是共用的：`whole` 算出放得下整台車的視角，`seen` 算一個點出現在畫面哪裡，`wander`、`tremor` 是手持的晃動，一定要乘上 `rolling(車速)`，車停著時才會完全靜止。只有路邊例外：`road.js` 的 `HAND` 是手持的輕晃，停著時也在，要調強弱就改它。裝置設定成減少動態時完全不晃。
+`cameras/lens.js` 是共用的：`focus(C, 強弱, whole(…))` 設定景深，整台車和車輪旁的路面清楚，其他模糊；運鏡用 `STRONG`，其他視角用 `WEAK`。`whole` 算出放得下整台車的視角，`seen` 算一個點出現在畫面哪裡，`wander`、`tremor` 是手持的晃動，一定要乘上 `rolling(車速)`，車停著時才會完全靜止。只有路邊例外：`road.js` 的 `HAND` 是手持的輕晃，停著時也在，要調強弱就改它。裝置設定成減少動態時完全不晃。
 
 ## 加一個面板
 1. 新增 `ui/<名稱>.js`，`export default function () { … }`。開站時執行一次，在裡面用 `on('事件', …)` 接收變化。
