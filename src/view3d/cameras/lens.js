@@ -24,7 +24,7 @@ export function whole(p, t, box, asp, w, h, x = 0) {
 }
 /* depth of field, by the distance in space, for the flyby and other camera moves: the vehicle (n: what whole() says) and all that is nearer is sharp. Behind it things get softer little by little: what is a few metres behind is still clear, the trees are soft, the hills most of all.  A real lens blurs the foreground too, but that looks wrong here.
    OPEN: how wide the lens is open, in metres. As with a real lens it only shows when the vehicle fills the picture */
-const OPEN = .084;
+const OPEN = .028;
 export function focus(C, n) { C.blur = OPEN / 2 / Math.tan(C.fov / 2) / n.far; C.clear = n.far; C.fade = Math.max(40, n.far * 1.3); }
 /* the lens turned to a closer (above 1) or wider picture */
 export const zoomed = (fov, by) => clamp(2 * Math.atan(Math.tan(fov / 2) / by), .01, 1.9);
