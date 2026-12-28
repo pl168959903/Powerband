@@ -56,7 +56,7 @@
 `cameras/lens.js` 是共用的：`focus(C, whole(…))` 設定景深，給運鏡用：車和比車近的都清楚，車後越遠越模糊。繞著車看的和車內的鏡頭不用。`whole` 算出放得下整台車的視角，`seen` 算一個點出現在畫面哪裡，`wander`、`tremor` 是手持的晃動，一定要乘上 `rolling(車速)`，車停著時才會完全靜止。只有路邊例外：`road.js` 的 `HAND` 是手持的輕晃，停著時也在，要調強弱就改它。裝置設定成減少動態時完全不晃。
 
 ## 駕駛座的儀表
-`view3d/panel.js` 照模型 `meta` 裡的 `panels` 畫儀表和螢幕，程式裡沒有任何一台車的樣子；格式寫在檔頭。`meta` 的 `eye`、`wheel`、`rim`、`lean` 是眼睛、方向盤中心、外徑、仰角。這些都來自私人存放庫的 `cars/<車>/model/cockpit.json`。還沒有 `panels` 的汽車暫時用 `veh.js` 的 `dials`（固定的方盒），全部做完就拿掉。
+`view3d/panel.js` 照模型 `meta` 裡的 `panels` 畫儀表和螢幕，程式裡沒有任何一台車的樣子；格式寫在檔頭。`meta` 的 `eye`、`wheel`、`rim`、`lean` 是眼睛、方向盤中心、外徑、仰角。這些都來自私人存放庫的 `cars/<車>/model/cockpit.json`。每台汽車都要有，沒有就不會有儀表。機車的顯示幕另外由 `veh.js` 的 `dials`、指針錶由 `clocks` 畫。
 
 改完執行 `node dev/seat.mjs <車…>`：量從駕駛座往下看得到幾度（至少 5 度）、儀表有沒有被擋住、是否在方向盤上半圈裡。約 5 秒，`OUT=資料夾` 連圖一起畫。發版時會自動檢查有自己儀表的車。
 
