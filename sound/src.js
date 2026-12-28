@@ -1,0 +1,3 @@
+// which source fills which band at idle: exhaust, intake, mechanics, the rest, each through the same impulse response
+const {C,P,fs,render,wav}=require('./chain.js');const [,,id,rpm]=process.argv,p=P.find(z=>z.id===id),c=JSON.parse(JSON.stringify(p.cfg));if(+rpm)c.idle=+rpm;const all={vEx:1,vIn:.5,vMech:.35,vTur:1,vRoll:1};
+for(const k of ['vEx','vIn','vMech','vTur']){let sd=3;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};const r=render(c,{sec:4,seat:'out',warm:500,ctl:{pops:.4,vol:.7},each:(s,t)=>{if(!s._w){s._w=1;const R=s.render.bind(s);s.render=(A,B,N,I,M,Cc)=>{R(A,B,N,I,M,Cc);if(k!=='vEx'){A.fill(0);B.fill(0)}if(k!=='vIn')I.fill(0);if(k!=='vMech')M.fill(0);if(k!=='vTur')Cc.fill(0)}}}});wav('s_'+id+'_'+k+'.wav',[r.Y[0]])}

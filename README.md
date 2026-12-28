@@ -24,6 +24,7 @@
 | `bundle.py`、`clk.py` | 把做好的模型連同顏色和儀表資料打包成網站用的檔案 |
 | `func.py`、`chk/`、`sc/`、`tests/` | 檢查燈具與排氣管位置、找出面朝內而看不到的零件（`chk/inside.py`）、拍檢查用的圖、網頁測試 |
 | `glb/` | 試驗中：`convert.py` 把網站的 `.bin` 轉成標準的 `.glb` 再轉回來，`blender_roundtrip.py` 送進 Blender 再輸出，`web_check.js` 確認 Three.js 讀得到。`./one <代號> glb` 輸出零件有名字的檔案 |
+| `sound/` | 聲音測試工具，用法在該資料夾的 `README.md` |
 | `tools/tokens.py` | 統計 Claude 對話的 token 用量 |
 | `docs/` | 建模規格、零件功能、騎乘姿勢、各車招牌特徵 |
 

@@ -1,0 +1,2 @@
+// settled idle after 9 s: speed, lowest speed, and the clip as the page plays it
+const {C,P,fs,render,wav}=require('./chain.js');const [,,pre,...L]=process.argv;for(const id of L){let sd=3;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};const p=P.find(z=>z.id===id);let mn=1e9;const r=render(JSON.parse(JSON.stringify(p.cfg)),{sec:3,seat:'out',warm:900,ctl:{pops:.4,vol:.7},each:s=>{mn=Math.min(mn,s.w*9.55)}});wav(pre+'_'+id+'.wav',[r.Y[0]]);console.log(pre,id.padEnd(7),'idle',p.cfg.idle,'runs',r.rpm.toFixed(0),'lowest',mn.toFixed(0))}
