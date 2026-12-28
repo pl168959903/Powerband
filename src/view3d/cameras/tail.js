@@ -1,6 +1,6 @@
 /* Three metres behind the tail, or wherever it has been turned to: the vehicle is the middle of a ball, and the camera slides over it. */
 import { clamp } from '../../util.js';
-import { WEAK, focus, seen, wander, whole, zoomed } from './lens.js';
+import { seen, wander, whole, zoomed } from './lens.js';
 
 const T = THREE, A = { p: new T.Vector3(), t: new T.Vector3() }, UPWARD = .17, NEARER = .62;      // UPWARD: how far above the tail it starts. NEARER: under a low ceiling it may come this much closer to look down from higher up
 const base = V => (V.meta.bike ? 2.75 : 3.0) + V.meta.L / 2, middle = V => V.top * .46;
@@ -20,7 +20,7 @@ export default {
   start: ({ V, asp }) => (V.meta.bike ? .42 : .34) * (asp < 1 ? .8 : 1),
   aim(C, k) {
     const { o, time } = k, O = C.orbit, shake = Math.min(1, o.v / 70), ds = pose(k, this.start(k) + O.a, clamp(UPWARD + O.b, ...range(k)), clamp(C.ax * .035, -.25, .35) + shake * .3, O.zoom, C);
-    C.fov = ds.fov * (1 + .10 * shake); const q = (shake * .006 + Math.min(1, o.bangs || 0) * .004) * C.p.distanceTo(C.t) / O.zoom; C.t.y += wander(time * 7, 3) * q; C.t.z += wander(time * 6, 8) * q * .7; focus(C, WEAK, whole(C.p, C.t, k.V.box, k.asp, 1, 1));
+    C.fov = ds.fov * (1 + .10 * shake); const q = (shake * .006 + Math.min(1, o.bangs || 0) * .004) * C.p.distanceTo(C.t) / O.zoom; C.t.y += wander(time * 7, 3) * q; C.t.z += wander(time * 6, 8) * q * .7;
   },
   /* the finger takes hold of a point of the vehicle, and the ball turns so that this point stays under it */
   grab(C, { V }, ray) { const q = new T.Vector3(); if (!ray.intersectBox(V.box, q)) ray.closestPointToPoint(C.t, q).sub(C.t).setLength(V.half).add(C.t); C.held = q; },

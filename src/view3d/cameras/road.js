@@ -1,7 +1,7 @@
 /* Standing at the roadside with a long lens. */
 import { clamp } from '../../util.js';
 import { mix, smooth } from '../math.js';
-import { STRONG, focus, rolling, tremor, wander, whole } from './lens.js';
+import { focus, rolling, tremor, wander, whole } from './lens.js';
 
 const T = THREE, at = new T.Vector3(), from = new T.Vector3();
 /* the lens snaps to its new length and overshoots a little */
@@ -26,7 +26,7 @@ export default {
     const blast = Math.min(1.4, v / 42) * Math.exp(-(s - 5) * (s - 5) / (s < 5 ? 60 : 420)), sh = mo * C.fov * (.0008 + .005 * blast), sway = C.fov * (HAND + .003 * mo), look = !past && go ? smooth(.05, .85, Q.tp) : 1, slip = go && t > 0 ? .10 * C.fov * asp * Math.exp(-4 * t) * Math.sin(Math.min(3.14, 5 * t)) : 0;
     const yaw = mix(Math.max(Math.atan2(s, z), -.25), Math.atan2(s, z), look) - Q.lag - slip + wander(time, 1) * sway + tremor(time, 1) * sh, pit = Math.atan2(mid - h, dist) + wander(time * 1.1, 5) * sway + tremor(time, 9) * sh;
     C.p.set(-s, h, z); C.t.set(C.p.x + Math.sin(yaw) * Math.cos(pit) * 10, C.p.y + Math.sin(pit) * 10, C.p.z - Math.cos(yaw) * Math.cos(pit) * 10); C.near = Math.max(.06, z * .2); C.roll = wander(time * .7, 3) * (.0025 + .002 * mo) + mo * tremor(time, 4) * .0004;
-    focus(C, STRONG, now);
+    focus(C, now);
     /* for a blink the focus has to catch up: after the lens has snapped, and when the car has just passed */
     C.soft = go ? .0045 * Math.exp(-4.5 * Math.max(0, t)) * Math.abs(Math.cos(6.5 * t)) * smooth(-.10, .05, t) + .0018 * blast * smooth(0, 6, s) * smooth(26, 14, s) : 0;
   }
