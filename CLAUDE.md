@@ -7,9 +7,9 @@
 ## 1. 省 token（最優先）
 步數上限是暫定值，實測後可調整。
 - **一個對話只做一件事。** 做完更新 `PROGRESS.md` 就結束，請使用者開新對話做下一件。
-- **改模型只用一個指令。** 在 `../powerband-cars/tools` 先讀 `docs/quick.md`（一頁），再用 `./one <車> …`：它會改、重建、檢查、和網站版比對並拍圖。沒有 `../powerband-cars` 就照 `PROGRESS.md` 取用。
+- **改模型只用一個指令。** 在 `../powerband-cars/tools` 先讀 `docs/quick.md`（一頁），再用 `./one <車> …`：它會改、重建、檢查、和網站版比對並拍圖。沒有 `../powerband-cars` 就執行 `./car.sh <車>`，只下載那台車。
 - **能微調就不改程式。** 大小、位置、角度、材質用 `./one <車> 零件 scale=…`；改形狀才動程式，而且只讀那幾行。
-- **有 `../powerband-cars/cars/<車>/` 的車（目前：JET）以那個資料夾為準**：模型只讀 `model/model.json` 和要改的零件，引擎和聲音參數只改 `engine/engine.json`，再執行 `node compile.js`。格式見 `cars/README.md`。
+- **有 `../powerband-cars/cars/<車>/` 的車（目前：JET）以那個資料夾為準**：改模型只讀 `model/parts/<零件>.py`（多數不到 1 KB），改完 `./one <車> <零件>`；引擎和聲音參數只改 `engine/engine.json`，再執行 `node compile.js`。格式見 `cars/README.md`。
 - **步數目標：改一個零件 5 步，換車頭這種大修改 12 步。** 超過就停下來，告訴使用者卡在哪、有哪些選擇。
 - **一次改完。** 先列出所有要改的地方，一次寫完再重建。互不相依的指令放在同一步。
 - **數字對就交付。** `./one` 印的接點、變動零件、尺寸都對，就不要自己再寫程式驗證。造型有改才看那一張圖，每台車最多 3 張。
