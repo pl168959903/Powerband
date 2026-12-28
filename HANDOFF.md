@@ -37,9 +37,7 @@ powerband-cars/cars/jet/
 
 ## 三、參考素材依車分類放到 Drive（上限 15 步）
 **先讀 `powerband-cars` 的 `DRIVE.md`**：有目標格式、來源檔名、目前做到哪、上傳的注意事項。
-1. ~~清掉傳錯的 16 個檔~~ 已完成。
-2. ~~寫 Colab 腳本~~ 已完成並放到 Drive，**等使用者執行**（先 JET，看過再全部）。狀況見 `DRIVE.md`，原始碼是 `powerband-cars/tools/drive_sort.py`。
-3. 完成後請使用者把 `車輛素材` 設成「知道連結的人都能看」，並確認助手能直接下載單張檔案。做一個指令 `tools/drive_get.py <資料夾 ID> <車> <輸出資料夾>`，下載一台車的素材（ID 執行時才查，不寫進存放庫）。
+1–3 已完成：94 台分類好，檔案核對過，下載指令是 `powerband-cars/tools/drive_get.py`。只剩：
 4. 使用者確認圖片都打得開之後，才從 `powerband-cars` 移出 `cars/jet/ref/photos`、`video` 和 `shared/`。原本的壓縮檔由使用者自己決定要不要刪。
 - **完成標準：** 每台車的檔數和壓縮檔一致；圖片在 Drive 點得開；下載一台車的素材只要一個指令。
 
