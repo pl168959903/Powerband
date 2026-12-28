@@ -38,7 +38,7 @@ export default function () {
     /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
     rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = s.s; rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
     const boom = takeBang(), max = Math.ceil(S.cfg.redline * 1.06 / 1000) * 1000, f = boom ? clamp((boom - 1.4) / 7.5, 0, 1.2) : 0; if (!gap || gap.W < 20) return true;
-    scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, d: S.pass.d, place: S.env, bangs: f, calm }, dt, gap.W, gap.H, gap.F); if (S.road) drawStrip(s); return true;
+    scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, d: S.pass.d, place: S.env, bangs: f, calm }, dt, gap.W, gap.H, gap.F); if (S.road) drawStrip(s); return true;
   }
   /* one finger turns the view, two fingers or the wheel zoom, two taps bring it back */
   { const held = new Map(), apart = () => { const [a, b] = [...held.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); }, grab = () => { const [p] = held.values(), a = sceneCv.getBoundingClientRect(); if (p && held.size === 1) scene3.grab(p.x - a.left, p.y - a.top); };

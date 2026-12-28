@@ -1,5 +1,6 @@
 /* 3D vehicles: loads the finished models and gives them their materials. Needs three.js */
 import { bytes } from '../io/models.js';
+import { lowest, panels } from './panel.js';
 
 const T = THREE, cache = new Map();
 function parse(buf) {
@@ -17,13 +18,14 @@ function parse(buf) {
 const load = url => { if (!cache.has(url)) { cache.set(url, bytes(url).then(parse)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
-const env = { cab: { value: 0 }, lamps: { value: 0 }, roll: { value: 0 }, lampC: { value: new T.Color(1, .78, .5) }, lampH: { value: 5.2 }, lampZ: { value: 2.6 }, lampO: { value: 0 }, lampP: { value: 9 }, lampL: { value: 1.3 }, flash: { value: 0 }, flashP: { value: new T.Vector3() }, flashC: { value: new T.Color(1, .55, .22) } };
-const HEAD_V = 'attribute float ao; varying float vAo; varying vec3 vOb; varying vec3 vWp;\n', HEAD_F = 'varying float vAo; varying vec3 vOb; varying vec3 vWp; uniform float cab, lamps, roll, lampH, lampZ, lampO, lampP, lampL, flash; uniform vec3 lampC, flashP, flashC;\n';
+/* cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
+const env = { cab: { value: 0 }, trim: { value: 0 }, lamps: { value: 0 }, roll: { value: 0 }, lampC: { value: new T.Color(1, .78, .5) }, lampH: { value: 5.2 }, lampZ: { value: 2.6 }, lampO: { value: 0 }, lampP: { value: 9 }, lampL: { value: 1.3 }, flash: { value: 0 }, flashP: { value: new T.Vector3() }, flashC: { value: new T.Color(1, .55, .22) } };
+const HEAD_V = 'attribute float ao; varying float vAo; varying vec3 vOb; varying vec3 vWp;\n', HEAD_F = 'varying float vAo; varying vec3 vOb; varying vec3 vWp; uniform float cab, trim, lamps, roll, lampH, lampZ, lampO, lampP, lampL, flash; uniform vec3 lampC, flashP, flashC;\n';
 function dress(m, extra = '') {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, env); s.vertexShader = HEAD_V + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = ao; vOb = position; vWp = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = HEAD_F + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + extra).replace('#include <aomap_fragment>', `
-      float a2 = vAo * vAo; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * mix(a2, vAo, .5) + cab * diffuseColor.rgb * (.5 + .5 * normal.y); float so = smoothstep(.0, .75, vAo); reflectedLight.indirectSpecular *= so; reflectedLight.directDiffuse *= mix(.35, 1., so); reflectedLight.directSpecular *= so;
+      float a2 = vAo * vAo; reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * mix(a2, vAo, .5) + (cab * (.5 + .5 * normal.y) TRIM) * diffuseColor.rgb; float so = smoothstep(.0, .75, vAo); reflectedLight.indirectSpecular *= so; reflectedLight.directDiffuse *= mix(.35, 1., so); reflectedLight.directSpecular *= so;
       #ifdef CLEARCOAT
         clearcoatRadiance *= so;
       #endif
@@ -35,7 +37,7 @@ function dress(m, extra = '') {
         reflectedLight.directDiffuse += lampC * lamps * .05 * dl * mix(.3, 1., so) * diffuseColor.rgb;
       }
       if (flash > 0.) { vec3 L = flashP - vWp; float d2 = dot(L, L) + .02; reflectedLight.directDiffuse += flashC * flash * max(0., dot(normalize(L), wn) * .7 + .3) / d2 * .10 * diffuseColor.rgb; reflectedLight.directSpecular += flashC * flash * fr * pow(max(0., dot(wr, normalize(L))), 24.) / d2 * .3; }
-    `.replace('LAMPK', (m.clearcoat ? .012 : .03 + m.roughness * .25).toFixed(3)).replace('SPECK', m.metalness > .7 ? '1.' : '0.').replace('REFL', m.clearcoat ? '1.' : (1.05 - m.roughness).toFixed(2))); };
+    `.replace('TRIM', m.clearcoat || m.metalness > .45 ? '' : '+ trim * (.62 + .38 * normal.y)').replace('LAMPK', (m.clearcoat ? .012 : .03 + m.roughness * .25).toFixed(3)).replace('SPECK', m.metalness > .7 ? '1.' : '0.').replace('REFL', m.clearcoat ? '1.' : (1.05 - m.roughness).toFixed(2))); };
   m.customProgramCacheKey = () => extra + m.type + m.metalness + m.roughness + (m.clearcoat || 0); return m;
 }
 const HEX = `{ vec3 an = abs(normalize(vNormal)); vec2 q = abs(vOb.x) > 99. ? vOb.xy : vec2(vOb.z, vOb.y) * 52.; vec2 r = vec2(1., 1.732), h = r * .5, a = mod(q, r) - h, b = mod(q - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b; g = abs(g); float e = .5 - max(dot(g, normalize(r)), g.x); diffuseColor.rgb = mix(vec3(.045), vec3(.002), smoothstep(.07, .12, e)); }`;
@@ -58,7 +60,7 @@ function materials(col = {}) {
     plate: M({ color: 0xd9dadb, roughness: .5 }), white: M({ color: 0xc9cacb, roughness: .5 }), dash: M({ color: 0x000000, roughness: .3, emissive: C('#9fc4ff'), emissiveIntensity: .5 }) };
   return m;
 }
-/* live instruments: on the model's own display if it has one, else on a small binnacle behind the steering wheel */
+/* live instruments: on the model's own display if it has one. Cars have their own in panel.js; one that does not yet gets a small binnacle behind the steering wheel */
 function dials(body, m, p, eye) {
   if (m.wheel && !m.bike) p = null; if (!p && !m.wheel) return null; const c = document.createElement('canvas'), W = 320, H = m.bike ? 200 : 128; c.width = W; c.height = H; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; let w, h, at, up;
   if (p) { const a = p.g.boundingBox || (p.g.computeBoundingBox(), p.g.boundingBox), hz = p.n === 'half' ? a.max.z : (a.max.z - a.min.z) / 2; at = new T.Vector3((a.min.x + a.max.x) / 2, (a.min.y + a.max.y) / 2, p.n === 'half' ? 0 : (a.min.z + a.max.z) / 2); up = new T.Vector3(a.max.x - a.min.x, a.max.y - a.min.y, 0); w = hz * 2; h = up.length(); if (w < .03 || h < .02) return null; h = Math.min(Math.max(h, w * .5), w * .7); up.normalize(); }
@@ -140,9 +142,9 @@ function make(head, col) {
     /* on: headlamps and tail lamps, brake: on the brakes, key: ignition on (daytime running lights) */
     lights(on, brake, key) { mats.led.emissiveIntensity = on ? 9 : key ? 3 : 0; mats.bulb.emissiveIntensity = on ? 9 : 0; mats.tail.emissiveIntensity = on ? 2.5 : 0; mats.stop.emissiveIntensity = brake ? 7.5 : 0; mats.ledr.emissiveIntensity = brake ? 7.5 : on ? 2.5 : 0; },
     move(dt, on, v) { for (const k in mv) { const g = mv[k], u = g.userData, to = k === 'pop' ? +!!on : v > u.v ? 1 : v < u.v * .75 ? 0 : u.to || 0, d = dt / (k === 'pop' ? .7 : 1.6); u.to = to; u.u = dt ? u.u + Math.max(-d, Math.min(d, to - u.u)) : to; const s = u.u * u.u * (3 - 2 * u.u); g.rotation.z = u.a * s; g.position.y = u.y + u.dy * s; } },
-    dials: dials(body, M0, face, eye),
-    low: M0.low || 0,
-    clocks: M0.clk ? clocks(body, M0.clk) : null,
+    dials: M0.panels ? null : dials(body, M0, face, eye),
+    low: M0.panels && eye ? lowest(M0.panels[0], eye) : M0.low || 0,
+    clocks: M0.panels ? panels(body, M0.panels, dress) : M0.clk ? clocks(body, M0.clk) : null,
     driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; for (const g of heads) g.setIndex(inside ? g.userData.own : g.userData.all); const g = mats.glass; g.opacity = inside ? .10 : .62; g.envMapIntensity = inside ? .35 : 1; g.side = inside ? T.FrontSide : T.DoubleSide; g.needsUpdate = true; },
     mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false; }); g.userData = { b, h }; return g; },
     reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
