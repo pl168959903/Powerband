@@ -3,11 +3,11 @@ import { clamp } from '../../util.js';
 import { smooth } from '../math.js';
 
 const T = THREE;
-/* shake: smooth wandering, and a quick tremble. None at all for people who asked their device for less motion */
+/* shake: smooth wandering, and a quick tremble. None at all when the device is set to less motion */
 let still = 1; export const steady = on => { still = on ? 0 : 1; };
 export const wander = (t, k) => still * (Math.sin(t * 1.7 + k) * .5 + Math.sin(t * 3.1 + k * 2.3) * .3 + Math.sin(t * 6.7 + k * 4.1) * .2);
 export const tremor = (t, k) => still * (Math.sin(t * 43 + k * 1.7) * .45 + Math.sin(t * 27 + k * 3.1) * .35 + Math.sin(t * 59 + k * 5.3) * .2);
-/* 0 while the vehicle stands: whatever shakes must be multiplied by this, so that a parked vehicle is a still picture */
+/* 0 while the vehicle stands: whatever shakes must be multiplied by this, so that a parked vehicle is sharp and calm. Only the slow sway of a hand-held camera (HAND in road.js) may stay */
 export const rolling = v => smooth(.5, 14, v);
 
 const f = new T.Vector3(), r = new T.Vector3(), u = new T.Vector3(), d = new T.Vector3(), UP = new T.Vector3(0, 1, 0);

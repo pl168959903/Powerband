@@ -5,6 +5,8 @@ import { LOOP } from './math.js';
 const T = THREE;
 const c3 = () => ({ value: new T.Color() });
 export const U = { uS: { value: 0 }, uV: { value: 0 }, uTime: { value: 0 }, uPlace: { value: 0 }, nz: { value: null }, tree: { value: null }, sign: { value: null }, uSun: { value: new T.Vector3(0, 1, 0) }, sunC: c3(), skyC: c3(), horC: c3(), groC: c3(), sky1: c3(), sky2: c3(), sky3: c3(), glow1: c3(), glow2: c3(), brX: { value: 0 }, hazeC: c3(), lampA: { value: new T.Vector4() }, lampO: { value: 0 }, lampK: { value: 1 }, fogD: { value: .0016 }, lampC: { value: new T.Color(1, .82, .58) }, lampI: { value: 1 }, head: { value: 0 }, headP: { value: new T.Vector3(2, .65, .62) }, tail: { value: 0 }, tailP: { value: new T.Vector3(-2, .8, .6) }, car: { value: new T.Vector3(2.2, .95, .9) }, flash: Veh.env.flash, flashP: Veh.env.flashP, flashC: Veh.env.flashC };
+/* 0 around the vehicle and 1 far behind it, for a point so far from the camera, with the vehicle at the distance car. Hot air and mirages belong there: closer by, the vehicle would seem to stand on ground that moves */
+export const BEYOND = 'float beyond(float far, float car) { return smoothstep(1.6 * car + 30., 3. * car + 80., far); }';
 export const COMMON = `
   precision highp float; uniform float uS, uV, uTime, uPlace, fogD, lampI, lampO, lampK, brX, head, tail, flash; uniform vec4 lampA; uniform sampler2D nz, tree, sign; uniform vec3 uSun, sunC, skyC, horC, groC, sky1, sky2, sky3, glow1, glow2, hazeC, lampC, headP, tailP, car, flashP, flashC;
   const float PI = 3.14159265;
@@ -22,6 +24,7 @@ export const COMMON = `
     return o + lampC * on * fr * gl * 26. / (1. + 9. * w * (1. - gl)); }
   vec3 beams(vec3 P, vec3 N) { if (head <= 0.) return vec3(0.); float e = 0.; for (int i = -1; i < 2; i += 2) { vec3 D = P - vec3(headP.xy, headP.z * float(i)); float d2 = dot(D, D), d = sqrt(d2); D /= d; float a = atan(D.z, D.x), v = D.y; e += step(0., D.x) * exp(-a * a * 9.) * smoothstep(.02, -.02, v) * (.35 + .65 * smoothstep(-.35, -.03, v)) * (.12 + max(0., -dot(D, N))) / (.6 + d2 * .028); } return vec3(1., .97, .9) * e * head * smoothstep(75., 20., P.x); }
   vec3 sparks(vec3 P, vec3 N) { vec3 o = vec3(0.); if (flash > 0.) { vec3 D = flashP - P; float d2 = dot(D, D) + .03; o += flashC * flash * (max(0., dot(D, N)) * inversesqrt(d2) * .8 + .2) / d2 * .32; } if (tail > 0.) for (int i = -1; i < 2; i += 2) { vec3 D = vec3(tailP.xy, tailP.z * float(i)) - P; float d2 = dot(D, D) + .05; o += vec3(1., .03, .015) * tail * step(P.x, tailP.x + .3) * (max(0., dot(D, N)) * inversesqrt(d2) + .1) / d2 * .10; } return o; }
+  ${BEYOND}
   float under(vec3 P) { vec2 q = max(abs(P.xz) - car.xz + .12, 0.); return 1. - .82 * exp(-dot(q, q) * 7. / (car.z * car.z + .15)) * smoothstep(.6, 0., P.y); }
   vec3 lit(vec3 al, vec3 N, vec3 P, vec3 V, float gl, float occ) {              // gl: 0 dull .. 1 mirror-like
     vec3 E, S = vec3(0.); float fr = pow(1. - max(0., dot(N, V)), 5.);

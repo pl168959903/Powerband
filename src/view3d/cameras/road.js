@@ -6,6 +6,7 @@ import { rolling, tremor, wander, whole } from './lens.js';
 const T = THREE, at = new T.Vector3(), from = new T.Vector3();
 /* the lens snaps to its new length and overshoots a little */
 const punch = u => u <= 0 ? 0 : 1 - Math.exp(-5.5 * u) * (Math.cos(5.6 * u) + .98 * Math.sin(5.6 * u));
+const HAND = .007;    // how far the camera in the hand sways, slowly, also while the vehicle stands: share of the picture's height
 const HOLD = .6;      // seconds after the line during which the lens stays as it is
 export default {
   id: 'road', name: '路邊', hear: 'road', edge: .75,
@@ -20,11 +21,11 @@ export default {
     const wide = Math.log(.60 / Math.max(1, asp / 2.2)), tz = Math.log(f); if (fresh) { Q.tp = go ? 0 : 9; Q.tx = s > 0 ? (go ? 0 : 9) : -1; Q.z = Q.hold = tz; }
     Q.tp += dt; if (s < 0) Q.tx = -1; else if (Q.tx < 0) { Q.tx = 0; Q.hold = Q.z; } else Q.tx += dt;
     const past = s >= 0, t = past ? Q.tx - HOLD : Q.tp - 1.0, k = go ? punch(t) : 1, to = past && go ? Math.min(Q.hold, Math.max(tz - .16, mix(Q.hold, tz, k))) : Math.max(tz - .16, mix(wide, tz, k)); Q.z = fresh ? to : Q.z + (to - Q.z) * (1 - Math.exp(-dt / (go ? .06 : .4))); if (Math.abs(to - Q.z) < 1e-4) Q.z = to; C.fov = Math.exp(Q.z);
-    /* the operator is always a little late, and the passing car shakes them */
+    /* the operator is always a little late, and the passing car shakes them a little. Otherwise the camera only sways slowly in the hand, so that the picture is never dead */
     const want = clamp(v * z / (s * s + z * z) * .022, 0, .07) * C.fov * asp; Q.lag = fresh ? want : Q.lag + (want - Q.lag) * (1 - Math.exp(-dt / .12)); if (v < .01 && Q.lag < 1e-5) Q.lag = 0;
-    const blast = Math.min(1.4, v / 42) * Math.exp(-(s - 5) * (s - 5) / (s < 5 ? 60 : 420)), sh = mo * C.fov * (.0011 + .0016 * Math.min(1, v / 60) + .011 * blast), sway = mo * C.fov * .012, look = !past && go ? smooth(.05, .85, Q.tp) : 1, slip = go && t > 0 ? .10 * C.fov * asp * Math.exp(-4 * t) * Math.sin(Math.min(3.14, 5 * t)) : 0;
+    const blast = Math.min(1.4, v / 42) * Math.exp(-(s - 5) * (s - 5) / (s < 5 ? 60 : 420)), sh = mo * C.fov * (.0008 + .005 * blast), sway = C.fov * (HAND + .003 * mo), look = !past && go ? smooth(.05, .85, Q.tp) : 1, slip = go && t > 0 ? .10 * C.fov * asp * Math.exp(-4 * t) * Math.sin(Math.min(3.14, 5 * t)) : 0;
     const yaw = mix(Math.max(Math.atan2(s, z), -.25), Math.atan2(s, z), look) - Q.lag - slip + wander(time, 1) * sway + tremor(time, 1) * sh, pit = Math.atan2(mid - h, dist) + wander(time * 1.1, 5) * sway + tremor(time, 9) * sh;
-    C.p.set(-s, h, z); C.t.set(C.p.x + Math.sin(yaw) * Math.cos(pit) * 10, C.p.y + Math.sin(pit) * 10, C.p.z - Math.cos(yaw) * Math.cos(pit) * 10); C.near = Math.max(.06, z * .2); C.roll = mo * (wander(time * .7, 3) * .006 + tremor(time, 4) * .0015);
+    C.p.set(-s, h, z); C.t.set(C.p.x + Math.sin(yaw) * Math.cos(pit) * 10, C.p.y + Math.sin(pit) * 10, C.p.z - Math.cos(yaw) * Math.cos(pit) * 10); C.near = Math.max(.06, z * .2); C.roll = wander(time * .7, 3) * (.0025 + .002 * mo) + mo * tremor(time, 4) * .0004;
     /* all of the vehicle is sharp, what lies behind it is not. For a blink the focus has to catch up: after the lens has snapped, and when the car has just passed */
     C.blur = .042 / 2 / Math.tan(C.fov / 2); C.sharp = [now.near * .8, now.far * 1.15]; C.soft = go ? .0045 * Math.exp(-4.5 * Math.max(0, t)) * Math.abs(Math.cos(6.5 * t)) * smooth(-.10, .05, t) + .0018 * blast * smooth(0, 6, s) * smooth(26, 14, s) : 0;
   }
