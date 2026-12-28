@@ -5,11 +5,11 @@ import { Core } from './sim/core.js';
 import { calm, copy, touch } from './util.js';
 
 export const S = {
-  cars: [], places: [], first: '',                    // what there is to choose from
+  cars: [], places: [], cams: [], first: '',          // what there is to choose from
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
-  env: 'open', seat: 'out', spk: touch, road: true, pass: { d: 5, v0: 0 },   // where one listens. pass: metres from the road, km/h on the way in (0 = pick for this car)
+  env: 'open', cam: 'road', seat: 'out', spk: touch, road: true, pass: { d: 5, v0: 0 },   // where one listens: the camera decides whether that is at the roadside, or else in which seat. pass: metres from the road, km/h on the way in (0 = pick for this car)
   ctl: { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 },
   snap: null, trace: null,                            // the last report of the engine, and the pressure in cylinder 1
   curve: [], pull: [],                                // the calculated curve, and the one just being driven
@@ -22,8 +22,10 @@ export const on = (name, f) => { (ears[name] ||= []).push(f); };
 export const emit = (name, ...a) => { let ok = true; for (const f of ears[name] || []) if (f(...a) === false) ok = false; return ok; };
 
 export const byId = id => S.cars.find(p => p.id === id);
-export function begin(cars, first, places) { Object.assign(S, { cars, first, places }); S.preset = byId(first); S.cfg = copy(S.preset.cfg); }
+export function begin(cars, first, places, cams) { Object.assign(S, { cars, first, places, cams }); S.preset = byId(first); S.cfg = copy(S.preset.cfg); }
 export const same = () => JSON.stringify(S.cfg) === JSON.stringify(S.preset.cfg);
+/* another camera, and with it the place where one listens. The last seat is kept for the other views, where nobody stands at the roadside */
+export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0]; S.cam = c.id; S.road = c.hear === 'road'; if (!S.road) S.seat = c.hear; }
 /* where the listener is: behind the vehicle, on board, or (only while that view is open) at the roadside */
 export const place = () => S.road && S.view === 'listen' ? 'road' : S.seat;
 export const litres = () => (S.cfg.rotors || S.cfg.cyl.length) * Core.swept(S.cfg) / 1e3;      // a rotary is counted by one chamber per rotor, as its makers do

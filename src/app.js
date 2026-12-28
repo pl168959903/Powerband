@@ -21,6 +21,7 @@ import curves from './ui/curves.js';
 import data from './ui/data.js';
 import listen from './ui/listen.js';
 import install from './ui/install.js';
+import { CAMERAS } from './view3d/cameras/index.js';
 import { PLACES } from './view3d/places/index.js';
 
 /* a new panel is added here. They hear of an event in this order: checks first, because the others build on its marks; engine before crank, because it turns the crank */
@@ -35,7 +36,7 @@ function loop(now) {
   if (now - tScope > 200) { tScope = now; emit('scope'); }
 }
 vehicles.then(({ cars, first }) => {
-  begin(cars, first, PLACES); beginSound(); for (const panel of PANELS) panel();
+  begin(cars, first, PLACES, CAMERAS); beginSound(); for (const panel of PANELS) panel();
   whenReady(d => {
     const kept = read(d, byId); if (kept) restore(kept); for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
     firstPaint(); requestAnimationFrame(loop);
