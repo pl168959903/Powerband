@@ -7,7 +7,7 @@ const FILES = /* files */ [
   'src/ui/dom.js', 'src/view3d/stage.js', 'src/ui/cockpit.js', 'src/ui/nav.js', 'src/ui/menus.js', 'src/ui/settings/index.js',
   'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js',
   'src/ui/settings/crank.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/load.js', 'src/ui/curves.js',
-  'src/ui/data.js', 'src/ui/angles.js', 'src/ui/scenery.js', 'src/ui/thumbs.js', 'src/ui/listen.js', 'src/view3d/scene.js', 'src/view3d/veh.js',
+  'src/ui/data.js', 'src/ui/angles.js', 'src/ui/thumbs.js', 'src/ui/scenery.js', 'src/ui/listen.js', 'src/view3d/scene.js', 'src/view3d/veh.js',
   'src/io/models.js', 'src/view3d/panel.js', 'src/view3d/camera.js', 'src/view3d/cameras/index.js', 'src/view3d/cameras/flyby/index.js',
   'src/view3d/cameras/flyby/pan.js', 'src/view3d/math.js', 'src/view3d/cameras/lens.js', 'src/view3d/cameras/chase/index.js',
   'src/view3d/cameras/chase/orbit.js', 'src/view3d/cameras/driver/index.js', 'src/view3d/cameras/driver/seat.js', 'src/view3d/flame.js',

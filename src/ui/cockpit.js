@@ -17,7 +17,7 @@ export default function () {
   /* a run past the line shifts by itself; what the driver has chosen goes on being shown */
   const chosen = () => S.dash ? S.dash.auto : S.ctl.auto, selfShifting = () => !!S.cfg.cvt || !!chosen();
   function paintGear() {
-    const g = S.ctl.gear, self = selfShifting(); $('gearOut').textContent = !g ? 'N' : S.cfg.cvt ? 'D' : self ? 'D' + g : g; $('autoSeg').hidden = !!S.cfg.cvt; $('cvt').hidden = !S.cfg.cvt;
+    const g = S.ctl.gear, self = selfShifting(); $('gearOut').textContent = !g ? 'N' : S.cfg.cvt ? 'D' : self ? 'D' + g : g; $('gearMode').textContent = S.cfg.cvt ? '無段' : self ? '自排' : '手排'; $('autoRow').hidden = !!S.cfg.cvt;
     $('up').disabled = g >= S.cfg.gears.length; $('dn').disabled = !g;
   }
   const paintAuto = seg('autoSeg', [[0, '手排'], [1, '自排']], chosen, v => { setAuto(+v); save(); });
@@ -34,7 +34,7 @@ export default function () {
   }
   /* the throttle does nothing while the engine is off: the button that starts it makes itself noticed */
   pad('thr', v => { if (!running()) { const c = $('ign').classList; if (!c.contains('nudge')) { c.add('nudge'); setTimeout(() => c.remove('nudge'), 700); } } pressThr(v); }, thrUp); pad('brk', pressBrk, () => setBrk(0));
-  $('latch').onclick = () => $('latch').setAttribute('aria-pressed', latch());
+  { let held = 0; seg('latch', [[0, '回彈'], [1, '定住']], () => held, v => { if (v !== held) held = +latch(); $('thr').classList.toggle('held', !!held); }); }
   function tap(id, f) { const b = $(id); b.addEventListener('pointerdown', e => { if (e.button || b.disabled) return; e.preventDefault(); f(); }); b.addEventListener('click', e => { if (e.detail === 0) f(); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
   tap('up', () => step(1)); tap('dn', () => step(-1));
   { const b = $('rev2'); const on = v => { b.classList.toggle('held', v); if (v) ensureRunning(); floor(v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(true); }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => on(false)); b.addEventListener('contextmenu', e => e.preventDefault()); }
@@ -43,7 +43,7 @@ export default function () {
   addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape' && !$('cfg').hidden) return emit('opencfg', false); if (k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) floor(true); } else if (k === 'ArrowDown') { e.preventDefault(); if (!e.repeat) setBrk(1); } else if (e.repeat) return; else if (k === 'ArrowRight') step(1); else if (k === 'ArrowLeft') step(-1); else if (/^e$/i.test(k)) ignition(); else if (/^m$/i.test(k)) $('snd').click(); });
   addEventListener('keyup', e => { if (e.key === 'ArrowUp') floor(false); if (e.key === 'ArrowDown') setBrk(0); }); addEventListener('blur', () => { floor(false); setBrk(0); });
   on('cfg', () => { paintSpec(); paintGear(); paintRev(); }); on('resize', paintRev); on('gear', paintGear); on('auto', () => { paintAuto(); paintGear(); }); on('boot', paintAuto); on('dock', paintDock); on('thr', paintThr);
-  on('brk', v => $('brk').style.setProperty('--v', v)); on('mute', () => $('snd').setAttribute('aria-pressed', !S.muted)); on('set', () => $('reset').disabled = untouched()); on('hist', can => $('undo').disabled = !can);
+  on('brk', v => $('brk').style.setProperty('--v', v)); on('mute', () => { $('snd').setAttribute('aria-pressed', !S.muted); $('hush').toggleAttribute('hidden', !S.muted); }); on('set', () => $('reset').disabled = untouched()); on('hist', can => $('undo').disabled = !can);
   on('frame', s => {
     const near = s.rpm > S.cfg.redline * .985; $('revFill').style.transform = `scaleX(${clamp(s.rpm / revMax, 0, 1)})`; $('revFill').classList.toggle('red', near);
     $('up').classList.toggle('hint', !selfShifting() && s.gear > 0 && s.gear < S.cfg.gears.length && s.rpm > S.cfg.redline * .93); if (S.ctl.mode === 'sweep') paintThr(s.thr); else if (shownThr !== Math.round(S.ctl.thr * 100)) paintThr(S.ctl.thr);

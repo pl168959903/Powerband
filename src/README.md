@@ -85,9 +85,9 @@
 1. 新增 `ui/<名稱>.js`，`export default function () { … }`。開站時執行一次，在裡面用 `on('事件', …)` 接收變化。
 2. 在 `app.js` 加一行 `import`，並放進 `PANELS`。陣列的順序就是接到事件的順序。
 3. 要占一整頁時：`index.html` 加 `<section id="v-<代號>" class="v" hidden>`，`ui/nav.js` 的 `PAGES` 加一項。
-4. 要做成小選單時：在 `index.html` 的 `#watch` 加 `<div id="p-<代號>" class="pop" hidden>`，再給一個按鈕寫上 `aria-controls="p-<代號>"`。開關、返回鍵、Esc、點別處關上、一次只開一個都由 `ui/menus.js` 處理。
+4. 要做成小選單時：在 `index.html` 按鈕的旁邊加 `<div id="p-<代號>" class="pop" hidden>`（在上排的再加 `down`，會往下展開），按鈕寫上 `aria-controls="p-<代號>"`。開關、返回鍵、Esc、點別處關上、一次只開一個都由 `ui/menus.js` 處理。
 
-踏板那一區（`#deck`）在每一頁都一樣，不能被蓋住或移動。「觀賞」的畫布和車要放進的空白區（`#sceneGap`）也不隨選單改變。
+畫面不要擁擠：平常只有三排按鈕。上排是車名、頁面、設定；畫面底部是鏡頭、場景、鏡頭的設定、衝線；最下面是發動、轉速、檔位和油門那幾顆。新功能先放進現有的選單，不要再加一排。「觀賞」的畫布和車要放進的空白區（`#sceneGap`）不隨選單改變。
 
 ## 加一個設定
 - **一個數字或選項**：在 `ui/settings/fields.js` 加一行（代號、名稱、單位、範圍）。畫面、存檔、復原、設計檢查都從這裡讀。只給某些引擎用的寫 `only`。

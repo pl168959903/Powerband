@@ -1,10 +1,10 @@
-/* From where the vehicle is watched: one button for every shot, all in a row that can be swept sideways. What the shot in use can be set to and what it can do (衝線) are buttons of their own above that row, so that the row never changes.
+/* From where the vehicle is watched: the button that names the view, and its menu with a small picture of each. What the view in use can be set to and what it can do (衝線) have buttons of their own beside it.
    All of it is drawn from the data in view3d/cameras/. No group, shot or setting is named here. */
 import { DOES, car } from '../drive.js';
 import { adjust, look } from '../edit.js';
 import { S, cam, on, valueOf } from '../state.js';
-import { $, make, seg, slider } from './dom.js';
-import { show } from './menus.js';
+import { $, make, slider } from './dom.js';
+import { strip } from './thumbs.js';
 
 /* the kinds of settings: each returns its element and what brings it up to date */
 const KINDS = {
@@ -16,8 +16,8 @@ const slides = c => c.settings.filter(q => q.kind === 'slide');
 export default function () {
   let drawn = '', paints = [];
   /* a group with a single shot gives it its name */
-  const row = seg('shots', S.cams.map(c => [c.id, c.group.shots.length > 1 ? c.shot.name : c.group.name]), () => S.cam, id => { show(); if (S.cam !== id) look(id); });
-  const tell = () => { $('setNow').textContent = slides(cam()).map(q => `${valueOf(q, car)} ${q.unit}`).join('・'); };
+  const name = c => c.group.shots.length > 1 ? c.shot.name : c.group.name, row = strip('shots', () => S.cams.map(c => ({ v: c.id, name: name(c), shot: c.id, place: S.env })), () => S.cam, id => { if (S.cam !== id) look(id); });
+  const tell = () => { $('camName').textContent = name(cam()); $('camBtn').setAttribute('aria-label', '鏡頭：' + name(cam())); $('setNow').textContent = slides(cam()).map(q => `${valueOf(q, car)} ${q.unit}`).join('・'); };
   /* another view: its settings. They stay as they are while it is in use, so that a drag is not cut short */
   function build() {
     const c = cam(), kinds = l => l.map(q => KINDS[q.kind](q)), made = kinds(slides(c)), press = kinds(c.settings.filter(q => q.kind !== 'slide')); drawn = S.cam; $('p-set').replaceChildren(...made.map(m => m[0])); $('p-set').setAttribute('aria-label', c.shot.name + '的設定'); $('acts').replaceChildren(...press.map(m => m[0])); paints = [...made, ...press].map(m => m[1]); $('setBtn').hidden = !made.length; $('setBtn').setAttribute('aria-label', c.shot.name + '的設定');
