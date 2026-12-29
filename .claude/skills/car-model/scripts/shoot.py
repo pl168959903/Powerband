@@ -2,8 +2,8 @@
 畫面：左 右 前 後 上 左前 右前 左後 右後｜@物件名稱[:方向] 自動對準那個物件拍近照，例如 @頭燈:右前 @儀表:駕駛｜名稱=相機x,y,z/看x,y,z/視角（公尺）｜後面加 +亮 開頭燈、+煞 踩煞車
 python3 shoot.py <車> 輸出.jpg 對照 新.bin [舊.bin] 左=照片.jpg@x0,y0,x1,y1 右前=照片.jpg …   實車｜新的｜網站現在的，一列一個角度；照片框的是車子（從輪胎到車尾），會縮成一樣大
 環境變數 SIZE=1100x700、COLS=2"""
-import sys,json,os,struct,subprocess as sp,re; sys.dont_write_bytecode=True; from PIL import Image,ImageDraw,ImageFont; import numpy as np,glob
-R=os.path.abspath(os.path.dirname(os.path.abspath(__file__))+'/../../../../../powerband-cars'); T=R+'/tools'; a=sys.argv[1:]; len(a)>3 or sys.exit(__doc__); car,out,*a=a; pair='對照' in a; a=[x for x in a if x!='對照']; fs=[x for x in a if x.endswith('.bin')]; vs=[x for x in a if x not in fs]; w,h=[int(x) for x in os.environ.get('SIZE','1100x700').split('x')]; c=json.load(open(f'{R}/cars/{car}/car.json')); Z=c['size']; L=Z['length']; H=Z['height']; D=f'{T}/out/make/{car}/shot'; os.makedirs(D,exist_ok=True)
+import sys,json,os,tempfile,struct,subprocess as sp,re; sys.dont_write_bytecode=True; from PIL import Image,ImageDraw,ImageFont; import numpy as np,glob
+R=os.path.abspath(os.path.dirname(os.path.abspath(__file__))+'/../../../../../powerband-cars'); T=R+'/tools'; a=sys.argv[1:]; len(a)>3 or sys.exit(__doc__); car,out,*a=a; pair='對照' in a; a=[x for x in a if x!='對照']; fs=[x for x in a if x.endswith('.bin')]; vs=[x for x in a if x not in fs]; w,h=[int(x) for x in os.environ.get('SIZE','1100x700').split('x')]; c=json.load(open(f'{R}/cars/{car}/car.json')); Z=c['size']; L=Z['length']; H=Z['height']; D=tempfile.mkdtemp()   # 各用各的資料夾，兩個一起跑才不會互相蓋掉
 DIR={'右':(0,.06,1),'左':(0,.06,-1),'前':(1,.06,0),'後':(-1,.1,0),'上':(.001,1,0),'右前':(.55,.12,.85),'左前':(.55,.12,-.85),'右後':(-.62,.2,.8),'左後':(-.62,.2,-.8),'駕駛':(-.62,.62,0)}
 def box(name):
     f=next((x for x in (f'{T}/out/make/{car}/slim.glb',f'{T}/out/make/{car}/part.glb') if os.path.exists(x)),None) or sys.exit('先用 car.py 做出 slim.glb'); d=open(f,'rb').read(); n=struct.unpack('<I',d[12:16])[0]; J=json.loads(d[20:20+n]); lo,hi=[],[]

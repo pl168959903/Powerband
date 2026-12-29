@@ -4,7 +4,7 @@
   disc 碟盤   sprocket 齒盤   nut 螺帽   lathe 任意剖面轉一圈   extr 任意外形擠出
   放到車上：turn 旋轉件  post 板子或柱子  plane＋panel 貼在一個平面上  drape 貼在表面的細線
   整組：gauge 指針錶  screen 螢幕  reservoir 油壺  damper 轉向阻尼  mirror 鏡面  lamp 圓燈  plate 車牌"""
-import numpy as np, trimesh; from shapely.geometry import Polygon, Point, LineString; from shapely.ops import unary_union; from shapely import affinity
+import numpy as np, trimesh; from shapely.geometry import Polygon, Point, LineString, box as _box; from shapely.ops import unary_union; from shapely import affinity
 from scipy.interpolate import PchipInterpolator as PC
 def lathe(prof,n=180,closed=False):
     """prof: [(z,r)…]，繞 z 軸一圈；沿著 prof 走，外側在左手邊"""
@@ -51,18 +51,27 @@ def outward(V,F):
 def extr(poly,t,z=0): m=trimesh.creation.extrude_polygon(poly,t); V=np.array(m.vertices); V[:,2]+=z-t/2; return V,np.array(m.faces)
 def ringpoly(ri,ro,n=240): return Point(0,0).buffer(ro,quad_segs=n//4).difference(Point(0,0).buffer(ri,quad_segs=n//4))
 def pt(r,a): return r*np.cos(np.radians(a)),r*np.sin(np.radians(a))
-def disc(D,band=30,t=5,holes=(7.5,14.5,21.5),count=24,hole=3.1,notch=8,arms=8,hub=(40,66),buttons=8,hat=None,vent=False):
-    """碟盤。D 外徑，band 外環多寬，holes 是孔離外緣多遠、每圈 count 個；arms 內盤幾爪（0＝沒有內盤），hub 內盤中心的內外半徑，buttons 浮動扣。汽車用 hat=(半徑, 深)＋vent=True（兩片中間有縫）。回傳 外環、內盤、扣子的清單，沒有的是空的"""
+def disc(D,band=30,t=5,holes=(7.5,14.5,21.5),count=24,hole=3.1,notch=8,arms=8,hub=(40,66),buttons=8,hat=None,vent=False,tabs=0,light=0):
+    """碟盤。D 外徑，band 外環多寬，holes 是孔離外緣多遠、每圈 count 個；arms 內盤幾爪（0＝沒有內盤），hub 內盤中心的內外半徑，buttons 浮動扣。tabs 外環往內伸出的耳朵半徑（Brembo 那種，扣子在耳朵上，內盤從兩旁包住），light 內盤的減重孔數。汽車用 hat=(半徑, 深)＋vent=True（兩片中間有縫）。回傳 外環、內盤、扣子的清單，沒有的是空的"""
     R=D/2; ri=R-band; k=360/max(count,1); H=[Point(*pt(R-r,a*k+j*k/3)).buffer(hole,quad_segs=5) for j,r in enumerate(holes) for a in range(count)]; g=ringpoly(ri,R).difference(unary_union(H)) if H else ringpoly(ri,R)
+    if tabs: rb=ri-tabs*.55; Bt=[Point(*pt(rb,a*360/buttons)) for a in range(buttons)]; g=unary_union([g]+[b.buffer(tabs) for b in Bt]).buffer(3).buffer(-3).difference(unary_union(H)); notch=0
     if notch: g=g.difference(unary_union([Point(*pt(ri,(a+.5)*360/notch)).buffer(7,quad_segs=6) for a in range(notch)]))
     if vent: a,b=extr(g,t*.3,t*.35),extr(g,t*.3,-t*.35); v,f=outward(*lathe([(-t*.21,R-6),(t*.21,R-6),(t*.21,ri+3),(-t*.21,ri+3)],120,True)); out=(np.r_[a[0],b[0],v],np.r_[a[1],b[1]+len(a[0]),f+len(a[0])+len(b[0])])
     else: out=extr(g,t)
     inn=[]
     if hat: r,dep=hat; inn=[outward(*lathe(rounded([(-t/2,ri+2),(-t/2,r),(dep,r),(dep,hub[0]),(dep-5,hub[0]),(dep-5,r-6),(-t/2+5,r-6),(-t/2+5,ri+2)],1.2),160,True))]
+    elif tabs:      # 內盤：中間一圈，伸出去的爪子包住每個耳朵的兩旁
+        w=tabs+6; q=[affinity.rotate(Polygon([(hub[1]-9,-w*1.35),(rb-3,-w),(rb+3,-w*.8),(rb+3,w*.8),(rb-3,w),(hub[1]-9,w*1.35)]),a*360/buttons,origin=(0,0)) for a in range(buttons)]
+        c=unary_union([ringpoly(*hub)]+q).buffer(2.5).buffer(-5).buffer(2.5).difference(unary_union([b.buffer(tabs+1) for b in Bt])).intersection(ringpoly(0,ri-1)); m=(hub[0]+hub[1])/2
+        if light: c=c.difference(unary_union([Point(*pt(m,(a+.5)*360/light)).buffer((hub[1]-hub[0])*.2,quad_segs=6) for a in range(light)]+[Point(*pt(rb-tabs-6,a*360/buttons)).buffer(4,quad_segs=6) for a in range(buttons)]))
+        inn=[extr(c,t+.4)]
     elif arms: w=np.pi*2*hub[1]/arms/2.6*.9; inn=[extr(unary_union([ringpoly(*hub)]+[affinity.rotate(Polygon([(hub[1]-11,-w/2),(ri+1,-w*.39),(ri+1,w*.39),(hub[1]-11,w/2)]),a*360/arms,origin=(0,0)) for a in range(arms)]).buffer(3).buffer(-3),t+.4)]
     but=[]
-    if buttons: v,f=lathe(rounded([(-t/2-2.7,.01),(-t/2-2.7,7.2),(t/2+2.7,7.2),(t/2+2.7,.01)],1),20); but=[(v+np.r_[pt(ri-2,a*360/buttons),0],f) for a in range(buttons)]
+    if buttons: v,f=lathe(rounded([(-t/2-2.7,.01),(-t/2-2.7,7.2),(t/2+2.7,7.2),(t/2+2.7,.01)],1),20); r=rb if tabs else ri-2; but=[(v+np.r_[pt(r,a*360/buttons),0],f) for a in range(buttons)]
     return out,inn,but
+def tone(ri=46,ro=62,n=48,t=2):
+    """ABS 感應環：一圈方孔"""
+    h=(ro-ri)*.5; w=np.pi*(ri+ro)/n*.5; m=(ri+ro)/2; return extr(ringpoly(ri,ro).difference(unary_union([affinity.rotate(_box(m-h/2,-w/2,m+h/2,w/2),a*360/n,origin=(0,0)) for a in range(n)])),t)
 CHAIN={'415':12.7,'420':12.7,'428':12.7,'520':15.875,'525':15.875,'530':15.875}
 def sprocket(teeth,chain='525',bore=80,slots=12,t=6.):
     """後齒盤：齒數、鏈條號數、中間的孔、減重孔幾個"""

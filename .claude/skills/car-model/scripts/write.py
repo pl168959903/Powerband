@@ -19,13 +19,16 @@ def write(path,G,M,anchors,extras,axles):
         return mi[n]
     tot=0
     for name,ps in G.items():
-        by={}; 
-        for m,*x in ps: by.setdefault(m,[]).append(tuple(x))
+        by={}
+        for m,*x in ps: by.setdefault((m,len(x)),[]).append(tuple(x))
         o=np.array(axles[0] if '#前輪' in name else axles[1] if '#後輪' in name else (0,0,0)); pr=[]
-        for m,q in by.items():
+        for (m,_),q in by.items():
             Vs=[];Fs=[];n=0
+            if len(q[0])==4:                      # 燙平過的表面：反光方向已經算好，減面時照用
+                q=[(V[u],inv.reshape(-1,3),N[u]) for V,f,N,_ in q for u,inv in [np.unique(f,return_inverse=True)]]; flag=dict(extras=dict(lit=1))
+            else: flag={}
             if len(q[0])==3:                      # 帶著原本方向的零件（騎士）照抄
-                V=(np.concatenate([x[0] for x in q])/1000).astype(np.float32); f=np.concatenate([x[1]+n_ for x,n_ in zip(q,np.r_[0,np.cumsum([len(x[0]) for x in q])[:-1]].astype(int))]).astype(np.uint32); N=np.concatenate([x[2] for x in q]).astype(np.float32); tot+=len(f); accs.append(dict(bufferView=put(V,34962),componentType=5126,count=len(V),type='VEC3',min=V.min(0).tolist(),max=V.max(0).tolist())); accs.append(dict(bufferView=put(N,34962),componentType=5126,count=len(V),type='VEC3')); accs.append(dict(bufferView=put(f.ravel(),34963),componentType=5125,count=f.size,type='SCALAR')); pr.append(dict(attributes=dict(POSITION=len(accs)-3,NORMAL=len(accs)-2),indices=len(accs)-1,material=mt(m))); continue
+                V=((np.concatenate([x[0] for x in q])-o)/1000).astype(np.float32); f=np.concatenate([x[1]+n_ for x,n_ in zip(q,np.r_[0,np.cumsum([len(x[0]) for x in q])[:-1]].astype(int))]).astype(np.uint32); N=np.concatenate([x[2] for x in q]).astype(np.float32); tot+=len(f); accs.append(dict(bufferView=put(V,34962),componentType=5126,count=len(V),type='VEC3',min=V.min(0).tolist(),max=V.max(0).tolist())); accs.append(dict(bufferView=put(N,34962),componentType=5126,count=len(V),type='VEC3')); accs.append(dict(bufferView=put(f.ravel(),34963),componentType=5125,count=f.size,type='SCALAR')); pr.append(dict(attributes=dict(POSITION=len(accs)-3,NORMAL=len(accs)-2),indices=len(accs)-1,material=mt(m),**flag)); continue
             for V,f in q: u,inv=np.unique(f,return_inverse=True); Vs.append(V[u]);Fs.append(inv.reshape(-1,3)+n);n+=len(u)
             V=((np.concatenate(Vs)-o)/1000).astype(np.float32); f=np.concatenate(Fs).astype(np.uint32); u,inv=np.unique(V,axis=0,return_inverse=True); f=inv.reshape(-1)[f]; f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])].astype(np.uint32); V=u; tot+=len(f)
             c=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); N=np.stack([np.bincount(f.ravel(),np.repeat(c[:,a],3),len(V)) for a in range(3)],1); N=(N/(np.linalg.norm(N,axis=1)[:,None]+1e-20)).astype(np.float32)

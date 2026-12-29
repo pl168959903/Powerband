@@ -8,7 +8,7 @@
 import sys,os,time,json,struct,hashlib,subprocess as sp,re; sys.dont_write_bytecode=True; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor as TP
-import mesh,made,parts,fit as fitting,write
+import mesh,made,parts,fit as fitting,iron as ironing,write
 from mesh import *; from matplotlib.path import Path as MP
 ROOT=os.path.abspath(HERE+'/../../../../../powerband-cars'); TOOLS=ROOT+'/tools'; T0=time.time()
 def say(*a): print(f'[{time.time()-T0:.0f} 秒]',*a,flush=True)
@@ -53,9 +53,19 @@ class Dress(Cut):
     def bar(s,sel):
         """長條零件（握把、消音器、叉管）的中心和軸向"""
         c=np.average(s.X[sel],0,s.A[sel]); v=np.linalg.svd(((s.X[sel]-s.X[sel].mean(0))*np.sqrt(s.A[sel])[:,None])[::max(1,sel.sum()//20000)],full_matrices=False)[2][0]; t=(s.X[sel]-c)@v; return c+v*np.percentile(t,[2,98]).mean(),v
-    def mouth(s,can,inner,side=None,D=60):
-        """排氣口：can 筒身、inner 筒口內壁；定位點朝外"""
-        c,v=s.bar(can); v=v*(-np.sign(v[0]) if abs(v[0])>.3 else 1); t=s.X[inner]@v; q=s.X[inner][t>np.percentile(t,80)]; return (q.min(0)+q.max(0))/2,v
+    def lumps(s,i):
+        """i 這些面（編號）各屬於哪一塊相連的東西"""
+        u,g=np.unique(s.w.F[i],return_inverse=True); g=g.reshape(-1,3); return connected_components(sparse.coo_matrix((np.ones(2*len(g)),(np.r_[g[:,0],g[:,1]],np.r_[g[:,1],g[:,2]])),shape=(len(u),)*2),False)[1][g[:,0]]
+    def mouth(s,inner):
+        """排氣口：inner 是管口的內壁。量最大的那一根管子的圓和軸，開口（可以是斜切的）取整圈的正中間，不受零星碎面影響。回傳 中心、朝外方向、口徑"""
+        i=np.nonzero(inner)[0]; l=s.lumps(i); i=i[l==np.bincount(l,s.A[i]).argmax()]
+        X,N,A=s.X[i],s.N[i],s.A[i]; k=np.ones(len(i))
+        for _ in range(4): v=np.linalg.eigh((N*(A*k)[:,None]).T@N)[1][:,0]; k=(np.abs(N@v)<.25)*1.+1e-6      # 軸：和管壁的面都垂直
+        v=v*(-np.sign(v[0]) if abs(v[0])>.3 else np.sign(v[1])); a=np.cross(v,np.eye(3)[np.abs(v).argmin()]); a/=np.linalg.norm(a); b=np.cross(v,a); x=np.stack([X@a,X@b],1); n=np.stack([N@a,N@b],1); W_=A*k
+        for _ in range(12):      # 圓：每個面的法線都指向圓心，(x−c)·n＝−r
+            M=np.c_[n,np.ones(len(n))]; c=np.linalg.lstsq(M*np.sqrt(W_)[:,None],(x*n).sum(1)*np.sqrt(W_),rcond=None)[0]; e=np.abs(M@c-(x*n).sum(1)); W_=A*k/(1+(e/2)**2)
+        r=abs(c[2]); q=(x-c[:2]); on=(np.abs(np.hypot(*q.T)-r)<r*.15)&(k>.5); w=((np.degrees(np.arctan2(q[:,1],q[:,0]))+360)%360//15).astype(int); t=X@v; top=[t[on&(w==j)].max() for j in range(24) if (on&(w==j)).any()]
+        return a*c[0]+b*c[1]+v*np.median(top),v,round(2*r)
     def rider(s,grip,bar=None,was=None,near=115,far=340,low=800):
         """騎士取自這台車原本的標準檔，手移到新的握把 grip（公釐）。bar 新握把的方向、was 舊握把的方向，都給才會轉手腕"""
         n=next((n for n in s.was if '#騎士' in n),None)
@@ -71,10 +81,13 @@ class Dress(Cut):
             if '#眼睛' in k and not any('#眼睛' in a[0] for a in s.anchors): s.anchors.insert(0,(k,tuple(map(float,v)),None))
         miss=[n for i,n in enumerate(s.names) if (s.L==i).any() and n not in s.to and n not in s.gone]
         if miss: sys.exit(f'這些名稱沒有材質，在 dress 裡用 d.use(物件, 材質, 名稱) 指定，或加進 d.gone 丟掉：{miss}')
+        P,F,par,lit=s.w.fine; L=s.L[par]; on=~np.isnan(lit[F]).any((1,2)); m=np.bincount(L,on,len(s.names))/np.maximum(np.bincount(L,minlength=len(s.names)),1); P,L=ironing.seams(P,F,L,[i for i,n in enumerate(s.names) if m[i]>.5 or n in parts.SEAM])      # 燙平過的零件，加上緊鄰車殼的大片
         for i,n in enumerate(s.names):
-            k=s.L==i
+            k=L==i
             if n in s.gone or not k.any(): continue
-            node,m=s.to[n]; s.add(node,m,s.w.V,s.w.F[k])
+            node,m=s.to[n]; f_=F[k]; f=~np.isnan(lit[f_]).any((1,2))      # 名稱在原本的面上分，寫出去的是切細、燙平過的
+            if f.any(): s.G.setdefault(node,[]).append((m,P,f_[f],lit,'順'))
+            if not f.all(): s.add(node,m,P,f_[~f])
         need={m for q in s.G.values() for m,*_ in q if not m.startswith('site:') and m not in s.M}-{m for q in s.was.values() for m,*_ in q}
         if need: sys.exit(f'這些材質沒有顏色，用 d.color 或 d.mat 給：{sorted(need)}')
 def main():
@@ -97,13 +110,16 @@ def main():
     if stale('fit',h2,['fit.npz']):
         w=w or W('whole.npz'); f=fitting.Fit(smooth(w.V,w.F,L,w),w.F,L,w.S,mesh.LAB); f.axles=axles; f.size={k:v*1000 for k,v in spec['size'].items()}; r['fit'](f); T=f.P[w.F]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); bad=((n*w.N).sum(1)<0)&(w.A>.2); keep=~np.isin(L,[i for i,x in enumerate(mesh.LAB) if x in parts.DROP]); np.savez('fit.npz',P=f.P); done('fit',h2); q=f.P[np.unique(w.F[keep])]; say('比例修好',f'翻面 {bad.sum()}'); X=T.mean(1); seat=(L==mesh.LAB.index('坐墊'))&(np.abs(X[:,2])<40)&(n[:,1]>.8*np.linalg.norm(n,axis=1)) if '坐墊' in mesh.LAB else np.zeros(len(L),bool)
         print('   實車／模型（公釐）：'+'｜'.join(f'{a_} {b:.0f}／{c_:.0f}'+(' ←差太多' if abs(c_/b-1)>.02 else '') for a_,b,c_ in [('全長',f.size['length'],max(q[:,0].max(),axles[0][0]+axles[0][1])-min(q[:,0].min(),axles[1][0]-axles[1][1])),('全高',f.size['height'],q[:,1].max())]+([('座高',f.size['seat'],np.percentile(X[seat][:,1],3))] if seat.any() and 'seat' in f.size else [])))
-    only=a[a.index('只')+1].split(',') if '只' in a else None; h3=H(made_('cut.npz'),made_('fit.npz'),const,body('dress'),code('car.py','made.py','parts.py','write.py'),os.path.exists(f'{R}/model/model.glb'),json.dumps(spec,sort_keys=True))
+    pick=[x for x in mesh.LAB if x in r.get('IRON',parts.IRON)]; hi=H(made_('cut.npz'),made_('fit.npz'),pick,code('iron.py'))
+    if stale('iron',hi,['iron.npz']):
+        w=w or W('whole.npz'); P,V_,F_,par=ironing.refine(np.load('fit.npz')['P'],w.V,w.F,np.isin(L,[mesh.LAB.index(x) for x in pick]),L=L); P,NV=ironing.iron(P,F_,np.isin(L[par],[mesh.LAB.index(x) for x in pick])); np.savez('iron.npz',P=P,V=V_,F=F_,par=par,N=NV); done('iron',hi); say('表面燙平了')
+    only=a[a.index('只')+1].split(',') if '只' in a else None; h3=H(made_('cut.npz'),made_('iron.npz'),const,body('dress'),code('car.py','made.py','parts.py','write.py'),os.path.exists(f'{R}/model/model.glb'),json.dumps(spec,sort_keys=True))
     if only or stale('dress',h3,['raw.glb']):
-        w=w or W('whole.npz'); X0=w.X.copy(); w2=object.__new__(W); w2.V,w2.F,w2.S,w2.C,w2.part=np.load('fit.npz')['P'],w.F,w.S,w.C,w.part; w2.geo(); g=Dress(w2,X0,spec,axles); mesh.LAB[:]=[str(x) for x in d['names']]; g.L[:]=L; g.N0=w.N; r['dress'](g); g.finish(); G=g.G
-        if only: must=('前輪圈','後輪圈','前輪胎','後輪胎','頭燈','尾燈','煞車燈','定位燈','後方向燈','車牌'); G={k_:v for k_,v in G.items() if k_.split()[0] in must or any(k_.startswith(o) for o in only)}
+        w=w or W('whole.npz'); q=np.load('iron.npz'); X0=w.X.copy(); w2=object.__new__(W); w2.V,w2.F,w2.S,w2.C,w2.part=q['P'][:len(w.V)],w.F,w.S,w.C,w.part; w2.geo(); w2.fine=(q['P'],q['F'],q['par'],q['N']); g=Dress(w2,X0,spec,axles); mesh.LAB[:]=[str(x) for x in d['names']]; g.L[:]=L; g.N0=w.N; r['dress'](g); g.finish(); G=g.G
+        if only: must=('把手','消音器','前輪圈','後輪圈','前輪胎','後輪胎','頭燈','尾燈','煞車燈','定位燈','後方向燈','車牌'); G={k_:v for k_,v in G.items() if k_.split()[0] in must or any(k_.startswith(o) for o in only)}
         write.write('part.raw.glb' if only else 'raw.glb',G,g.M,g.anchors,{'車名':spec['name'],'作者':r.get('AUTHOR','使用者（外形）、Claude（切零件、比例、材質）'),'授權':r.get('LICENCE','保留所有權利，只供 Powerband 使用'),'版本':1},(g.front,g.rear)); json.dump(g.tol,open('tol.json','w'),ensure_ascii=False); only or done('dress',h3); say('組好',len(G),'個物件')
     if '快' in a: return
-    tol=json.load(open('tol.json')); loose=3 if '粗' in a or only else 1; own=[f'{k_}={round(v*loose,2) if v>.1 else v}' for k_,v in sorted(tol.items(),key=lambda x:len(x[0]))]; h4=0 if only else H(made_('raw.glb'),own,code('slim.mjs')); run=lambda *c,**k_:sp.run(c,capture_output=True,text=True,**k_); pack=lambda s_,b_:run('node','glb.mjs','make',car,f'{W_}/{s_}',f'{W_}/{b_}',f'{W_}/{b_}.json',cwd=TOOLS)
+    tol=json.load(open('tol.json')); loose=3 if '粗' in a or only else 1; own=[f'{k_}={round(v*loose,2) if v>.1 else v}' for k_,v in sorted(tol.items(),key=lambda x:len(x[0]))]; h4=0 if only else H(made_('raw.glb'),own,code('slim.mjs','slim_work.mjs')); run=lambda *c,**k_:sp.run(c,capture_output=True,text=True,**k_); pack=lambda s_,b_:run('node','glb.mjs','make',car,f'{W_}/{s_}',f'{W_}/{b_}',f'{W_}/{b_}.json',cwd=TOOLS)
     def ok(q,what): q.returncode and sys.exit(f'{what}失敗：\n{(q.stdout+q.stderr)[-900:]}'); return q.stdout
     raw,slim=('part.raw.glb','part.glb') if only else ('raw.glb','slim.glb')
     if only or stale('slim',h4,['slim.glb','full.bin','bare.bin']):
