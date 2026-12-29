@@ -12,8 +12,8 @@ export async function createStage(canvas, labelBox, o = {}) {
   renderer.autoClear = false; renderer.setClearColor(0, 0); renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.toneMapping = T.NoToneMapping;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .1, 200), D = Math.PI / 180;
 
-  /* studio light: a few bright panels baked into a reflection map */
-  { const env = new T.Scene(); env.background = new T.Color(0x17191d);
+  /* studio light: a pale blue room with a few bright panels, baked into a reflection map */
+  { const env = new T.Scene(); env.background = new T.Color(.548, .622, .786);
     const panel = (x, y, z, w, h, c) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicNodeMaterial({ color: c, side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
     panel(1, 9, 2, 9, 4, 0xffffff); panel(9, 3, 4, 2, 9, 0xfffaf2); panel(-9, 2, 5, 1.6, 9, 0xe9ecef); panel(0, -8, 0, 14, 14, 0x121417); panel(0, 3, -10, 14, 2, 0xb8bcc2); panel(3, 1, 10, 1.4, 7, 0xaeb2b8);
     const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture; pm.dispose(); }
@@ -189,7 +189,7 @@ export async function createStage(canvas, labelBox, o = {}) {
     const W = canvas.width, H = canvas.height; if (acc && acc.width === W && acc.height === H) return; if (acc) { acc.dispose(); shot.dispose(); }
     acc = new T.RenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: false }); shot = new T.RenderTarget(W, H, { samples: 4 }); one.value = shot.texture; all.value = acc.texture; trail = false;
   }
-  const take = () => { renderer.setRenderTarget(shot); renderer.clear(); renderer.render(scene, cam); }, show = q => { renderer.setRenderTarget(null); renderer.clear(); q.render(renderer); };
+  const take = () => { renderer.setRenderTarget(shot); renderer.clear(); renderer.render(scene, cam); }, show = q => { renderer.setRenderTarget(null); renderer.autoClear = true; q.render(renderer); renderer.autoClear = false; };      // not renderer.clear(): without a target, on WebGL 2, it wipes the picture drawn last (three.js 0.188)
 
   const v3 = new T.Vector3();
   let glow = 0;
