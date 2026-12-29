@@ -1,16 +1,18 @@
 /* The camera in use: asks one of cameras/ where to stand and how to look, and sets the lens of three.js by it. */
 import { clamp } from '../util.js';
-import { CAMERAS } from './cameras/index.js';
+import { SHOTS } from './cameras/index.js';
 
 const T = THREE;
 export function camera(cam) {
   /* p, t: where it stands and what it looks at. fov: angle of the lens, up and down. soft: out of focus all over. blur: out of focus at the horizon (both as a share of the height). clear: up to this distance everything is sharp. fade: so many metres further on the blur is complete.
      own: what the camera in use wants to remember. orbit: how far the user has turned (a sideways, b up) and zoomed.  ax, pit: how the vehicle squats, from scene.js */
-  const C = { hot: 0, p: new T.Vector3(), t: new T.Vector3(), fov: .7, near: .06, roll: 0, soft: 0, blur: 0, clear: 1e4, fade: 40, own: {}, orbit: { a: 0, b: 0, zoom: 1 }, held: null, use: CAMERAS[0], pit: 0, pv: 0, ax: 0, lv: 0 }, ray = new T.Raycaster();
-  let k = null, F = null;
+  const C = { hot: 0, p: new T.Vector3(), t: new T.Vector3(), fov: .7, near: .06, roll: 0, soft: 0, blur: 0, clear: 1e4, fade: 40, own: {}, orbit: { a: 0, b: 0, zoom: 1 }, held: null, use: SHOTS[0].shot, pit: 0, pv: 0, ax: 0, lv: 0 }, ray = new T.Raycaster();
+  /* set: the settings of the view, by name. What the caller leaves out has its default; one that depends on the vehicle must come from the caller */
+  const plain = c => Object.fromEntries(c.settings.filter(q => typeof q.value === 'number').map(q => [q.id, q.value]));
+  let k = null, F = null, set = plain(SHOTS[0]);
   /* on: { V, here, time, fresh, W, H }.  free = the free part of the picture {x, y, w, h} in page pixels, so that nothing important hides behind the controls */
   function aim(o, dt, free, on) {
-    F = free; k = { o, dt, asp: F.w / F.h, ...on }; Object.assign(C, { near: .06, roll: 0, soft: 0, blur: 0 }); C.use.aim(C, k);
+    F = free; k = { o, dt, asp: F.w / F.h, set: { ...set, ...o.set }, ...on }; Object.assign(C, { near: .06, roll: 0, soft: 0, blur: 0 }); C.use.aim(C, k);
     cam.position.copy(C.p); cam.up.set(0, 1, 0); cam.lookAt(C.t); if (C.roll) cam.rotateZ(C.roll);
     /* the angle is meant for the free window; the picture itself covers the whole canvas */
     cam.near = C.near; cam.fov = C.fov * 180 / Math.PI; cam.aspect = k.asp; cam.setViewOffset(F.w, F.h, -F.x, -F.y, on.W, on.H); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -18,7 +20,7 @@ export function camera(cam) {
   return {
     C, aim,
     /* another camera; true when it is not the one already in use */
-    pick(id) { const c = CAMERAS.find(c => c.id === id) || CAMERAS[0]; if (c === C.use) return false; C.use = c; C.own = {}; this.home(); return true; },
+    pick(id) { const c = SHOTS.find(c => c.id === id) || SHOTS[0]; if (c.shot === C.use) return false; C.use = c.shot; C.own = {}; set = plain(c); this.home(); return true; },
     home() { Object.assign(C.orbit, { a: 0, b: 0, zoom: 1 }); C.held = null; },
     /* the finger touches the picture at x, y; then it moves by dx, dy; two fingers move apart by a factor */
     grab(x, y) { if (!k || !C.use.grab) return; ray.setFromCamera({ x: x / k.W * 2 - 1, y: 1 - y / k.H * 2 }, cam); C.use.grab(C, k, ray.ray); },

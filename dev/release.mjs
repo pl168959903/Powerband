@@ -46,7 +46,8 @@ const fail = []; for (const j of jobs) { const [name, n, o] = await test(...j); 
 if (moved.length > 6) log(`改了 ${moved.length} 台車，網頁只試了前 6 台`); if (fail.length) stop(...fail, sound && fail.join().includes('聲音') ? '聲音是使用者同意的新樣子時，先執行 ./snd base <車>，提交後再發版' : ''); if (dry) { log('檢查都通過，沒有改任何檔案'); process.exit(); }
 
 /* 5. online */
-const all = changed(), out = live(); git('add', '-A', '--', ...all); git('commit', '-q', '-m', `v${next} ${note}`, ...(trailer.length ? ['-m', trailer.join('\n')] : []));
+const all = changed(), out = live(); git('reset', '-q'); git('add', '-A', '--', ...all);      // reset: a file already staged as deleted or moved could not be added again
+ git('commit', '-q', '-m', `v${next} ${note}`, ...(trailer.length ? ['-m', trailer.join('\n')] : []));
 for (let i = 0; ; i++) try { git('push', '-q', 'origin', 'HEAD:main'); break; } catch (e) { if (i >= 4 || /rejected|denied|403/.test(e.stderr)) stop('推送失敗（已提交在本機）：', e.stderr); await sleep(2 ** (i + 1)); } log('已推送，等 GitHub 更新網站');
 const load = f => { try { return run('curl', ['-fsSL', '--compressed', '--max-time', '30', `${SITE}${f}?r=${Date.now()}`], { encoding: 'buffer' }); } catch (e) { return Buffer.alloc(0); } }, sha = b => createHash('sha1').update(b).digest('hex');
 for (let i = 0; !load('src/version.js').toString().includes(`'${next}'`); i++) { if (i > 40) stop('推送成功，但 7 分鐘後線上還是舊版，請看 GitHub 的 Actions 頁'); await sleep(10); }

@@ -11,6 +11,7 @@ export function read(d, byId) {
     s.v = 5; const p = byId(s.id), c = s.cfg; if (p && c) { const own = Object.keys(c).some(k => JSON.stringify(c[k]) !== JSON.stringify(p.cfg[k]) && !(k === 'uneq' && !c.uneq) && !(k === 'primary' && c.primary / p.cfg.primary > .9 && c.primary / p.cfg.primary < 1.3)); if (!own) s.cfg = null; }
   }
   if (s && s.v === 5) { s.v = 6; if (s.mix && s.mix.vol === .7) s.mix.vol = 1; }      // the old starting volume
+  if (s && s.v === 6 && !s.opt) s.opt = s.d ? { 'flyby.d': +s.d } : {};                // before 1.18 the distance from the road was the only setting of a view that was kept
   return s && s.v === 6 && byId(s.id) && (!s.cfg || s.cfg.cyl) ? s : null;
 }
 /* calls f with that state, as soon as it is there */

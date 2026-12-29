@@ -9,7 +9,8 @@ export const S = {
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
-  env: 'open', cam: 'road', seat: 'out', spk: touch, road: true, pass: { d: 5, v0: 0 },   // where one listens: the camera decides whether that is at the roadside, or else in which seat. pass: metres from the road, km/h on the way in (0 = pick for this car)
+  env: 'open', cam: 'road', seat: 'out', spk: touch, road: true,   // where one listens: the view in use (cam) decides whether that is at the roadside, or else in which seat
+  opt: {},                                            // the settings of the views that the user has changed, by their key (view3d/cameras/index.js)
   ctl: { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 },
   snap: null, trace: null,                            // the last report of the engine, and the pressure in cylinder 1
   curve: [], pull: [],                                // the calculated curve, and the one just being driven
@@ -24,8 +25,15 @@ export const emit = (name, ...a) => { let ok = true; for (const f of ears[name] 
 export const byId = id => S.cars.find(p => p.id === id);
 export function begin(cars, first, places, cams) { Object.assign(S, { cars, first, places, cams }); S.preset = byId(first); S.cfg = copy(S.preset.cfg); }
 export const same = () => JSON.stringify(S.cfg) === JSON.stringify(S.preset.cfg);
-/* another camera, and with it the place where one listens. The last seat is kept for the other views, where nobody stands at the roadside */
-export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0]; S.cam = c.id; S.road = c.hear === 'road'; if (!S.road) S.seat = c.hear; }
+/* the view in use: { id, shot, group, settings }. Another one brings with it the place where one listens. The last seat is kept for the other pages, where nobody stands at the roadside */
+export const cam = () => S.cams.find(c => c.id === S.cam);
+export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0], { hear } = c.shot; S.cam = c.id; S.road = hear === 'road'; if (!S.road) S.seat = hear; }
+/* the settings of the view in use. A value is what the user has set, or else the default, which may depend on the vehicle: then car says what it can do (drive.js) */
+export const setting = id => cam().settings.find(q => q.id === id), allSettings = () => [...new Map(S.cams.flatMap(c => c.settings).map(q => [q.key, q])).values()];
+export const valueOf = (q, car) => S.opt[q.key] ?? (typeof q.value === 'function' ? q.value(car) : q.value);
+export function setOpt(q, v) { if (v === q.value) delete S.opt[q.key]; else S.opt[q.key] = v; }
+/* metres from the road to the listener: the setting d of a view at the roadside */
+export const dist = () => { const q = setting('d'); return q ? valueOf(q) : 5; };
 /* where the listener is: behind the vehicle, on board, or (only while that view is open) at the roadside */
 export const place = () => S.road && S.view === 'listen' ? 'road' : S.seat;
 export const litres = () => (S.cfg.rotors || S.cfg.cyl.length) * Core.swept(S.cfg) / 1e3;      // a rotary is counted by one chamber per rotor, as its makers do

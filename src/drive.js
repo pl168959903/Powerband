@@ -1,7 +1,7 @@
 /* What the driver does: start, stop, pedals, gears, load, and the run past the listener. Changes S.ctl, draws nothing. */
 import { ignite, live, send, setCtl } from './audio/host.js';
 import { Core } from './sim/core.js';
-import { S, emit, on } from './state.js';
+import { S, dist, emit, on, setting, valueOf } from './state.js';
 import { clamp, touch } from './util.js';
 
 let crankT = 0, starting = false, after = null, latched = false, held = 0, foot = false, lastS = 0, tHold = 0;
@@ -35,7 +35,9 @@ export function sweeping(s) { if (S.ctl.mode === 'sweep') { const q = S.pull[S.p
 
 /* at the roadside the vehicle rushes past the line */
 export const topSpeed = () => S.curve.length ? Core.perf(S.curve, S.cfg).vmax : 160, gearKmh = g => S.cfg.redline / 9.5493 / (S.cfg.gears[g] * S.cfg.final) * S.cfg.tyre * 3.6;
-export const inSpeed = () => S.pass.v0 || Math.round((S.cfg.cvt ? 45 : clamp(gearKmh(Math.min(2, S.cfg.gears.length - 1)) * .72, 50, 160)) / 5) * 5;
+/* what the settings of a view may need to know about the vehicle, in km/h. top: how fast it can go. brisk: a good speed to come in at */
+export const car = { get top() { return topSpeed(); }, get brisk() { return Math.round((S.cfg.cvt ? 45 : clamp(gearKmh(Math.min(2, S.cfg.gears.length - 1)) * .72, 50, 160)) / 5) * 5; } };
+export const inSpeed = () => { const q = setting('v0'); return q ? valueOf(q, car) : car.brisk; };
 /* the sound fades out, the vehicle is moved, and the sound fades in again */
 const jump = f => { clearTimeout(tHold); send({ road: { hold: true } }); tHold = setTimeout(() => { f(); send({ road: { hold: false } }); }, live === 'page' ? 0 : 260); };
 export function startDash() {
@@ -46,4 +48,6 @@ export function startDash() {
 }
 export function endDash(now) { if (!S.dash) return; const a = S.dash.auto; S.dash = null; emit('ear'); const f = () => { setCtl({ auto: a, gear: 0, mode: 'free', thr: held }); send({ park: 1 }); emit('thr', held); emit('gear'); emit('mode'); emit('auto'); }; if (now) { clearTimeout(tHold); f(); send({ road: { hold: false } }); } else jump(f); }
 export function takeOver() { if (!S.dash) return; if (!S.dash.go) return endDash(1); const a = S.dash.auto; S.dash = null; setCtl({ auto: a }); emit('auto'); emit('ear'); }   // the driver touches a pedal: the car is theirs from here on
-export function watchDash(s) { if (lastS < 0 && s.s >= 0 && s.s < 30 && s.v > 3) S.linePass = { v: s.v, up: Core.Pass.pitch(-60, s.v, S.pass.d), dn: Core.Pass.pitch(60, s.v, S.pass.d) }; lastS = s.s; if (S.dash && S.dash.go && performance.now() - S.dash.t > 900 && s.s > clamp(s.v * 5, 70, 270)) endDash(); }
+export function watchDash(s) { if (S.road && lastS < 0 && s.s >= 0 && s.s < 30 && s.v > 3) S.linePass = { v: s.v, up: Core.Pass.pitch(-60, s.v, dist()), dn: Core.Pass.pitch(60, s.v, dist()) }; lastS = s.s; if (S.dash && S.dash.go && performance.now() - S.dash.t > 900 && s.s > clamp(s.v * 5, 70, 270)) endDash(); }
+/* what a button among the settings of a view can do: `does` names one of these. on: it is under way, and pressing again stops it */
+export const DOES = { dash: { press: startDash, on: () => !!S.dash } };

@@ -19,13 +19,15 @@ import picker from './ui/picker.js';
 import loadMachine from './ui/load.js';
 import curves from './ui/curves.js';
 import data from './ui/data.js';
+import angles from './ui/angles.js';
+import scenery from './ui/scenery.js';
 import listen from './ui/listen.js';
 import install from './ui/install.js';
-import { CAMERAS } from './view3d/cameras/index.js';
+import { SHOTS } from './view3d/cameras/index.js';
 import { PLACES } from './view3d/places/index.js';
 
 /* a new panel is added here. They hear of an event in this order: checks first, because the others build on its marks; engine before crank, because it turns the crank */
-const PANELS = [checks, engine, crank, cockpit, nav, settings, gearbox, picker, loadMachine, curves, data, listen, install];
+const PANELS = [checks, engine, crank, cockpit, nav, settings, gearbox, picker, loadMachine, curves, data, angles, scenery, listen, install];
 
 let last = performance.now(), tSlow = 0, tScope = 0;
 function loop(now) {
@@ -36,7 +38,7 @@ function loop(now) {
   if (now - tScope > 200) { tScope = now; emit('scope'); }
 }
 vehicles.then(({ cars, first }) => {
-  begin(cars, first, PLACES, CAMERAS); beginSound(); for (const panel of PANELS) panel();
+  begin(cars, first, PLACES, SHOTS); beginSound(); for (const panel of PANELS) panel();
   whenReady(d => {
     const kept = read(d, byId); if (kept) restore(kept); for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
     firstPaint(); requestAnimationFrame(loop);

@@ -1,7 +1,7 @@
 /* Engine host: the engine runs in the page until sound is on, then on the audio thread. The only part that touches Web Audio. */
 import { workletSource } from './threads.js';
 import { Core } from '../sim/core.js';
-import { S, emit, place } from '../state.js';
+import { S, dist, emit, place } from '../state.js';
 import { touch } from '../util.js';
 
 export let sim = null, live = 'page';      // live: page, worklet or script (worklets blocked)
@@ -55,7 +55,7 @@ export const takeBang = () => { const b = boom; boom = 0; return b; };      // t
 /* silencer, body, ground and listening place: five filters worked out from this engine's own dimensions (core.js, acoustics) */
 export function setPath() {
   if (!ac) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), place()]); if (key === pathKey) return;
-  const first = !pathKey, put = () => { const on = place() === 'road'; paths.forEach((c, i) => { c.disconnect(); if (on && ear.join) c.connect(ear.join, 0, i < 2 ? 0 : 1); else if (on) c.connect(ear, 0, i < 2 ? 0 : 1); else c.connect(gain); }); ear.disconnect(); if (on) ear.connect(gain); send({ road: { on, d: S.pass.d, hold: false, key: Math.random() } });
+  const first = !pathKey, put = () => { const on = place() === 'road'; paths.forEach((c, i) => { c.disconnect(); if (on && ear.join) c.connect(ear.join, 0, i < 2 ? 0 : 1); else if (on) c.connect(ear, 0, i < 2 ? 0 : 1); else c.connect(gain); }); ear.disconnect(); if (on) ear.connect(gain); send({ road: { on, ...on && { d: dist() }, hold: false, key: Math.random() } });
     Core.acoustics(S.cfg, place(), ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setOut(); setMute(); };
   pathKey = key; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);   // dip for a moment so the change does not click
 }

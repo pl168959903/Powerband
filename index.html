@@ -46,6 +46,8 @@
 <link rel="modulepreload" href="src/ui/load.js">
 <link rel="modulepreload" href="src/ui/curves.js">
 <link rel="modulepreload" href="src/ui/data.js">
+<link rel="modulepreload" href="src/ui/angles.js">
+<link rel="modulepreload" href="src/ui/scenery.js">
 <link rel="modulepreload" href="src/ui/listen.js">
 <link rel="modulepreload" href="src/view3d/scene.js">
 <link rel="modulepreload" href="src/view3d/veh.js">
@@ -53,11 +55,14 @@
 <link rel="modulepreload" href="src/view3d/panel.js">
 <link rel="modulepreload" href="src/view3d/camera.js">
 <link rel="modulepreload" href="src/view3d/cameras/index.js">
-<link rel="modulepreload" href="src/view3d/cameras/road.js">
+<link rel="modulepreload" href="src/view3d/cameras/flyby/index.js">
+<link rel="modulepreload" href="src/view3d/cameras/flyby/pan.js">
 <link rel="modulepreload" href="src/view3d/math.js">
 <link rel="modulepreload" href="src/view3d/cameras/lens.js">
-<link rel="modulepreload" href="src/view3d/cameras/tail.js">
-<link rel="modulepreload" href="src/view3d/cameras/driver.js">
+<link rel="modulepreload" href="src/view3d/cameras/chase/index.js">
+<link rel="modulepreload" href="src/view3d/cameras/chase/orbit.js">
+<link rel="modulepreload" href="src/view3d/cameras/driver/index.js">
+<link rel="modulepreload" href="src/view3d/cameras/driver/seat.js">
 <link rel="modulepreload" href="src/view3d/flame.js">
 <link rel="modulepreload" href="src/view3d/surface.js">
 <link rel="modulepreload" href="src/view3d/places/index.js">
@@ -97,12 +102,15 @@
 
     <section id="v-listen" class="v" hidden>
       <canvas id="sceneCv" role="img" aria-label="車輛的 3D 畫面，拖曳可以轉動視角"></canvas><p id="sceneMsg" role="status" hidden>載入車輛模型…</p>
-      <div class="tools"><div class="seg" id="earSeg" role="group" aria-label="聽聲角度"></div><select id="envSel" aria-label="地點"></select></div>
+      <div id="views">
+        <div class="tools"><div class="seg" id="viewSeg" role="group" aria-label="觀賞角度"></div></div>
+        <div class="tools" id="shots" hidden><div class="seg" id="shotSeg" role="group" aria-label="運鏡"></div></div>
+        <div id="place"><button id="placeBtn" type="button" aria-expanded="false" aria-controls="placeBox">場景</button><div id="placeBox" role="group" aria-label="場景" hidden><span id="placeLbl">地點</span><div class="seg" id="placeSeg" role="group" aria-labelledby="placeLbl"></div></div></div>
+      </div>
       <div id="sceneGap"></div>
       <canvas id="roadCv" role="img" aria-label="俯視圖：車在路上的位置、你站的地方，以及聽到的音高變化"></canvas>
       <p class="peaks" id="lineOut" role="status"></p>
-      <p class="note" id="earHelp"></p>
-      <div id="roadRows" role="group" aria-label="衝線設定"><label for="passV"><span>進場車速</span><input type="range" id="passV" min="20" max="200" step="5"><output id="passVo"></output></label><label for="passD"><span>離路邊</span><input type="range" id="passD" min="2" max="30" step="1"><output id="passDo"></output></label><button class="primary" id="dash" type="button">衝線</button></div>
+      <div id="viewSet" role="group"></div>
     </section>
 
     <section id="v-load" class="v" hidden>
@@ -199,7 +207,7 @@
         <p>每個汽缸逐步計算容積、氣門流量、燃燒與散熱，進排氣管用雙向壓力波連起來。扭力來自缸內壓力減去摩擦，聲音也從同一套計算來：每次爆炸推出的氣體，經過排氣管、消音器、鋼殼、車身和地面，才到你的耳朵。沒有使用任何錄音。</p>
         <p>消音器型式與長度、排氣口高度、頭段不等長和部分排氣閥門的開啟轉速，原廠沒有公開，是依車種估的，在「規格」的「排氣管」和「消音器與回火」裡可以改。各車的音量差縮小過，實際差距更大。</p>
         <p>轉子引擎用同一套算法：轉子的每一面當成一個汽缸，容積照殼體和轉子的形狀變化，同一個轉子的三面共用一個進氣口和一個排氣口。</p>
-        <p>車重、齒比和終傳比採用查得到的公布值，查不到的會在「和實車對照」標成估計。凸輪、管長和流量是配合公布的馬力與扭力調出來的，不是原廠數據。「還原」會把車輛規格、聲音和聽聲頁的設定一起還原。適合比較差異和聽聲音，不能當實車調校的依據。</p>
+        <p>車重、齒比和終傳比採用查得到的公布值，查不到的會在「和實車對照」標成估計。凸輪、管長和流量是配合公布的馬力與扭力調出來的，不是原廠數據。「還原」會把車輛規格、聲音和觀賞頁的設定一起還原。適合比較差異和聽聲音，不能當實車調校的依據。</p>
         <h3>3D 車輛</h3>
         <p>車輛模型依公布的尺寸製作，94 台都對照實車照片和影片修過外型和細節，零件的位置和功能也照真車核對過。沒有放廠徽和商標，細節和真車仍會有出入。其中五台改作自 Sketchfab 作者以 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 釋出的模型，並修改過：<a href="https://sketchfab.com/3d-models/toyota-supra-mk4-3c6d255109cd4ecb882002d6fdccf71b" target="_blank" rel="noopener">Supra A80</a>（samydepapelo3）、<a href="https://sketchfab.com/3d-models/14-lamborghini-huracan-lp610-4-110a65f0051e42fc89ea37090ec52666" target="_blank" rel="noopener">Huracán</a>（S.K.）、<a href="https://sketchfab.com/3d-models/toyota-sprinter-trueno-ae86-low-poly-c18a5ec7db7a453faafdc411c20d0572" target="_blank" rel="noopener">AE86</a>（JustHandra）、<a href="https://sketchfab.com/3d-models/ducati-panigale-v4-47f87e3d70f644289e34cbff91255d0c" target="_blank" rel="noopener">Panigale V4</a>（ROY）、<a href="https://sketchfab.com/3d-models/motorcycle-yamaha-mt-07-2024-5dc9fd1a7d81449e853c12f4f8858972" target="_blank" rel="noopener">MT-07</a>（Nell_A4）。</p>
       </div>

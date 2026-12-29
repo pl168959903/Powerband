@@ -1,16 +1,17 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.17.0', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', CARS = 'powerband-models-', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.18.0', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', CARS = 'powerband-models-', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'three.min.js', 'src/app.js', 'src/audio/host.js', 'src/audio/threads.js', 'src/sim/core.js', 'src/state.js', 'src/util.js',
   'src/drive.js', 'src/edit.js', 'src/audio/curves.js', 'src/io/store.js', 'src/io/cars.js', 'src/version.js', 'src/ui/nodata.js', 'src/ui/checks.js',
   'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/dom.js', 'src/ui/groups.js', 'src/ui/engine.js', 'src/view3d/stage.js', 'src/ui/crank.js',
   'src/ui/cockpit.js', 'src/ui/nav.js', 'src/ui/settings.js', 'src/ui/gearbox.js', 'src/ui/picker.js', 'src/ui/load.js', 'src/ui/curves.js',
-  'src/ui/data.js', 'src/ui/listen.js', 'src/view3d/scene.js', 'src/view3d/veh.js', 'src/io/models.js', 'src/view3d/panel.js', 'src/view3d/camera.js',
-  'src/view3d/cameras/index.js', 'src/view3d/cameras/road.js', 'src/view3d/math.js', 'src/view3d/cameras/lens.js', 'src/view3d/cameras/tail.js',
-  'src/view3d/cameras/driver.js', 'src/view3d/flame.js', 'src/view3d/surface.js', 'src/view3d/places/index.js', 'src/view3d/places/motorway.js',
-  'src/view3d/places/garage.js', 'src/view3d/places/tunnel.js', 'src/view3d/post.js', 'src/view3d/textures.js', 'src/ui/roadmap.js', 'src/ui/install.js',
-  'src/io/pwa.js', 'data/cars.json', 'sky.bin', 'manifest.webmanifest', 'icons/icon-192.png'
+  'src/ui/data.js', 'src/ui/angles.js', 'src/ui/scenery.js', 'src/ui/listen.js', 'src/view3d/scene.js', 'src/view3d/veh.js', 'src/io/models.js',
+  'src/view3d/panel.js', 'src/view3d/camera.js', 'src/view3d/cameras/index.js', 'src/view3d/cameras/flyby/index.js', 'src/view3d/cameras/flyby/pan.js',
+  'src/view3d/math.js', 'src/view3d/cameras/lens.js', 'src/view3d/cameras/chase/index.js', 'src/view3d/cameras/chase/orbit.js',
+  'src/view3d/cameras/driver/index.js', 'src/view3d/cameras/driver/seat.js', 'src/view3d/flame.js', 'src/view3d/surface.js', 'src/view3d/places/index.js',
+  'src/view3d/places/motorway.js', 'src/view3d/places/garage.js', 'src/view3d/places/tunnel.js', 'src/view3d/post.js', 'src/view3d/textures.js',
+  'src/ui/roadmap.js', 'src/ui/install.js', 'src/io/pwa.js', 'data/cars.json', 'sky.bin', 'manifest.webmanifest', 'icons/icon-192.png'
 ];
 
 self.addEventListener('install', e => e.waitUntil((async () => {

@@ -1,7 +1,7 @@
 /* Standing at the roadside with a long lens. */
-import { clamp } from '../../util.js';
-import { mix, smooth } from '../math.js';
-import { focus, rolling, tremor, wander, whole } from './lens.js';
+import { clamp } from '../../../util.js';
+import { mix, smooth } from '../../math.js';
+import { focus, rolling, tremor, wander, whole } from '../lens.js';
 
 const T = THREE, at = new T.Vector3(), from = new T.Vector3();
 /* the lens snaps to its new length and overshoots a little */
@@ -9,11 +9,11 @@ const punch = u => u <= 0 ? 0 : 1 - Math.exp(-5.5 * u) * (Math.cos(5.6 * u) + .9
 const HAND = .007;    // how far the camera in the hand sways, slowly, also while the vehicle stands: share of the picture's height
 const HOLD = .6;      // seconds after the line during which the lens stays as it is
 export default {
-  id: 'road', name: '路邊', hear: 'road', edge: .75,
-  aim(C, { o, V, here, dt, time, fresh, asp }) {
+  id: 'road', name: '轉頭跟拍', hear: 'road', edge: .75,
+  aim(C, { o, V, here, dt, time, fresh, asp, set }) {
     const m = V.meta, bk = !!m.bike, L = m.L, hw = V.half, top = V.top, s = o.s, v = o.v, Q = C.own, go = v > 3 && !o.calm, mo = rolling(v);
     /* stand back until the whole vehicle fits into the picture. What one hears still counts from the distance that was chosen.  In rooms there is a wall behind: there the lens gets wider instead */
-    const widest = 1.15 / Math.max(1, asp * .55), far = here.camera.far || 1e3, mid = top * .47; let z = Math.min(Math.max(o.d, hw + .9), far);
+    const widest = 1.15 / Math.max(1, asp * .55), far = here.camera.far || 1e3, mid = top * .47; let z = Math.min(Math.max(set.d, hw + .9), far);
     const fit = (z, x) => whole(from.set(0, here.camera.height(z), z), at.set(x, mid, 0), V.box, asp, .88, .92, x); while (z < far && fit(z, 0).fov > widest) z = Math.min(z + .1, far);
     const h = here.camera.height(z), ah = s < 0 ? Math.min(0, s + v * .10) : s, r = Math.hypot(ah, z), si = z / r, co = Math.abs(ah) / r, aw = (L * si + 2 * hw * co) / r, av = (top + L * .10 * co) / r, ahead = fit(z, ah), now = fit(z, s);
     const f = Math.max(clamp(2 * Math.atan(Math.max(aw / (bk ? .50 : .66) / 2 / asp, av / .56 / 2)), .024, widest), Math.min(ahead.fov, 1.7)), dist = Math.hypot(s, z);
