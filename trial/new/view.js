@@ -1,7 +1,7 @@
 /* The picture with the new renderer: WebGPU where there is one, else WebGL 2 with the same shaders.
    Order: what the surfaces are like (normals, depth, movement) → occlusion and reflections from the picture → the scene → anti-aliasing over time → streaks → glow and film */
 import * as T from 'three/webgpu';
-import { pass, mrt, sample, uniform, texture, screenUV, uv, vec2, vec3, vec4, float, Fn, mix, step, pow, max, clamp, fract, sin, dot, exp, atan, length, normalView, velocity, velocityViewZ, packNormalToOctahedral, unpackOctahedralToNormal, builtinAOContext, builtinIndirectSpecularContext, screenCoordinate, If, Loop, int } from 'three/tsl';
+import { pass, mrt, sample, uniform, texture, screenUV, uv, vec2, vec3, vec4, float, Fn, mix, step, pow, max, clamp, fract, sin, dot, luminance, smoothstep, exp, atan, length, normalView, velocity, velocityViewZ, packNormalToOctahedral, unpackOctahedralToNormal, builtinAOContext, builtinIndirectSpecularContext, screenCoordinate, If, Loop, int } from 'three/tsl';
 import { ao } from '../lib/tsl/display/GTAONode.js';
 import { ssr } from '../lib/tsl/display/SSRNode.js';
 import { traa } from '../lib/tsl/display/TRAANode.js';
@@ -27,7 +27,8 @@ export async function create(cv, url, { webgl = false, step: said = () => {} } =
   const shine = uniform(0).onObjectUpdate(({ material }) => material.userData.shine || 0), pre = pass(S, cam); pre.transparent = false; pre.setMRT(mrt({ output: vec4(packNormalToOctahedral(normalView), shine, 1), velocity: vec3(velocity, velocityViewZ) }));
   const surf = pre.getTextureNode(), depth = pre.getTextureNode('depth'), speed = pre.getTextureNode('velocity'), normal = sample(p => unpackOctahedralToNormal(surf.sample(p).xy), screenUV), beauty = pass(S, cam);
   const occ = ao(depth, normal, cam); occ.resolutionScale = .5; occ.radius.value = .55; occ.thickness.value = .9; occ.scale.value = 1.15; occ.samples.value = 18; occ.useTemporalFiltering = true;
-  const refl = ssr(reprojectedBeauty(beauty, pre), depth, normal, { camera: cam, metalnessNode: surf.b }); refl.resolutionScale = .5; refl.maxDistance.value = 7; refl.thickness.value = .12; refl.quality.value = .5;
+  const was = reprojectedBeauty(beauty, pre), dim = uniform(1), shown = sample(p => { const c = was.sample(p).toVar(); return vec4(c.rgb, c.a.mul(mix(1, smoothstep(1.4, .8, luminance(c.rgb)), dim))); }, screenUV);   // not the lamps: thin and bright, they come out as white specks, and car.js draws their reflections smoothly anyway
+  const refl = ssr(shown, depth, normal, { camera: cam, metalnessNode: surf.b }); refl.resolutionScale = 1; refl.maxDistance.value = 7; refl.thickness.value = .12; refl.quality.value = .5;
   const uSsr = uniform(1), much = uniform(1).onObjectUpdate(({ material }) => material.userData.occ ?? .55), aoV = mix(1, occ.getTextureNode().sample(screenUV).r, much);   // the vehicle has occlusion baked in already: less there
   const G = build(); S.add(G, V.root); V.lights(false); U.tail.value = .5; U.car.value.set(head.meta.L / 2, 1, head.meta.wide || .95);
   /* the vehicle upside down below the floor, by itself: what the floor shows softly */
@@ -49,7 +50,7 @@ export async function create(cv, url, { webgl = false, step: said = () => {} } =
   }
   let W = 0, H = 0, pr = 0, n = 0, on = { ao: true, ssr: true, aa: true }, last = '';
   return {
-    R, S, cam, V, gpu, occ, refl, pre, CAR, U, uSsr, set on(x) { on = { ...on, ...x }; }, get on() { return on; }, pixels: () => [cv.width, cv.height],
+    R, S, cam, V, gpu, occ, refl, pre, CAR, U, uSsr, dim, set on(x) { on = { ...on, ...x }; }, get on() { return on; }, pixels: () => [cv.width, cv.height],
     /* from: a camera of the old three.js, the one that the old picture uses. s: metres driven, v: metres a second */
     frame(from, s, v, w, h, ratio, dt, brake, lamp) {
       if (w !== W || h !== H || ratio !== pr) { W = w; H = h; pr = ratio; R.setPixelRatio(pr); R.setSize(W, H, false); glass.setSize(Math.max(2, W * pr >> 1), Math.max(2, H * pr >> 1)); }

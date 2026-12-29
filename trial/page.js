@@ -8,7 +8,7 @@ import { VERSION } from '../src/version.js';
 const $ = id => document.getElementById(id), stage = $('stage'), SHOTS = [{ id: 'out', shot: out, settings: [] }], cam = new THREE.PerspectiveCamera(40, 1, .06, 3000), eye = camera(cam, SHOTS);
 const say = t => { $('say').textContent = t; $('say').hidden = !t; }, press = (id, on) => $(id).setAttribute('aria-pressed', !!on), FX = ['ao', 'ssr', 'aa'];
 let A = null, B = null, mode = 'old', cut = .5, on = { ao: true, ssr: true, aa: true }, go = false, s = 0, v = 0, t0 = 0, times = [], busy = false, trouble = '';
-$('sub').textContent = `對照 v${VERSION}，Aventador`;
+$('sub').textContent = `試做 2，對照 v${VERSION}`;
 
 /* ---------- drawing ---------- */
 const ratio = () => Math.min(devicePixelRatio || 1, 2);
