@@ -1,7 +1,7 @@
 /* The interface is a tree, and the program is laid out like it: the frame > a page > a view > what belongs to that view. A node says what it offers; what stands on the screen is what the nodes in use offer, from the top down. So a thing is added where it belongs and nowhere else.
    node     { id, name, html, boot(), below: [branch], settings: [setting], actions: [action], note }      all but id and name may be missing
    branch   { id, name, icon, show: 'pictures' | 'list' | 'tabs', of: [node], now(), go(id), picture(node), narrow }      one node of `of` is in use. Without now and go it is remembered here
-   setting  { id, name, kind: 'slide' | 'pick', inline, when() … }      get(), set(v), or else it is kept with the settings of the views (state.js)
+   setting  { id, name, kind: 'slide' | 'pick', inline, brief, when() … }      get(), set(v), or else it is kept with the settings of the views (state.js). brief: its value stands on the button of the settings
    action   { id, name, icon, main, run(), on(), stop, when() }          on: it is under way; stop: its name meanwhile
    A name may be a function. */
 export const text = x => typeof x === 'function' ? x() : x;

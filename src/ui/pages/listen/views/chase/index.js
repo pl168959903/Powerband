@@ -1,8 +1,4 @@
-/* Third person: the camera goes along with the vehicle. */
-import close from './close.js';
-import drone from './drone.js';
-import front from './front.js';
+/* Third person: going along with the vehicle and turning around it as one likes. */
 import orbit from './orbit.js';
-import side from './side.js';
 
-export default { id: 'chase', name: '第三人稱', shots: [orbit, side, front, drone, close] };
+export default { id: 'chase', name: '第三人稱', shots: [orbit] };

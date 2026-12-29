@@ -11,11 +11,13 @@ export default {
     sky: [.30, .40, .60], horizon: [.92, .72, .50], ground: [.10, .085, .06], above: [[.42, .52, .66], [.19, .29, .50], [.095, .145, .26]], glow: [[1.5, .82, .34], [3, 2, 1]]
   },
   fog: .0011, back: [.13, .14, .145], exposure: 1.42,
-  camera: { lane: [-8, 5.1], height: z => Math.max(1.35, z * .21) },
+  camera: { lane: [-8, 5.1], height: z => Math.max(1.35, z * .21), ground: z => up(z), top: 9 },
   build
 };
+/* how high the land is beside the road */
+const up = z => z < -27 ? Math.min(5.5, (-27 - z) * .30) + Math.max(0, -48 - z) * .05 : z > 6.4 ? Math.min(3.2, (z - 6.4) * .16) + Math.max(0, z - 40) * .06 : 0;
 function build() {
-  const G = new T.Group(), X = 900, up = z => z < -27 ? Math.min(5.5, (-27 - z) * .30) + Math.max(0, -48 - z) * .05 : z > 6.4 ? Math.min(3.2, (z - 6.4) * .16) + Math.max(0, z - 40) * .06 : 0;
+  const G = new T.Group(), X = 900;
   const zs = [420, 160, 90, 40, 26, 15, 9, 6.4, 5.6, 0, -10, -20, -26.2, -27, -32, -40, -46, -60, -110, -220, -420];
   const ground = solid(extrude(zs.reverse().map(z => [z, up(z) - (z > 5.6 || z < -26.2 ? .04 : 0)]), -X, X), mat(`
     float z = P.z; vec2 w = vec2(wx, z); float road = step(-26.2, z) * step(z, 5.6), g; vec3 al;

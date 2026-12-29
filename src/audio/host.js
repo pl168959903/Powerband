@@ -10,9 +10,9 @@ export const send = o => { if (live === 'worklet') node.port.postMessage(o); els
 export const setCtl = (o, more) => { Object.assign(S.ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o, ...more }); };
 export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setCtl({ ...S.ctl, ...S.mix }); }
 
-/* the five sounds of the engine go through one filter each, then into the ears (core.js, Ears). What the surroundings scatter has a filter of its own; what goes to the walls of a tunnel or garage goes to its echo (conv) */
+/* the sounds of the vehicle (core.js, SOUNDS) go through one filter each, then into the ears (core.js, Ears). What the surroundings scatter has a filter of its own; what goes to the walls of a tunnel or garage goes to its echo (conv) */
 const fill = (c, l) => { const b = ac.createBuffer(l.length, l[0].length, ac.sampleRate); l.forEach((h, i) => b.copyToChannel(h, i)); c.buffer = b; };
-const around = () => { const c = ac.createConvolver(); c.normalize = false; fill(c, Core.scatter(ac.sampleRate)); c.connect(gain); return c; };
+const K = Core.SOUNDS, around = () => { const c = ac.createConvolver(); c.normalize = false; fill(c, Core.scatter(ac.sampleRate)); c.connect(gain); return c; };
 async function audioOn() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
@@ -26,19 +26,19 @@ async function audioOn() {
     chain(flat, sum, top, half, lim, ac.destination); chain(small, F('lowpass', 260), F('lowpass', 260), comp(-10, 6, 6, .004, .15), G(.6), sum); chain(small, F('highpass', 260), F('highpass', 260), comp(-1, 2, 2, .003, .12), G(1.6), sum);
     chain(small, F('lowpass', 260), F('highpass', 45), comp(-24, 6, 4, .004, .2), bend, F('highpass', 380, .8), F('highpass', 380, .8), F('lowpass', 2200, .6), G(.35), sum);
     gain.connect(dry); walls.connect(conv); conv.connect(wet); for (const g of [dry, wet]) { g.connect(flat); g.connect(small); } setEnv(); setOut(true);
-    paths = [0, 1, 2, 3, 4].map(() => { const c = ac.createConvolver(); c.normalize = false; return c; });
+    paths = Array.from({ length: K }, () => { const c = ac.createConvolver(); c.normalize = false; return c; });
   }
   await ac.resume();
   const carry = { ...sim.carry(), w: 0, thr: 0 }, opt = { cfg: S.cfg, ctl: { ...sim.ctl, ...S.ctl, ...S.mix, start: 0, ign: 0 }, carry };
   try {
     const url = URL.createObjectURL(new Blob([workletSource()], { type: 'text/javascript' }));
     if (!ac.engineReady) { await ac.audioWorklet.addModule(url); ac.engineReady = true; }
-    node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, numberOfOutputs: 5, outputChannelCount: [1, 1, 1, 1, 1], processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet';
-    const ear = new AudioWorkletNode(ac, 'ears', { numberOfInputs: 5, numberOfOutputs: 3, outputChannelCount: [2, 1, 1], channelCount: 1, channelCountMode: 'explicit' }); paths.forEach((c, i) => { node.connect(c, i); c.connect(ear, 0, i); }); ear.connect(gain); ear.connect(around(), 1); ear.connect(walls, 2);
+    node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, numberOfOutputs: K, outputChannelCount: Array(K).fill(1), processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet';
+    const ear = new AudioWorkletNode(ac, 'ears', { numberOfInputs: K, numberOfOutputs: 3, outputChannelCount: [2, 1, 1], channelCount: 1, channelCountMode: 'explicit' }); paths.forEach((c, i) => { node.connect(c, i); c.connect(ear, 0, i); }); ear.connect(gain); ear.connect(around(), 1); ear.connect(walls, 2);
   } catch (e) {                       // worklets blocked: same engine, fed from the page
     sim.fs = ac.sampleRate; sim.configure(S.cfg); Object.assign(sim.ctl, { start: 0, ign: 0 }); sim.w = 0;
-    const split = ac.createChannelSplitter(5), join = ac.createChannelMerger(5); node = ac.createScriptProcessor(1024, 0, 5); node.onaudioprocess = ev => { const b = i => ev.outputBuffer.getChannelData(i); sim.render(b(0), b(1), 1024, b(2), b(3), b(4)); }; live = 'script';
-    ears = new Core.Ears(ac.sampleRate); const by = ac.createScriptProcessor(1024, 5, 4), out = ac.createChannelSplitter(4), two = ac.createChannelMerger(2); by.onaudioprocess = ev => { const i = k => ev.inputBuffer.getChannelData(k), o = k => ev.outputBuffer.getChannelData(k); ears.run([0, 1, 2, 3, 4].map(i), o(0), o(1), o(2), 1024, sim.s, sim.v, sim.cfg, o(3)); };
+    const split = ac.createChannelSplitter(K), join = ac.createChannelMerger(K); node = ac.createScriptProcessor(1024, 0, K); node.onaudioprocess = ev => { const [a, b, ...more] = paths.map((_, i) => ev.outputBuffer.getChannelData(i)); sim.render(a, b, 1024, ...more); }; live = 'script';
+    ears = new Core.Ears(ac.sampleRate); const by = ac.createScriptProcessor(1024, K, 4), out = ac.createChannelSplitter(4), two = ac.createChannelMerger(2); by.onaudioprocess = ev => { const i = k => ev.inputBuffer.getChannelData(k), o = k => ev.outputBuffer.getChannelData(k); ears.run(paths.map((_, n) => i(n)), o(0), o(1), o(2), 1024, sim.s, sim.v, sim.cfg, o(3)); };
     node.connect(split); paths.forEach((c, i) => { split.connect(c, i); c.connect(join, 0, i); }); join.connect(by); by.connect(out); out.connect(two, 0, 0); out.connect(two, 1, 1); two.connect(gain); out.connect(around(), 2); out.connect(walls, 3);
   }
   S.ctl.ign = 1; setPath(); setMute(); send({ ctl: { ign: 1 }, crank: 1 });   // only now, with the sound connected: the first second of a start is the best of it
@@ -57,7 +57,7 @@ export const takeBang = () => { const b = boom; boom = 0; return b; };      // t
 
 /* What the ears hear: silencer and body come from this engine's own dimensions (core.js, acoustics). Another engine, or another shot, which stands elsewhere: dip for a moment so that the change does not click, and wait for the first picture, which says where the ear is */
 export function setPath() {
-  if (!ac) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), S.cam, S.road && S.view !== 'listen']); if (key === pathKey) return;
+  if (!ac) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, S.cfg.axles, S.cfg.eye, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), S.cam, S.road && S.view !== 'listen']); if (key === pathKey) return;
   const first = !pathKey; pathKey = key; if (first) return put(); spot = undefined; wait = 12; dip();
 }
 const dip = () => { clearTimeout(tPath); fade(0, .008); tPath = setTimeout(put, 45); }, bank = e => e && e.cabin ? 'in' : 'out';

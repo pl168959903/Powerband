@@ -1,14 +1,14 @@
 /* All views. A view is a folder: index.js says what it is called and what can be set and done in it, and beside it stand its shots (the camera moves) and whatever else belongs to it alone. A new shot is a file there and a name in `shots`; a new view is a folder and a name in this list. What goes into the files is in src/README.md. */
 import { look } from '../../../../edit.js';
 import { S, cam } from '../../../../state.js';
-import flyby from './flyby/index.js';
+import moves from './moves/index.js';
 import chase from './chase/index.js';
 import driver from './driver/index.js';
 
-export const VIEWS = [flyby, chase, driver];
+export const VIEWS = [moves, chase, driver];
 for (const v of VIEWS) {
   v.below = [{ id: 'shot', name: '運鏡', icon: 'clap', show: 'pictures', of: v.shots, now: () => S.cam, go: look, picture: c => ({ shot: c.id, place: S.env }) }];
-  for (const n of [v, ...v.shots]) for (const q of n.settings || []) q.key ||= `${n.id}.${q.id}`;      // the name under which its value is kept; shots that share a setting write it themselves
+  for (const n of [v, ...v.shots]) for (const q of n.settings || []) q.key ||= `${n.id}.${q.id}`;      // the name under which its value is kept; where it says so itself, that name is meant
 }
 /* every shot by itself: with its view, and with all the settings that apply to it, those of the view first */
 export const SHOTS = VIEWS.flatMap(group => group.shots.map(shot => ({ id: shot.id, shot, group, settings: [...group.settings || [], ...shot.settings || []] })));

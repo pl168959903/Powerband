@@ -42,7 +42,7 @@ const state = () => ({ v: 6, id: S.preset.id, gfx: S.gfx, cfg: same() ? null : S
 export const save = () => write(state);
 /* s: what io/store.js read, already brought up to date */
 export function restore(s) {
-  S.preset = byId(s.id); S.cfg = Object.assign(copy(S.preset.cfg), s.cfg); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key]; if (typeof v === 'number') setOpt(q, clamp(v, q.min, typeof q.max === 'number' ? q.max : v)); } S.auto = S.ctl.auto = S.cfg.cvt ? 0 : +s.auto || 0;
+  S.preset = byId(s.id); S.cfg = Object.assign(copy(S.preset.cfg), s.cfg); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (typeof v === 'number' && (q.kind === 'slide' || q.options.some(o => o[0] === v))) setOpt(q, q.kind === 'slide' ? clamp(v, end(q.min), end(q.max)) : v); } S.auto = S.ctl.auto = S.cfg.cvt ? 0 : +s.auto || 0;
 }
 /* the first pass over everything, once all panels are there */
 export function firstPaint() {

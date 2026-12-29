@@ -7,7 +7,7 @@ const T = THREE;
 let still = 1; export const steady = on => { still = on ? 0 : 1; };
 export const wander = (t, k) => still * (Math.sin(t * 1.7 + k) * .5 + Math.sin(t * 3.1 + k * 2.3) * .3 + Math.sin(t * 6.7 + k * 4.1) * .2);
 export const tremor = (t, k) => still * (Math.sin(t * 43 + k * 1.7) * .45 + Math.sin(t * 27 + k * 3.1) * .35 + Math.sin(t * 59 + k * 5.3) * .2);
-/* 0 while the vehicle stands: whatever shakes must be multiplied by this, so that a parked vehicle is sharp and calm. Only the slow sway of a hand-held camera (HAND in flyby/pan.js) may stay */
+/* 0 while the vehicle stands: whatever shakes must be multiplied by this, so that a parked vehicle is sharp and calm. Only the slow sway of a hand-held camera (HAND in moves/stand.js) may stay */
 export const rolling = v => smooth(.5, 14, v);
 
 const f = new T.Vector3(), r = new T.Vector3(), u = new T.Vector3(), d = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
@@ -22,7 +22,7 @@ export function whole(p, t, box, asp, w, h, x = 0) {
   for (const [i, j, l] of HULL) { c.set((i > 0 ? box.max.x : -box.min.x) * i + x, j * box.max.y, (l > 0 ? box.max.z : -box.min.z) * l); const [a, b, z] = seen(p, t, c); if (z < .05) { k = 9; near = .05; continue; } k = Math.max(k, Math.abs(a) / asp / w, Math.abs(b) / h); near = Math.min(near, z); far = Math.max(far, z); }
   return { fov: 2 * Math.atan(k), near, far };
 }
-/* depth of field, by the distance in space, for the flyby and other camera moves: the vehicle (n: what whole() says) and all that is nearer is sharp. Behind it things get softer little by little: what is a few metres behind is still clear, the trees are soft, the hills most of all.  A real lens blurs the foreground too, but that looks wrong here.
+/* depth of field, by the distance in space, for the camera moves: the vehicle (n: what whole() says) and all that is nearer is sharp. Behind it things get softer little by little: what is a few metres behind is still clear, the trees are soft, the hills most of all.  A real lens blurs the foreground too, but that looks wrong here.
    OPEN: how wide the lens is open, in metres. As with a real lens it only shows when the vehicle fills the picture */
 const OPEN = .028;
 export function focus(C, n) { C.blur = OPEN / 2 / Math.tan(C.fov / 2) / n.far; C.clear = n.far; C.fade = Math.max(40, n.far * 1.3); }

@@ -1,4 +1,4 @@
-/* 衝線: the run past the listener. It belongs to the view Flyby and to nothing else; it ends when that view is left. */
+/* 衝線: the run past the listener. It belongs to the moves beside the road, which have such a line; it ends when they are left. */
 import { beside, live, send, setCtl } from '../../../../../audio/host.js';
 import { ensureRunning, gearKmh, inSpeed, throttle } from '../../../../../drive.js';
 import { Core } from '../../../../../sim/core.js';
@@ -19,7 +19,7 @@ function end(now) { if (!S.dash) return; S.dash = null; S.ctl.auto = S.auto; emi
 function hand() { if (!S.dash) return; if (!S.dash.go) return end(1); S.dash = null; setCtl({ auto: S.auto }); emit('auto'); emit('ear'); }
 
 export const dash = { id: 'dash', name: '衝線', stop: '停止', main: true, on: () => !!S.dash, run: () => S.dash ? end() : begin() };
-const here = () => S.view === 'listen' && !!cam().group.actions?.includes(dash);
+const here = () => S.view === 'listen' && !!cam().shot.actions?.includes(dash);
 export function boot() {
   on('hands', hand); on('halt', () => end(1)); for (const e of ['view', 'ear', 'cfg']) on(e, () => { if (S.dash && !here()) end(); });
   on('frame', s => {

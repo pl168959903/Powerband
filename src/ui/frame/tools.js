@@ -1,7 +1,7 @@
 /* The row of a page (.kit): a button with a menu for every choice, one for the settings, and a button for everything that can be done. It is drawn from the tree (tree.js); no page, view or setting is named here. */
 import { car } from '../../drive.js';
 import { adjust } from '../../edit.js';
-import { emit, on, valueOf } from '../../state.js';
+import { at as here, emit, on, valueOf } from '../../state.js';
 import { choice, icon, make, seg, slider } from './dom.js';
 import { show } from './menus.js';
 import { strip } from './thumbs.js';
@@ -9,7 +9,7 @@ import { all, chosen, inUse, text } from './tree.js';
 
 /* one setting on one line: its element and what brings it up to date */
 export function field(q, node) {
-  const at = x => () => typeof x === 'function' ? x(car) : x, get = q.get || (() => valueOf(q, car)), set = q.set || (v => adjust(q, v)), id = `set-${node.id}-${q.id}`;
+  const at = x => () => typeof x === 'function' ? x(car, here) : x, get = q.get || (() => valueOf(q, car)), set = q.set || (v => adjust(q, v)), id = `set-${node.id}-${q.id}`;
   return q.kind === 'pick' ? choice({ ...q, id }, get, set) : slider({ ...q, id, min: at(q.min), max: at(q.max), step: at(q.step) }, get, set);
 }
 /* page: a node; section: its element, in which .kit marks the place of the row */
@@ -27,19 +27,19 @@ export function tools(page, section) {
     const f = b.show === 'pictures' ? strip(row, () => b.of.map(n => ({ v: n.id, name: text(n.name), ...b.picture(n) })), get, set) : plain();
     part(box, e, () => { f(); name.textContent = text(chosen(b).name); e.setAttribute('aria-label', `${b.name}：${name.textContent}`); }, used);
   }
-  const nodes = [...new Set(all(page))], rows = nodes.flatMap(n => (n.settings || []).map(q => [q, n])), here = ([q, n]) => use.has(n) && (!q.when || q.when());
+  const nodes = [...new Set(all(page))], rows = nodes.flatMap(n => (n.settings || []).map(q => [q, n])), counts = ([q, n]) => use.has(n) && (!q.when || q.when());
   for (const n of nodes) for (const b of n.below || []) branch(b, n);
   const kept = rows.filter(([q]) => !q.inline); if (kept.length) {
-    const [e, menu, now] = opener(page.id + '-set', 'tune'); now.className = 'num'; box.append(menu); part(box, e, () => { const l = kept.filter(here); now.textContent = l.filter(([q]) => q.kind === 'slide').map(([q]) => `${valueOf(q, car)} ${q.unit}`).join('・'); const who = [...new Set(l.map(([, n]) => text(n.name)))].join('、') + '的設定'; for (const x of [e, menu]) x.setAttribute('aria-label', who); }, () => kept.some(here));
-    for (const r of kept) { const [line, paint] = field(...r); part(menu, line, paint, () => here(r)); }
+    const [e, menu, now] = opener(page.id + '-set', 'tune'); now.className = 'num'; menu.classList.add('sets'); box.append(menu); part(box, e, () => { const l = kept.filter(counts); now.textContent = l.filter(([q]) => q.brief).map(([q]) => `${valueOf(q, car)} ${q.unit}`).join('・') || '調整'; const who = [...new Set(l.map(([, n]) => text(n.name)))].join('、') + '的設定'; for (const x of [e, menu]) x.setAttribute('aria-label', who); }, () => kept.some(counts));
+    for (const r of kept) { const [line, paint] = field(...r); part(menu, line, paint, () => counts(r)); }
   }
-  for (const r of rows) if (r[0].inline) { const [line, paint] = field(...r); line.classList.add('inline'); part(box, line, paint, () => here(r)); }
+  for (const r of rows) if (r[0].inline) { const [line, paint] = field(...r); line.classList.add('inline'); part(box, line, paint, () => counts(r)); }
   const acts = make('div', 'acts'); box.append(acts);
-  for (const n of nodes) for (const a of n.actions || []) { const b = make('button', a.main ? 'primary' : ''); b.id = 'do-' + a.id; b.onclick = () => { a.run(); paint(); }; part(acts, b, () => { const under = !!a.on && a.on(); b.textContent = under && a.stop || text(a.name); b.classList.toggle('going', under && !!a.stop); if (a.on && !a.stop) b.setAttribute('aria-pressed', under); }, () => use.has(n) && (!a.when || a.when())); }
+  for (const a of new Set(nodes.flatMap(n => n.actions || []))) { const by = nodes.filter(n => n.actions?.includes(a)), b = make('button', a.main ? 'primary' : ''); b.id = 'do-' + a.id; b.onclick = () => { a.run(); paint(); }; part(acts, b, () => { const under = !!a.on && a.on(); b.textContent = under && a.stop || text(a.name); b.classList.toggle('going', under && !!a.stop); if (a.on && !a.stop) b.setAttribute('aria-pressed', under); }, () => by.some(n => use.has(n)) && (!a.when || a.when())); }      // several nodes may offer the same thing: that is one button
   function paint() {
     use = new Set(inUse(page)); for (const [e, f, shown] of parts) { const is = shown(); if (e.hidden === is) { e.hidden = !is; if (!is && e.getAttribute('aria-expanded') === 'true') show(); } if (is) f(); }
     /* what the page shows only while a certain node is in use carries the id of that node */
     const ids = new Set([...use].map(n => n.id)); for (const e of section.querySelectorAll('[data-p]')) e.classList.toggle('on', ids.has(e.dataset.p));
   }
-  for (const e of ['boot', 'cfg', 'curve', 'ear', 'view', 'mode', 'unit']) on(e, paint); on('tools', () => { if (!section.hidden) paint(); });
+  for (const e of ['boot', 'cfg', 'curve', 'ear', 'view', 'mode', 'unit', 'set']) on(e, paint); on('tools', () => { if (!section.hidden) paint(); });
 }

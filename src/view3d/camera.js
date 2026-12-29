@@ -7,7 +7,7 @@ export function camera(cam, SHOTS) {
   /* p, t: where it stands and what it looks at. fov: angle of the lens, up and down. soft: out of focus all over. blur: out of focus at the horizon (both as a share of the height). clear: up to this distance everything is sharp. fade: so many metres further on the blur is complete.
      own: what the camera in use wants to remember. orbit: how far the user has turned (a sideways, b up) and zoomed.  ax, pit: how the vehicle squats, from scene.js */
   const C = { hot: 0, p: new T.Vector3(), t: new T.Vector3(), fov: .7, near: .06, roll: 0, soft: 0, blur: 0, clear: 1e4, fade: 40, own: {}, orbit: { a: 0, b: 0, zoom: 1 }, held: null, use: SHOTS[0].shot, pit: 0, pv: 0, ax: 0, lv: 0 }, ray = new T.Raycaster();
-  /* set: the settings of the view, by name. What the caller leaves out has its default; one that depends on the vehicle must come from the caller */
+  /* set: the settings of the shot, by name. What the caller leaves out has its default; where that is a function it stays undefined, and the shot does as it thinks best */
   const plain = c => Object.fromEntries(c.settings.filter(q => typeof q.value === 'number').map(q => [q.id, q.value]));
   let k = null, F = null, set = plain(SHOTS[0]), hand = false, held = '';
   /* on: { V, here, time, fresh, W, H }.  free = the free part of the picture {x, y, w, h} in page pixels, so that nothing important hides behind the controls */

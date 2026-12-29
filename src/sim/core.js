@@ -55,7 +55,7 @@ export default function EngineCore() {
       this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(24); this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
-      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(6); this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.bang = 0;
+      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(8); this.dice = 7; this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.bang = 0;
       if (cfg) this.configure(cfg);
     }
 
@@ -494,9 +494,9 @@ export default function EngineCore() {
       this.Tload = T; this.Tb += (T - this.Tb) * Math.min(1, h * 5);
     }
 
-    /* Five sources, all taken from the simulated gas: A and B = tailpipes of the two banks, I = intake, M = engine block, C = compressor and blow-off valve.
+    /* Eight sounds (SOUNDS), each from its own place on the vehicle (sources()). Five come from the engine: A and B = tailpipes of the two banks, I = intake, M = engine block, C = compressor, blow-off valve and starter; and F and R = front and rear tyres, W = wind.
        Pipes, shell, block and ground are added afterwards by the filters from acoustics(). */
-    render(A, B, N, I, M, C) {
+    render(A, B, N, I, M, C, F, R, W) {
       const fs = this.fs, c = this.ctl, cfg = this.cfg, sn = this._sn, tb = this.tb, wob = this.wob, dc = this.dc, lps = this.lps; let k = this.ck | 0; this.aud = !!A;
       const fr = 14500, kh = 1 - Math.exp(-fr / fs), kl = 1 - Math.exp(-42000 * (1 - .4 * cfg.muffler) / fs), kt = 1 - Math.exp(-2 * PI * 2000 / fs), kw = 1 - Math.exp(-2 * PI * 45 / fs), kv = 1 - Math.exp(-2 * PI * 220 / fs);
       /* a turbine in the exhaust stands in the way of every pulse: it takes off the edge, less so once the wastegate opens. Behind a closed exhaust valve only the low notes get through */
@@ -529,7 +529,8 @@ export default function EngineCore() {
         const mix = (two ? .85 * (a + b) : a) + .5 * x + .5 * m; lps[2] += kv * (mix - lps[2]); let lv = Math.abs(mix) * .85 + Math.abs(mix - lps[2]) * .65;
         if (two) { const d = .85 * (a - b); lps[3] += kv * (d - lps[3]); const ld = Math.abs(d) * .85 + Math.abs(d - lps[3]) * .65; lv = .85 * Math.sqrt(lv * lv + ld * ld); }   // two tailpipes in opposite phase cancel in the sum but not in the ears
         this.env += (lv - this.env) * (lv > this.env ? 26 + 50 * sh : 2.2 + 12 * sh) / fs; if (c.start && this.bt < 0 && this.env < .05) this.env = .05; const gv = c.vol * .81 * this.ease * this.up * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6) * (sh > .01 ? Math.pow(.07 / (.0016 + this.env), .4 * sh) : 1);
-        A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.v > .3 ? this.wheels(fs, rn) * c.vRoll : 0) + (this.sv > .001 ? this.starter(fs) * c.vSt : 0)) * c.vol;
+        A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.sv > .001 ? this.starter(fs) * c.vSt : 0)) * c.vol;
+        if (F) { const g = this.v > .3 ? c.vRoll * c.vol : 0; F[s] = g && g * this.tread(fs, rn, 0, this.rnd()); R[s] = g && g * this.tread(fs, rn, 5, (this.dice = this.dice * 16807 % 2147483647) / 1073741823.5 - 1); W[s] = g && g * this.wind(fs, rn); }      // the rear tyres have dice of their own
       }
       this.ck = k;
     }
@@ -566,13 +567,13 @@ export default function EngineCore() {
       y[14] += k1 * y[15]; y[15] += k1 * (x - y[14] - .9 * y[15]); y[16] += k2 * y[17]; y[17] += k2 * (x - y[16] - .9 * y[17]); y[7] += kb * y[10]; y[10] += kb * (w - y[7] - .5 * y[10]);
       return .5 * y[15] + .4 * y[17] + .035 * x + 2.2 * y[10] * (.5 + y[9]);
     }
-    /* tyres and wind, one sample. The tread slaps the road at a rate set by speed and tyre size, spread out by the rough surface; wind is a low rush that grows faster than anything else */
-    wheels(fs, y) {
-      const w = this.rnd(), k = 2 * Math.sin(PI * clamp(this.v * this.fT, 160, 1900) / fs);
-      y[0] += k * y[1]; y[1] += k * (w - y[0] - 1.1 * y[1]); y[2] += .012 * (w - y[2]);
-      const a = 1 - Math.exp(-2 * PI * (160 + 9 * this.v) / fs); y[3] += a * (this.rnd() - y[3]); y[4] += a * (y[3] - y[4]);
-      return this.gT * (y[1] + 2.2 * y[2]) + this.gW * 5 * y[4];
+    /* the tyres of one axle, one sample; o: where in y this axle has its memory, w: noise, as each rolls over its own piece of road. The tread slaps the road at a rate set by speed and tyre size, spread out by the rough surface */
+    tread(fs, y, o, w) {
+      const k = 2 * Math.sin(PI * clamp(this.v * this.fT, 160, 1900) / fs);
+      y[o] += k * y[o + 1]; y[o + 1] += k * (w - y[o] - 1.1 * y[o + 1]); y[o + 2] += .012 * (w - y[o + 2]); return this.gT * (y[o + 1] + 2.2 * y[o + 2]);
     }
+    /* wind, one sample: a low rush that grows faster than anything else */
+    wind(fs, y) { const a = 1 - Math.exp(-2 * PI * (160 + 9 * this.v) / fs); y[3] += a * (this.rnd() - y[3]); y[4] += a * (y[3] - y[4]); return this.gW * 5 * y[4]; }
     /* Compressor and blow-off valve, one sample. The whistle is the wheel itself: one push per blade, six of them, two per turn, and hardly anything once per turn.
        In recordings of real turbos it stands 10-21 dB clear of the sound around it, and the air drawn through the wheel rushes along with it.
        Letting go of the throttle, the charge pipe empties through the valve as a noisy jet whose pitch and loudness follow its speed.
@@ -636,7 +637,7 @@ export default function EngineCore() {
   }
   function curveRpms(cfg) { const a = Math.max(800, cfg.redline * .13), n = 30, o = []; for (let i = 0; i <= n; i++) o.push(Math.round((a + (cfg.redline - a) * i / n) / 10) * 10); return o; }
 
-  /* What lies between the gas and the outside of the vehicle, as impulse responses: bank A, bank B, intake, block and compressor.
+  /* What lies between the gas and the outside of the vehicle, as impulse responses, one for each sound of render().
      Exhaust: a two-chamber silencer solved as a chain of pipes, plus the ringing of its steel shell. by 'out' = out in the open, 'in' = as heard inside a closed car (a motorcycle has no inside).
      The way from there to the ear is the work of Ears. Each sound is made as loud as it should be at the usual place (EAR), or in the driver's seat. No recording is used anywhere. */
   function acoustics(cfg, by, fs) {
@@ -669,7 +670,7 @@ export default function EngineCore() {
     const shell = tune => { const h = buf(), f0 = 420 / Math.pow(size, .85) * tune; RING.forEach((q, i) => mode(h, f0 * q * (1 + .03 * rnd()), (kind === 'str' || kind === 'short' ? .03 : .05) / Math.sqrt(q), (i % 2 ? -1 : 1) / Math.pow(q, .35))); return norm(h); };
 
     /* as loud as `gain` over the range that carries the sound of an engine, measured on what reaches the two ears */
-    const even = (h, pair, gain) => { let e = 0, n = 0; for (let f = 60; f < 2200; f *= 1.18, n++) for (const h of pair) { const w = 2 * PI * f / fs, c = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < h.length; i++) { const t = h[i] + c * a - b; b = a; a = t; } e += a * a + b * b - c * a * b; } e = gain / Math.sqrt(e / n / 2); for (let i = 0; i < N; i++) h[i] *= e; return h; };
+    const even = (h, pair, gain) => { let e = 0, n = 0; for (let f = 60; f < 2200; f *= 1.18, n++) for (const h of pair) { const w = 2 * PI * f / fs, c = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < h.length; i++) { const t = h[i] + c * a - b; b = a; a = t; } e += a * a + b * b - c * a * b; } e = gain / Math.sqrt(e / n / 2); return h.map(v => v * e); };
     const pipe = [silencer(1), silencer(1.05)], ring = [shell(1), shell(1.04)];
     for (let b = 0; b < 2; b++) {
       const h = pipe[b], q = ring[b], w = .06 + .08 * mu; for (let i = 0; i < N; i++) h[i] += w * q[i]; lowpass(h, 15000 * Math.pow(.03, mu)); norm(h);
@@ -677,24 +678,28 @@ export default function EngineCore() {
     }
     const V = cfg.rotors ? cfg.rotors * swept(cfg) * 1.5 / 1e3 : cfg.cyl.length * PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6, box = buf(); box[0] = 2; for (const [f, t, a] of [[150 / Math.cbrt(V / 2), .03, .10], [330 / Math.cbrt(V / 2), .02, .12], [690, .012, .14], [1240, .008, .12]]) mode(box, f, t, a); lowpass(box, inside ? 2600 : 5200); norm(box);
     const block = buf(); [620, 940, 1310, 1720, 2260, 2890, 3650, 4600].forEach((f, i) => mode(block, f * Math.pow(Math.max(.3, V / cfg.cyl.length) / .5, -.18), .011 - .0007 * i, (i % 2 ? -1 : 1) * (1 - .07 * i))); if (inside) lowpass(block, 1800); norm(block);
-    const air = buf(); air[0] = 1; lowpass(air, inside ? 2200 : 9000); norm(air);
-    const loud = inside ? [.7, .7, .9, .7, .6] : [1, 1, .4, car ? .12 : .3, .4];
-    return [...pipe, box, block, air].map((h, i) => even(h, reach(cfg, inside ? 'in' : 'out', fs, h, i, null), loud[i]));
+    const air = buf(); air[0] = 1; lowpass(air, inside ? 2200 : 9000); norm(air); const open = air.subarray(0, Math.round(fs * .006));
+    /* the tyres of both axles together are as loud as it says here; the nearer axle has the larger share of it */
+    const axles = (all, S) => { const p = EAR(cfg), [f, r] = S.map(q => inside ? 1 : loud(q, Ears.way(q, p, 0, 1, 0).r, 0)), n = all / Math.hypot(f, r); return [f * n, r * n]; }, gain = inside ? [.7, .7, .9, .7, .6, ...axles(.6, sources(cfg).slice(5, 7)), .6] : [1, 1, .4, car ? .12 : .3, .4, ...axles(.4, sources(cfg).slice(5, 7)), .4];
+    return [...pipe, box, block, open, open, open, open].map((h, i) => even(h, reach(cfg, inside ? 'in' : 'out', fs, h, i, null), gain[i]));
   }
   /* Rough ground and things around the vehicle: what they scatter comes from everywhere, a little later and different at each ear. hits: when and how loud, [left, right]; the treble is lost on the way (dull) */
   const dull = (h, fs) => { const k = 1 - Math.exp(-2 * PI * 2600 / fs); let y = 0; for (let i = 0; i < h.length; i++) h[i] = y += k * (h[i] - y); return h; };
   function hits(fs) { let sd = 40; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 1073741823.5 - 1; }, K = 70; return [0, 1].map(() => Array.from({ length: K }, (_, j) => [Math.round((.004 + .075 * (j + .5 + .5 * rnd()) / K) * fs), Math.sign(rnd()) * Math.exp(-3.6 * j / K) / 4.2])); }
   const scatter = fs => hits(fs).map(l => { const o = new Float32Array(Math.round(.081 * fs)); for (const [i, a] of l) o[i] += a; return dull(o, fs); });
-  /* Where the sounds leave the vehicle: bank A, bank B, intake, block, and what is all around it (compressor, tyres, wind, starter). x = metres ahead of its middle, y = up, z = to its right; to = points ahead (1) or back (-1); m, k: how loud it is, m + k straight in front of the opening, m beside it, m - k behind it; w: its share in what is scattered.
+  /* Where the sounds leave the vehicle, in the order of render(): bank A, bank B, intake, block, compressor (with it the starter), front tyres, rear tyres, wind. x = metres ahead of its middle, y = up, z = to its right; to = points ahead (1) or back (-1); m, k: how loud it is, m + k straight in front of the opening, m beside it, m - k behind it; w: its share in what is scattered.
      fall: its loudness falls with the distance to this power; for a tailpipe a little less than in empty air (1), as in a recording. size: closer than so many metres it hardly gets louder, as it is no point.  The engine is shut in: what gets out comes from all around its bay and off the road and is soon lost with the distance; it points nowhere, but further back the body stands in the way (m - k there, m everywhere else).
-     cfg.ahead: where the engine sits, when that is not in front. cfg.pipes: every tailpipe of the 3D model, [ahead, to the right, and which way it points: ahead, up, right].
+     The tyres are heard where they touch the road, on both sides (wide): the near one is the one that counts, so its place moves over to the side of the ear; and as it is on the ground (down), there is no second way by the ground. The wind breaks at the windscreen and its pillars, or at the rider. Neither points anywhere (to: []).
+     cfg.ahead: where the engine sits, when that is not in front. cfg.axles: how far ahead of the middle the front and the rear wheels are, cfg.eye: the driver's eye, [ahead, up], both from the 3D model. cfg.pipes: every tailpipe of the 3D model, [ahead, to the right, and which way it points: ahead, up, right].
      to: a list, as the tailpipes of one bank may point in different directions. beam: low notes spread around the end of a pipe, high ones shoot straight out of it (beam()): the crack of a backfire is sharp for whom the pipe points at, and dull for all others. share: about how much of the whole it is at full throttle, for the recording level */
   const AHEAD = [[1, 0, 0]], mean = (l, k) => l.reduce((s, p) => s + p[k], 0) / l.length;
+  const SOUNDS = 8;
   function sources(cfg) {
-    const car = cfg.mass >= 400, a = cfg.ahead, two = Math.max(...groups(cfg)) > 0, x0 = car ? -2.2 : -.7, all = cfg.pipes || (two ? [-.5, .5] : [car ? .45 : .22]).map(z => [x0, z, -1, 0, 0]), parts = two && all.some(p => p[1] < 0) && all.some(p => p[1] > 0);
-    const outlet = (l, share) => ({ x: mean(l, 0), y: cfg.outz || .33, z: mean(l, 1), to: l.map(p => p.slice(2)).filter((d, i, q) => q.findIndex(e => e.join() === d.join()) === i), pipe: true, m: .55, k: .45, fall: .7, size: 1.5, w: .16, share }), bay = { to: AHEAD, m: 1, k: .5, fall: 1.1, size: car ? 5 : 2.2 };
+    const car = cfg.mass >= 400, [front, rear] = cfg.axles || (car ? [1.35, -1.35] : [.72, -.72]), eye = cfg.eye || (car ? [-.2, 1.15] : [0, 1.5]), a = cfg.ahead, two = Math.max(...groups(cfg)) > 0, x0 = car ? -2.2 : -.7, all = cfg.pipes || (two ? [-.5, .5] : [car ? .45 : .22]).map(z => [x0, z, -1, 0, 0]), parts = two && all.some(p => p[1] < 0) && all.some(p => p[1] > 0);
+    const outlet = (l, share) => ({ x: mean(l, 0), y: cfg.outz || .33, z: mean(l, 1), to: l.map(p => p.slice(2)).filter((d, i, q) => q.findIndex(e => e.join() === d.join()) === i), pipe: true, m: .55, k: .45, fall: .7, size: 1.5, w: .16, share }), bay = { to: AHEAD, m: 1, k: .5, fall: 1.1, size: car ? 5 : 2.2 }, tyre = { y: .05, z: 0, down: true, wide: car ? .75 : 0, to: [], m: 1, k: 0, fall: 1, size: car ? .9 : .5, w: .1, share: .08 };
     return [outlet(parts ? all.filter(p => p[1] <= 0) : all, two ? .7 : 1), outlet(parts ? all.filter(p => p[1] >= 0) : all, two ? .7 : 0), { x: a ?? (car ? 1.4 : .35), y: .7, z: .1, ...bay, w: .08, share: .35 }, { x: a ?? (car ? 1.5 : .2), y: .5, z: 0, ...bay, w: .08, share: .35 },
-      { x: a ?? (car ? 1.4 : .3), y: .6, z: .15, ...bay, w: .1, share: .15 }];
+      { x: a ?? (car ? 1.4 : .3), y: .6, z: .15, ...bay, w: .1, share: .15 },
+      { x: front, ...tyre }, { x: rear, ...tyre }, { x: eye[0] + (car ? .5 : .1), y: eye[1], z: 0, to: [], m: 1, k: 0, fall: 1, size: car ? 2 : .9, w: .1, share: .06 }];
   }
   const beam = c => .04 + .96 * Math.pow(clamp((1 + c) / 2, 0, 1), 2.2), SPLIT = 1000;      // beam: the high notes of a tailpipe, c = how squarely it points at the ear (-1 to 1); SPLIT: from about this note on (Hz), for a pipe as wide as those of cars
   /* Out in the open: how loud the source S is r metres away. WRAP: closer to the vehicle than this many metres the sound comes around its body and off the ground, and it hardly matters where a pipe points; further away it does, more and more */
@@ -705,20 +710,20 @@ export default function EngineCore() {
   const WALLS = 1.1, HALL = 8, ROOM = .25;
   /* the ground throws back less, and duller, what comes down on it steeply (STEEP) than what skims over it; and the steeper, the more the body stands in the way: LOW, as if the ear were that much lower. From higher up a full reflection would hollow out the sound */
   const STEEP = [.1, .3], LOW = .42, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-  /* The usual place: behind the vehicle, where the view that goes around it starts, three metres behind the tail and 17 degrees to its right. The filters of acoustics() are tuned there: the five sounds are as loud as they should be against each other, and equally late. Everywhere else they are changed by as much as the way differs from this one.
+  /* The usual place: behind the vehicle, where the view that goes around it starts, three metres behind the tail and 17 degrees to its right. The filters of acoustics() are tuned there: the sounds are as loud as they should be against each other, and equally late. Everywhere else they are changed by as much as the way differs from this one.
      An ear: x, y, z metres; rx, rz: the direction in which the right ear lies. road: it stands beside the road, and x counts along the road from the line; else it goes along with the vehicle, and x counts from the vehicle's middle. cabin: it is inside a closed car. hand: the user is moving it just now */
   const EAR = cfg => { const q = cfg.mass >= 400 ? 1 : .73; return { x: -4.9 * q, y: .55 + .88 * q, z: 1.51 * q, rx: .295, rz: .955 }; }, SEAT = { x: 0, y: 1.1, z: 0, rx: 0, rz: 1, cabin: true };
   const lap = d => d - 2 * LOOP * Math.round(d / 2 / LOOP);      // the road is a circle: the shorter way round
   const LAG = .02;     // everything is heard so many seconds late. That leaves room for sounds that have a shorter way than from the usual place
   /* From the outside of the vehicle to the ears. This is the only place where it is worked out how something sounds from somewhere: whoever wants to listen only says where the ear is (ear: see EAR).
-     In: the five sounds of render(), as the filters of acoustics() give them out. Out: left and right ear, W, what is to be scattered (scatter()), and V (may be left out), what goes to the walls of a tunnel or garage and comes back as its echo.
+     In: the sounds of render(), as the filters of acoustics() give them out. Out: left and right ear, W, what is to be scattered (scatter()), and V (may be left out), what goes to the walls of a tunnel or garage and comes back as its echo.
      For each sound: the distance, the treble lost in the air, where its opening points, the reflection off the asphalt, two ears; and the time it takes. Every sound is heard as it left the vehicle r / 343 seconds ago, so for an ear beside the road the pitch rises on the way in and drops on the way out by itself (Doppler), and for one that goes along it stays.
      The same holds for a camera that moves by itself. When the user moves it (hand), loudness, treble and the difference between the ears follow at once, but the travel time does not: flung about like that it would bend the pitch. It stays as it was until the ear has come to rest, and is then brought up to date by fading over, slowly enough not to be noticed */
   class Ears {
-    constructor(fs, N = fs > 50000 ? 1 << 18 : 1 << 17) { this.fs = fs; this.N = N; this.q = [0, 1, 2, 3, 4].map(() => new Float32Array(N)); this.i = 0; this.s = null; this.v = 0; this.g = 0; this.out = 0; this.hold = false; this.key = 0; this.was = null; this.ear = null; this.cfg = null; this.src = []; this.sets = []; this.at = null; this.near = null; this.busy = 0; this.level = [0, 0, 1]; this.mute = [0, 0, 0, 0, 0]; }
+    constructor(fs, N = fs > 50000 ? 1 << 18 : 1 << 17) { this.fs = fs; this.N = N; this.q = Array.from({ length: SOUNDS }, () => new Float32Array(N)); this.i = 0; this.s = null; this.v = 0; this.g = 0; this.out = 0; this.hold = false; this.key = 0; this.was = null; this.ear = null; this.cfg = null; this.src = []; this.sets = []; this.at = null; this.near = null; this.busy = 0; this.level = [0, 0, 1]; this.mute = this.q.map(() => 0); }
     /* how source S reaches an ear w metres to the right of the point p (its mirror image below the ground: down = -1), p counted from the vehicle's middle, which drives at v: seconds, metres, how squarely the source points at it (on) and how much of its high notes goes there (high), how far to the right it is heard (-1 to 1) */
     static way(S, p, w, down, v) {
-      const X = S.x - p.x - w * p.rx, Z = S.z - p.z - w * p.rz, H = p.y - down * S.y, D = Z * Z + H * H, z = C0 * C0 - v * v, t = (-X * v + Math.sqrt(X * X * v * v + z * (D + X * X))) / z, r = C0 * t, left = X - v * t;      // left: where it was when the sound left it
+      const X = S.x - p.x - w * p.rx, Z = (S.wide ? clamp(p.z, -S.wide, S.wide) : S.z) - p.z - w * p.rz, H = p.y - down * S.y, D = Z * Z + H * H, z = C0 * C0 - v * v, t = (-X * v + Math.sqrt(X * X * v * v + z * (D + X * X))) / z, r = C0 * t, left = X - v * t;      // left: where it was when the sound left it
       let on = 0, high = 0; for (const [ax, ay, az] of S.to) { const c = -(left * ax - H * down * ay + Z * az) / r; on += c / S.to.length; high += beam(c) / S.to.length; }
       return { t, r, on, high, side: (left * p.rx + Z * p.rz) / r };
     }
@@ -759,14 +764,14 @@ export default function EngineCore() {
         /* the recording level. Beside the road it only depends on how far away and how high the ear is */
         const l = this.level; if (p.cabin) l[2] = 1; else if (!road) l[2] = Ears.record(this.src, cfg, p); else if (!(Math.abs(l[0] - p.y) + Math.abs(l[1] - p.z) < .01)) { l[0] = p.y; l[1] = p.z; l[2] = Ears.record(this.src, cfg, p); }
         const mid = this.src.map(S => Ears.way(S, p, 0, 1, vv));
-        for (let j = 0; j < m; j++) { const w = (this.i + 1 + j) & M, u = o + j; for (let k = 0; k < 5; k++) if (q[k][w] = I[k][u]) this.mute[k] = 0; L[u] = R[u] = W[u] = 0; if (V) V[u] = 0; }
+        for (let j = 0; j < m; j++) { const w = (this.i + 1 + j) & M, u = o + j; for (let k = 0; k < SOUNDS; k++) if (q[k][w] = I[k][u]) this.mute[k] = 0; L[u] = R[u] = W[u] = 0; if (V) V[u] = 0; }
         const idle = this.mute.map((c, k) => (this.mute[k] = c + m) > 1.5 * fs);      // nothing has come out of it for longer than sound is on its way, like the second bank of an engine that has only one
         const g1 = sets.length > 1 ? Math.min(1, sets[1].g + m / fs / .8) : 1;
         /* half and half of two sounds that do not coincide any more is quieter than either: off = by how many seconds they are apart */
         const like = sets.length > 1 ? Math.exp(-sets[1].off / .0015) : 1, full = u => 1 / Math.sqrt(1 - 2 * u * (1 - u) * (1 - like)), f0 = full(sets.length > 1 ? sets[1].g : 1), f1 = full(g1);
         sets.forEach((c, n) => {
           const from = c.g * f0, to = (sets.length < 2 ? 1 : n ? g1 : 1 - g1) * f1; c.g = to / f1;
-          this.src.forEach((S, k) => { if (idle[k]) { for (let e = 0; e < ways; e++) c.taps[k * 4 + e].new = true; return; } const b = q[k], base = time(S, c.d); for (let e = 0; e < ways; e++) {
+          this.src.forEach((S, k) => { if (idle[k]) { for (let e = 0; e < ways; e++) c.taps[k * 4 + e].new = true; return; } const b = q[k], base = time(S, c.d); for (let e = 0; e < ways; e++) { if (e === 2 && S.down) continue;
             const t = c.taps[k * 4 + e]; this.tap(t, S, p, e, mid[k], base, l[2], vv, edge, hand ? .0015 * m : 0);
             const dt = (t.t1 - t.t) / m, da = (t.a1 * to - t.a * from) / m, dh = (t.h1 * to - t.h * from) / m, dk = (t.k1 - t.k) / m; let y = t.y, u = t.u, D = t.t, a = t.a * from, g = t.h * from, f = t.k;
             for (let j = 0; j < m; j++) {
@@ -784,9 +789,9 @@ export default function EngineCore() {
   }
   /* pitch heard / pitch made, at the roadside d metres away, for a vehicle s metres past the listener */
   const pitch = (s, v, d) => { const z = C0 * C0 - v * v, r = C0 * (-s * v + Math.sqrt(s * s * v * v + z * (d * d + s * s))) / z; return 1 / (1 + v * (s - v * r / C0) / (r * C0)); };
-  /* The whole way of one of the five sounds from the gas to both ears, as an impulse response, for an ear that goes along with the vehicle: [left, right], LAG late. ear: left out, the usual place. For measuring: it is what the page plays, by the same program */
+  /* The whole way of one of the sounds from the gas to both ears, as an impulse response, for an ear that goes along with the vehicle: [left, right], LAG late. ear: left out, the usual place. For measuring: it is what the page plays, by the same program */
   function reach(cfg, by, fs, h, i, ear) {
-    const n = h.length + Math.round(.06 * fs), [L, R, W, z] = [0, 1, 2, 3].map(() => new Float32Array(n)), x = z.slice(), E = new Ears(fs, 1 << 14), I = [z, z, z, z, z]; x.set(h); I[i] = x; Object.assign(E, { ear: ear || (by === 'in' ? SEAT : null), key: 1, was: 1, g: 1 }); E.run(I, L, R, W, n, 0, 0, cfg);
+    const n = h.length + Math.round(.06 * fs), [L, R, W, z] = [0, 1, 2, 3].map(() => new Float32Array(n)), x = z.slice(), E = new Ears(fs, 1 << 14), I = Array(SOUNDS).fill(z); x.set(h); I[i] = x; Object.assign(E, { ear: ear || (by === 'in' ? SEAT : null), key: 1, was: 1, g: 1 }); E.run(I, L, R, W, n, 0, 0, cfg);
     const out = [L, R]; dull(W, fs); hits(fs).forEach((l, e) => { const o = out[e]; for (const [j, a] of l) for (let k = 0; k < n - j; k++) o[k + j] += a * W[k]; }); return out;
   }
   const heard = (cfg, by, fs, ear = null) => acoustics(cfg, by, fs).map((h, i) => reach(cfg, by, fs, h, i, ear));
@@ -810,6 +815,6 @@ export default function EngineCore() {
     return { t100, t60, vmax: v * 3.6 };
   }
 
-  return { Sim, Ears, LOOP, LAG, EAR, SEAT, pitch, point, perf, acoustics, scatter, heard, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, chambers, swept, flank, ROT, PHASE, P0 };
+  return { Sim, Ears, SOUNDS, LOOP, LAG, EAR, SEAT, pitch, point, perf, acoustics, scatter, heard, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, chambers, swept, flank, ROT, PHASE, P0 };
 }
 export const Core = EngineCore();
