@@ -41,7 +41,7 @@
 參考照片、影片和授權模型原始檔在使用者的 Google Drive，找法見 `powerband-cars` 的 `DRIVE.md`。A80、Huracán、AE86、Panigale V4、MT-07 這 5 台要從 Drive 下載原始檔才能改形狀，指令在各車的 `說明.md`；換車色、車牌不用。2026-12-28 實際重做過：前 4 台和網站版完全相同，MT-07 的輪子多約 2,400 面（舊工具也一樣），所以沒要改形狀就不要重做。
 
 ## 待決定
-- 試做用的分支 `claude/three-trial` 和 `claude/three-upgrade` 要不要刪除：升級已上線，都用不到了。
+- 分支 `claude/three-trial`、`claude/three-upgrade`（`powerband-cars` 也有一個 `claude/three-upgrade`）：使用者已決定刪除（2026-12-29），但雲端環境不能刪遠端分支（403），要使用者自己在 GitHub 的分支頁刪。內容都不需要保留。
 - 舊的 `modelling` 分支要不要刪除。內容和歷史都已在 `powerband-cars`。
 - 騎士是否可以隱藏、換衣服。JET 的騎士已經拆成衣服、手套、靴子、安全帽、配件五個檔，但網站上還沒有這個功能。
 
