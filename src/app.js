@@ -8,14 +8,11 @@ import { S, begin, byId, emit } from './state.js';
 import { VERSION } from './version.js';
 
 import nodata from './ui/nodata.js';
-import checks from './ui/checks.js';
 import engine from './ui/engine.js';
-import crank from './ui/crank.js';
 import cockpit from './ui/cockpit.js';
 import nav from './ui/nav.js';
 import menus from './ui/menus.js';
-import settings from './ui/settings.js';
-import gearbox from './ui/gearbox.js';
+import settings from './ui/settings/index.js';
 import picker from './ui/picker.js';
 import loadMachine from './ui/load.js';
 import curves from './ui/curves.js';
@@ -27,8 +24,8 @@ import install from './ui/install.js';
 import { SHOTS } from './view3d/cameras/index.js';
 import { PLACES } from './view3d/places/index.js';
 
-/* a new panel is added here. They hear of an event in this order: checks first, because the others build on its marks; engine before crank, because it turns the crank */
-const PANELS = [checks, engine, crank, cockpit, nav, menus, settings, gearbox, picker, loadMachine, curves, data, angles, scenery, listen, install];
+/* a new panel is added here. They hear of an event in this order: engine first, because it turns the crank that the settings show; settings before install, whose button it holds */
+const PANELS = [engine, cockpit, nav, menus, settings, picker, loadMachine, curves, data, angles, scenery, listen, install];
 
 let last = performance.now(), tSlow = 0, tScope = 0;
 function loop(now) {

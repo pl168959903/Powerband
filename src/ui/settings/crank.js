@@ -1,12 +1,25 @@
-/* The crank editor. */
-import { changed } from '../edit.js';
-import { Core } from '../sim/core.js';
-import { balance, crossPlane, evenCyl, n360, setVee, sharedPins } from '../sim/layout.js';
-import { S, litres, on } from '../state.js';
-import { $, fillRange, seg } from './dom.js';
-import { clamp, nf } from '../util.js';
+/* The crank editor: layout, number of cylinders, crank pins and firing order. A part of the settings, see sections.js. */
+import { changed } from '../../edit.js';
+import { Core } from '../../sim/core.js';
+import { balance, crossPlane, evenCyl, n360, setVee, sharedPins } from '../../sim/layout.js';
+import { S, litres, on } from '../../state.js';
+import { $, fillRange, seg } from '../dom.js';
+import { clamp, nf } from '../../util.js';
 
-export default function () {
+const html = `
+  <div class="row" id="layRow"><span id="layLbl">排列</span><div class="seg" id="laySeg" role="group" aria-labelledby="layLbl"></div></div>
+  <div class="row"><span id="cylLbl">汽缸數</span><div class="step"><button type="button" id="cylM">−</button><output id="cylN"></output><button type="button" id="cylP">+</button></div></div>
+  <div class="row" id="veeRow"><label for="vee">V 型夾角</label><input type="range" id="vee" min="15" max="170" step="1"><output id="veeOut"></output></div>
+  <svg id="star" viewBox="-150 -150 300 300" role="img" aria-label="曲柄銷位置，從引擎前方看"></svg>
+  <p class="note" id="starNote"></p>
+  <div class="fix" id="quick"></div>
+  <h4 id="fireTitle"></h4>
+  <div class="strip" id="strip"></div>
+  <div class="ticks" id="ticks"></div>
+  <div id="pinBox"><h4>逐缸角度</h4><div class="pins" id="pins"></div></div>
+  <div id="balBox"><h4>殘餘震動</h4><div class="bal" id="bal"></div></div>`;
+const now = c => c.rotors ? `${c.rotors} 轉子` : c.cyl.length === 1 ? '單缸' : c.layout === 'I' ? `直列 ${c.cyl.length} 缸` : c.layout === 'H' ? `水平對臥 ${c.cyl.length} 缸` : `V${c.cyl.length}，夾角 ${c.vee}°`;
+function start() {
   const side = c => S.cfg.layout === 'I' ? '' : c.b ? '右' : '左';
   function setLayout(l) { let n = S.cfg.cyl.length; if (l !== 'I' && n % 2) n = Math.min(12, n + 1); if (l === S.cfg.layout) return; S.cfg.layout = l; S.cfg.vee = l === 'H' ? 180 : l === 'V' ? (n === 6 || n === 12 ? 60 : n === 10 ? 72 : 90) : 0; S.cfg.cyl = evenCyl(S.cfg, n); changed({ all: 1 }); }
   function setRotors(n) { n = clamp(n, 1, 4); if (n === S.cfg.rotors) return; S.cfg.inertia = +(S.cfg.inertia * (n + 1.5) / (S.cfg.rotors + 1.5)).toFixed(3); S.cfg.rotors = n; S.cfg.cyl = Core.chambers(n); changed({ all: 1 }); }
@@ -27,7 +40,7 @@ export default function () {
     $('starNote').textContent = '每個轉子有三個工作面，編號 1 到 3 在轉子 1，4 到 6 在轉子 2，以此類推。偏心軸轉三圈，每一面各點火一次。';
   }
   function paintCrank() {
-    const r = !!S.cfg.rotors; $('laySeg').closest('.field').hidden = $('quick').hidden = $('pinBox').hidden = $('balBox').hidden = r; $('cylLbl').textContent = r ? '轉子數' : '汽缸數'; $('ticks').innerHTML = [0, 1, 2, 3, 4].map(i => `<span>${i * (r ? 270 : 180)}°</span>`).join('');
+    const r = !!S.cfg.rotors; $('layRow').hidden = $('quick').hidden = $('pinBox').hidden = $('balBox').hidden = r; $('cylLbl').textContent = r ? '轉子數' : '汽缸數'; $('ticks').innerHTML = [0, 1, 2, 3, 4].map(i => `<span>${i * (r ? 270 : 180)}°</span>`).join('');
     $('cylM').setAttribute('aria-label', r ? '減少轉子' : '減少汽缸'); $('cylP').setAttribute('aria-label', r ? '增加轉子' : '增加汽缸');
     if (r) { $('veeRow').hidden = true; $('cylN').textContent = S.cfg.rotors; $('cylM').disabled = S.cfg.rotors <= 1; $('cylP').disabled = S.cfg.rotors >= 4; return paintRotors(); }
     $('starNote').textContent = '拖動編號改曲柄銷角度，每格 15°。';
@@ -51,3 +64,4 @@ export default function () {
     st.addEventListener('pointermove', e => { if (d === null) return; const q = e.shiftKey ? 1 : 15, a = n360(Math.round(ang(e) / q) * q); if (a !== S.cfg.cyl[d].pin) { S.cfg.cyl[d].pin = a; changed(); } }); for (const t of ['pointerup', 'pointercancel']) st.addEventListener(t, () => d = null); }
   on('cfg', paintCrank); on('frame', () => { const h = $('head'); if (h) { h.hidden = S.whirl; h.style.left = S.visPhi / 7.2 + '%'; } });
 }
+export default { html, now, start };

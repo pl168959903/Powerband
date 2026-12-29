@@ -1,6 +1,6 @@
 /* Choosing a vehicle. */
 import { loadCar } from '../edit.js';
-import { S } from '../state.js';
+import { S, on } from '../state.js';
 import { $, enter, leave, seg } from './dom.js';
 import { show } from './menus.js';
 import { nf } from '../util.js';
@@ -16,6 +16,7 @@ export default function () {
     $('pickList').innerHTML = ['台灣', '日本', '歐洲', '美國', '印度'].map(g => { const l = all.filter(p => home(p) === g); return l.length ? `<h3>${g}</h3>` + l.map(p => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === S.preset.id}"><b>${p.name}</b><span>${p.ref[0]} PS</span><small>${p.eng}</small><small>${p.ref[2]} N·m，${nf(p.cfg.mass)} kg</small></button>`).join('') : ''; }).join(''); $('pickList').scrollTop = 0; $('pickList').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
   }
   $('brandBar').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { brandTab = b.dataset.b; paintList(); } };
+  on('back', () => { if ($('picker').open) $('picker').close(); });
   $('car').onclick = () => { show(); brandTab = ''; kindTab = S.preset.kind; paintKind(); $('picker').showModal(); paintList(); enter(); };
   $('pickClose').onclick = () => $('picker').close(); $('picker').addEventListener('close', leave); $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });
   $('pickList').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; loadCar(b.dataset.id); $('picker').close(); };

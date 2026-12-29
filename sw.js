@@ -3,10 +3,11 @@
 const VERSION = '1.20.0', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', CARS = 'powerband-models-', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'three.min.js', 'src/app.js', 'src/audio/host.js', 'src/audio/threads.js', 'src/sim/core.js', 'src/state.js', 'src/util.js',
-  'src/drive.js', 'src/edit.js', 'src/audio/curves.js', 'src/io/store.js', 'src/io/cars.js', 'src/version.js', 'src/ui/nodata.js', 'src/ui/checks.js',
-  'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/dom.js', 'src/ui/groups.js', 'src/ui/engine.js', 'src/view3d/stage.js', 'src/ui/crank.js',
-  'src/ui/cockpit.js', 'src/ui/nav.js', 'src/ui/menus.js', 'src/ui/settings.js', 'src/ui/gearbox.js', 'src/ui/picker.js', 'src/ui/load.js',
-  'src/ui/curves.js', 'src/ui/data.js', 'src/ui/angles.js', 'src/ui/scenery.js', 'src/ui/listen.js', 'src/view3d/scene.js', 'src/view3d/veh.js',
+  'src/drive.js', 'src/edit.js', 'src/audio/curves.js', 'src/io/store.js', 'src/io/cars.js', 'src/version.js', 'src/ui/nodata.js', 'src/ui/engine.js',
+  'src/ui/dom.js', 'src/view3d/stage.js', 'src/ui/cockpit.js', 'src/ui/nav.js', 'src/ui/menus.js', 'src/ui/settings/index.js',
+  'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js',
+  'src/ui/settings/crank.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/load.js', 'src/ui/curves.js',
+  'src/ui/data.js', 'src/ui/angles.js', 'src/ui/scenery.js', 'src/ui/thumbs.js', 'src/ui/listen.js', 'src/view3d/scene.js', 'src/view3d/veh.js',
   'src/io/models.js', 'src/view3d/panel.js', 'src/view3d/camera.js', 'src/view3d/cameras/index.js', 'src/view3d/cameras/flyby/index.js',
   'src/view3d/cameras/flyby/pan.js', 'src/view3d/math.js', 'src/view3d/cameras/lens.js', 'src/view3d/cameras/chase/index.js',
   'src/view3d/cameras/chase/orbit.js', 'src/view3d/cameras/driver/index.js', 'src/view3d/cameras/driver/seat.js', 'src/view3d/flame.js',

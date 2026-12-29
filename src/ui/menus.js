@@ -6,9 +6,9 @@ import { clamp } from '../util.js';
 let open = '', from = null;
 /* '' closes. by: the button that it belongs to; pressing it again closes */
 export function show(id = '', by) {
-  if (id === open && id) id = ''; if (id === open) return; const inside = open && $(open).contains(document.activeElement); open = id; if (id) emit('opencfg', false);
+  if (id === open && id) id = ''; if (id === open) return; const inside = open && $(open).contains(document.activeElement); open = id; if (id) emit('opencfg', false); emit('menu', id);
   for (const p of document.querySelectorAll('.pop')) p.hidden = p.id !== id; if (from) from.setAttribute('aria-expanded', false); if (!id) { leave(); if (inside && from) from.focus({ preventScroll: true }); from = null; return; }
-  from = by; from.setAttribute('aria-expanded', true); enter(); const p = $(id), box = p.parentElement.getBoundingClientRect(), b = from.getBoundingClientRect(); p.style.left = clamp(b.left - box.left, 0, Math.max(0, box.width - p.offsetWidth)) + 'px';
+  from = by; from.setAttribute('aria-expanded', true); enter(); const p = $(id), box = p.parentElement.getBoundingClientRect(), b = from.getBoundingClientRect(); const left = clamp(b.left - box.left, 0, Math.max(0, box.width - p.offsetWidth)); p.style.left = left + 'px'; p.style.setProperty('--from', b.left - box.left + b.width / 2 - left + 'px');      // --from: it grows out of the middle of its button
 }
 
 export default function () {
