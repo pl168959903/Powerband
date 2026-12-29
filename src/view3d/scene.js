@@ -60,9 +60,9 @@ export async function create(cv, shots, o = {}) {
   }
 
   /* vehicle */
-  async function load(id, col) {
+  async function load(id, col, url = modelUrl(id)) {
     if (want === id) return true; want = id; state = 'loading';
-    try { for (const p of PLACES) if (p.sun && !skies[p.id]) skies[p.id] = await Veh.sky(p.sun.picture); const hd = await Veh.load(modelUrl(id)); if (want !== id) return true; if (V) { S.remove(V.root); if (mir) S.remove(mir); for (const m of Object.values(V.mats)) m.dispose(); } V = Veh.make(hd, col || hd.look || {}); S.add(V.root); dialT = 1; prep(); state = 'ready'; fresh = 1; if (here && here.sun && !envs[here.id]) { S.remove(built[here.id]); here = null; } return true; } catch (e) { console.warn('3D', id, e.message); if (want !== id) return true; state = 'none'; want = ''; return false; }
+    try { for (const p of PLACES) if (p.sun && !skies[p.id]) skies[p.id] = await Veh.sky(p.sun.picture); const hd = await Veh.load(url); if (want !== id) return true; if (V) { S.remove(V.root); if (mir) S.remove(mir); V.free(); } V = Veh.make(hd, col || hd.look || {}); S.add(V.root); dialT = 1; prep(); state = 'ready'; fresh = 1; if (here && here.sun && !envs[here.id]) { S.remove(built[here.id]); here = null; } return true; } catch (e) { console.warn('3D', id, e.message); if (want !== id) return true; state = 'none'; want = ''; return false; }
   }
   function prep() {
     const m = V.meta, bk = !!m.bike; mir = V.mirror(); mir.visible = false; S.add(mir); U.car.value.set(m.L / 2, 1, bk ? .22 : V.half); U.headP.value.copy(V.lamp || new T.Vector3(m.L / 2, .65, bk ? 0 : .6)); U.tailP.value.copy(V.rearLamp || new T.Vector3(-m.L / 2, .8, bk ? 0 : .6));

@@ -1,8 +1,10 @@
 /* 3D vehicles: loads the finished models and gives them their materials. */
 import * as T from '../../three.js';
-import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, varying, vec2, vec3 } from '../../three.js';
+import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
+import { isGlb } from '../io/glb.js';
 import { bytes } from '../io/models.js';
 import { C, own, shared } from './nodes.js';
+import { LAMP, needles, unpack } from './packed.js';
 import { lowest, panels } from './panel.js';
 import { BODIES, S } from './screen.js';
 
@@ -19,7 +21,7 @@ function parse(buf) {
   }
   return head;
 }
-const load = url => { if (!cache.has(url)) { cache.set(url, bytes(url).then(parse)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
+const load = url => { if (!cache.has(url)) { cache.set(url, bytes(url).then(b => isGlb(b) ? unpack(b) : parse(b))); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
 /* cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
@@ -123,14 +125,17 @@ function clocks(body, list) {
 }
 /* returns the vehicle with +x ahead, +y up, +z to the right: body (moves on its springs) and wheels are separate */
 function make(head, col) {
-  const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }, rider = []; mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
+  const own = (head.own || []).map(d => { if (!d) return null; const m = M(d.o), t = m.userData.traits; m.name = d.name; t.x = m.clearcoat ? .012 : .03 + d.soft * .25; if (!m.clearcoat) t.z = 1.05 - d.soft; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
+  const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }, rider = []; own.forEach((m, i) => { if (m) mats['own' + i] = m; }); mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
   const spin = [[], []];
   /* parts that move on the body: pop-up headlamps (up with the lights) and a wing that rises with speed.  meta = [pivot x, pivot y, degrees, lift, from m/s] */
   const mv = {}; for (const k of ['pop', 'wing']) if (M0[k]) { const g = new T.Group(); g.name = k; g.position.set(M0[k][0], M0[k][1], 0); g.userData = { u: 0, a: M0[k][2] * Math.PI / 180, dy: M0[k][3] || 0, v: M0[k][4] || 0, y: M0[k][1] }; body.add(g); mv[k] = g; }
+  const hands = needles(body, M0.needles);
   for (const p of head.parts) {
-    const w = p.n === 'wf' ? 0 : p.n === 'wr' ? 1 : -1, mt = mats[w === 1 && p.m === 'tyre' ? 'tyre2' : p.m] || mats.black, put = (g, flip) => { const m = new T.Mesh(p.g, mt); m.castShadow = !/glass|screen|gap/.test(p.m); m.receiveShadow = true; m.name = p.m; if (flip) m.scale.z = -1; if (/glass|screen/.test(p.m)) m.renderOrder = 3; g.add(m); return m; };
-    if (w < 0) { const G = mv[p.n] || body, put2 = f => { const q = put(G, f); if (G !== body) q.position.set(-M0[p.n][0], -M0[p.n][1], 0); }; put2(); if (p.n !== 'full') put2(true); p.g.computeBoundingBox(); if (!/skin|helmet|cloth|flesh/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = p.n !== 'full' ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb)$/.test(p.m) && q.max.x > 0) { c.setX(q.max.x); if (p.n === 'pop') { const s = Math.sin(mv.pop.userData.a), o = Math.cos(mv.pop.userData.a), X = c.x - M0.pop[0], Y = c.y - M0.pop[1]; c.set(M0.pop[0] + X * o - Y * s, M0.pop[1] + X * s + Y * o, cz); } lampB.f.push([p.m === 'bulb' ? 2 : 1, c]); } else if (/^(ledr|tail|stop)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'stop' ? 1 : 2, c.setX(q.min.x)]); }
-    else if (M0.z && M0.z[w]) for (const s of [1, -1]) { let h = spin[w].find(q => q.userData.s === s); if (!h) { h = new T.Group(); h.userData.s = s; h.position.z = s * M0.z[w]; hub[w].add(h); spin[w].push(h); } put(h, s < 0); }
+    const w = p.n === 'wf' ? 0 : p.n === 'wr' ? 1 : -1, mt = own[p.own] || mats[w === 1 && p.m === 'tyre' ? 'tyre2' : p.m] || mats.black, twin = p.n !== 'full' && p.n !== 'needle' && !p.once, put = (g, flip) => { const m = new T.Mesh(p.g, mt); m.castShadow = !/glass|screen|gap/.test(p.m) && !(own[p.own] && mt.transparent); m.receiveShadow = true; m.name = p.m; if (flip) m.scale.z = -1; if (/glass|screen/.test(p.m)) m.renderOrder = 3; g.add(m); return m; };
+    if (p.n === 'needle') put(hands.groups[p.needle]);
+    else if (w < 0) { const G = mv[p.n] || body, put2 = f => { const q = put(G, f); if (G !== body) q.position.set(-M0[p.n][0], -M0[p.n][1], 0); }; put2(); if (twin) put2(true); p.g.computeBoundingBox(); if (!/skin|helmet|cloth|flesh/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = twin ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb)$/.test(p.m) && q.max.x > 0) { c.setX(q.max.x); if (p.n === 'pop') { const s = Math.sin(mv.pop.userData.a), o = Math.cos(mv.pop.userData.a), X = c.x - M0.pop[0], Y = c.y - M0.pop[1]; c.set(M0.pop[0] + X * o - Y * s, M0.pop[1] + X * s + Y * o, cz); } lampB.f.push([p.m === 'bulb' ? 2 : 1, c]); } else if (/^(ledr|tail|stop)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'stop' ? 1 : 2, c.setX(q.min.x)]); }
+    else if (M0.z && M0.z[w]) for (const s of p.side ? [p.side] : [1, -1]) { let h = spin[w].find(q => q.userData.s === s); if (!h) { h = new T.Group(); h.userData.s = s; h.position.z = s * M0.z[w]; hub[w].add(h); spin[w].push(h); } put(h, s < 0 && !p.side); }
     else { let h = spin[w][0]; if (!h) { h = new T.Group(); hub[w].add(h); spin[w].push(h); } put(h); }
   }
   /* number plate: text painted over the blank plates, front and rear.  look.plate = [text, paper, ink] */
@@ -141,26 +146,29 @@ function make(head, col) {
     const t = mats.plate.map = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; mats.plate.color.set(0xffffff); mats.plate.needsUpdate = true;
   }
   /* the shell seen from inside: roof lining, pillars and doors, only for the driver's view */
-  mats.glass.userData.surface = BODIES[2]; const lining = M({ color: C('#2b2c2e'), roughness: .95, side: T.BackSide }), inner = []; for (const m of [...body.children]) if (/^(paint\d?|gloss|black|carbon|chrome|grey|alu|gap)$/.test(m.name)) { const q = new T.Mesh(m.geometry, lining); q.scale.copy(m.scale); q.visible = false; q.name = 'lining'; body.add(q); inner.push(q); } mats.lining = lining;
+  for (const m of [mats.glass, ...role('glass')]) { m.userData.surface = BODIES[2]; m.transparent = true; } const lining = M({ color: C('#2b2c2e'), roughness: .95, side: T.BackSide }), inner = []; for (const m of [...body.children]) if (/^(paint\d?|gloss|black|carbon|chrome|grey|alu|gap|body)$/.test(m.name)) { const q = new T.Mesh(m.geometry, lining); q.scale.copy(m.scale); q.visible = false; q.name = 'lining'; body.add(q); inner.push(q); } mats.lining = lining;
   const pick = l => l.length ? l.sort((a, b) => b[0] - a[0])[0][1] : null; let was = false;
   /* where the picture is taken from in the driver's seat.  On a sports bike the head is right above the instruments, which would put them out of sight, so there it moves back */
-  let eye = M0.eye ? [...M0.eye] : null; const face = head.parts.find(p => p.m === 'dash'); if (eye && M0.bike) { eye[0] -= .10; eye[1] -= .10; if (face) { const a = face.g.boundingBox; eye[0] = Math.min(eye[0], (a.min.x + a.max.x) / 2 - Math.max(.30, eye[1] - (a.min.y + a.max.y) / 2)); } if (M0.bars) eye[0] = Math.min(eye[0], M0.bars[0] - .74 * (eye[1] - M0.bars[1]));   /* far enough back to have both hands in view */ }
+  let eye = M0.eye ? [...M0.eye] : null; const face = head.parts.find(p => p.m === 'dash'); if (eye && M0.bike) { eye[0] -= .10; eye[1] -= .10; if (face) { const a = face.g.boundingBox; eye[0] = Math.min(eye[0], (a.min.x + a.max.x) / 2 - Math.max(.30, eye[1] - (a.min.y + a.max.y) / 2)); } if (M0.hand) eye[0] = Math.min(eye[0], M0.hand[0] - .42 * (eye[1] - M0.hand[1])); else if (M0.bars) eye[0] = Math.min(eye[0], M0.bars[0] - .74 * (eye[1] - M0.bars[1]));   /* far enough back to have both hands in view */ }
   /* the rider's own head must not stand in their view: those faces are left out while the picture is taken from there */
   const heads = []; if (M0.bike && M0.eye) for (const q of body.children) { const g = q.geometry; if (!g) continue; const ud = g.userData || (g.userData = {}); if (!ud.all) { const ix = g.index.array, P = g.attributes.position.array, E = M0.eye, keep = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, x = (P[a] + P[b] + P[c]) / 3 - E[0] + .07, y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3 - E[1], z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3 - E[2]; if (x * x + y * y + z * z > .0441 && ((x - .17) / .19) ** 4 + (y / .18) ** 4 + (z / .155) ** 4 > 1 && (P[a] - eye[0]) ** 2 + (P[a + 1] - eye[1]) ** 2 + (P[a + 2] - eye[2]) ** 2 > .04) keep.push(ix[i], ix[i + 1], ix[i + 2]); } ud.all = g.index; ud.own = keep.length === ix.length ? g.index : new T.BufferAttribute(new ix.constructor(keep), 1); } g.setIndex(ud.all); if (ud.own !== ud.all) heads.push(g); }
   /* the space it takes up, wheels and both sides included (bb knows only one side) */
   const wide = Math.max(-bb.min.z, bb.max.z), box = new T.Box3(new T.Vector3(Math.min(bb.min.x, ...hub.map((p, i) => p.position.x - R[i])), 0, -wide), new T.Vector3(Math.max(bb.max.x, ...hub.map((p, i) => p.position.x + R[i])), Math.max(bb.max.y, M0.top || 0), wide));
-  return { root, body, hub, spin, eye, meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : wide * .93), top: M0.top || bb.max.y, box, lamp: pick(lampB.f), rearLamp: pick(lampB.r),
+  const drawn = M0.panels ? panels(body, M0.panels, M) : M0.clk ? clocks(body, M0.clk) : null, glow = Object.fromEntries(Object.keys(LAMP).map(k => [k, role(k)])), panes = [mats.glass, ...role('glass')].map(m => ({ m, opacity: m.opacity, mirrors: m.envMapIntensity, side: m.side }));
+  return { root, body, hub, spin, eye, meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : wide * .93), top: M0.top || bb.max.y, box, lamp: M0.lamp ? new T.Vector3(...M0.lamp) : pick(lampB.f), rearLamp: M0.lampR ? new T.Vector3(...M0.lampR) : pick(lampB.r),
     /* blurs: the wheel turns so fast that the picture before is of no use for smoothing this one */
     turn(a) { for (const k of [0, 1]) for (const h of spin[k]) { const z = -a / R[k]; h.userData.blurs = Math.abs(z - h.rotation.z) > .1; h.rotation.z = z; } },
     /* to be called when a picture has been taken: remembers where everything was */
     moved() { root.traverse(o => { if (o.isMesh) (o.userData.was ||= new T.Matrix4()).copy(o.matrixWorld); }); },
     /* on: headlamps and tail lamps, brake: on the brakes, key: ignition on (daytime running lights) */
-    lights(on, brake, key) { const set = (k, x) => { mats[k].emissiveIntensity = x || 1e-6; }; set('led', on ? 9 : key ? 3 : 0); set('bulb', on ? 9 : 0); set('tail', on ? 2.5 : 0); set('stop', brake ? 7.5 : 0); set('ledr', brake ? 7.5 : on ? 2.5 : 0); },
+    lights(on, brake, key) { const set = (k, x) => { for (const m of [mats[k], ...glow[k]]) m.emissiveIntensity = x || 1e-6; }; set('led', on ? 9 : key ? 3 : 0); set('bulb', on ? 9 : 0); set('tail', on ? 2.5 : 0); set('stop', brake ? 7.5 : 0); set('ledr', brake ? 7.5 : on ? 2.5 : 0); },
     move(dt, on, v) { for (const k in mv) { const g = mv[k], u = g.userData, to = k === 'pop' ? +!!on : v > u.v ? 1 : v < u.v * .75 ? 0 : u.to || 0, d = dt / (k === 'pop' ? .7 : 1.6); u.to = to; u.u = dt ? u.u + Math.max(-d, Math.min(d, to - u.u)) : to; const s = u.u * u.u * (3 - 2 * u.u); g.rotation.z = u.a * s; g.position.y = u.y + u.dy * s; } },
     dials: M0.panels ? null : dials(body, M0, face, eye),
     low: M0.panels && eye ? lowest(M0.panels[0], eye) : M0.low || 0,
-    clocks: M0.panels ? panels(body, M0.panels, M) : M0.clk ? clocks(body, M0.clk) : null,
-    driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; for (const g of heads) g.setIndex(inside ? g.userData.own : g.userData.all); const g = mats.glass; g.opacity = inside ? .10 : .62; g.envMapIntensity = inside ? .35 : 1; g.side = inside ? T.FrontSide : T.DoubleSide; g.needsUpdate = true; g.userData.surface = inside ? null : BODIES[2]; },
+    clocks: drawn && hands.move ? (o, dt) => { drawn(o, dt); hands.move(o, dt); } : drawn || hands.move,
+    driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; for (const g of heads) g.setIndex(inside ? g.userData.own : g.userData.all); for (const { m: g, opacity, mirrors, side } of panes) { g.opacity = inside ? Math.min(.10, opacity) : opacity; g.envMapIntensity = inside ? .35 : mirrors; g.side = inside ? T.FrontSide : side; g.needsUpdate = true; g.userData.surface = inside ? null : BODIES[2]; } },
+    /* gives back what the graphics chip holds for it */
+    free() { for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); },
     mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h }; return g; },
     reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
 }

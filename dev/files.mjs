@@ -7,12 +7,16 @@ const only = process.argv.includes('--check'), bad = [], text = f => fs.readFile
 
 /* every file the page needs, found by following index.html and the imports from there */
 const EXTRA = ['data/cars.json', 'sky.bin', 'manifest.webmanifest', 'icons/icon-192.png'], found = [], from = {};
-const follow = (f, by) => {
-  if (!fs.existsSync(f)) return bad.push(`${by} 要用的 ${f} 不存在`); (from[by] ||= []).push(f); if (found.includes(f)) return; found.push(f);
-  if (f.endsWith('.js')) for (const [, a, b] of code(f).matchAll(/(?:^|;)\s*(?:import|export)\b[^'"`;]*?from\s*'(\.[^']+)'|\bimport\s*\(?\s*'(\.[^']+)'/gm)) follow(path.posix.join(path.posix.dirname(f), a || b), f);
+const follow = (f, by, found_ = found) => {
+  if (!fs.existsSync(f)) return bad.push(`${by} 要用的 ${f} 不存在`); (from[by] ||= []).push(f); if (found_.includes(f)) return; found_.push(f);
+  if (f.endsWith('.js')) for (const [, a, b] of code(f).matchAll(/(?:^|;)\s*(?:import|export)\b[^'"`;]*?from\s*'(\.[^']+)'|\bimport\s*\(?\s*'(\.[^']+)'/gm)) follow(path.posix.join(path.posix.dirname(f), a || b), f, found_);
 };
 for (const [, a, b] of text('index.html').matchAll(/<script[^>]* src="([^":]+)"|<link rel="stylesheet" href="([^":]+)"/g)) follow(a || b, 'index.html');
 for (const f of EXTRA) follow(f, 'dev/files.mjs');
+/* the preview page for modellers and its command line stand beside the site: they may use src/, which knows nothing of them. The installed app does not keep them */
+const beside = [], CHECK = 'check/'; for (const [, a, b] of text(CHECK + 'index.html').matchAll(/<script[^>]* src="([^":]+)"|<link rel="stylesheet" href="([^":]+)"/g)) follow(a || b, CHECK + 'index.html', beside);
+for (const [, f] of code(CHECK + 'page.js').matchAll(/new URL\('\.\/([^']+)'/g)) follow(CHECK + f, CHECK + 'page.js', beside); follow(CHECK + 'cli.mjs', 'dev/files.mjs', beside); for (const [, f] of code(CHECK + 'cli.mjs').matchAll(/from '(\.[^']+)'/g)) follow(path.posix.join(CHECK, f), CHECK + 'cli.mjs', beside);
+for (const f of fs.readdirSync(CHECK)) if (!beside.includes(CHECK + f) && f !== 'index.html') bad.push(`${CHECK + f} 沒有任何檔案載入它`); for (const f of found) if (f.startsWith(CHECK)) bad.push(`${from && Object.keys(from).find(k => !k.startsWith(CHECK) && from[k].includes(f))} 不該使用 ${f}`);
 
 /* who may use whom: a layer only knows the ones named here. app.js joins them and may use everything */
 const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], view3d: ['view3d', 'sim', 'io'], ui: ['ui', 'audio', 'view3d', 'sim', 'io'] }, STATE = ['audio', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Powerband 模型預覽</title>
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="check/check.css">
+<script type="module" src="check/page.js"></script>
+</head>
+<body>
+<main id="look">
+  <canvas id="cv" aria-label="模型在網站上的樣子"></canvas>
+  <p id="hint" class="hint">把 .glb 拖進來</p>
+  <div class="bar top"><div class="seg glass" id="which" role="group" aria-label="比較" hidden></div></div>
+  <div class="bar low"><div class="seg glass" id="shot" role="group" aria-label="視角"></div><div class="seg glass" id="place" role="group" aria-label="場景"></div><div class="acts" id="acts" role="group" aria-label="動作"></div></div>
+</main>
+<aside id="tell">
+  <div class="head"><h1>模型預覽</h1><small id="ver"></small></div>
+  <div class="give"><button class="primary" id="pick" type="button">選擇 .glb</button><input type="file" id="file" accept=".glb,model/gltf-binary" multiple hidden>
+    <label>車輛<select id="car"><option value="">新的車</option></select></label></div>
+  <p class="note" id="names">檔案只在這台裝置裡處理，不會上傳。</p>
+  <section id="result" hidden aria-live="polite">
+    <div class="head"><h2 id="sum"></h2><button id="copy" type="button">複製文字</button></div>
+    <p id="diff" class="note" hidden></p><ul id="list"></ul><dl id="facts"></dl>
+    <form id="info"><h3>寫進檔案的資料</h3>
+      <label>車名<input name="title" autocomplete="off"></label><label>作者<input name="author" autocomplete="off"></label><label>授權<input name="license" autocomplete="off" list="licences"></label><label>版本<input name="version" autocomplete="off"></label>
+      <datalist id="licences"><option value="CC0"><option value="CC BY 4.0"><option value="CC BY-NC 4.0"></datalist>
+      <button id="save" type="submit">下載檔案</button></form>
+  </section>
+</aside>
+</body>
+</html>

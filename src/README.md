@@ -12,6 +12,7 @@
 | `state.js` | 目前狀態 `S` 和事件 | |
 | `drive.js`、`edit.js` | 駕駛動作（發動、檔位、油門、煞車）；改設定（復原、還原、存檔） | |
 | `app.js` | 把上面接起來，加上每格畫面的迴圈 | 全部 |
+| `check/`（在 `src/` 外面） | 給模型師的預覽網頁和檢查，見「模型師的檔案」 | `src/`。`src/` 不能反過來用它 |
 
 - 任何地方都可以讀 `S`。改了 `S` 就要發事件，不直接改別的檔案的變數。
 - 程式裡不出現車的代號。版號和模型版次在 `version.js`。
@@ -46,6 +47,23 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 ## 加一台車
 不用改程式。在私人存放庫 `powerband-cars` 新增 `cars/<車>/`，編譯後會產生 `data/cars.json` 和 `m/<車>.bin`（步驟見它的 `cars/README.md`），再把 `version.js` 的 `MODELS` 加 1。
 
+## 模型師的檔案（`check/`）
+`m/<車>.bin` 有兩種，檔名相同，`veh.js` 看檔頭分辨：
+- 助手維護的車：自己的格式，只有位置、法線、陰影，材質是名稱。
+- 模型師接手的車：gzip 包住的標準 `.glb`，自己的材質和貼圖都在裡面。`scenes[0].extras.powerband` 是 `meta` 和 `look`，和舊格式相同。
+
+| 檔案 | 內容 |
+|---|---|
+| `rules.js` | 規則：有哪些標記（`MARKS`）、怎麼讀（`read`）、檢查什麼（`check`）、文字報告（`report`）。**改規則時 `powerband-cars` 的 `模型標準.md` 要一起改** |
+| `merge.js` | 把改過的零件併進整台車；比對兩個版本哪些零件不同 |
+| `pack.js`、`shade.js` | 編譯成網站讀的檔案、烤陰影 |
+| `cli.mjs` | 文字版，只需要 Node |
+| `index.html`、`page.js`、`worker.js` | 預覽網頁：同一個 3D 場景、同一套運鏡。檔案不離開裝置 |
+
+- 規則、檢查、編譯只有這一份，預覽網頁、文字版、`powerband-cars/tools/glb.mjs` 都用它。
+- 加一種標記：在 `MARKS` 加一行（中文、英文、寫在哪裡、幾個數字），`pack.js` 決定它放在哪裡，`veh.js` 或 `packed.js` 讓它動，再補 `模型標準.md` 和 `dev/check.mjs`。
+- 改完執行 `node dev/check.mjs`（約 20 秒，`quick` 不開瀏覽器）：用一台自己產生的小車，試合格的、弄壞三十幾種、只交零件、編譯後的燈和指針、預覽網頁。發版時會自動跑。
+
 ## 加一個場景（例如中午的公路）
 1. 新增 `view3d/places/<名稱>.js`，`export default` 一個物件，欄位如下。最快的做法是從最像的場景複製。
 2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，格式上可以有自己的 `settings`，但存檔和傳進場景還沒接（見 `HANDOFF.md` 的「時間和天氣」）。
@@ -74,6 +92,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `nodes.js` | 共用的小工具：`shared`（整張畫面一個值）、`own`（每個物件一個值）、`drawn`（程式自己畫的圖）、`sheet`（蓋滿畫面的一步）、`film`、`shown`（底片曲線、螢幕的數值） |
 | `surface.js` | 場景的材質 `mat(({ P, N, V, wx, … }) => 顏色, 選項)`，和怎麼排東西 |
 | `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
+| `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
 | `screen.js` | 三個效果：角落的陰影（AO）、車身映出旁邊的東西（SSR）、時間抗鋸齒（TAA） |
 | `scene.js` 的 `develop()` | 一張畫面的順序：地板倒影 → 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 光暈、景深、熱氣、動態模糊 |
 
