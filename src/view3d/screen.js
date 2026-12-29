@@ -20,29 +20,35 @@ export function surface(normal, { shine, move }, side, place) { const m = new T.
 export const BODIES = [T.FrontSide, T.BackSide, T.DoubleSide].map(side => surface(normalView, BODY, side));
 
 const HALF = { type: T.HalfFloatType, depthBuffer: false }, NEAR = { ...HALF, minFilter: T.NearestFilter, magFilter: T.NearestFilter };
-const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, SHIFTS = [...Array(16)].map((_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
+const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]], halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, SHIFTS = [...Array(16)].map((_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
 export function screen(R) {
-  const gpu = R.coordinateSystem === T.WebGPUCoordinateSystem, first = new T.RenderTarget(2, 2, NEAR), occ = new T.RenderTarget(2, 2, HALF), refl = new T.RenderTarget(2, 2, HALF), past = [0, 1].map(() => new T.RenderTarget(2, 2, HALF)); first.depthBuffer = true; first.depthTexture = new T.DepthTexture(2, 2);
-  const Z = texture(first.depthTexture), F = texture(first.texture), old = texture(past[0].texture), proj = shared(new T.Matrix4()), back = shared(new T.Matrix4()), far = shared(new T.Matrix4()), px = shared(new T.Vector2()), turn = shared(0), fresh = shared(1), shift = new T.Matrix4(), plain = new T.Matrix4(); let n = 0, k = 0;
+  const gpu = R.coordinateSystem === T.WebGPUCoordinateSystem, first = new T.RenderTarget(2, 2, NEAR), occ = new T.RenderTarget(2, 2, HALF), rough = new T.RenderTarget(2, 2, NEAR), refl = new T.RenderTarget(2, 2, HALF), past = [0, 1].map(() => new T.RenderTarget(2, 2, HALF)); first.depthBuffer = true; first.depthTexture = new T.DepthTexture(2, 2);
+  const Z = texture(first.depthTexture), F = texture(first.texture), old = texture(past[0].texture), proj = shared(new T.Matrix4()), back = shared(new T.Matrix4()), far = shared(new T.Matrix4()), px = shared(new T.Vector2()), turn = shared(0), fresh = shared(1), steady = shared(1), shift = new T.Matrix4(), plain = new T.Matrix4(); let n = 0, k = 0, lit = 0;
   /* a point of the picture and its depth: where that is, seen from the camera */
   const clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1), place = (u, z) => { const q = back.mul(clip(u, z)); return q.xyz.div(q.w); }, normal = u => { const q = F.sample(u).xy; return unfold(vec2(q.x.sub(step(2, q.x).mul(APART)), q.y)); }, deep = u => Z.sample(u).r;
 
-  /* occlusion after Jimenez and others, "Practical Realtime Strategies for Accurate Indirect Occlusion" (GTAO): how far up the horizon stands, looking along three lines both ways.  REACH: metres; THICK: things further in front hide nothing */
+  /* occlusion after Jimenez and others, "Practical Realtime Strategies for Accurate Indirect Occlusion" (GTAO): how far up the horizon stands, looking along three lines both ways.  REACH: metres, less close to the camera, where it would span half of the picture and get blotchy; THICK: things further in front hide nothing */
   const REACH = .55, THICK = .9, WAYS = 3, STEPS = 6;
   const shade = sheet(() => {
     const u = screenUV.sub(px.mul(.5)).toVar(), z = deep(u).toVar(), out = float(1).toVar();
     If(z.lessThan(1), () => {
-      const P = place(u, z).toVar(), V = normalize(P.negate()).toVar(), N = normal(u).toVar(), P0 = P.add(V.mul(abs(P.z).mul(.0008))).toVar(), sum = float(0).toVar(), j = fract(dither(screenCoordinate.xy).add(turn)).toVar(), jj = fract(dither(screenCoordinate.yx.add(37)).add(turn.mul(1.618))).toVar();
+      const P = place(u, z).toVar(), V = normalize(P.negate()).toVar(), N = normal(u).toVar(), P0 = P.add(V.mul(abs(P.z).mul(.0008))).toVar(), reach = min(REACH, abs(P.z).mul(.24)).toVar(), sum = float(0).toVar(), j = fract(dither(screenCoordinate.xy).add(turn)).toVar(), jj = fract(dither(screenCoordinate.yx.add(37)).add(turn.mul(1.618))).toVar();
       for (let i = 0; i < WAYS; i++) {
         const a = j.add(i).mul(Math.PI / WAYS), d = vec3(cos(a), sin(a), 0).toVar(), B = normalize(cross(d, V)).toVar(), Tn = cross(B, V), Np = N.sub(B.mul(dot(N, B))).toVar(), l = length(Np).toVar(), Nn = Np.div(max(l, 1e-4)).toVar(), nS = dot(Nn, Tn).toVar(), nC = clamp(dot(Nn, V), 0, 1).toVar(), g = select(nS.greaterThanEqual(0), float(1), float(-1)).mul(acos(nC)).toVar(), c0 = dot(V, cross(Nn, B)).toVar(), h = vec2(c0, c0.negate()).toVar();
-        Loop(STEPS, ({ i: s }) => { const t = float(s).add(jj).div(STEPS), o = d.mul(t.mul(t).mul(REACH)).toVar(); for (const [e, w] of [['x', 1], ['y', -1]]) {
-          const q = spot(proj.mul(vec4(P.add(o.mul(w)), 1))).toVar(), D = place(q, deep(q)).sub(P0).toVar(), m = length(D).toVar(), f = min(m.div(REACH), 1), ok = step(1, abs(q.sub(u)).div(px).x.max(abs(q.sub(u)).div(px).y)).mul(step(abs(D.z), THICK)).mul(step(abs(q.x.sub(.5)), .5)).mul(step(abs(q.y.sub(.5)), .5));
+        Loop(STEPS, ({ i: s }) => { const t = float(s).add(jj).div(STEPS), o = d.mul(t.mul(t).mul(reach)).toVar(); for (const [e, w] of [['x', 1], ['y', -1]]) {
+          const q = spot(proj.mul(vec4(P.add(o.mul(w)), 1))).toVar(), D = place(q, deep(q)).sub(P0).toVar(), m = length(D).toVar(), f = min(m.div(reach), 1), ok = step(1, abs(q.sub(u)).div(px).x.max(abs(q.sub(u)).div(px).y)).mul(step(abs(D.z), THICK)).mul(step(abs(q.x.sub(.5)), .5)).mul(step(abs(q.y.sub(.5)), .5));
           h[e].assign(mix(h[e], mix(max(h[e], dot(V, D).div(max(m, 1e-4))), h[e], f.mul(f)), ok));
         } });
         const hp = acos(clamp(h.y, -1, 1)).toVar(), hn = acos(clamp(h.x, -1, 1)).negate().toVar(), arc = x => cos(x.mul(2).sub(g)).negate().add(nC).add(x.mul(2).mul(nS)); sum.addAssign(l.mul(arc(hp).add(arc(hn)).mul(.25)));
       }
       out.assign(clamp(sum.div(WAYS), 0, 1).pow(1.15));
     }); return vec4(out, out, out, 1);
+  });
+
+  /* the figures above are scattered so that nine neighbours have evenly spread ones: together they give the smooth shade. Only neighbours that lie on the same surface count */
+  const raw = drawn(), even = sheet(() => {
+    const u = screenUV.toVar(), o = px.mul(.5).toVar(), z = deep(u.sub(o)).toVar(), P = place(u.sub(o), z).toVar(), N = normal(u.sub(o)).toVar(), sum = raw.sample(u).r.toVar(), n = float(1).toVar();
+    If(z.lessThan(1), () => { for (const [x, y] of AROUND) { const d = px.mul(vec2(2 * x, 2 * y)).toVar(), q = u.sub(o).add(d).toVar(), w = smoothstep(.012, .004, abs(dot(place(q, deep(q)).sub(P), N)).div(abs(P.z))).toVar(); sum.addAssign(raw.sample(u.add(d)).r.mul(w)); n.addAssign(w); } }); const c = sum.div(n); return vec4(c, c, c, 1);
   });
 
   /* reflections: a ray from each smooth point through the picture, until it goes behind something. The colours are those of the picture before.  MOST: metres; the nearer, the surer.  Lamps are left out: thin and bright, they come out as white specks, and veh.js draws their reflections by itself */
@@ -68,30 +74,32 @@ export function screen(R) {
     }); return out;
   });
 
-  /* smooth edges: every picture is shifted by a part of a pixel, and mixed into what came before, which is fetched from where each point was then. What no longer fits the neighbours of a point is brought back to their range, or it would trail behind */
-  const src = texture(past[0].texture), soft = c => vec4(c.rgb.div(luma(c.rgb).add(1)), c.a), loud = c => vec4(c.rgb.div(max(luma(c.rgb).oneMinus(), .004)), c.a), pick = u => soft(src.sample(u).min(vec4(60)).max(vec4(0)));
+  /* smooth edges: every picture is shifted by a part of a pixel, and mixed into what came before, which is fetched from where each point was then. What no longer fits the neighbours of a point is brought back to their range, or it would trail behind; not where nothing moves and the light is steady, because there a lamp post far away, thinner than a pixel, is missing from most pictures.
+     GLARE: figures well above this count less, or the edge of a lamp would stay jagged; too low, and lamps far away go out */
+  const GLARE = 8;
+  const src = texture(past[0].texture), soft = c => vec4(c.rgb.div(luma(c.rgb).div(GLARE).add(1)), c.a), loud = c => vec4(c.rgb.div(max(luma(c.rgb).div(GLARE).oneMinus(), .1)), c.a), pick = u => soft(src.sample(u).min(vec4(60)).max(vec4(0)));
   /* the past picture, resampled without losing sharpness (Catmull-Rom in five samples) */
   const recall = u => { const p = u.div(px).toVar(), c = p.sub(.5).floor().add(.5).toVar(), f = p.sub(c).toVar(), w0 = f.mul(f.mul(f.mul(-.5).add(1)).sub(.5)).toVar(), w1 = f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1).toVar(), w2 = f.mul(f.mul(f.mul(-1.5).add(2)).add(.5)).toVar(), w3 = f.mul(f).mul(f.mul(.5).sub(.5)).toVar(), m = w1.add(w2).toVar(), a = c.sub(1).mul(px).toVar(), b = c.add(w2.div(m)).mul(px).toVar(), d = c.add(2).mul(px).toVar();
     const L = [[b.x, a.y, m.x.mul(w0.y)], [a.x, b.y, w0.x.mul(m.y)], [b.x, b.y, m.x.mul(m.y)], [d.x, b.y, w3.x.mul(m.y)], [b.x, d.y, m.x.mul(w3.y)]].map(([x, y, w]) => ({ c: soft(old.sample(vec2(x, y))).mul(w.toVar()).toVar(), w })); return L.map(q => q.c).reduce((x, y) => x.add(y)).div(L.map(q => q.w).reduce((x, y) => x.add(y))); };
   const settle = sheet(() => {
-    const u = screenUV.toVar(), c = pick(u).toVar(), m1 = c.toVar(), m2 = c.mul(c).toVar(), lo = c.a.toVar(), hi = c.a.toVar(), z = deep(u).toVar(), near = u.toVar();
-    for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) { const q = u.add(vec2(x, y).mul(px)).toVar(), s = pick(q).toVar(); m1.addAssign(s); m2.addAssign(s.mul(s)); lo.assign(min(lo, s.a)); hi.assign(max(hi, s.a)); if (x * y) { const d = deep(q).toVar(); If(d.lessThan(z), () => { z.assign(d); near.assign(q); }); } }
+    const u = screenUV.toVar(), c = pick(u).toVar(), m1 = c.toVar(), m2 = c.mul(c).toVar(), lo = c.a.toVar(), hi = c.toVar(), z = deep(u).toVar(), near = u.toVar();
+    for (const [x, y] of AROUND) { const q = u.add(vec2(x, y).mul(px)).toVar(), s = pick(q).toVar(); m1.addAssign(s); m2.addAssign(s.mul(s)); lo.assign(min(lo, s.a)); hi.assign(max(hi, s)); if (x * y) { const d = deep(q).toVar(); If(d.lessThan(z), () => { z.assign(d); near.assign(q); }); } }
     /* the sky was not in the first drawing: it moves only as the camera turns */
     const v = F.sample(near).zw.toVar(); If(z.greaterThanEqual(1), () => { const q = far.mul(clip(u, float(1))).toVar(); v.assign(u.sub(spot(S.was.mul(vec4(q.xyz.div(q.w), 1))))); });
     const h = u.sub(v).toVar(), mean = m1.div(9).toVar(), wide = m2.div(9).sub(mean.mul(mean)).max(0).sqrt().toVar(), fast = length(v.div(px)).toVar(), use = step(abs(h.x.sub(.5)), .5).mul(step(abs(h.y.sub(.5)), .5)).mul(step(v.x, LOST / 2)).mul(fresh.oneMinus()).toVar(), p = vec4(0).toVar();
-    If(use.greaterThan(0), () => { p.assign(recall(h).max(vec4(0))); use.mulAssign(step(lo.sub(.5), p.a)).mulAssign(step(p.a, hi.add(.5))); const e = wide.mul(mix(1.1, .6, clamp(fast.div(40), 0, 1))).add(1e-4).toVar(), o = p.sub(mean).toVar(), r = abs(o.rgb).div(e.rgb).toVar(), over = max(1, max(r.x, max(r.y, r.z))); p.assign(vec4(mean.rgb.add(o.rgb.div(over)), clamp(p.a, lo, hi))); });
+    If(use.greaterThan(0), () => { p.assign(recall(h).max(vec4(0))); use.mulAssign(step(lo.sub(.5), p.a)).mulAssign(step(p.a, hi.a.add(.5))); const still = smoothstep(.6, .05, fast).mul(step(hi.a, .5)).mul(steady).toVar(), e = wide.mul(mix(1.1, .6, clamp(fast.div(40), 0, 1))).add(1e-4).toVar(), o = p.sub(mean).toVar(), r = abs(o.rgb).div(e.rgb).toVar(), over = max(1, max(r.x, max(r.y, r.z))); p.assign(vec4(mix(min(mean.rgb.add(o.rgb.div(over)), hi.rgb), p.rgb, still), clamp(p.a, lo, hi.a))); });
     const w = mix(1, mix(.07, .2, clamp(fast.div(60), 0, 1)), use); return loud(mix(p, c, w));
   });
 
   const draw = (q, to) => { R.setRenderTarget(to); q.render(R); };
   const only = (object, scene, camera, geometry, material, ...rest) => { const s = material.userData.surface, m = s !== undefined ? s : material.transparent ? null : BODIES[[T.FrontSide, T.BackSide, T.DoubleSide].indexOf(material.side)]; if (m) R.renderObject(object, scene, camera, geometry, m, ...rest); };
   return {
-    size(x, y) { for (const t of [first, refl, ...past]) t.setSize(x, y); occ.setSize(Math.max(2, x >> 1), Math.max(2, y >> 1)); px.value.set(1 / x, 1 / y); },
-    /* before the scene is drawn. The camera is shifted from here on until after().  start: there is no picture before. on: { ao, ssr } */
-    before(scene, cam, start, on) {
-      const { x, y } = px.value, [a, b] = SHIFTS[n++ % SHIFTS.length]; fresh.value = start ? 1 : 0; turn.value = n % 64 * .618034 % 1; plain.copy(cam.projectionMatrix); cam.projectionMatrix.premultiply(shift.makeTranslation(2 * a * x, 2 * b * y, 0)); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); proj.value.copy(cam.projectionMatrix); back.value.copy(cam.projectionMatrixInverse); far.value.copy(S.now.value).invert();
+    size(x, y) { for (const t of [first, refl, ...past]) t.setSize(x, y); for (const t of [occ, rough]) t.setSize(Math.max(2, x >> 1), Math.max(2, y >> 1)); px.value.set(1 / x, 1 / y); },
+    /* before the scene is drawn. The camera is shifted from here on until after().  start: there is no picture before. on: { ao, ssr }. light: a figure that changes when lamps, brake lamps or flames do */
+    before(scene, cam, start, on, light) {
+      const { x, y } = px.value, [a, b] = SHIFTS[n++ % SHIFTS.length]; fresh.value = start ? 1 : 0; steady.value = light === lit ? 1 : 0; lit = light; turn.value = n % 64 * .618034 % 1; plain.copy(cam.projectionMatrix); cam.projectionMatrix.premultiply(shift.makeTranslation(2 * a * x, 2 * b * y, 0)); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); proj.value.copy(cam.projectionMatrix); back.value.copy(cam.projectionMatrixInverse); far.value.copy(S.now.value).invert();
       R.setRenderTarget(first); R.setClearColor(0, 0); R.clear(); R.setRenderObjectFunction(only); R.render(scene, cam); R.setRenderObjectFunction(null); old.value = past[k].texture;
-      if (on.ao) draw(shade, occ); if (on.ssr && !start) draw(bounce, refl); occT.value = occ.texture; reflT.value = refl.texture; S.ao.value = on.ao ? 1 : 0; S.ssr.value = on.ssr && !start ? 1 : 0;
+      if (on.ao) { draw(shade, rough); raw.value = rough.texture; draw(even, occ); } if (on.ssr && !start) draw(bounce, refl); occT.value = occ.texture; reflT.value = refl.texture; S.ao.value = on.ao ? 1 : 0; S.ssr.value = on.ssr && !start ? 1 : 0;
     },
     /* the scene drawn on the target A, put together with the pictures before it: gives a texture */
     after(A, cam) { S.ao.value = S.ssr.value = 0; cam.projectionMatrix.copy(plain); cam.projectionMatrixInverse.copy(plain).invert(); src.value = A.texture; k = 1 - k; draw(settle, past[k]); return past[k].texture; },
