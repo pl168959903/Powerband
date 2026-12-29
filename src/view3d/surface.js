@@ -1,20 +1,20 @@
 /* What the places are made of: one light model for all surroundings, and the shapes. A place describes its light in figures (see src/README.md) and never in here. */
 import * as T from '../../three.js';
-import { Fn, If, abs, atan, attribute, cameraPosition, cameraViewMatrix, cos, dot, exp, float, floor, fract, frontFacing, inverseSqrt, length, max, min, mix, mod, normalGeometry, normalize, positionGeometry, positionWorld, pow, reflect, screenUV, select, sin, smoothstep, sqrt, step, texture, uv, varying, vec2, vec3, vec4 } from '../../three.js';
+import { Fn, If, abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, dot, exp, float, floor, fract, frontFacing, inverseSqrt, length, log2, max, min, mix, mod, normalGeometry, normalize, positionGeometry, positionWorld, pow, reflect, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uv, varying, vec2, vec3, vec4 } from '../../three.js';
 import * as Veh from './veh.js';
 import { LOOP } from './math.js';
-import { band, drawn, shared, sq } from './nodes.js';
+import { band, dither, drawn, shared, sq } from './nodes.js';
 import { ROAD, S, surface } from './screen.js';
 
 const V3 = (...a) => new T.Vector3(...a), c3 = (...a) => shared(new T.Color(...a)), pic = () => texture(new T.DataTexture(new Uint8Array(4), 1, 1));
-/* nz, tree, sign: the pictures in textures.js.  blob: how much of the painted shade under the vehicle is wanted: the occlusion worked out from the picture (screen.js) does part of it */
-export const U = { uS: shared(0), uV: shared(0), uTime: shared(0), nz: pic(), tree: pic(), sign: pic(), uSun: shared(V3(0, 1, 0)), sunC: c3(), skyC: c3(), horC: c3(), groC: c3(), sky1: c3(), sky2: c3(), sky3: c3(), glow1: c3(), glow2: c3(), brX: shared(0), hazeC: c3(), lampA: shared(new T.Vector4()), lampO: shared(0), lampK: shared(1), fogD: shared(.0016), lampC: c3(1, .82, .58), lampI: shared(1), head: shared(0), headP: shared(V3(2, .65, .62)), tail: shared(0), tailP: shared(V3(-2, .8, .6)), car: shared(V3(2.2, .95, .9)), blob: shared(1), mirT: drawn(), mirS: shared(new T.Vector4()), flash: Veh.env.flash, flashP: Veh.env.flashP, flashC: Veh.env.flashC };
+/* nz, tree, sign: the pictures in textures.js.  cloud: from which figure of the noise on there are clouds, from which they are thick, how much they cover, how blotchy an overcast sky is; clouds: their colours away from the sun and towards it.  street: how strong the street lamps are, 0 off; lampX: where the first one stands.  town: lights far away.  wet: 1 rain. hot: 1 the road is hot.  mirT, mirZ: the mirror image of what stands on the floor and its depth, mirS: size of a pixel, how much of the picture's height one unit at one unit's distance takes, and its shape; mirN: nearest and farthest depth.  blob: how much of the painted shade under the vehicle is wanted: the occlusion worked out from the picture (screen.js) does part of it */
+export const U = { uS: shared(0), uV: shared(0), uTime: shared(0), nz: pic(), tree: pic(), sign: pic(), uSun: shared(V3(0, 1, 0)), sunC: c3(), skyC: c3(), horC: c3(), groC: c3(), sky1: c3(), sky2: c3(), sky3: c3(), glow1: c3(), glow2: c3(), brX: shared(0), cloud: shared(new T.Vector4()), cloud1: c3(), cloud2: c3(), street: shared(0), lampX: shared(0), town: shared(0), wet: shared(0), hot: shared(0), hazeC: c3(), lampA: shared(new T.Vector4()), lampO: shared(0), lampK: shared(1), fogD: shared(.0016), lampC: c3(1, .82, .58), lampI: shared(1), head: shared(0), headP: shared(V3(2, .65, .62)), tail: shared(0), tailP: shared(V3(-2, .8, .6)), car: shared(V3(2.2, .95, .9)), blob: shared(1), mirT: drawn(), mirZ: texture(new T.DepthTexture(1, 1)), mirS: shared(new T.Vector4()), mirN: shared(new T.Vector2(.06, 3000)), flash: Veh.env.flash, flashP: Veh.env.flashP, flashC: Veh.env.flashC };
 /* 0 around the vehicle and 1 far behind it, for a point so far from the camera, with the vehicle at the distance car. Hot air and mirages belong there: closer by, the vehicle would seem to stand on ground that moves */
 export const beyond = (far, car) => smoothstep(car.mul(1.6).add(30), car.mul(3).add(80), far);
 /* the pictures, and the lettering, whose colours are stored as they look */
 export const noise = p => U.nz.sample(p).toConst(), leaves = p => U.tree.sample(p).toConst(), sign = p => sq(U.sign.sample(p).rgb).toConst();
 /* the bridge across the road */
-const shadeAt = wx => { const x = wx.sub(U.brX); return smoothstep(-6, -4.6, x).mul(smoothstep(6, 4.6, x)).oneMinus(); };
+export const shadeAt = wx => { const x = wx.sub(U.brX); return smoothstep(-6, -4.6, x).mul(smoothstep(6, 4.6, x)).oneMinus(); };
 export const skyAt = Fn(([d]) => { const h = max(d.y, 0).toVar(), g = max(0, dot(d, U.uSun)).toVar(), c = mix(U.horC, U.sky1, smoothstep(0, .14, h)).toVar(); c.assign(mix(c, U.sky2, smoothstep(.08, .55, h))); c.assign(mix(c, U.sky3, smoothstep(.5, 1, h))); return c.add(U.glow1.mul(pow(g, 14)).mul(.55)).add(U.glow2.mul(pow(g, 220)).mul(1.2)); }, { d: 'vec3', return: 'vec3' });
 /* lamps in two rows above the road; far ones melt into a steady glow.  gl: 0 dull .. 1 mirror-like */
 const lampLight = Fn(([P, N, V, gl]) => {
@@ -34,12 +34,28 @@ const sparks = Fn(([P, N]) => {
 }, { P: 'vec3', N: 'vec3', return: 'vec3' });
 /* the soft shade under the vehicle */
 export const under = P => { const q = max(abs(P.xz).sub(U.car.xz).add(.12), 0).toVar(); return exp(dot(q, q).mul(-7).div(U.car.z.mul(U.car.z).add(.15))).mul(smoothstep(.6, 0, P.y)).mul(U.blob).mul(.82).oneMinus(); };
-/* the light of the sun, or of lamps: which of the two is known when a material is made, so that no shader carries both along */
+/* street lamps, high up and far apart, in two rows.  toLamp: from P to the i-th one after the nearest, in row r.  x: how much light arrives, y: what a surface as smooth as gl mirrors of it */
+const nearest = P => floor(P.x.add(U.uS).sub(U.lampX).div(U.lampA.z).add(.5)).toVar(), toLamp = (P, k, r) => vec3(k.mul(U.lampA.z).add(U.lampX).sub(U.uS).sub(P.x), U.lampA.x.sub(P.y), U.lampO.add(U.lampA.y.mul(r)).sub(P.z)).toVar();
+const streets = Fn(([P, N, V, gl]) => {
+  const k = nearest(P), o = vec2(0).toVar(), p = mix(8, 90, gl).toVar();
+  for (const r of [-1, 1]) for (const i of [-1, 0, 1]) { const D = toLamp(P, k.add(i), r), d2 = dot(D, D).toVar(); D.mulAssign(inverseSqrt(d2)); /* the bridge, 7 m up, keeps the light of this lamp from here? */ const past = shadeAt(P.x.add(U.uS).add(D.x.div(max(.05, D.y)).mul(max(0, P.y.oneMinus().add(6))))), e = max(0, dot(N, D)).mul(max(0, D.y)).mul(past).div(d2).toVar(), H = normalize(D.add(V)).toVar(); o.addAssign(vec2(e, e.mul(pow(max(0, dot(N, H)), p)).mul(p.add(8).div(24)).mul(pow(max(0, dot(V, H)).oneMinus(), 5).mul(.96).add(.04)))); }
+  return o.mul(U.street);
+}, { P: 'vec3', N: 'vec3', V: 'vec3', gl: 'float', return: 'vec2' });
+/* the light that a drop in the air catches at P: from the sky, the street lamps, and the lamps of the vehicle */
+export const inAir = Fn(([P]) => {
+  const o = mix(U.horC, U.skyC, .5).toVar();
+  If(U.street.greaterThan(0), () => { const k = nearest(P), e = float(0).toVar(); for (const r of [-1, 1]) for (const i of [-1, 0, 1]) { const D = toLamp(P, k.add(i), r), d2 = dot(D, D).toVar(); e.addAssign(max(0, D.y).mul(inverseSqrt(d2)).div(d2.add(1))); } o.addAssign(U.lampC.mul(e).mul(U.street)); });
+  If(U.head.greaterThan(0), () => { const e = float(0).toVar(); for (const i of [-1, 1]) { const D = P.sub(vec3(U.headP.xy, U.headP.z.mul(i))).toVar(), d2 = dot(D, D).toVar(); D.divAssign(sqrt(d2)); const a = atan(D.z, D.x).toVar(); e.addAssign(step(0, D.x).mul(exp(a.mul(a).mul(-9))).mul(smoothstep(.05, -.02, D.y)).mul(smoothstep(-.6, -.03, D.y)).div(d2.mul(.028).add(.6))); } o.addAssign(vec3(1, .97, .9).mul(e).mul(U.head).mul(.8)); });
+  If(U.tail.greaterThan(0), () => { for (const i of [-1, 1]) { const D = P.sub(vec3(U.tailP.xy, U.tailP.z.mul(i))).toVar(); o.addAssign(vec3(1, .03, .015).mul(U.tail).mul(step(D.x, .2)).div(dot(D, D).add(.25)).mul(.09)); } });
+  return o;
+}, { P: 'vec3', return: 'vec3' });
+/* the light of the sun and the sky, or of lamps under a roof: which of the two is known when a material is made, so that no shader carries both along */
 let day = true;
 const sunLit = Fn(([al, N, P, V, gl, occ]) => {
   const fr = pow(max(0, dot(N, V)).oneMinus(), 5), sh = shadeAt(P.x.add(U.uS)).toVar(), E = U.sunC.mul(max(0, dot(N, U.uSun))).mul(sh).add(mix(U.groC, U.skyC, N.y.mul(.5).add(.5)).mul(occ).mul(mix(.35, 1, sh))), H = normalize(U.uSun.add(V)), p = mix(10, 90, gl).toVar(), R = reflect(V.negate(), N).toVar(); R.y.assign(abs(R.y).add(.02));
-  const s = U.sunC.mul(sh).mul(pow(max(0, dot(N, H)), p)).mul(p.add(8).div(48)).mul(pow(max(0, dot(V, H)).oneMinus(), 5).mul(.96).add(.04)).mul(step(0, dot(N, U.uSun))).add(skyAt(normalize(R)).mul(gl.mul(.75).add(.25).mul(fr).mul(.55).add(.02)).mul(occ).mul(mix(.3, 1, sh)));
-  return al.mul(E.add(beams(P, N)).add(sparks(P, N))).add(s);
+  const s = U.sunC.mul(sh).mul(pow(max(0, dot(N, H)), p)).mul(p.add(8).div(48)).mul(pow(max(0, dot(V, H)).oneMinus(), 5).mul(.96).add(.04)).mul(step(0, dot(N, U.uSun))).add(skyAt(normalize(R)).mul(gl.mul(.75).add(.25).mul(fr).mul(.55).add(.02)).mul(occ).mul(mix(.3, 1, sh))).toVar();
+  const o = al.mul(mix(1, .74, U.wet)).toVar(), l = E.add(beams(P, N)).add(sparks(P, N)).toVar(); If(U.street.greaterThan(0), () => { const e = streets(P, N, V, gl).toVar(); l.addAssign(U.lampC.mul(e.x)); s.addAssign(U.lampC.mul(e.y)); });
+  return o.mul(l).add(s);
 }, { al: 'vec3', N: 'vec3', P: 'vec3', V: 'vec3', gl: 'float', occ: 'float', return: 'vec3' });
 /* al: colour. gl: 0 dull .. 1 mirror-like. occ: how open it lies */
 export const lit = (al, N, P, V, gl, occ) => { const o = float(occ).mul(S.occ(.85)); return day ? sunLit(vec3(al), N, P, V, float(gl), o) : vec3(al).mul(lampLight(P, N, V, float(gl)).mul(U.lampI).mul(U.lampK).mul(o).add(beams(P, N)).add(sparks(P, N))); };
@@ -73,14 +89,15 @@ export function extrude(prof, x0, x1, closed) {
 export function many(g, m, list) { const o = new T.InstancedBufferGeometry(); o.index = g.index; for (const k of ['position', 'normal', 'uv']) o.setAttribute(k, g.attributes[k]); const a = new Float32Array(list.length * 4), b = new Float32Array(list.length * 4); list.forEach((q, i) => { a.set([q[0], q[1], q[2], q[3] || 0], i * 4); b.set([q[4] || 1, q[5] || 1, q[6] || 1, q[7] || 0], i * 4); }); o.setAttribute('iP', new T.InstancedBufferAttribute(a, 4)); o.setAttribute('iS', new T.InstancedBufferAttribute(b, 4)); o.instanceCount = list.length; const s = new T.Mesh(o, m); s.frustumCulled = false; return s; }
 export const every = (d, f, off = 0) => { const o = []; for (let i = 0; i < LOOP / d; i++) { const r = f(i, i * d + off); if (r) Array.isArray(r[0]) ? o.push(...r) : o.push(r); } return o; };
 export const solid = (g, m) => { const s = new T.Mesh(g, m); s.frustumCulled = false; return s; };
-/* the light of a place, handed to the surroundings and to the bodywork of the vehicle. The materials made after this are for that light */
+/* the light of a place, handed to the surroundings and to the bodywork of the vehicle. The materials made after this are for that kind of light: open sky, or lamps under a roof */
 export function light(p) {
-  const s = p.sun, l = { ...NO_LAMPS, ...p.lamps }, E = Veh.env, b = l.body; day = !!s; U.fogD.value = p.fog; if (p.haze) U.hazeC.value.setRGB(...p.haze);
+  const s = p.sun, l = { ...NO_LAMPS, ...p.lamps }, E = Veh.env, b = l.body; day = !!s; U.fogD.value = p.fog; if (p.haze) U.hazeC.value.setRGB(...p.haze); U.street.value = l.street; U.lampX.value = l.first ?? l.every / 2; U.town.value = p.town || 0; U.wet.value = p.wet || 0; U.hot.value = p.hot || 0;
+  E.lampW.value = !p.lamps ? 0 : l.street ? l.street * .8 : 13 * l.share; E.lampX.value = U.lampX.value; { const [a, z] = p.clouds || NO_CLOUDS; U.cloud.value.set(...p.cloud || [0, 1, 0, 0]); U.cloud1.value.setRGB(...a); U.cloud2.value.setRGB(...z); }
   E.lampC.value.setRGB(...l.color); U.lampC.value.copy(E.lampC.value); U.lampA.value.set(l.high, l.side, l.every, l.long); U.lampO.value = l.middle; U.lampK.value = l.share;
   E.lamps.value = b.strong; E.lampH.value = b.high; E.lampZ.value = l.side; E.lampO.value = l.middle; E.lampP.value = l.every; E.lampL.value = b.long;
   if (s) { U.uSun.value.set(...s.at).normalize(); U.brX.value = s.bridge === undefined ? 1e5 : s.bridge; [[U.sunC, s.light], [U.skyC, s.sky], [U.horC, s.horizon], [U.groC, s.ground], [U.sky1, s.above[0]], [U.sky2, s.above[1]], [U.sky3, s.above[2]], [U.glow1, s.glow[0]], [U.glow2, s.glow[1]]].forEach(([u, c]) => u.value.setRGB(...c)); }
 }
-const NO_LAMPS = { color: [1, .96, .88], high: 2.6, side: 1.9, every: 5, long: 1.2, middle: 0, share: 1, body: { strong: 0, high: 2.6, long: 1.2 } };
+const NO_CLOUDS = [[0, 0, 0], [0, 0, 0]], NO_LAMPS = { color: [1, .96, .88], high: 2.6, side: 1.9, every: 5, long: 1.2, middle: 0, share: 1, street: 0, body: { strong: 0, high: 2.6, long: 1.2 } };
 
 /* asphalt: grains, patches, polished wheel tracks, seams and worn paint. Gives colour and gloss; lane: metres from the middle of the lane */
 export function asphalt(w, lane) {
@@ -89,3 +106,20 @@ export function asphalt(w, lane) {
 }
 /* paint on it: m how much of the point is paint, col its colour */
 export function paintLine({ al, g }, m, col, w) { const worn = noise(w.mul(vec2(.047, .31)).add(.17)).g.mul(.75).add(noise(w.mul(1.9)).r.mul(.38)).toVar(), k = m.mul(smoothstep(.22, .52, worn).mul(.45).add(.55)).toVar(); al.assign(mix(al, col.mul(worn.mul(.4).add(.72)), k)); g.assign(mix(g, .22, k)); }
+
+/* Rain on the road. How much water stands at w, 0 a wet film .. 1 a puddle: in hollows, and in the ruts that wheels have pressed */
+export const water = (w, lane) => { const a = noise(w.mul(vec2(.013, .06))).g, b = noise(w.mul(vec2(.07, .29)).add(.21)).b, tr = exp(sq(abs(lane).sub(.82).mul(3.2)).negate()); return smoothstep(.50, .69, a.mul(.62).add(b.mul(.38)).add(tr.mul(.08))); };
+/* What a wet road mirrors: everything that stands on it, from a picture taken as if from below the road (scene.js, below), and the street lamps, worked out here because they are too small and bright for a picture. A thing is clear where it touches the road and gets softer the further it is away: much more so up and down than sideways, because one looks along the road. deep: from water() */
+export const soaked = (P, V, deep) => {
+  const rough = mix(.085, .014, deep).toVar(), fr = pow(max(V.y, 0).add(rough.mul(.55)).min(1).oneMinus(), 5).mul(.98).add(.02).toVar(), o = vec3(0).toVar(), gone = float(0).toVar();
+  If(U.mirS.z.greaterThan(0), () => {
+    const z = cameraViewMatrix.mul(vec4(P, 1)).z.negate().toVar(), q = vec2(screenUV.x, screenUV.y.oneMinus()).toVar(), n = U.mirN.x, f = U.mirN.y, off = max(n.mul(f).div(f.sub(f.sub(n).mul(U.mirZ.sample(q).r))).sub(z), 0).toVar(), r = rough.mul(2).mul(off.div(z.add(off))).mul(U.mirS.z).toVar(), wide = vec2(r.mul(U.mirS.w).mul(max(V.y, .07)), r).toVar(), l = max(0, log2(r.div(U.mirS.y).div(14))).toVar(), turn = dither(screenCoordinate.xy).mul(6.2832).toVar(), s = vec4(0).toVar();
+    for (let i = 0; i < 14; i++) { const a = turn.add(i * 2.39996); s.addAssign(U.mirT.sample(q.add(vec2(cos(a), sin(a)).mul(wide).mul(Math.sqrt((i + .5) / 14)))).level(l).min(vec4(12))); } s.divAssign(14); o.assign(s.rgb); gone.assign(clamp(s.a, 0, 1));
+  }).Else(() => { o.assign(skyAt(normalize(vec3(V.x.negate(), max(V.y, .02), V.z.negate())))); });
+  If(U.street.greaterThan(0).and(U.mirS.z.greaterThan(0)), () => {
+    const k = nearest(P), on = select(V.x.lessThan(0), float(1), float(-1)).toVar(), a2 = sq(rough.mul(.8).add(.012)).toVar(), nv = max(V.y, .02).toVar(), e = float(0).toVar();
+    for (const r of [-1, 1]) for (const i of [-1, 0, 1, 2, 3, 4]) { const D = toLamp(P, k.add(on.mul(i)), r), d2 = dot(D, D).toVar(); D.mulAssign(inverseSqrt(d2)); const H = normalize(D.add(V)).toVar(), nl = D.y, d = sq(H.y).mul(a2.sub(1)).add(1), g = nl.mul(sqrt(sq(nv).mul(a2.oneMinus()).add(a2))).add(nv.mul(sqrt(sq(nl).mul(a2.oneMinus()).add(a2)))); e.addAssign(a2.div(d.mul(d)).mul(.5).div(g).mul(nl).mul(nl).div(d2).mul(pow(max(0, dot(V, H)).oneMinus(), 5).mul(.98).add(.02))); }
+    o.addAssign(U.lampC.mul(e).mul(U.street).mul(gone.oneMinus()).div(fr));
+  });
+  return o.mul(fr);
+};

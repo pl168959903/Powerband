@@ -1,6 +1,6 @@
 /* node dev/look.mjs vehicle:place:shot[:{json}] …   pictures of the 3D view, as look-<vehicle>-<place>-<shot>.png
    place: the id of a file in view3d/places (open, garage, tunnel); shot: out (around the vehicle), in (driver), road (flyby), low, side, front, drone, close
-   json: what the vehicle does: v m/s, s metres past the line, thr, brk, rpm, bang, on …; n: how many pictures are drawn before (24), tag: added to the name
+   json: air: time and weather of a place that has them, {"time":"night","weather":"rain"}; what the vehicle does: v m/s, s metres past the line, thr, brk, rpm, bang, on …; n: how many pictures are drawn before (24), tag: added to the name
    OUT=folder   SIZE=960x600   GPU=1: with WebGPU, in software, instead of WebGL 2   SITE=folder: another copy of the site, to compare with */
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { OUT = '.', SIZE = '960x600', GPU, SITE } = process.env, ROOT = path.resolve(SITE || path.join(path.dirname(fileURLToPath(import.meta.url)), '..')), { chromium } = createRequire(import.meta.url)('playwright'), [w, h] = SIZE.split('x').map(Number), TYPE = { js: 'text/javascript', json: 'application/json' };

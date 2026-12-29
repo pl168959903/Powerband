@@ -13,7 +13,7 @@ export const untouched = () => same() && JSON.stringify(around()) === FRESH;
 function setAround(o) { Object.assign(S.mix, o.mix); S.env = o.env; S.seat = o.seat; S.spk = o.spk; useCam(o.cam); S.opt = { ...o.opt }; setEnv(); send({ ctl: { ...S.mix } }); setPath(); setOut(); }
 /* a setting outside the vehicle was changed */
 export function touched() { histSoon(); emit('set'); save(); }
-/* another view; and a new value v for the setting q of a view */
+/* another view; and a new value v for the setting q of a view or a place */
 export function look(id) { useCam(id); setPath(); emit('ear'); touched(); }
 export function adjust(q, v) { setOpt(q, v); touched(); }
 export function changed(o = {}) {
@@ -42,7 +42,7 @@ const state = () => ({ v: 6, id: S.preset.id, gfx: S.gfx, cfg: same() ? null : S
 export const save = () => write(state);
 /* s: what io/store.js read, already brought up to date */
 export function restore(s) {
-  S.preset = byId(s.id); S.cfg = Object.assign(copy(S.preset.cfg), s.cfg); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (typeof v === 'number' && (q.kind === 'slide' || q.options.some(o => o[0] === v))) setOpt(q, q.kind === 'slide' ? clamp(v, end(q.min), end(q.max)) : v); } S.auto = S.ctl.auto = S.cfg.cvt ? 0 : +s.auto || 0;
+  S.preset = byId(s.id); S.cfg = Object.assign(copy(S.preset.cfg), s.cfg); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (q.kind === 'pick' ? q.options.some(o => o[0] === v) : typeof v === 'number') setOpt(q, q.kind === 'pick' ? v : clamp(v, end(q.min), end(q.max))); } S.auto = S.ctl.auto = S.cfg.cvt ? 0 : +s.auto || 0;
 }
 /* the first pass over everything, once all panels are there */
 export function firstPaint() {

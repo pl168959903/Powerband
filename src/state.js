@@ -10,7 +10,7 @@ export const S = {
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
   env: 'open', cam: 'road', seat: 'out', spk: touch, road: true,   // where one listens: the view in use (cam) decides whether that is at the roadside, or else in which seat
-  opt: {},                                            // the settings of the views that the user has changed, by their key (ui/pages/listen/views/index.js)
+  opt: {},                                            // the settings of the views and places that the user has changed, by their key (ui/pages/listen/views/index.js, places.js)
   ctl: { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 }, auto: 0,      // what the engine is told; auto: the gearbox that the driver has chosen (a run past the listener shifts by itself)
   snap: null, trace: null,                            // the last report of the engine, and the pressure in cylinder 1
   curve: [], pull: [],                                // the calculated curve, and the one just being driven
@@ -29,11 +29,13 @@ export const same = () => JSON.stringify(S.cfg) === JSON.stringify(S.preset.cfg)
 export const cam = () => S.cams.find(c => c.id === S.cam);
 export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0], { rig, inside } = c.shot; S.cam = c.id; S.road = rig === 'road'; if (!S.road) S.seat = inside ? 'in' : 'out'; }
 /* the settings of the view in use. A value is what the user has set, or else the default. That, and the ends of a slider, may be a function: car says what the vehicle can do (drive.js), at where it is (place, from view3d/places/) and what another setting is (of) */
-export const setting = id => cam().settings.find(q => q.id === id), allSettings = () => [...new Map(S.cams.flatMap(c => c.settings).map(q => [q.key, q])).values()];
+export const setting = id => cam().settings.find(q => q.id === id), allSettings = () => [...new Map([...S.cams, ...S.places].flatMap(c => c.settings || []).map(q => [q.key, q])).values()];
 export const at = { get place() { return S.places.find(p => p.id === S.env) || S.places[0]; }, of: id => valueOf(setting(id)) };
 export const valueOf = (q, car) => S.opt[q.key] ?? (typeof q.value === 'function' ? q.value(car, at) : q.value);
 /* what the camera is told: a default that is a function is only shown to the user, and the move does by itself what is right for each vehicle and place */
 export const chosen = () => Object.fromEntries(cam().settings.filter(q => q.key in S.opt || 'value' in q && typeof q.value !== 'function').map(q => [q.id, valueOf(q)]));
+/* the settings of a place, by name: the one in use, or another */
+export const airOf = (p = at.place) => Object.fromEntries((p.settings || []).map(q => [q.id, valueOf(q)]));
 export function setOpt(q, v) { if (v === q.value) delete S.opt[q.key]; else S.opt[q.key] = v; }
 /* metres from the road to whoever stands beside it, where there is no picture that shows it: the setting d of a shot, if it has one */
 export const dist = () => { const q = setting('d'); return q ? valueOf(q) : 5; };

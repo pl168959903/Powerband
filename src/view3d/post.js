@@ -15,7 +15,7 @@ export function posts(gpu) {
   /* a quarter of the size and without the vehicle, for wide out-of-focus discs that are smooth.  a: the weight. What is sharp hardly counts, so that it leaves no glow in what is soft */
   const rest = (v => pass(v, () => { const c = vec4(0).toVar(); for (const [x, y] of four) { const q = screenUV.add(v.px.mul(vec2(x, y))).toVar(), s = v.a.sample(q).toVar(); c.addAssign(vec4(min(s.rgb, vec3(24)), 1).mul(step(s.a, .02)).mul(max(.004, softAt(float(1).div(world(v.inv, q, v.z.sample(q).r).w), v.foc)))); } return c.mul(.25); }))({ a: drawn(), z: deep(), px: v2(), foc: v4(), inv: m4() });
   const blur = (v => pass(v, () => { const at = k => v.a.sample(screenUV.add(v.d.mul(k))); return at(0).mul(.204).add(at(1.41).add(at(-1.41)).mul(.304)).add(at(3.29).add(at(-3.29)).mul(.094)); }))({ a: drawn(), d: v2() });
-  const v = { a: drawn(), z: deep(), g1: drawn(), g2: drawn(), far: drawn(), inv: m4(), now: m4(), was: m4(), px: v2(), haz: v4(), pl: uniformArray([new T.Vector4(), new T.Vector4()]), pr: uniform(new T.Vector3()), wheel: v4(), wz: uniform(new T.Vector3()), foc: v4(), dx: num(0), turn: num(0), expo: num(1), time: num(0), taps: num(10), heat: num(0), grain: num(.012), vig: num(.5), maxB: num(80) };
+  const v = { a: drawn(), z: deep(), g1: drawn(), g2: drawn(), far: drawn(), rain: drawn(), wet: num(0), inv: m4(), now: m4(), was: m4(), px: v2(), haz: v4(), pl: uniformArray([new T.Vector4(), new T.Vector4()]), pr: uniform(new T.Vector3()), wheel: v4(), wz: uniform(new T.Vector3()), foc: v4(), dx: num(0), turn: num(0), expo: num(1), time: num(0), taps: num(10), heat: num(0), grain: num(.012), vig: num(.5), maxB: num(80) };
   /* in here pictures are measured from the bottom left corner, as directions in the scene are: up is up */
   const turned = p => vec2(p.x, p.y.oneMinus()), see = (t, p) => t.sample(turned(p)), at = (m, p) => { const q = m.mul(vec4(p, 1)); return q.xy.div(q.w).mul(.5).add(.5); };
   const last = pass(v, () => {
@@ -45,7 +45,7 @@ export function posts(gpu) {
       Loop(28, ({ i }) => { const f = float(i).toVar(); If(f.greaterThanEqual(m), () => { Break(); }); const k = f.add(j).div(m).sub(.5), uv = clamp(q.add(ve.mul(k)).add(DISC(f)), px, px.oneMinus()).toVar();
         If(wide.lessThan(1), () => { const t = see(v.a, uv).toVar(), ok = select(bg.greaterThan(.5), step(t.a, .5), float(1)).mul(wide.oneMinus()).toVar(); o.addAssign(min(t.rgb, vec3(24)).mul(ok)); n.addAssign(ok); }); If(wide.greaterThan(0), () => { const t = see(v.far, uv).mul(wide).toVar(); o.addAssign(t.rgb); n.addAssign(t.a); }); });
     });
-    o.divAssign(n); o.addAssign(see(v.g1, u).rgb.mul(.10).add(see(v.g2, u).rgb.mul(.11))); const e = u.sub(.5).toVar(); o.mulAssign(v.vig.mul(dot(e, e)).oneMinus()); o.assign(shown(film(o.mul(v.expo))));
+    o.divAssign(n); If(v.wet.greaterThan(0), () => { const r = see(v.rain, u).toVar(); o.assign(o.mul(r.a.oneMinus()).add(r.rgb)); }); o.addAssign(see(v.g1, u).rgb.mul(.10).add(see(v.g2, u).rgb.mul(.11))); const e = u.sub(.5).toVar(); o.mulAssign(v.vig.mul(dot(e, e)).oneMinus()); o.assign(shown(film(o.mul(v.expo))));
     return vec4(o.add(chance(screenCoordinate.xy.add(v.time.mul(61))).sub(.5).mul(v.grain)), 1);
   });
   return { down, rest, blur, last };

@@ -14,7 +14,7 @@ export function field(q, node) {
 }
 /* page: a node; section: its element, in which .kit marks the place of the row */
 export function tools(page, section) {
-  const box = section.querySelector('.kit'), parts = []; let use = new Set();
+  const box = section.querySelector('.kit'), parts = [], homes = new Map(); let use = new Set();
   const part = (to, e, paint, shown) => { to.append(e); parts.push([e, paint, shown]); };
   const opener = (key, sign) => { const b = make('button', 'glass', (sign ? icon(sign) : '') + '<span></span>' + icon('chev', 's turn')), menu = make('div', 'pop'); b.id = 'b-' + key; menu.id = 'p-' + key; menu.hidden = true; menu.setAttribute('role', 'group'); b.setAttribute('aria-expanded', false); b.setAttribute('aria-controls', menu.id); return [b, menu, b.querySelector('span')]; };
   /* a choice. With a single thing to choose from there is nothing to choose, and no button */
@@ -24,16 +24,18 @@ export function tools(page, section) {
     const names = () => b.of.forEach((n, i) => { const e = row.children[i].lastChild, t = text(n.name); if (e.textContent !== t) e.textContent = t; }), plain = () => { const f = seg(row, b.of.map(n => [n.id, text(n.name)]), get, set); return () => { names(); f(); }; };
     if (b.show === 'tabs') { const f = plain(); part(box, row, f, used); return; }
     const [e, menu, name] = opener(key, b.icon); box.append(menu); menu.append(row); menu.classList.add(b.show); menu.setAttribute('aria-label', b.name);
+    if (b.settled) for (const n of b.of) homes.set(n, menu);
     const f = b.show === 'pictures' ? strip(row, () => b.of.map(n => ({ v: n.id, name: text(n.name), ...b.picture(n) })), get, set) : plain();
     part(box, e, () => { f(); name.textContent = text(chosen(b).name); e.setAttribute('aria-label', `${b.name}：${name.textContent}`); }, used);
   }
   const nodes = [...new Set(all(page))], rows = nodes.flatMap(n => (n.settings || []).map(q => [q, n])), counts = ([q, n]) => use.has(n) && (!q.when || q.when());
   for (const n of nodes) for (const b of n.below || []) branch(b, n);
-  const kept = rows.filter(([q]) => !q.inline); if (kept.length) {
+  const line = (to, r) => { const [e, paint] = field(...r); part(to, e, paint, () => counts(r)); };
+  const kept = rows.filter(([q, n]) => !q.inline && !homes.has(n)); for (const r of rows) if (!r[0].inline && homes.has(r[1])) line(homes.get(r[1]), r); if (kept.length) {
     const [e, menu, now] = opener(page.id + '-set', 'tune'); now.className = 'num'; menu.classList.add('sets'); box.append(menu); part(box, e, () => { const l = kept.filter(counts); now.textContent = l.filter(([q]) => q.brief).map(([q]) => `${valueOf(q, car)} ${q.unit}`).join('・') || '調整'; const who = [...new Set(l.map(([, n]) => text(n.name)))].join('、') + '的設定'; for (const x of [e, menu]) x.setAttribute('aria-label', who); }, () => kept.some(counts));
-    for (const r of kept) { const [line, paint] = field(...r); part(menu, line, paint, () => counts(r)); }
+    for (const r of kept) line(menu, r);
   }
-  for (const r of rows) if (r[0].inline) { const [line, paint] = field(...r); line.classList.add('inline'); part(box, line, paint, () => counts(r)); }
+  for (const r of rows) if (r[0].inline) { const [e, paint] = field(...r); e.classList.add('inline'); part(box, e, paint, () => counts(r)); }
   const acts = make('div', 'acts'); box.append(acts);
   for (const a of new Set(nodes.flatMap(n => n.actions || []))) { const by = nodes.filter(n => n.actions?.includes(a)), b = make('button', a.main ? 'primary' : ''); b.id = 'do-' + a.id; b.onclick = () => { a.run(); paint(); }; part(acts, b, () => { const under = !!a.on && a.on(); b.textContent = under && a.stop || text(a.name); b.classList.toggle('going', under && !!a.stop); if (a.on && !a.stop) b.setAttribute('aria-pressed', under); }, () => by.some(n => use.has(n)) && (!a.when || a.when())); }      // several nodes may offer the same thing: that is one button
   function paint() {

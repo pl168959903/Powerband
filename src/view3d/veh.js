@@ -1,6 +1,6 @@
 /* 3D vehicles: loads the finished models and gives them their materials. */
 import * as T from '../../three.js';
-import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
+import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, inverseSqrt, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
 import { isGlb } from '../io/glb.js';
 import { bytes } from '../io/models.js';
 import { C, own, shared } from './nodes.js';
@@ -24,8 +24,8 @@ function parse(buf) {
 const load = url => { if (!cache.has(url)) { cache.set(url, bytes(url).then(b => isGlb(b) ? unpack(b) : parse(b))); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
-/* cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
-const env = { cab: shared(0), trim: shared(0), lamps: shared(0), roll: shared(0), lampC: shared(new T.Color(1, .78, .5)), lampH: shared(5.2), lampZ: shared(2.6), lampO: shared(0), lampP: shared(9), lampL: shared(1.3), flash: shared(0), flashP: shared(new T.Vector3()), flashC: shared(new T.Color(1, .55, .22)) };
+/* lampW: how much light the lamps overhead throw on the vehicle, as on the place around it (surface.js); lampX: where the first one stands; roof: 0 when seen from inside a car, whose roof keeps that light out. cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
+const env = { lampW: shared(0), lampX: shared(4.5), roof: shared(1), cab: shared(0), trim: shared(0), lamps: shared(0), roll: shared(0), lampC: shared(new T.Color(1, .78, .5)), lampH: shared(5.2), lampZ: shared(2.6), lampO: shared(0), lampP: shared(9), lampL: shared(1.3), flash: shared(0), flashP: shared(new T.Vector3()), flashC: shared(new T.Color(1, .55, .22)) };
 /* what a material has for itself. x: how fast a reflected lamp gets soft with the distance, y: 1 bare metal, which colours what it mirrors, z: how strongly it mirrors lamps, w: 1 cloth and plastic, see trim */
 const traits = own(new T.Vector4(), ({ material }) => material.userData.traits), mirrors = own(1, ({ material }) => material.envMapIntensity), radius = own(.33, ({ material }) => material.userData.R ?? .33), vAo = varying(attribute('ao', 'float')), vOb = varying(positionGeometry), open = S.occ(.55);      // open: the vehicle has occlusion baked in already, so less of the one from the picture
 class Light extends T.PhysicalLightingModel {
@@ -36,14 +36,14 @@ class Light extends T.PhysicalLightingModel {
     const c = b.context, layers = [c.radiance, ...this.clearcoat ? [this.clearcoatRadiance] : []]; c.irradiance.mulAssign(mirrors); const r = this.solid && S.refl().toVar(); for (const l of layers) { l.mulAssign(mirrors); if (r) l.assign(l.mul(r.a.oneMinus()).add(r.rgb)); } super.indirect(b);
   }
   ambientOcclusion(b) {
-    super.ambientOcclusion(b); const L = b.context.reflectedLight, so = smoothstep(0, .75, vAo).toVar(), up = normalView.y, { x: k, y: bare, z: gain, w: soft } = { x: traits.x, y: traits.y, z: traits.z, w: traits.w }, al = diffuseColor.rgb, P = positionWorld, N = normalWorld, E = env;
-    L.indirectDiffuse.assign(L.indirectDiffuse.mul(mix(vAo.mul(vAo), vAo, .5)).add(al.mul(E.cab.mul(up.mul(.5).add(.5)).add(E.trim.mul(up.mul(.38).add(.62)).mul(soft))))); L.indirectSpecular.mulAssign(so); L.directDiffuse.mulAssign(mix(.35, 1, so)); L.directSpecular.mulAssign(so); if (this.clearcoat) { this.clearcoatSpecularIndirect.mulAssign(so); this.clearcoatSpecularDirect.mulAssign(so); }
+    super.ambientOcclusion(b); const L = b.context.reflectedLight, low = smoothstep(.2, .85, normalWorld.y.negate()).mul(smoothstep(.6, .25, positionWorld.y)).mul(-.8).add(1).toVar(), so = smoothstep(0, .75, vAo).mul(low).toVar(), up = normalView.y, { x: k, y: bare, z: gain, w: soft } = { x: traits.x, y: traits.y, z: traits.z, w: traits.w }, al = diffuseColor.rgb, P = positionWorld, N = normalWorld, E = env;
+    L.indirectDiffuse.assign(L.indirectDiffuse.mul(mix(vAo.mul(vAo), vAo, .5)).mul(low).add(al.mul(E.cab.mul(up.mul(.5).add(.5)).add(E.trim.mul(up.mul(.29).add(.71)).mul(soft))))); L.indirectSpecular.mulAssign(so); L.directDiffuse.mulAssign(mix(.35, 1, so)); L.directSpecular.mulAssign(so); if (this.clearcoat) { this.clearcoatSpecularIndirect.mulAssign(so); this.clearcoatSpecularDirect.mulAssign(so); }
     const V = normalize(P.sub(cameraPosition)).toVar(), R = reflect(V, N).toVar(), fr = pow(max(0, dot(V.negate(), N)).oneMinus(), 5).mul(.96).add(.04).toVar();
     If(E.lamps.greaterThan(0), () => {                                             // rows of tunnel lamps sliding over the body
       const t = E.lampH.sub(P.y).div(max(.02, R.y)).toVar(), ed = t.mul(k).add(.05).toVar(), wx = P.x.add(E.roll).toVar(), px = abs(fract(wx.add(R.x.mul(t)).div(E.lampP)).sub(.5)).mul(E.lampP), half = E.lampL.mul(.5), on = smoothstep(half.add(ed), half.sub(ed), px).mul(smoothstep(ed.add(.13), float(.13).sub(ed.mul(.6)), abs(abs(P.z.add(R.z.mul(t)).sub(E.lampO)).sub(E.lampZ))));
       this.more.addAssign(E.lampC.mul(E.lamps).mul(step(.02, R.y)).mul(on).mul(so).mul(mix(vec3(fr), specularColorBlended, bare)).mul(gain).div(k.mul(6).add(1)));
-      const dl = float(0).toVar(), at = floor(wx.div(E.lampP)).toVar(), side = E.lampO.add(select(P.z.greaterThan(E.lampO), E.lampZ, E.lampZ.negate())).toVar(); for (const i of [-1, 0, 1]) { const D = vec3(at.add(i + .5).mul(E.lampP).sub(wx), E.lampH.sub(P.y), side.sub(P.z)).toVar(); dl.addAssign(max(0, dot(normalize(D), N)).div(dot(D, D).mul(.035).add(1))); }
-      L.directDiffuse.addAssign(E.lampC.mul(E.lamps).mul(.05).mul(dl).mul(mix(.3, 1, so)).mul(al));
+      const dl = N.y.mul(-.0003).add(.0008).toVar(), at = floor(wx.div(E.lampP)).toVar(), side = E.lampO.add(select(P.z.greaterThan(E.lampO), E.lampZ, E.lampZ.negate())).toVar(); for (const i of [-1, 0, 1]) { const D = vec3(at.add(i + .5).mul(E.lampP).sub(wx), E.lampH.sub(P.y), side.sub(P.z)).toVar(); const d2 = dot(D, D).add(.7).toVar(); D.mulAssign(inverseSqrt(d2)); dl.addAssign(max(0, dot(D, N).mul(.78).add(.22)).mul(max(0, D.y).mul(.75).add(.25)).div(d2)); }
+      L.directDiffuse.addAssign(E.lampC.mul(E.lampW).mul(E.roof).mul(dl).mul(so.mul(.85).add(.15)).mul(al));
     });
     If(E.flash.greaterThan(0), () => { const D = E.flashP.sub(P).toVar(), d2 = dot(D, D).add(.02).toVar(), d = normalize(D).toVar(), f = E.flashC.mul(E.flash).div(d2).toVar(); L.directDiffuse.addAssign(f.mul(max(0, dot(d, N).mul(.7).add(.3))).mul(.10).mul(al)); this.more.addAssign(f.mul(fr).mul(pow(max(0, dot(R, d)), 24)).mul(.3)); });
   }
@@ -146,7 +146,7 @@ function make(head, col) {
     const t = mats.plate.map = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; mats.plate.color.set(0xffffff); mats.plate.needsUpdate = true;
   }
   /* the shell seen from inside: roof lining, pillars and doors, only for the driver's view */
-  for (const m of [mats.glass, ...role('glass')]) { m.userData.surface = BODIES[2]; m.transparent = true; } const lining = M({ color: C('#2b2c2e'), roughness: .95, side: T.BackSide }), inner = []; for (const m of [...body.children]) if (/^(paint\d?|gloss|black|carbon|chrome|grey|alu|gap|body)$/.test(m.name)) { const q = new T.Mesh(m.geometry, lining); q.scale.copy(m.scale); q.visible = false; q.name = 'lining'; body.add(q); inner.push(q); } mats.lining = lining;
+  for (const m of [mats.glass, ...role('glass')]) { m.userData.surface = BODIES[2]; m.transparent = true; } const lining = M({ color: C('#3a3b3e'), roughness: .95, side: T.BackSide }), inner = []; for (const m of [...body.children]) if (/^(paint\d?|gloss|black|carbon|chrome|grey|alu|gap|body)$/.test(m.name)) { const q = new T.Mesh(m.geometry, lining); q.scale.copy(m.scale); q.visible = false; q.name = 'lining'; body.add(q); inner.push(q); } mats.lining = lining;
   const pick = l => l.length ? l.sort((a, b) => b[0] - a[0])[0][1] : null; let was = false;
   /* where the picture is taken from in the driver's seat.  On a sports bike the head is right above the instruments, which would put them out of sight, so there it moves back */
   let eye = M0.eye ? [...M0.eye] : null; const face = head.parts.find(p => p.m === 'dash'); if (eye && M0.bike) { eye[0] -= .10; eye[1] -= .10; if (face) { const a = face.g.boundingBox; eye[0] = Math.min(eye[0], (a.min.x + a.max.x) / 2 - Math.max(.30, eye[1] - (a.min.y + a.max.y) / 2)); } if (M0.hand) eye[0] = Math.min(eye[0], M0.hand[0] - .42 * (eye[1] - M0.hand[1])); else if (M0.bars) eye[0] = Math.min(eye[0], M0.bars[0] - .74 * (eye[1] - M0.bars[1]));   /* far enough back to have both hands in view */ }
@@ -172,9 +172,4 @@ function make(head, col) {
     mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h }; return g; },
     reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
 }
-async function sky(url) {
-  const w = 512, h = 256, b = new Uint8Array(await bytes(url)), n = w * h, f = new Float32Array(n * 4);
-  for (let y = 0; y < h; y++) { const c = [0, 0, 0, 0]; for (let x = 0; x < w; x++) { const i = y * w + x; for (let k = 0; k < 4; k++) c[k] = c[k] + b[k * n + i] & 255; const e = Math.pow(2, c[3] - 136); for (let k = 0; k < 3; k++) f[((h - 1 - y) * w + x) * 4 + k] = c[k] * e; f[((h - 1 - y) * w + x) * 4 + 3] = 1; } }
-  const t = new T.DataTexture(f, w, h, T.RGBAFormat, T.FloatType); t.mapping = T.EquirectangularReflectionMapping; t.magFilter = t.minFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.needsUpdate = true; return t;
-}
-export { load, make, sky, env, materials };
+export { load, make, env, materials };

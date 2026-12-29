@@ -36,6 +36,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 |---|---|
 | `below` | 往下的選擇。`show`：`pictures` 有預覽小圖的選單、`list` 文字選單、`tabs` 直接排成一列。只有一個可選時不會出現按鈕 |
 | `settings` | 這一層的設定，見「設定的欄位」。`inline: true` 直接放在那一排，其餘收進設定選單 |
+| `settled` | `true`：選到的東西自己的設定，放在選它的那個選單裡（場景），不放設定選單 |
 | `actions` | 這一層能做的事：`name`、`run()`；`on()` 是否進行中、`stop` 進行中時的字、`main` 主要按鈕、`when()` 什麼時候出現 |
 | `html`、`boot()` | 畫面自己的內容；介面建好後執行一次，在裡面用 `on('事件', …)` 接收變化 |
 
@@ -66,15 +67,23 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 
 ## 加一個場景（例如中午的公路）
 1. 新增 `view3d/places/<名稱>.js`，`export default` 一個物件，欄位如下。最快的做法是從最像的場景複製。
-2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，格式上可以有自己的 `settings`，但存檔和傳進場景還沒接（見 `HANDOFF.md` 的「時間和天氣」）。
+2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，可以有自己的 `settings`（格式見「設定的欄位」），會自己存檔，並且放在選場景的那個選單裡；換到別的場景就消失。
+
+**場景分成兩部分**：`places/` 寫那裡有什麼東西，光線另外寫。光線不會變的（車庫、隧道）直接把下表的光線欄位寫在場景上；會變的（公路）寫 `light(設定值)`，傳回一組光線。露天的場景用 `skies.js`：`settings: AIR, light: outdoors({ sun, lamps })` 就有三種時間、三種天氣，數字都在那個檔的 `LIGHT`。
 
 | 欄位 | 意思 |
 |---|---|
 | `id`、`name` | 代號（會存進使用者的設定，之後不要改）、選單上的名稱 |
+| `settings`、`light(值)` | 都可以不寫。同樣的設定值要傳回同一個物件（車身的反射圖照它存起來） |
 | `sound` | `dry` 直接音、`wet` 迴音量、`tail` 殘響秒數、`echo` 早期反射 `[[毫秒, 強度], …]`。開闊的地方用 `echo: []` |
-| `sun` 或 `lamps` | 二選一：太陽光，或兩排燈 |
-| `sun` | `at` 方向；`light` 陽光；`sky`、`horizon`、`ground` 環境光；`above` 天空由低到高三色；`glow` 太陽旁的光暈兩色；`body`、`strong` 照在車身上的顏色和強度；`picture` 車身反射的天空圖；`bridge` 天橋影子的位置（沒有就不寫） |
-| `lamps` | `color`、`high` 高度、`side` 離中線多遠、`every` 間隔、`long` 燈長、`middle` 中線偏移、`share` 亮度；`body` 是照在車身上的那一份 |
+| **光線的欄位** | |
+| `sun` 或 `lamps` | 露天的寫 `sun`（路燈另外加 `lamps`），屋頂下的只寫 `lamps`。這兩種的著色器不同，同一個場景不能換來換去 |
+| `sun` | `at` 方向；`light` 陽光；`sky`、`horizon`、`ground` 環境光；`above` 天空由低到高三色；`glow` 太陽旁的光暈兩色；`body`、`strong` 照在車身上的顏色和強度；`shade` 影子多深；`bridge` 天橋影子的位置（沒有就不寫） |
+| `cloud`、`clouds` | 雲：`[雜訊從多少開始有雲, 到多少最厚, 蓋住多少天空, 陰天的斑駁]`；背光和向光的兩個顏色 |
+| `lamps` | `color`、`high` 高度、`side` 離中線多遠、`every` 間隔、`long` 燈長、`middle` 中線偏移、`share` 亮度；`body` 是照在車身上的那一份。路燈另有 `street` 強度（0 是沒開）、`first` 第一盞在哪裡 |
+| `dark`、`beam` | `true`：車燈要開；頭燈照在路上多亮 |
+| `wet`、`hot`、`town` | 路面多濕（有水就會下雨）、有沒有熱氣、遠處城鎮的燈光，都是 0 到 1。濕的時候不能有熱氣 |
+| `cabin` | 駕駛位的車內補光：`[全部, 布和塑膠再加多少]` |
 | `fog`、`haze` | 霧的濃度、室內霧的顏色 |
 | `back`、`exposure` | 背景色、曝光 |
 | `mirror` | `true`：地板映出車子 |
@@ -91,6 +100,8 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `three.js`（最上層） | 從 three.js 打包出來的，只有用到的名稱。**新用到一個名稱時要重做**：先 `npm install three@0.188 esbuild` 到任一個資料夾，再執行 `node dev/three.mjs <那個資料夾>`。漏了的話 `dev/files.mjs` 會說 |
 | `nodes.js` | 共用的小工具：`shared`（整張畫面一個值）、`own`（每個物件一個值）、`drawn`（程式自己畫的圖）、`sheet`（蓋滿畫面的一步）、`film`、`shown`（底片曲線、螢幕的數值） |
 | `surface.js` | 場景的材質 `mat(({ P, N, V, wx, … }) => 顏色, 選項)`，和怎麼排東西 |
+| `skies.js` | 露天的光線：時間和天氣的設定，和九種組合各自的數字 |
+| `rain.js` | 雨絲、路上的水花、輪胎帶起的水霧 |
 | `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
 | `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
 | `screen.js` | 三個效果：角落的陰影（AO）、車身映出旁邊的東西（SSR）、時間抗鋸齒（TAA） |
@@ -110,6 +121,15 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - WebGPU 不等晶片畫完就回報，量快慢要用 `queue.onSubmittedWorkDone()`。
 
 拍照檢查用 `node dev/look.mjs <車:場景:運鏡> …`（說明在檔頭），`GPU=1` 用軟體跑 WebGPU。雲端沒有顯示晶片，速度不準，只能請使用者用手機看。
+
+**雨天和夜晚**
+- 時間、天氣、路燈、濕路面都只改數字（`U.*`），不會重編著色器，切換不會卡。
+- 天空由程式算（`skyAt`），車身的反射圖就從場景自己拍（`scene.js` 的 `dress`，最近 6 種光線留著），不用下載圖片。
+- 濕路面把整個場景從路面下方再拍一次（`scene.js` 的 `below`），畫面是上下顛倒的，在 `surface.js` 的 `soaked` 依距離變模糊。路燈的倒影不在那張圖裡，另外算，所以拍的時候要把燈藏起來。所有東西仍站在不動的路面上，倒影不會讓車腳下扭動。
+- 雨不能跟場景畫在一起：抗鋸齒會把前後幾格混合，雨絲很細，會被抹掉。所以雨畫在自己的一張圖上，最後才疊上去（`post.js`）。
+- 夜晚的影子來自最近的那盞路燈，強度是「最近的減第二近的」，經過兩盞中間時影子才不會跳。
+- 雨天沒有雨聲：那就是沙沙聲，和「聲音要乾淨」衝突。
+- 改完用 `node dev/look.mjs 'a80:open:out:{"air":{"time":"night","weather":"rain"},"v":28}'` 拍圖，加 `GPU=1` 看 WebGPU 的。欄位有沒有寫齊由 `node dev/cams.mjs` 檢查，存檔由 `node dev/page.mjs` 檢查。
 
 ## 加一個視角或運鏡
 `ui/pages/listen/views/` 底下一個資料夾是一個視角，裡面一個檔是一個運鏡。

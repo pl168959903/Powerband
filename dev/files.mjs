@@ -6,7 +6,7 @@ process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const only = process.argv.includes('--check'), bad = [], text = f => fs.readFileSync(f, 'utf8'), code = f => text(f).replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* every file the page needs, found by following index.html and the imports from there */
-const EXTRA = ['data/cars.json', 'sky.bin', 'manifest.webmanifest', 'icons/icon-192.png'], found = [], from = {};
+const EXTRA = ['data/cars.json', 'manifest.webmanifest', 'icons/icon-192.png'], found = [], from = {};
 const follow = (f, by, found_ = found) => {
   if (!fs.existsSync(f)) return bad.push(`${by} 要用的 ${f} 不存在`); (from[by] ||= []).push(f); if (found_.includes(f)) return; found_.push(f);
   if (f.endsWith('.js')) for (const [, a, b] of code(f).matchAll(/(?:^|;)\s*(?:import|export)\b[^'"`;]*?from\s*'(\.[^']+)'|\bimport\s*\(?\s*'(\.[^']+)'/gm)) follow(path.posix.join(path.posix.dirname(f), a || b), f, found_);
