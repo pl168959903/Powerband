@@ -23,7 +23,7 @@ const HALF = { type: T.HalfFloatType, depthBuffer: false }, NEAR = { ...HALF, mi
 const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]], halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, SHIFTS = [...Array(16)].map((_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
 export function screen(R) {
   const gpu = R.coordinateSystem === T.WebGPUCoordinateSystem, first = new T.RenderTarget(2, 2, NEAR), occ = new T.RenderTarget(2, 2, HALF), rough = new T.RenderTarget(2, 2, NEAR), refl = new T.RenderTarget(2, 2, HALF), past = [0, 1].map(() => new T.RenderTarget(2, 2, HALF)); first.depthBuffer = true; first.depthTexture = new T.DepthTexture(2, 2);
-  const Z = texture(first.depthTexture), F = texture(first.texture), old = texture(past[0].texture), proj = shared(new T.Matrix4()), back = shared(new T.Matrix4()), far = shared(new T.Matrix4()), px = shared(new T.Vector2()), turn = shared(0), fresh = shared(1), steady = shared(1), shift = new T.Matrix4(), plain = new T.Matrix4(); let n = 0, k = 0, lit = 0;
+  const Z = texture(first.depthTexture), F = texture(first.texture), old = texture(past[0].texture), proj = shared(new T.Matrix4()), back = shared(new T.Matrix4()), far = shared(new T.Matrix4()), px = shared(new T.Vector2()), turn = shared(0), fresh = shared(1), steady = shared(1), whole = shared(1), least = shared(.07), shift = new T.Matrix4(), plain = new T.Matrix4(); let n = 0, k = 0, held = '', shows = 0, calm = 0;
   /* a point of the picture and its depth: where that is, seen from the camera */
   const clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1), place = (u, z) => { const q = back.mul(clip(u, z)); return q.xyz.div(q.w); }, normal = u => { const q = F.sample(u).xy; return unfold(vec2(q.x.sub(step(2, q.x).mul(APART)), q.y)); }, deep = u => Z.sample(u).r;
 
@@ -74,7 +74,7 @@ export function screen(R) {
     }); return out;
   });
 
-  /* smooth edges: every picture is shifted by a part of a pixel, and mixed into what came before, which is fetched from where each point was then. What no longer fits the neighbours of a point is brought back to their range, or it would trail behind; not where nothing moves and the light is steady, because there a lamp post far away, thinner than a pixel, is missing from most pictures.
+  /* smooth edges: every picture is shifted by a part of a pixel, and mixed into what came before, which is fetched from where each point was then. What no longer fits the neighbours of a point is brought back to their range, or it would trail behind; not while the vehicle stands and the light is steady, because then a lamp post far away, thinner than a pixel, is missing from most pictures. (While it drives, the sky stands still and the posts before it do not: they would stay behind on it. Nor do the hands of the instruments.) The longer all is at rest, the less one picture counts: it then stands quite still
      GLARE: figures well above this count less, or the edge of a lamp would stay jagged; too low, and lamps far away go out */
   const GLARE = 8;
   const src = texture(past[0].texture), soft = c => vec4(c.rgb.div(luma(c.rgb).div(GLARE).add(1)), c.a), loud = c => vec4(c.rgb.div(max(luma(c.rgb).div(GLARE).oneMinus(), .1)), c.a), pick = u => soft(src.sample(u).min(vec4(60)).max(vec4(0)));
@@ -87,17 +87,17 @@ export function screen(R) {
     /* the sky was not in the first drawing: it moves only as the camera turns */
     const v = F.sample(near).zw.toVar(); If(z.greaterThanEqual(1), () => { const q = far.mul(clip(u, float(1))).toVar(); v.assign(u.sub(spot(S.was.mul(vec4(q.xyz.div(q.w), 1))))); });
     const h = u.sub(v).toVar(), mean = m1.div(9).toVar(), wide = m2.div(9).sub(mean.mul(mean)).max(0).sqrt().toVar(), fast = length(v.div(px)).toVar(), use = step(abs(h.x.sub(.5)), .5).mul(step(abs(h.y.sub(.5)), .5)).mul(step(v.x, LOST / 2)).mul(fresh.oneMinus()).toVar(), p = vec4(0).toVar();
-    If(use.greaterThan(0), () => { p.assign(recall(h).max(vec4(0))); use.mulAssign(step(lo.sub(.5), p.a)).mulAssign(step(p.a, hi.a.add(.5))); const still = smoothstep(.6, .05, fast).mul(step(hi.a, .5)).mul(steady).toVar(), e = wide.mul(mix(1.1, .6, clamp(fast.div(40), 0, 1))).add(1e-4).toVar(), o = p.sub(mean).toVar(), r = abs(o.rgb).div(e.rgb).toVar(), over = max(1, max(r.x, max(r.y, r.z))); p.assign(vec4(mix(min(mean.rgb.add(o.rgb.div(over)), hi.rgb), p.rgb, still), clamp(p.a, lo, hi.a))); });
-    const w = mix(1, mix(.07, .2, clamp(fast.div(60), 0, 1)), use); return loud(mix(p, c, w));
+    If(use.greaterThan(0), () => { p.assign(recall(h).max(vec4(0))); use.mulAssign(step(lo.sub(.5), p.a)).mulAssign(step(p.a, hi.a.add(.5))); const still = smoothstep(.6, .05, fast).mul(max(step(hi.a, .5), whole)).mul(steady).toVar(), e = wide.mul(mix(1.1, .6, clamp(fast.div(40), 0, 1)).add(smoothstep(.6, .05, fast).mul(steady).mul(1.4))).add(1e-4).toVar(), o = p.sub(mean).toVar(), r = abs(o.rgb).div(e.rgb).toVar(), over = max(1, max(r.x, max(r.y, r.z))); p.assign(vec4(mix(min(mean.rgb.add(o.rgb.div(over)), hi.rgb), p.rgb, still), clamp(p.a, lo, hi.a))); });
+    const w = mix(1, mix(least, .2, clamp(fast.div(60), 0, 1)), use); return loud(mix(p, c, w));
   });
 
   const draw = (q, to) => { R.setRenderTarget(to); q.render(R); };
   const only = (object, scene, camera, geometry, material, ...rest) => { const s = material.userData.surface, m = s !== undefined ? s : material.transparent ? null : BODIES[[T.FrontSide, T.BackSide, T.DoubleSide].indexOf(material.side)]; if (m) R.renderObject(object, scene, camera, geometry, m, ...rest); };
   return {
     size(x, y) { for (const t of [first, refl, ...past]) t.setSize(x, y); for (const t of [occ, rough]) t.setSize(Math.max(2, x >> 1), Math.max(2, y >> 1)); px.value.set(1 / x, 1 / y); },
-    /* before the scene is drawn. The camera is shifted from here on until after().  start: there is no picture before. on: { ao, ssr }. light: a figure that changes when lamps, brake lamps or flames do */
-    before(scene, cam, start, on, light) {
-      const { x, y } = px.value, [a, b] = SHIFTS[n++ % SHIFTS.length]; fresh.value = start ? 1 : 0; steady.value = light === lit ? 1 : 0; lit = light; turn.value = n % 64 * .618034 % 1; plain.copy(cam.projectionMatrix); cam.projectionMatrix.premultiply(shift.makeTranslation(2 * a * x, 2 * b * y, 0)); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); proj.value.copy(cam.projectionMatrix); back.value.copy(cam.projectionMatrixInverse); far.value.copy(S.now.value).invert();
+    /* before the scene is drawn. The camera is shifted from here on until after().  start: there is no picture before. on: { ao, ssr }. state: something that changes when the vehicle drives and when lamps, brake lamps or flames do. hands: something that changes when the instruments right in front of the eye do */
+    before(scene, cam, start, on, state, hands) {
+      const { x, y } = px.value, [a, b] = SHIFTS[n++ % SHIFTS.length]; fresh.value = start ? 1 : 0; steady.value = state === held ? 1 : 0; whole.value = hands === shows ? 1 : 0; calm = steady.value && whole.value && S.now.value.equals(S.was.value) ? calm + 1 : 0; least.value = 1 / (14 + Math.min(calm, 34)); held = state; shows = hands; turn.value = n % 64 * .618034 % 1; plain.copy(cam.projectionMatrix); cam.projectionMatrix.premultiply(shift.makeTranslation(2 * a * x, 2 * b * y, 0)); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); proj.value.copy(cam.projectionMatrix); back.value.copy(cam.projectionMatrixInverse); far.value.copy(S.now.value).invert();
       R.setRenderTarget(first); R.setClearColor(0, 0); R.clear(); R.setRenderObjectFunction(only); R.render(scene, cam); R.setRenderObjectFunction(null); old.value = past[k].texture;
       if (on.ao) { draw(shade, rough); raw.value = rough.texture; draw(even, occ); } if (on.ssr && !start) draw(bounce, refl); occT.value = occ.texture; reflT.value = refl.texture; S.ao.value = on.ao ? 1 : 0; S.ssr.value = on.ssr && !start ? 1 : 0;
     },
