@@ -20,5 +20,5 @@ export function strip(box, items, get, set) {
 /* called after every picture of the scene: takes at most one of those still missing, with a pause in between so that the scene goes on moving */
 export function work(scene, now) {
   if (busy || !todo.length || now < rest) return; const t = todo[0], w = W * k, h = H * k; busy = true;
-  scene.snap(t.shot, t.place, w, h, t.air).then(bits => { rest = now + 60; if (!bits) return; todo = todo.filter(q => q !== t); const pic = new ImageData(bits, w, h); kept.set(t.key, pic); if (kept.size > MOST) kept.delete(kept.keys().next().value); t.cv.dataset.key = t.key; draw(t.cv, pic); }).catch(e => console.warn('3D', e)).finally(() => { busy = false; });
+  scene.snap(t.shot, t.place, w, h, t.air).then(bits => { rest = now + 60; if (!bits) return; todo = todo.filter(q => q !== t); const pic = new ImageData(bits, w, h); kept.set(t.key, pic); if (kept.size > MOST) kept.delete(kept.keys().next().value); t.cv.dataset.key = t.key; draw(t.cv, pic); }).catch(e => { console.warn('3D', e); todo = todo.filter(q => q !== t); /* it would fail again, over and over: the button does without a picture */ }).finally(() => { busy = false; });
 }

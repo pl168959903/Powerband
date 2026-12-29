@@ -41,7 +41,7 @@ export async function create(cv, shots, o = {}) {
     const A = new T.RenderTarget(x, y, { ...half, depthBuffer: true }); A.depthTexture = new T.DepthTexture(x, y); const t = k => new T.RenderTarget(Math.max(2, x / k | 0), Math.max(2, y / k | 0), { ...half, depthBuffer: false }); return { A, g: [t(4), t(4), t(16), t(16), t(4)], was: new T.Matrix4() };
   }
   function size(w, h, r) {
-    if (w === W && h === H && r === ratio) return; fresh = 1; W = w; H = h; ratio = r; R.setPixelRatio(r); R.setSize(w, h, false); if (mine) { mine.A.depthTexture.dispose(); mine.A.dispose(); mine.g.forEach(t => t.dispose()); mine.glass?.depthTexture?.dispose(); mine.glass?.dispose(); mine.rain?.dispose(); }
+    if (w === W && h === H && r === ratio) return; fresh = 1; W = w; H = h; ratio = r; R.setPixelRatio(r); R.setSize(w, h, false); if (mine) { mine.A.depthTexture.dispose(); mine.A.dispose(); mine.g.forEach(t => t.dispose()); mine.glass?.dispose(); mine.pool?.depthTexture.dispose(); mine.pool?.dispose(); mine.rain?.dispose(); U.mirT.value = blank; U.mirZ.value = blankZ; }
     const x = Math.max(2, Math.floor(w * r)), y = Math.max(2, Math.floor(h * r)); mine = targets(x, y); seen.size(x, y);
   }
   /* the vehicle upside down below the floor, by itself on a smaller picture (glass), which the floor of the place softens and shows */
@@ -50,13 +50,13 @@ export async function create(cv, shots, o = {}) {
     V.reflect(mir); const rest = S.children.filter(q => q.visible && !q.isLight); rest.forEach(q => { q.visible = false; }); mir.visible = true; R.setRenderTarget(on.glass); R.setClearColor(0, 0); R.clear(); R.render(S, cam); mir.visible = false; rest.forEach(q => { q.visible = true; });
     U.mirT.value = on.glass.texture; U.mirS.value.set(1 / A.width, 1 / A.height, .5 / Math.tan(cam.fov * Math.PI / 360), A.height / A.width);
   }
-  /* The same for a wet road, which mirrors all there is: the scene taken by a camera as far below the road as the true one stands above it, looking up. Its picture is upside down (surface.js, soaked). Lamps are left out, they are worked out there */
+  /* The same for a wet road, which mirrors all there is: the scene taken by a camera as far below the road as the true one stands above it, looking up. It has a target of its own (pool): unlike the floor's (glass) it needs the depth. Its picture is upside down (surface.js, soaked). Lamps are left out, they are worked out there */
   const flip = new T.Matrix4().makeScale(1, -1, 1), blank = U.mirT.value, blankZ = U.mirZ.value;
   function below(on, cam) {
-    const { A } = on; if (!on.glass) { on.glass = new T.RenderTarget(A.width >> 1, A.height >> 1, { ...half, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: true }); on.glass.depthTexture = new T.DepthTexture(on.glass.width, on.glass.height); }
+    const { A } = on; if (!on.pool) { on.pool = new T.RenderTarget(A.width >> 1, A.height >> 1, { ...half, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: true }); on.pool.depthTexture = new T.DepthTexture(on.pool.width, on.pool.height); }
     under.matrixWorld.multiplyMatrices(flip, cam.matrixWorld).multiply(flip); under.matrixWorldInverse.copy(under.matrixWorld).invert(); under.projectionMatrix.copy(cam.projectionMatrix); under.projectionMatrix.elements[9] *= -1; under.projectionMatrixInverse.copy(under.projectionMatrix).invert(); under.near = cam.near; under.far = cam.far;
-    const off = [shade, ...gl2, ...lampsOf(built[here.id])].filter(q => q.visible); off.forEach(q => { q.visible = false; }); U.mirT.value = blank; U.mirZ.value = blankZ; U.mirS.value.z = 0; sun.shadow.autoUpdate = false; R.setRenderTarget(on.glass); R.setClearColor(0, 0); R.clear(); R.render(S, under); sun.shadow.autoUpdate = true; off.forEach(q => { q.visible = true; });
-    U.mirT.value = on.glass.texture; U.mirZ.value = on.glass.depthTexture; U.mirN.value.set(cam.near, cam.far); U.mirS.value.set(1 / A.width, 1 / A.height, .5 / Math.tan(cam.fov * Math.PI / 360) * reach(cam), A.height / A.width);
+    const off = [shade, ...gl2, ...lampsOf(built[here.id])].filter(q => q.visible); off.forEach(q => { q.visible = false; }); U.mirT.value = blank; U.mirZ.value = blankZ; U.mirS.value.z = 0; sun.shadow.autoUpdate = false; R.setRenderTarget(on.pool); R.setClearColor(0, 0); R.clear(); R.render(S, under); sun.shadow.autoUpdate = true; off.forEach(q => { q.visible = true; });
+    U.mirT.value = on.pool.texture; U.mirZ.value = on.pool.depthTexture; U.mirN.value.set(cam.near, cam.far); U.mirS.value.set(1 / A.width, 1 / A.height, .5 / Math.tan(cam.fov * Math.PI / 360) * reach(cam), A.height / A.width);
   }
   /* the angle of the lens is that of the free part of the picture; how much of it the whole canvas is */
   const reach = cam => cam.view?.enabled ? cam.view.fullHeight / cam.view.height : 1, lampsOf = G => G.userData.lamps ||= G.children.filter(q => q.userData.lamp);
@@ -136,8 +136,8 @@ export async function create(cv, shots, o = {}) {
   async function snap(shot, place, w, h, set) {
     if (dead || busy || state !== 'ready' || !V || !here) return null; if (!sheet || sheet.w !== w || sheet.h !== h) sheet = { w, h, t: targets(2 * w, 2 * h), out: new T.RenderTarget(w, h, { depthBuffer: false }) };
     const was = here, had = last, cut = fresh, s0 = lastS, o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, B = V.body, tilt = B.rotation.z, up = B.position.y; enter(PLACES.find(p => p.id === place) || was, set); B.rotation.z = B.position.y = 0; V.turn(0);
-    steady(true); eye2.pick(shot); const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); develop(sheet.t, sheet.out, eye2.C, cam2, F, h, o, 1 / 60, 1);
-    R.setRenderTarget(null); B.rotation.z = tilt; B.position.y = up; enter(was, had); fresh = cut; lastS = s0; frame.last = 0;      // frame.last: the time this took says nothing about how fast the device is
+    try { steady(true); eye2.pick(shot); const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); develop(sheet.t, sheet.out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally {
+    R.setRenderTarget(null); B.rotation.z = tilt; B.position.y = up; enter(was, had); fresh = cut; lastS = s0; frame.last = 0; }      // frame.last: the time this took says nothing about how fast the device is
     busy = true; try { return pixels(await R.readRenderTargetPixelsAsync(sheet.out, 0, 0, w, h), w, h, gpu); } catch (e) { return null; } finally { busy = false; }
   }
   let tries = 0, dialT = 1, lim = 1, less = 0, lastS = 0, last;
