@@ -5,18 +5,18 @@ import { S, dist, emit, place } from '../state.js';
 import { touch } from '../util.js';
 
 export let sim = null, live = 'page';      // live: page, worklet or script (worklets blocked)
-let ac = null, node = null, gain, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
+let ac = null, node = null, gain, walls, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
 export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
 export const setCtl = (o, more) => { Object.assign(S.ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o, ...more }); };
 export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setCtl({ ...S.ctl, ...S.mix }); }
 
-/* the five sounds of the engine go through one filter each, then into the ears (core.js, Ears). What the surroundings scatter has a filter of its own */
+/* the five sounds of the engine go through one filter each, then into the ears (core.js, Ears). What the surroundings scatter has a filter of its own; what goes to the walls of a tunnel or garage goes to its echo (conv) */
 const fill = (c, l) => { const b = ac.createBuffer(l.length, l[0].length, ac.sampleRate); l.forEach((h, i) => b.copyToChannel(h, i)); c.buffer = b; };
 const around = () => { const c = ac.createConvolver(); c.normalize = false; fill(c, Core.scatter(ac.sampleRate)); c.connect(gain); return c; };
 async function audioOn() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
-    gain = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = 0;
+    gain = ac.createGain(); walls = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = walls.gain.value = 0;
     const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25 * .9; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off what still gets through
     /* Volume stage. Straight path: louder than the simulation's own scale; the compressor only catches the tops, less of it at the roadside, where a car going by must swell.
        Phone speaker path: such a speaker plays next to nothing below 400 Hz, and an idle has most of its sound there. So the bass is held back to leave room, the rest comes forward,
@@ -25,7 +25,7 @@ async function audioOn() {
     const sum = G(1), top = comp(-2, 3, 12, .002, .1), bend = ac.createWaveShaper(); flat = G(0); small = G(0); bend.oversample = '2x'; bend.curve = Float32Array.from({ length: pts }, (_, i) => { const y = Math.tanh(5 * (i / (pts - 1) * 2 - 1)); return y + .35 * Math.abs(y); });
     chain(flat, sum, top, half, lim, ac.destination); chain(small, F('lowpass', 260), F('lowpass', 260), comp(-10, 6, 6, .004, .15), G(.6), sum); chain(small, F('highpass', 260), F('highpass', 260), comp(-1, 2, 2, .003, .12), G(1.6), sum);
     chain(small, F('lowpass', 260), F('highpass', 45), comp(-24, 6, 4, .004, .2), bend, F('highpass', 380, .8), F('highpass', 380, .8), F('lowpass', 2200, .6), G(.35), sum);
-    gain.connect(dry); gain.connect(conv); conv.connect(wet); for (const g of [dry, wet]) { g.connect(flat); g.connect(small); } setEnv(); setOut(true);
+    gain.connect(dry); walls.connect(conv); conv.connect(wet); for (const g of [dry, wet]) { g.connect(flat); g.connect(small); } setEnv(); setOut(true);
     paths = [0, 1, 2, 3, 4].map(() => { const c = ac.createConvolver(); c.normalize = false; return c; });
   }
   await ac.resume();
@@ -34,12 +34,12 @@ async function audioOn() {
     const url = URL.createObjectURL(new Blob([workletSource()], { type: 'text/javascript' }));
     if (!ac.engineReady) { await ac.audioWorklet.addModule(url); ac.engineReady = true; }
     node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, numberOfOutputs: 5, outputChannelCount: [1, 1, 1, 1, 1], processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet';
-    const ear = new AudioWorkletNode(ac, 'ears', { numberOfInputs: 5, numberOfOutputs: 2, outputChannelCount: [2, 1], channelCount: 1, channelCountMode: 'explicit' }); paths.forEach((c, i) => { node.connect(c, i); c.connect(ear, 0, i); }); ear.connect(gain); ear.connect(around(), 1);
+    const ear = new AudioWorkletNode(ac, 'ears', { numberOfInputs: 5, numberOfOutputs: 3, outputChannelCount: [2, 1, 1], channelCount: 1, channelCountMode: 'explicit' }); paths.forEach((c, i) => { node.connect(c, i); c.connect(ear, 0, i); }); ear.connect(gain); ear.connect(around(), 1); ear.connect(walls, 2);
   } catch (e) {                       // worklets blocked: same engine, fed from the page
     sim.fs = ac.sampleRate; sim.configure(S.cfg); Object.assign(sim.ctl, { start: 0, ign: 0 }); sim.w = 0;
     const split = ac.createChannelSplitter(5), join = ac.createChannelMerger(5); node = ac.createScriptProcessor(1024, 0, 5); node.onaudioprocess = ev => { const b = i => ev.outputBuffer.getChannelData(i); sim.render(b(0), b(1), 1024, b(2), b(3), b(4)); }; live = 'script';
-    ears = new Core.Ears(ac.sampleRate); const by = ac.createScriptProcessor(1024, 5, 3), out = ac.createChannelSplitter(3), two = ac.createChannelMerger(2); by.onaudioprocess = ev => { const i = k => ev.inputBuffer.getChannelData(k), o = k => ev.outputBuffer.getChannelData(k); ears.run([0, 1, 2, 3, 4].map(i), o(0), o(1), o(2), 1024, sim.s, sim.v, sim.cfg); };
-    node.connect(split); paths.forEach((c, i) => { split.connect(c, i); c.connect(join, 0, i); }); join.connect(by); by.connect(out); out.connect(two, 0, 0); out.connect(two, 1, 1); two.connect(gain); out.connect(around(), 2);
+    ears = new Core.Ears(ac.sampleRate); const by = ac.createScriptProcessor(1024, 5, 4), out = ac.createChannelSplitter(4), two = ac.createChannelMerger(2); by.onaudioprocess = ev => { const i = k => ev.inputBuffer.getChannelData(k), o = k => ev.outputBuffer.getChannelData(k); ears.run([0, 1, 2, 3, 4].map(i), o(0), o(1), o(2), 1024, sim.s, sim.v, sim.cfg, o(3)); };
+    node.connect(split); paths.forEach((c, i) => { split.connect(c, i); c.connect(join, 0, i); }); join.connect(by); by.connect(out); out.connect(two, 0, 0); out.connect(two, 1, 1); two.connect(gain); out.connect(around(), 2); out.connect(walls, 3);
   }
   S.ctl.ign = 1; setPath(); setMute(); send({ ctl: { ign: 1 }, crank: 1 });   // only now, with the sound connected: the first second of a start is the best of it
 }
@@ -57,16 +57,18 @@ export const takeBang = () => { const b = boom; boom = 0; return b; };      // t
 
 /* What the ears hear: silencer and body come from this engine's own dimensions (core.js, acoustics). Another engine, or another shot, which stands elsewhere: dip for a moment so that the change does not click */
 export function setPath() {
-  if (!ac) return; const by = place(), sound = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), by]), key = sound + S.cam; if (key === pathKey) return;
+  if (!ac) return; const by = place(), sound = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), by]), key = sound + S.cam; if (key === pathKey) return;
   const first = !pathKey, put = () => { tPath = 0; if (sound !== filled) Core.acoustics(S.cfg, by, ac.sampleRate).forEach((h, i) => fill(paths[i], [h])); filled = sound; const ear = spot || usual(); told = name(ear); send({ road: { by, ear, hold: false, key: Math.random() } }); setOut(); setMute(); };
-  pathKey = key; spot = null; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);
+  pathKey = key; spot = null; clearTimeout(tPath); if (first) return put(); fade(0, .008); tPath = setTimeout(put, 45);
 }
 /* Where the ear is: { x ahead of the vehicle's middle, y up, z to its right, rx, rz: where the right ear points }; at the roadside x and z count from the line. The shot in use says so, picture by picture. null: the usual place */
 const usual = () => place() === 'road' ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0 } : null, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() : '';
 export function listen(e) { spot = e; if (!ac || tPath) return; const ear = e || usual(), n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
 /* the straight path or the one for a phone's own speaker; less push at the roadside, so that a car going by still swells */
 export const setOut = now => { if (!ac) return; const r = place() === 'road'; for (const [g, v] of [[flat, S.spk ? 0 : r ? 2.4 : 3.4], [small, S.spk ? (r ? 1.2 : 2.4) : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
-export const setMute = () => { if (gain) gain.gain.setTargetAtTime(S.muted ? 0 : 1, ac.currentTime, .03); emit('mute'); };
+/* the direct sound and what goes to the walls */
+const fade = (to, s) => { for (const g of [gain, walls]) g.gain.setTargetAtTime(to, ac.currentTime, s); };
+export const setMute = () => { if (gain) fade(S.muted ? 0 : 1, .03); emit('mute'); };
 /* no sound from a hidden tab, and wake up again after a phone call or a locked screen */
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { emit('sleep'); ac.suspend(); } else ac.resume(); });
 addEventListener('pointerdown', () => { if (ac && ac.state !== 'running' && !document.hidden) ac.resume(); }, true);
