@@ -5,11 +5,14 @@ import { S, dist, emit, place } from '../state.js';
 import { touch } from '../util.js';
 
 export let sim = null, live = 'page';      // live: page, worklet or script (worklets blocked)
-let ac = null, node = null, gain, flat, small, dry, wet, conv, paths = [], ear = null, passer = null, pathKey = '', tPath = 0, boom = 0, gearWait = 0;
-export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.run) sim.launch(...o.run); if (o.road && passer) Object.assign(passer, o.road); } };
+let ac = null, node = null, gain, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
+export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
 export const setCtl = (o, more) => { Object.assign(S.ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o, ...more }); };
 export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setCtl({ ...S.ctl, ...S.mix }); }
 
+/* the five sounds of the engine go through one filter each, then into the ears (core.js, Ears). What the surroundings scatter has a filter of its own */
+const fill = (c, l) => { const b = ac.createBuffer(l.length, l[0].length, ac.sampleRate); l.forEach((h, i) => b.copyToChannel(h, i)); c.buffer = b; };
+const around = () => { const c = ac.createConvolver(); c.normalize = false; fill(c, Core.scatter(ac.sampleRate)); c.connect(gain); return c; };
 async function audioOn() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
@@ -23,20 +26,20 @@ async function audioOn() {
     chain(flat, sum, top, half, lim, ac.destination); chain(small, F('lowpass', 260), F('lowpass', 260), comp(-10, 6, 6, .004, .15), G(.6), sum); chain(small, F('highpass', 260), F('highpass', 260), comp(-1, 2, 2, .003, .12), G(1.6), sum);
     chain(small, F('lowpass', 260), F('highpass', 45), comp(-24, 6, 4, .004, .2), bend, F('highpass', 380, .8), F('highpass', 380, .8), F('lowpass', 2200, .6), G(.35), sum);
     gain.connect(dry); gain.connect(conv); conv.connect(wet); for (const g of [dry, wet]) { g.connect(flat); g.connect(small); } setEnv(); setOut(true);
-    paths = [0, 1, 2, 3, 4].map(() => { const c = ac.createConvolver(); c.normalize = false; c.connect(gain); return c; });
+    paths = [0, 1, 2, 3, 4].map(() => { const c = ac.createConvolver(); c.normalize = false; return c; });
   }
   await ac.resume();
   const carry = { ...sim.carry(), w: 0, thr: 0 }, opt = { cfg: S.cfg, ctl: { ...sim.ctl, ...S.ctl, ...S.mix, start: 0, ign: 0 }, carry };
   try {
     const url = URL.createObjectURL(new Blob([workletSource()], { type: 'text/javascript' }));
     if (!ac.engineReady) { await ac.audioWorklet.addModule(url); ac.engineReady = true; }
-    node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, numberOfOutputs: 5, outputChannelCount: [1, 1, 1, 1, 1], processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet'; paths.forEach((c, i) => node.connect(c, i));
-    ear = new AudioWorkletNode(ac, 'pass', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 1, channelCountMode: 'explicit' });
+    node = new AudioWorkletNode(ac, 'engine', { numberOfInputs: 0, numberOfOutputs: 5, outputChannelCount: [1, 1, 1, 1, 1], processorOptions: opt }); node.port.onmessage = e => take(e.data); live = 'worklet';
+    const ear = new AudioWorkletNode(ac, 'ears', { numberOfInputs: 5, numberOfOutputs: 2, outputChannelCount: [2, 1], channelCount: 1, channelCountMode: 'explicit' }); paths.forEach((c, i) => { node.connect(c, i); c.connect(ear, 0, i); }); ear.connect(gain); ear.connect(around(), 1);
   } catch (e) {                       // worklets blocked: same engine, fed from the page
     sim.fs = ac.sampleRate; sim.configure(S.cfg); Object.assign(sim.ctl, { start: 0, ign: 0 }); sim.w = 0;
-    const split = ac.createChannelSplitter(5), join = ac.createChannelMerger(2); node = ac.createScriptProcessor(1024, 0, 5); node.onaudioprocess = ev => { const b = i => ev.outputBuffer.getChannelData(i); sim.render(b(0), b(1), 1024, b(2), b(3), b(4)); }; live = 'script';
-    passer = new Core.Pass(ac.sampleRate); const by = ac.createScriptProcessor(1024, 2, 2); by.onaudioprocess = ev => { const i = ev.inputBuffer, o = ev.outputBuffer; passer.run(i.getChannelData(0), i.getChannelData(1), o.getChannelData(0), o.getChannelData(1), 1024, sim.s, sim.v, S.cfg.mass >= 400); }; join.connect(by); ear = by; ear.join = join;
-    node.connect(split); paths.forEach((c, i) => split.connect(c, i));
+    const split = ac.createChannelSplitter(5), join = ac.createChannelMerger(5); node = ac.createScriptProcessor(1024, 0, 5); node.onaudioprocess = ev => { const b = i => ev.outputBuffer.getChannelData(i); sim.render(b(0), b(1), 1024, b(2), b(3), b(4)); }; live = 'script';
+    ears = new Core.Ears(ac.sampleRate); const by = ac.createScriptProcessor(1024, 5, 3), out = ac.createChannelSplitter(3), two = ac.createChannelMerger(2); by.onaudioprocess = ev => { const i = k => ev.inputBuffer.getChannelData(k), o = k => ev.outputBuffer.getChannelData(k); ears.run([0, 1, 2, 3, 4].map(i), o(0), o(1), o(2), 1024, sim.s, sim.v, sim.cfg); };
+    node.connect(split); paths.forEach((c, i) => { split.connect(c, i); c.connect(join, 0, i); }); join.connect(by); by.connect(out); out.connect(two, 0, 0); out.connect(two, 1, 1); two.connect(gain); out.connect(around(), 2);
   }
   S.ctl.ign = 1; setPath(); setMute(); send({ ctl: { ign: 1 }, crank: 1 });   // only now, with the sound connected: the first second of a start is the best of it
 }
@@ -52,13 +55,15 @@ export function tick(dt, busy, trace) {
 function take(s) { S.snap = s; if (s.bang > boom) boom = s.bang; if (s.trace) S.trace = s.trace; if (s.cgear !== S.ctl.gear && performance.now() > gearWait) { S.ctl.gear = s.cgear; emit('gear'); } }
 export const takeBang = () => { const b = boom; boom = 0; return b; };      // the strongest backfire since it was last asked for
 
-/* silencer, body, ground and listening place: five filters worked out from this engine's own dimensions (core.js, acoustics) */
+/* What the ears hear: silencer and body come from this engine's own dimensions (core.js, acoustics). Another engine, or another shot, which stands elsewhere: dip for a moment so that the change does not click */
 export function setPath() {
-  if (!ac) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), place()]); if (key === pathKey) return;
-  const first = !pathKey, put = () => { const on = place() === 'road'; paths.forEach((c, i) => { c.disconnect(); if (on && ear.join) c.connect(ear.join, 0, i < 2 ? 0 : 1); else if (on) c.connect(ear, 0, i < 2 ? 0 : 1); else c.connect(gain); }); ear.disconnect(); if (on) ear.connect(gain); send({ road: { on, ...on && { d: dist() }, hold: false, key: Math.random() } });
-    Core.acoustics(S.cfg, place(), ac.sampleRate).forEach((lr, i) => { const b = ac.createBuffer(2, lr[0].length, ac.sampleRate); b.copyToChannel(lr[0], 0); b.copyToChannel(lr[1], 1); paths[i].buffer = b; }); setOut(); setMute(); };
-  pathKey = key; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);   // dip for a moment so the change does not click
+  if (!ac) return; const by = place(), sound = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), by]), key = sound + S.cam; if (key === pathKey) return;
+  const first = !pathKey, put = () => { tPath = 0; if (sound !== filled) Core.acoustics(S.cfg, by, ac.sampleRate).forEach((h, i) => fill(paths[i], [h])); filled = sound; const ear = spot || usual(); told = name(ear); send({ road: { by, ear, hold: false, key: Math.random() } }); setOut(); setMute(); };
+  pathKey = key; spot = null; clearTimeout(tPath); if (first) return put(); gain.gain.setTargetAtTime(0, ac.currentTime, .008); tPath = setTimeout(put, 45);
 }
+/* Where the ear is: { x ahead of the vehicle's middle, y up, z to its right, rx, rz: where the right ear points }; at the roadside x and z count from the line. The shot in use says so, picture by picture. null: the usual place */
+const usual = () => place() === 'road' ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0 } : null, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() : '';
+export function listen(e) { spot = e; if (!ac || tPath) return; const ear = e || usual(), n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
 /* the straight path or the one for a phone's own speaker; less push at the roadside, so that a car going by still swells */
 export const setOut = now => { if (!ac) return; const r = place() === 'road'; for (const [g, v] of [[flat, S.spk ? 0 : r ? 2.4 : 3.4], [small, S.spk ? (r ? 1.2 : 2.4) : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
 export const setMute = () => { if (gain) gain.gain.setTargetAtTime(S.muted ? 0 : 1, ac.currentTime, .03); emit('mute'); };

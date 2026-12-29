@@ -10,6 +10,8 @@ export default {
     const fov = clamp(asp > 1.9 ? .84 : bk ? 1.18 : 1.02, .5, 1.25) + .10 * shake, dn = (bk ? -.44 : clamp(V.low + fov * .46, -.34, -.115)) + O.b, ya = O.a; C.fov = zoomed(fov, O.zoom);
     C.t.set(C.p.x + Math.cos(dn) * Math.cos(ya) * 10, C.p.y + Math.sin(dn) * 10, C.p.z + Math.cos(dn) * Math.sin(ya) * 10);
   },
+  /* the ear is the driver's: it stays where it is and turns with the head */
+  ears(C, k, E) { const a = C.orbit.a; E.p.set(0, 1.1, 0); E.t.set(Math.cos(a), 1.1, Math.sin(a)); },
   /* what the finger has hold of stays under it; pix = how many pixels one radian is */
   turn(C, k, dx, dy, pix) { const O = C.orbit; O.a = clamp(O.a - dx / pix, -2.6, 2.6); O.b = clamp(O.b + dy / pix, -.7, .6); }
 };

@@ -635,11 +635,11 @@ export default function EngineCore() {
   }
   function curveRpms(cfg) { const a = Math.max(800, cfg.redline * .13), n = 30, o = []; for (let i = 0; i <= n; i++) o.push(Math.round((a + (cfg.redline - a) * i / n) / 10) * 10); return o; }
 
-  /* What lies between the gas and the ear, as impulse responses: [left, right] for bank A, bank B, intake, block and compressor.
-     Exhaust: a two-chamber silencer solved as a chain of pipes, plus the ringing of its steel shell. Then the way to the listener with
-     the reflection off the ground. seat 'out' = 3 m behind the vehicle at pipe height, 'in' = driving or riding it, 'road' = the bare sound of the vehicle, to be carried to the roadside by Pass. No recording is used anywhere. */
+  /* What lies between the gas and the outside of the vehicle, as impulse responses: bank A, bank B, intake, block and compressor.
+     Exhaust: a two-chamber silencer solved as a chain of pipes, plus the ringing of its steel shell. seat 'out' = heard from outside while going along with the vehicle, 'in' = driving or riding it, 'road' = standing at the roadside.
+     The way from there to the ear is the work of Ears. For 'out' and 'in' each sound is made as loud as it should be at the usual place of the listener (EAR). No recording is used anywhere. */
   function acoustics(cfg, seat, fs) {
-    const car = cfg.mass >= 400, inside = seat === 'in', road = seat === 'road', N = Math.round(fs * .13), two = Math.max(...groups(cfg)) > 0, mu = cfg.muffler;
+    const car = cfg.mass >= 400, inside = seat === 'in', N = Math.round(fs * .13), mu = cfg.muffler;
     let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 1073741823.5 - 1; }, buf = () => new Float32Array(N);
     const mode = (h, f, t60, a, at = 0) => { const d = Math.exp(-6.91 / (t60 * fs)), w = 2 * PI * f / fs; let e = a, n = Math.round(at * fs); for (let i = n; i < N && Math.abs(e) > 1e-6; i++) { h[i] += e * Math.sin(w * (i - n + 1)); e *= d; } };
     const lowpass = (h, fc) => { const k = 1 - Math.exp(-2 * PI * fc / fs); let y = 0; for (let i = 0; i < N; i++) h[i] = y += k * (h[i] - y); return h; };
@@ -667,66 +667,105 @@ export default function EngineCore() {
     /* (steel walls are 15-25 dB quieter than the open pipe: they colour the note, they do not carry it) */
     const shell = tune => { const h = buf(), f0 = 420 / Math.pow(size, .85) * tune; RING.forEach((q, i) => mode(h, f0 * q * (1 + .03 * rnd()), (kind === 'str' || kind === 'short' ? .03 : .05) / Math.sqrt(q), (i % 2 ? -1 : 1) / Math.pow(q, .35))); return norm(h); };
 
-    /* source at (x across, y ahead, z up) heard at two points a head apart */
-    const place = (h, x, y, z, ear, gain, tail) => [-1, 1].map(side => {
-      const o = buf(), ex = side * ear.w, dx = x - ex, dy = y - ear.y, d = Math.hypot(dx, dy, z - ear.z), g = Math.hypot(dx, dy, z + ear.z), d0 = Math.hypot(x, y - ear.y, z - ear.z) - ear.w - .05, dull = lowpass(h.slice(), 1500), put = (dist, a, h) => { const t = Math.max(0, dist - d0) / 343 * fs, q = t | 0, f = t - q; for (let i = 0; i < N - q - 1; i++) { o[i + q] += h[i] * a * (1 - f); o[i + q + 1] += h[i] * a * f; } };
-      put(d, gain * d0 / d, h); put(g, gain * d0 / g * .2, dull);        // rough asphalt scatters the treble, so only the lower notes come back as one clear reflection
-      if (tail) { const K = 70, soft = lowpass(h.slice(), 2600); for (let j = 0; j < K; j++) { const n = Math.round((.004 + .075 * (j + .5 + .5 * rnd()) / K) * fs), a = tail * gain * Math.sign(rnd()) * Math.exp(-3.6 * j / K) / 4.2; for (let i = 0; i < N - n; i++) o[i + n] += soft[i] * a; } }   // rough ground and things around it: different at each ear
-      return o;
-    });
-    const even = (pair, gain) => { let e = 0, n = 0; for (let f = 60; f < 2200; f *= 1.18, n++) for (const h of pair) { const w = 2 * PI * f / fs, c = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < N; i++) { const t = h[i] + c * a - b; b = a; a = t; } e += a * a + b * b - c * a * b; } e = gain / Math.sqrt(e / n / 2); for (const h of pair) for (let i = 0; i < N; i++) h[i] *= e; return pair; };
-    const ear = inside ? { w: .1, y: 0, z: 1.1 } : { w: .12, y: -5.2, z: .6 }, back = car ? -2.2 : -.7, pipe = [silencer(1), silencer(1.05)], ring = [shell(1), shell(1.04)], out = [];
+    /* as loud as `gain` over the range that carries the sound of an engine, measured on what reaches the two ears */
+    const even = (h, pair, gain) => { let e = 0, n = 0; for (let f = 60; f < 2200; f *= 1.18, n++) for (const h of pair) { const w = 2 * PI * f / fs, c = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < h.length; i++) { const t = h[i] + c * a - b; b = a; a = t; } e += a * a + b * b - c * a * b; } e = gain / Math.sqrt(e / n / 2); for (let i = 0; i < N; i++) h[i] *= e; return h; };
+    const pipe = [silencer(1), silencer(1.05)], ring = [shell(1), shell(1.04)];
     for (let b = 0; b < 2; b++) {
       const h = pipe[b], q = ring[b], w = .06 + .08 * mu; for (let i = 0; i < N; i++) h[i] += w * q[i]; lowpass(h, 15000 * Math.pow(.03, mu)); norm(h);
       if (inside && car) { lowpass(lowpass(h, 1500), 2600); norm(h); for (const [f, a] of [[58, .03], [91, .025], [134, .02]]) mode(h, f, .09, a); norm(h); }   // through the floor and rear bulkhead, with the cabin's own boom
-      if (road) { out.push(even([h, h.slice()], 1)); continue; }
-      out.push(even(place(h, two ? (b ? .5 : -.5) : car ? .45 : .22, back, cfg.outz || .33, ear, 1, inside ? .1 : .16), inside && car ? .7 : 1));
     }
     const V = cfg.rotors ? cfg.rotors * swept(cfg) * 1.5 / 1e3 : cfg.cyl.length * PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6, box = buf(); box[0] = 2; for (const [f, t, a] of [[150 / Math.cbrt(V / 2), .03, .10], [330 / Math.cbrt(V / 2), .02, .12], [690, .012, .14], [1240, .008, .12]]) mode(box, f, t, a); lowpass(box, inside && car ? 2600 : 5200); norm(box);
     const block = buf(); [620, 940, 1310, 1720, 2260, 2890, 3650, 4600].forEach((f, i) => mode(block, f * Math.pow(Math.max(.3, V / cfg.cyl.length) / .5, -.18), .011 - .0007 * i, (i % 2 ? -1 : 1) * (1 - .07 * i))); if (inside && car) lowpass(block, 1800); norm(block);
     const air = buf(); air[0] = 1; lowpass(air, inside && car ? 2200 : 9000); norm(air);
-    if (road) { out.push(even([box, box.slice()], .5), even([block, block.slice()], car ? .14 : .35), even([air, air.slice()], .5)); return out; }
-    out.push(even(place(box, .1, car ? 1.4 : .35, .7, ear, 1, .08), inside ? .9 : .4), even(place(block, 0, car ? 1.5 : .2, .5, ear, 1, .08), inside ? .7 : car ? .12 : .3), even(place(air, .15, car ? 1.4 : .3, .6, ear, 1, .1), inside ? .6 : .4));
-    return out;
+    const loud = seat === 'road' ? [1, 1, .5, car ? .14 : .35, .5] : inside ? [car ? .7 : 1, car ? .7 : 1, .9, .7, .6] : [1, 1, .4, car ? .12 : .3, .4];
+    return [...pipe, box, block, air].map((h, i) => even(h, seat === 'road' ? [h, h] : reach(cfg, seat, fs, h, i, null), loud[i]));
   }
-  /* A person at the roadside, facing the road; the vehicle passes from left to right. Works on what the filters of acoustics(..., 'road') give out.
-     Every sound is heard as it left the vehicle r / 343 seconds ago, so the pitch rises on the way in and drops on the way out by itself (Doppler).
-     On top of that: distance, treble lost in the air, the reflection off the asphalt, a pipe that points backwards and an intake that points forwards, and two ears. */
-  class Pass {
-    constructor(fs) { this.fs = fs; this.N = fs > 50000 ? 1 << 18 : 1 << 17; this.q = [new Float32Array(this.N), new Float32Array(this.N)]; this.i = 0; this.s = null; this.v = 0; this.g = 0; this.out = 0; this.d = 5; this.on = false; this.hold = false; this.key = 0; this.was = 0; this.tap = Array.from({ length: 6 }, () => ({ t: 0, a: 0, k: 0, y: 0, t1: 0, a1: 0, k1: 0 })); this.fresh = true; }
-    /* rear = exhausts, front = intake, block and compressor; s = metres past the listener, v = m/s. hold = fade out and stay silent while the vehicle is moved elsewhere */
-    run(rear, front, L, R, n, s, v, car) {
-      if (!this.on) { L.fill(0); R.fill(0); this.s = null; this.g = 0; return; }
-      if (this.key !== this.was) { this.was = this.key; this.s = null; this.g = 0; for (const b of this.q) b.fill(0); }   // a new listener hears nothing of the past
-      const fs = this.fs, far = this.s === null || Math.abs(s - this.s - v * n / fs) > 3;
-      if (this.s === null) { this.s = s; this.fresh = true; } else if (far && !this.hold && LOOP - Math.abs(this.s) < 12) { this.s = s; this.fresh = true; } else if (far || this.hold) { this.out = 1; this.s += this.v * n / fs; if (this.g < .004) { this.s = s; this.v = v; this.out = this.hold ? 1 : 0; this.fresh = true; } } else { this.out = 0; this.s = s; this.v = v; }   // moved elsewhere: fade out, jump, fade in
-      const M = this.N - 1, xb = car ? -2.2 : -.7, xf = car ? 1.3 : .3, T = this.tap, q = this.q, B = 64;
+  /* Rough ground and things around the vehicle: what they scatter comes from everywhere, a little later and different at each ear. hits: when and how loud, [left, right]; the treble is lost on the way (dull) */
+  const dull = (h, fs) => { const k = 1 - Math.exp(-2 * PI * 2600 / fs); let y = 0; for (let i = 0; i < h.length; i++) h[i] = y += k * (h[i] - y); return h; };
+  function hits(fs) { let sd = 40; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 1073741823.5 - 1; }, K = 70; return [0, 1].map(() => Array.from({ length: K }, (_, j) => [Math.round((.004 + .075 * (j + .5 + .5 * rnd()) / K) * fs), Math.sign(rnd()) * Math.exp(-3.6 * j / K) / 4.2])); }
+  const scatter = fs => hits(fs).map(l => { const o = new Float32Array(Math.round(.081 * fs)); for (const [i, a] of l) o[i] += a; return dull(o, fs); });
+  /* Where the sounds leave the vehicle. x = metres ahead of its middle, y = up, z = to its right; to = points ahead (1) or back (-1); m, k: how loud it is, m + k straight in front of the opening, m beside it, m - k behind it; n: its loudness falls with the distance to this power; w: its share in what is scattered.
+     cfg.ahead: where the engine sits, when that is not in front. At the roadside there are two: all tailpipes, and everything at the engine */
+  function sources(cfg, by) {
+    const car = cfg.mass >= 400, a = cfg.ahead, two = Math.max(...groups(cfg)) > 0, y = cfg.outz || .33, back = { x: car ? -2.2 : -.7, y, to: -1, m: .62, k: .38, w: by === 'in' ? .1 : .16 };
+    if (by === 'road') return [{ ...back, y: .3, z: 0 }, { x: a ?? (car ? 1.3 : .3), y: .6, z: 0, to: 1, m: .62, k: .38 }];
+    const pipe = { ...back, m: .8, k: .2, n: NEAR }; return [{ ...pipe, z: two ? -.5 : car ? .45 : .22 }, { ...pipe, z: .5 }, { x: a ?? (car ? 1.4 : .35), y: .7, z: .1, to: 1, m: .9, k: .1, n: NEAR, w: .08 }, { x: a ?? (car ? 1.5 : .2), y: .5, z: 0, to: 1, m: .9, k: .1, n: NEAR, w: .08 },
+      { x: a ?? (car ? 1.4 : .3), y: .6, z: .15, to: 1, m: 1, k: 0, n: 0, w: .1 }];      // compressor, tyres, wind and starter: equally loud all around, or else their rush would stand out in front, where the tailpipes no longer cover it
+  }
+  /* the usual place of someone who goes along: where the view behind the vehicle starts (views/chase/orbit.js), three metres behind the tail and 17 degrees to its right; or the driver's head. rx, rz: the direction in which the right ear lies.
+     Here every sound is as the filters of acoustics() were tuned: equally loud, equally late. Everywhere else it is changed by as much as the way differs from this one */
+  const EAR = (cfg, by) => { const q = cfg.mass >= 400 ? 1 : .73; return by === 'in' ? { x: 0, y: 1.1, z: 0, rx: 0, rz: 1 } : { x: -4.9 * q, y: .55 + .88 * q, z: 1.51 * q, rx: .295, rz: .955 }; };
+  const LOW = .42;      // the reflection off the ground is worked out for an ear that much lower than the camera: from higher up it hollows out the sound
+  const NEAR = .6;      // for someone who goes along, loudness falls with the distance to this power: less than in the open air (1), so that an engine that idles can still be heard in front of the vehicle
+  const LAG = .009;     // someone who goes along hears everything so many seconds late. That leaves room for sounds that have a shorter way than from the usual place
+  /* From the outside of the vehicle to the ears. In: the five sounds of render(), as the filters of acoustics() give them out. Out: left and right ear, and W, what is to be scattered (scatter()).
+     by 'road': a person who stands beside the road; the vehicle passes from left to right when they face it. Every sound is heard as it left the vehicle r / 343 seconds ago, so the pitch rises on the way in and drops on the way out by itself (Doppler).
+        On top of that: distance, treble lost in the air, the reflection off the asphalt, a pipe that points backwards and an intake that points forwards, and two ears.
+     by 'out', 'in': an ear that goes along with the vehicle and may be anywhere around it (ear: see EAR). Loudness, treble and the difference between the two ears follow at once when it moves. The travel time of a sound does not: gliding along with a fast camera it would bend the pitch.
+        It stays as it is until the ear has come to rest, and is then brought up to date by fading over, slowly enough not to be noticed. A new distance from the road is faded over as well, but quickly */
+  class Ears {
+    constructor(fs, N = fs > 50000 ? 1 << 18 : 1 << 17) { this.fs = fs; this.N = N; this.q = [0, 1, 2, 3, 4].map(() => new Float32Array(N)); this.i = 0; this.s = null; this.v = 0; this.g = 0; this.out = 0; this.hold = false; this.key = 0; this.was = null; this.by = 'out'; this.ear = null; this.cfg = null; this.src = []; this.sets = []; this.at = null; this.rest = 0; }
+    /* how source S reaches an ear w metres to the right of the point p (its mirror image below the ground: down = -1): seconds, metres, how squarely the source points at it, how far to the right it is heard (-1 to 1).  x: how far the vehicle is past, v: how fast it drives */
+    static way(S, p, w, down, x, v) {
+      const X = x + S.x - p.x - w * p.rx, Z = S.z - p.z - w * p.rz, H = p.y - down * S.y, D = Z * Z + H * H, z = C0 * C0 - v * v, t = (-X * v + Math.sqrt(X * X * v * v + z * (D + X * X))) / z, r = C0 * t, left = X - v * t;      // left: where it was when the sound left it
+      return { t, r, on: -S.to * left / r, side: (left * p.rx + Z * p.rz) / r };
+    }
+    /* one source on its way to the left ear (e 0), the right ear (1) or by way of the ground (2). Sets where that is by the end of this block: t samples late, a loud, k open to the treble */
+    tap(t, S, p, e, x, v, late, edge, slow) {
+      const fs = this.fs, road = this.by === 'road', way = Ears.way, { t: far, r, on, side } = way(S, p, e > 1 ? 0 : e ? .09 : -.09, e > 1 && road ? -1 : 1, x, v), low = e > 1 && !road && { ...p, y: p.y * LOW }, more = low ? way(S, low, 0, -1, 0, 0).t - way(S, low, 0, 1, 0, 0).t : 0, lit = S.m + S.k * on, f1 = 2300 * Math.pow(6, (1 + on) / 2), f2 = 420000 / r, fc = road ? 1 / Math.sqrt(1 / (f1 * f1) + 1 / (f2 * f2)) * (e > 1 ? .5 : 1) : e > 1 ? 1500 : this.by === 'out' && S.to < 0 ? 3500 * Math.pow(6.5, (1 + on) / 2) : 1e5;
+      const ear = e > 1 ? road ? .7 : .2 : Math.sqrt(1 + (e ? 1 : -1) * (this.by === 'in' && this.cfg.mass >= 400 ? .4 : .78) * side); t.t = t.t1; t.a = t.a1; t.k = t.k1;
+      t.t1 = (road ? far : late + far - S.near + more) * fs; t.a1 = (road ? 1.25 * Math.pow(4 / Math.max(2.2, r), .8) * lit : this.by === 'in' ? 1 : Math.pow(S.r0 / Math.max(1, r), S.n) * lit / S.lit0) * ear * edge; t.k1 = 1 - Math.exp(-2 * PI * Math.min(fc, .4 * fs) / fs);
+      if (t.new) { t.t = t.t1; t.a = t.a1; t.k = t.k1; t.new = false; } else if (slow) t.t1 = clamp(t.t1, t.t - slow, t.t + slow);
+    }
+    /* s = metres past the listener, v = m/s. hold = fade out and stay silent while the vehicle is moved elsewhere; a new key: a new listener */
+    run(I, L, R, W, n, s, v, cfg) {
+      const fs = this.fs, road = this.by === 'road', q = this.q, M = this.N - 1, B = 64; if (!road) s = v = 0;
+      if (this.key !== this.was || cfg !== this.cfg) {
+        if (this.key !== this.was) { this.was = this.key; this.s = this.at = null; this.g = 0; this.sets = []; for (const b of q) b.fill(0); }      // a new listener hears nothing of the past
+        this.cfg = cfg; this.src = sources(cfg, this.by); const p = EAR(cfg, this.by); if (!road) for (const S of this.src) { const w = Ears.way(S, p, 0, 1, 0, 0); S.r0 = w.r; S.lit0 = S.m + S.k * w.on; S.c0 = Ears.way({ ...S, z: 0 }, p, 0, 1, 0, 0).t; }
+      }
+      const E = this.ear || (road ? { x: 0, y: 1.6, z: 5, rx: 1, rz: 0 } : EAR(cfg, this.by)), far = this.s === null || Math.abs(s - this.s - v * n / fs) > 3;
+      if (this.s === null) { this.s = s; this.sets = []; } else if (far && !this.hold && LOOP - Math.abs(this.s) < 12) { this.s = s; this.sets = []; } else if (far || this.hold) { this.out = 1; this.s += this.v * n / fs; if (this.g < .004) { this.s = s; this.v = v; this.out = this.hold ? 1 : 0; this.sets = []; } } else { this.out = 0; this.s = s; this.v = v; }   // moved elsewhere: fade out, jump, fade in
       for (let o = 0; o < n; o += B) {
-        const m = Math.min(B, n - o), x = this.s - this.v * (n - o - m) / fs, edge = clamp((LOOP - Math.abs(x)) / 45, 0, 1), vv = Math.min(this.v, 150), d = this.d;
-        for (let k = 0; k < 2; k++) {
-          const X = x + (k ? xf : xb), hs = k ? .6 : .3;
-          for (let e = 0; e < 3; e++) {                      // left ear, right ear, ground reflection
-            const t = T[k * 3 + e], xe = X - (e === 0 ? -.09 : e === 1 ? .09 : 0), h = e === 2 ? 1.6 + hs : 1.6 - hs, D = d * d + h * h, z = C0 * C0 - vv * vv;
-            t.t = t.t1; t.a = t.a1; t.k = t.k1; const tau = (-xe * vv + Math.sqrt(xe * xe * vv * vv + z * (D + xe * xe))) / z, r = C0 * tau, xs = xe - vv * tau, cos = xs / r, away = k ? -cos : cos;   // place where the sound left the vehicle
-            const side = Math.sin(Math.atan2(xs, d)), ear = e === 2 ? .7 : Math.sqrt(1 + (e ? .78 : -.78) * side), f1 = 2300 * Math.pow(6, (1 + away) / 2), f2 = 420000 / r, fc = 1 / Math.sqrt(1 / (f1 * f1) + 1 / (f2 * f2)) * (e === 2 ? .5 : 1);
-            t.t1 = tau * fs; t.a1 = 1.25 * Math.pow(4 / Math.max(2.2, r), .8) * (.62 + .38 * away) * ear * edge; t.k1 = 1 - Math.exp(-2 * PI * Math.min(fc, .4 * fs) / fs); if (this.fresh) { t.t = t.t1; t.a = t.a1; t.k = t.k1; }
-          }
+        const m = Math.min(B, n - o), x = this.s - this.v * (n - o - m) / fs, edge = clamp((LOOP - Math.abs(x)) / 45, 0, 1), vv = Math.min(this.v, 150), sets = this.sets, last = sets[sets.length - 1]; let p = E, next = null;
+        if (road) { if (!last || sets.length < 2 && ['x', 'y', 'z', 'rx', 'rz'].some(k => last.p[k] !== E[k])) next = { p: { ...E }, off: last ? Math.abs(Ears.way(this.src[0], E, 0, 1, x, 0).r - Ears.way(this.src[0], last.p, 0, 1, x, 0).r) / C0 : 0 }; }
+        else {
+          const a = this.at ||= { ...E }, u = 1 - Math.exp(-m / fs / .04); let d = 0; for (const k in a) { const e = E[k] - a[k]; d += Math.abs(e); a[k] += u * e; } p = a; this.rest = d > .01 ? 0 : this.rest + m / fs;
+          if (!last || sets.length < 2 && this.rest > .15) { const late = this.src.map(S => this.by === 'in' ? LAG : Math.max(.001, LAG + Ears.way({ ...S, z: 0 }, p, 0, 1, 0, 0).t - S.c0)); /* z: 0, so that the two tailpipes stay together: a metre apart, they would cancel each other beside the vehicle */ if (!last || late.some((t, i) => Math.abs(t - last.late[i]) > 1e-4)) next = { late, off: last ? Math.max(...late.map((t, i) => Math.abs(t - last.late[i]))) : 0 }; }
         }
-        this.fresh = false;
-        for (let j = 0; j < m; j++) {
-          const w = this.i = (this.i + 1) & M, u = o + j, z = (j + 1) / m; q[0][w] = rear[u]; q[1][w] = front[u]; let l = 0, r = 0;
-          for (let k = 0; k < 6; k++) {
-            const t = T[k], b = q[k > 2 ? 1 : 0], p = Math.max(2, t.t + (t.t1 - t.t) * z), i = p | 0, f = p - i, y0 = b[(w - i + 1) & M], y1 = b[(w - i) & M], y2 = b[(w - i - 1) & M], y3 = b[(w - i - 2) & M];
-            const c1 = .5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - .5 * y3, c3 = .5 * (y3 - y0) + 1.5 * (y1 - y2); t.y += (t.k + (t.k1 - t.k) * z) * (((c3 * f + c2) * f + c1) * f + y1 - t.y);
-            const y = t.y * (t.a + (t.a1 - t.a) * z), e = k % 3; if (e !== 1) l += y; if (e) r += y;
-          }
-          this.g += ((this.out ? 0 : 1) - this.g) * (this.out ? 22 : 16) / fs; L[u] = l * this.g; R[u] = r * this.g;
-        }
+        if (next) sets.push({ ...next, g: sets.length ? 0 : 1, taps: this.src.flatMap(() => [0, 1, 2].map(() => ({ y: 0, new: true }))) });
+        if (!road) for (const S of this.src) S.near = Ears.way(S, p, 0, 1, 0, 0).t;
+        for (let j = 0; j < m; j++) { const w = (this.i + 1 + j) & M, u = o + j; if (road) { q[0][w] = I[0][u] + I[1][u]; q[1][w] = I[2][u] + I[3][u] + I[4][u]; } else for (let k = 0; k < 5; k++) q[k][w] = I[k][u]; L[u] = R[u] = W[u] = 0; }
+        const g1 = sets.length > 1 ? Math.min(1, sets[1].g + m / fs / (road ? .05 : .8)) : 1;
+        /* half and half of two sounds that do not coincide any more is quieter than either: off = by how many seconds they are apart */
+        const like = sets.length > 1 ? Math.exp(-sets[1].off / .0015) : 1, full = u => 1 / Math.sqrt(1 - 2 * u * (1 - u) * (1 - like)), f0 = full(sets.length > 1 ? sets[1].g : 1), f1 = full(g1);
+        sets.forEach((c, n) => {
+          const from = c.g * f0, to = (sets.length < 2 ? 1 : n ? g1 : 1 - g1) * f1; c.g = to / f1;
+          this.src.forEach((S, k) => { const b = q[k]; for (let e = 0; e < 3; e++) {
+            const t = c.taps[k * 3 + e]; this.tap(t, S, road ? c.p : p, e, x, vv, road ? 0 : c.late[k], edge, road ? 0 : .003 * m);
+            const dt = (t.t1 - t.t) / m, da = (t.a1 * to - t.a * from) / m, dk = (t.k1 - t.k) / m; let y = t.y, D = t.t, a = t.a * from, f = t.k;
+            for (let j = 0; j < m; j++) {
+              D += dt; a += da; f += dk; const w = this.i + 1 + j, h = Math.max(2, D), i = h | 0, z = h - i, y0 = b[(w - i + 1) & M], y1 = b[(w - i) & M], y2 = b[(w - i - 1) & M], y3 = b[(w - i - 2) & M], c1 = .5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - .5 * y3, c3 = .5 * (y3 - y0) + 1.5 * (y1 - y2);
+              y += f * (((c3 * z + c2) * z + c1) * z + y1 - y); const r = y * a; if (e !== 1) L[o + j] += r; if (e) R[o + j] += r;
+            }
+            t.y = y;
+          } });
+        });
+        if (sets.length > 1 && g1 >= 1) sets.shift();
+        if (!road) { const T = Math.round(LAG * fs); this.src.forEach((S, k) => { const a = S.w * (this.by === 'in' ? 1 : Math.pow(S.r0 / Math.max(1, S.near * C0), S.n)), b = q[k]; for (let j = 0; j < m; j++) W[o + j] += a * b[(this.i + 1 + j - T) & M]; }); }
+        this.i = (this.i + m) & M;
+        for (let j = 0; j < m; j++) { this.g += ((this.out ? 0 : 1) - this.g) * (this.out ? 22 : 16) / fs; const u = o + j, g = this.g; L[u] *= g; R[u] *= g; W[u] *= g; }
       }
     }
-    /* pitch heard / pitch made, for a vehicle s metres past the listener */
-    static pitch(s, v, d) { const z = C0 * C0 - v * v, r = C0 * (-s * v + Math.sqrt(s * s * v * v + z * (d * d + s * s))) / z; return 1 / (1 + v * (s - v * r / C0) / (r * C0)); }
   }
+  /* pitch heard / pitch made, at the roadside d metres away, for a vehicle s metres past the listener */
+  const pitch = (s, v, d) => { const z = C0 * C0 - v * v, r = C0 * (-s * v + Math.sqrt(s * s * v * v + z * (d * d + s * s))) / z; return 1 / (1 + v * (s - v * r / C0) / (r * C0)); };
+  /* The whole way of one of the five sounds from the gas to both ears, as an impulse response, for an ear that goes along with the vehicle: [left, right], LAG late. ear: left out, the usual place. For measuring: it is what the page plays, by the same program */
+  function reach(cfg, by, fs, h, i, ear) {
+    const n = h.length + Math.round(.035 * fs), [L, R, W, z] = [0, 1, 2, 3].map(() => new Float32Array(n)), x = z.slice(), E = new Ears(fs, 1 << 14), I = [z, z, z, z, z]; x.set(h); I[i] = x; Object.assign(E, { by, ear, key: 1, was: 1, g: 1 }); E.run(I, L, R, W, n, 0, 0, cfg);
+    const out = [L, R]; dull(W, fs); hits(fs).forEach((l, e) => { const o = out[e]; for (const [j, a] of l) for (let k = 0; k < n - j; k++) o[k + j] += a * W[k]; }); return out;
+  }
+  const heard = (cfg, by, fs, ear = null) => acoustics(cfg, by, fs).map((h, i) => reach(cfg, by, fs, h, i, ear));
 
   /* output limiter: straight up to .6, then rounds off below 1 */
   const limit = x => { const a = Math.abs(x); return a < .6 ? x : Math.sign(x) * (.6 + .4 * Math.tanh((a - .6) / .4)); };
@@ -747,6 +786,6 @@ export default function EngineCore() {
     return { t100, t60, vmax: v * 3.6 };
   }
 
-  return { Sim, Pass, LOOP, point, perf, acoustics, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, chambers, swept, flank, ROT, PHASE, P0 };
+  return { Sim, Ears, LOOP, LAG, EAR, pitch, point, perf, acoustics, scatter, heard, limit, DRIVER, ETA, ETA_BELT, curveRpms, fireAngles, cylOffset, groups, chambers, swept, flank, ROT, PHASE, P0 };
 }
 export const Core = EngineCore();

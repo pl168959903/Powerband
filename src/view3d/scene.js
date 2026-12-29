@@ -101,5 +101,5 @@ export function create(cv, shots) {
     R.readRenderTargetPixels(sheet.out, 0, 0, w, h, sheet.bits); R.setRenderTarget(null); B.rotation.z = tilt; B.position.y = up; enter(was); fresh = cut; frame.last = 0; return sheet.bits;      // frame.last: the time this took says nothing about how fast the device is
   }
   let tries = 0, dialT = 1, lim = 1;
-  return { load, frame, snap, grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, flames: fire.list, top, info: R.info.render }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, fix(x) { top = x; frame.capped = true; } };
+  return { load, frame, snap, grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ears: eye.ears, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, flames: fire.list, top, info: R.info.render }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, fix(x) { top = x; frame.capped = true; } };
 }

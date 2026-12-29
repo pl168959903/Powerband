@@ -3,20 +3,19 @@ import { runCurve } from './audio/curves.js';
 import { send, setCfg, setCtl, setEnv, setOut, setPath } from './audio/host.js';
 import { cranking, running, setThr, shift, startUp } from './drive.js';
 import { write } from './io/store.js';
-import { S, SPDS, allSettings, byId, dist, emit, same, setOpt, useCam } from './state.js';
+import { S, SPDS, allSettings, byId, emit, same, setOpt, useCam } from './state.js';
 import { clamp, copy } from './util.js';
 
 let tCfg = 0, tCurve = 0, tHist = 0, tStall = 0; const hist = [];
 /* everything besides the vehicle that can be set: the sound sliders, and where one listens. Undo and reset cover these as well */
 const around = () => ({ mix: { ...S.mix }, env: S.env, seat: S.seat, spk: S.spk, cam: S.cam, opt: { ...S.opt } }), FRESH = JSON.stringify(around());
 export const untouched = () => same() && JSON.stringify(around()) === FRESH;
-function setAround(o) { Object.assign(S.mix, o.mix); S.env = o.env; S.seat = o.seat; S.spk = o.spk; useCam(o.cam); S.opt = { ...o.opt }; setEnv(); send({ ctl: { ...S.mix } }); tellDist(); setPath(); setOut(); }
-const tellDist = () => { if (S.road) send({ road: { d: dist() } }); };
+function setAround(o) { Object.assign(S.mix, o.mix); S.env = o.env; S.seat = o.seat; S.spk = o.spk; useCam(o.cam); S.opt = { ...o.opt }; setEnv(); send({ ctl: { ...S.mix } }); setPath(); setOut(); }
 /* a setting outside the vehicle was changed */
 export function touched() { histSoon(); emit('set'); save(); }
 /* another view; and a new value v for the setting q of a view */
-export function look(id) { useCam(id); tellDist(); setPath(); emit('ear'); touched(); }
-export function adjust(q, v) { setOpt(q, v); tellDist(); touched(); }
+export function look(id) { useCam(id); setPath(); emit('ear'); touched(); }
+export function adjust(q, v) { setOpt(q, v); touched(); }
 export function changed(o = {}) {
   clearTimeout(tStall); if (running() && !cranking()) tStall = setTimeout(() => { if (S.ctl.ign && S.snap && S.snap.rpm < 60) startUp(); }, 900);   // an edit may stall a small engine
   if (!S.cfg.rotors) S.cfg.rod = Math.max(S.cfg.rod, Math.ceil(S.cfg.stroke * 1.2)); S.cfg.vee = S.cfg.layout === 'H' ? 180 : S.cfg.vee;

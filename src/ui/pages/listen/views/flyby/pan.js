@@ -10,6 +10,8 @@ const HAND = .007;    // how far the camera in the hand sways, slowly, also whil
 const HOLD = .6;      // seconds after the line during which the lens stays as it is
 export default {
   id: 'road', name: '轉頭跟拍', hear: 'road', edge: .75,
+  /* the ear stands as far from the road as was chosen and faces it, so that the vehicle passes from left to right. It neither sways with the hand nor steps back with the camera */
+  ears(C, { set }, E) { E.p.set(0, 1.6, set.d); E.t.set(0, 1.6, 0); },
   aim(C, { o, V, here, dt, time, fresh, asp, set }) {
     const m = V.meta, bk = !!m.bike, L = m.L, hw = V.half, top = V.top, s = o.s, v = o.v, Q = C.own, go = v > 3 && !o.calm, mo = rolling(v);
     /* stand back until the whole vehicle fits into the picture. What one hears still counts from the distance that was chosen.  In rooms there is a wall behind: there the lens gets wider instead.  widest: in an upright picture it is the width that counts */

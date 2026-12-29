@@ -8,7 +8,7 @@ export function camera(cam, SHOTS) {
   const C = { hot: 0, p: new T.Vector3(), t: new T.Vector3(), fov: .7, near: .06, roll: 0, soft: 0, blur: 0, clear: 1e4, fade: 40, own: {}, orbit: { a: 0, b: 0, zoom: 1 }, held: null, use: SHOTS[0].shot, pit: 0, pv: 0, ax: 0, lv: 0 }, ray = new T.Raycaster();
   /* set: the settings of the view, by name. What the caller leaves out has its default; one that depends on the vehicle must come from the caller */
   const plain = c => Object.fromEntries(c.settings.filter(q => typeof q.value === 'number').map(q => [q.id, q.value]));
-  let k = null, F = null, set = plain(SHOTS[0]);
+  let k = null, F = null, set = plain(SHOTS[0]); const E = { p: new T.Vector3(), t: new T.Vector3() };
   /* on: { V, here, time, fresh, W, H }.  free = the free part of the picture {x, y, w, h} in page pixels, so that nothing important hides behind the controls */
   function aim(o, dt, free, on) {
     F = free; k = { o, dt, asp: F.w / F.h, set: { ...set, ...o.set }, ...on }; Object.assign(C, { near: .06, roll: 0, soft: 0, blur: 0 }); C.use.aim(C, k);
@@ -20,6 +20,8 @@ export function camera(cam, SHOTS) {
     C, aim,
     /* another camera; true when it is not the one already in use */
     pick(id) { const c = SHOTS.find(c => c.id === id) || SHOTS[0]; if (c.shot === C.use) return false; C.use = c.shot; C.own = {}; set = plain(c); this.home(); return true; },
+    /* where the ear is and where its right side points (audio/host.js, listen), as the shot in use has it. Nothing as long as nothing was drawn */
+    ears() { if (!k) return null; C.use.ears(C, k, E); const x = E.t.x - E.p.x, z = E.t.z - E.p.z, n = Math.hypot(x, z) || 1; return { x: E.p.x, y: E.p.y, z: E.p.z, rx: -z / n, rz: x / n }; },
     home() { Object.assign(C.orbit, { a: 0, b: 0, zoom: 1 }); C.held = null; },
     /* the finger touches the picture at x, y; then it moves by dx, dy; two fingers move apart by a factor */
     grab(x, y) { if (!k || !C.use.grab) return; ray.setFromCamera({ x: x / k.W * 2 - 1, y: 1 - y / k.H * 2 }, cam); C.use.grab(C, k, ray.ray); },
