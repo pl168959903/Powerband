@@ -48,7 +48,7 @@ ui/pages/listen/views/<視角>/   flyby、chase、driver。運鏡、設定、功
 
 ## 加一個場景（例如中午的公路）
 1. 新增 `view3d/places/<名稱>.js`，`export default` 一個物件，欄位如下。最快的做法是從最像的場景複製。
-2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，可以有自己的 `settings`（例如時間、天氣）。
+2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，格式上可以有自己的 `settings`，但存檔和傳進場景還沒接（見 `HANDOFF.md` 的「時間和天氣」）。
 
 | 欄位 | 意思 |
 |---|---|
