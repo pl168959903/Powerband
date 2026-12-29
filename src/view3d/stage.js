@@ -191,6 +191,10 @@ export async function createStage(canvas, labelBox, o = {}) {
   }
   const take = () => { renderer.setRenderTarget(shot); renderer.clear(); renderer.render(scene, cam); }, show = q => { renderer.setRenderTarget(null); renderer.autoClear = true; q.render(renderer); renderer.autoClear = false; };      // not renderer.clear(): without a target, on WebGL 2, it wipes the picture drawn last (three.js 0.188)
 
+  /* a slow phone gets fewer positions, not fewer pictures. now: when a picture was finished; WebGPU has to be asked for that */
+  const queue = renderer.backend.isWebGPUBackend === true && renderer.backend.device.queue;
+  function kept(now) { const gap = now - seen; seen = now; if (gap < 200) beat += (gap - beat) * .08; if (beat > 24 && budget > 2) { budget--; beat = 16; } }
+
   const v3 = new T.Vector3();
   let glow = 0;
   function pose(phi, core) {
@@ -218,10 +222,9 @@ export async function createStage(canvas, labelBox, o = {}) {
     cam.setViewOffset(w, h, (bxr - bxl) / 2, (byb - byt) / 2, w, h);
     film(); if (span < 10) { trail = false; pose(phi, core); take(); part.value = 1; show(more); }
     else {
-      const now = performance.now(), gap = now - seen; seen = now; if (gap < 200) beat += (gap - beat) * .08; if (beat > 24 && budget > 2) { budget--; beat = 16; }      // a slow phone gets fewer positions, not fewer pictures
-      const n = Math.max(2, Math.min(budget, Math.ceil(span / 8))), stay = trail && !drag ? Math.min(.6, span / 200) : 0;
+            const n = Math.max(2, Math.min(budget, Math.ceil(span / 8))), stay = trail && !drag ? Math.min(.6, span / 200) : 0;
       if (!trail) { renderer.setRenderTarget(acc); renderer.clear(); } stays.value = stay; lay(fade, acc); part.value = (1 - stay) / n;
-      for (let i = 0; i < n; i++) { pose(phi - span * (i + Math.random()) / n, core); take(); lay(more, acc); } show(whole); trail = true;
+      for (let i = 0; i < n; i++) { pose(phi - span * (i + Math.random()) / n, core); take(); lay(more, acc); } show(whole); trail = true; if (queue) queue.onSubmittedWorkDone().then(() => kept(performance.now()), () => { }); else kept(performance.now());
     }
     for (let i = 0; i < parts.n; i++) { v3.copy(parts['c' + i].top).project(cam); labels[i].style.transform = `translate(${((v3.x + 1) / 2 * w).toFixed(1)}px,${((1 - v3.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; }
   }

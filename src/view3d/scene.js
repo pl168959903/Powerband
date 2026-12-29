@@ -96,16 +96,21 @@ export async function create(cv, shots, o = {}) {
     run(p.last, to); was.copy(now);
   }
   /* o = { s, v, thr, brk, gear, rpm, boost (bar), seat (which shot), set (its settings, by name), place, bangs, on } ; F = the free part of the picture, see camera.js */
+  /* keep up on slower devices: first without reflections in the picture, then without shade in corners, then with fewer pixels; not with fewer frames. at: when a picture was finished.
+     WebGPU does not wait for the pictures it was given, so there it asks when they are done, and does not hand over a third while two are not */
+  const queue = gpu && R.backend.device.queue; let ahead = 0, owed = 0;
+  function pace(at) {
+    const q = at - frame.last; if (frame.last && q < 200) { slow += (q > 24 ? 1 : q < 18.5 ? -.35 : 0) - slow * .02; if (slow > 14 && (less < 2 || top > .4) && !frame.fixed) { if (less < 2 && lim === 1) less++; else top = Math.max(.4, top * .82); slow = 0; } else if (slow < -60 && (top < 1 || less) && !frame.capped) { if (top < 1) top = Math.min(1, top * 1.12); else less--; slow = 0; if (++tries > 2) frame.capped = true; } } frame.last = at;
+  }
   function frame(o, dt, w, h, F) {
-    if (dead || !V) return false; const t0 = performance.now(), dpr = Math.min(devicePixelRatio || 1, 2); steady(o.calm); size(w, h, clamp(dpr * top * lim, .5, 2)); if (eye.pick(o.seat)) fresh = 1; enter(PLACES.find(p => p.id === o.place) || PLACES[0]); const m = V.meta, inside = !!C.use.inside && !!m.eye; dt = clamp(dt, .001, .1); if (o.on || o.v > .001 || C.hot > .05) time += dt; hand += dt;      // with the engine off and nothing moving the scene stands still; only the hand that holds the camera goes on
+    if (dead || !V) return false; if (ahead > 1 && !frame.fixed) { owed += dt; return true; } dt += owed; owed = 0; const t0 = performance.now(), dpr = Math.min(devicePixelRatio || 1, 2); steady(o.calm); size(w, h, clamp(dpr * top * lim, .5, 2)); if (eye.pick(o.seat)) fresh = 1; enter(PLACES.find(p => p.id === o.place) || PLACES[0]); const m = V.meta, inside = !!C.use.inside && !!m.eye; dt = clamp(dt, .001, .1); if (o.on || o.v > .001 || C.hot > .05) time += dt; hand += dt;      // with the engine off and nothing moving the scene stands still; only the hand that holds the camera goes on
     if (Math.abs(o.s - (frame.s === undefined ? o.s : frame.s)) > 20) fresh = 1; frame.s = o.s;
     /* body: squats and dives a little, trembles with the road */
     const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); const aim0 = clamp(C.ax * .0022, -.022, .016); C.pv += ((aim0 - C.pit) * 130 - C.pv * 13) * dt; C.pit += C.pv * dt; if (fresh) { C.pit = C.pv = 0; } V.body.rotation.z = C.pit + wander(time * 11, 4) * Math.min(1, o.v / 50) * .0012; V.body.position.y = wander(time * 9, 6) * Math.min(1, o.v / 50) * .003; V.turn(o.s);
     const lit = dress(o, inside, dt);
     if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here, time: hand, fresh, W, H }); if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam); glare(lit, !here.sun, cam);
     develop(mine, null, eye.C, cam, F, h, o, dt, fresh); fresh = 0;
-    /* keep up on slower devices: first without reflections in the picture, then without shade in corners, then with fewer pixels; not with fewer frames */
-    if (frame.last) { const q = t0 - frame.last; if (q < 200) slow += ((q > 24 ? 1 : q < 18.5 ? -.35 : 0) - slow * .02); if (slow > 14 && (less < 2 || top > .4)) { if (less < 2 && lim === 1) less++; else top = Math.max(.4, top * .82); slow = 0; } else if (slow < -60 && (top < 1 || less) && !frame.capped) { if (top < 1) top = Math.min(1, top * 1.12); else less--; slow = 0; if (++tries > 2) frame.capped = true; } } frame.last = t0; return true;
+    if (queue) { ahead++; queue.onSubmittedWorkDone().catch(() => { }).then(() => { ahead--; pace(performance.now()); }); } else pace(t0); return true;
   }
   /* a still of w by h pixels: the vehicle parked in a place, by one of the shots with its default settings, for the buttons that offer them. The picture in use does not notice.  Gives the pixels, or nothing when it cannot be done now. It is drawn twice as large: that smooths the edges */
   const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2, shots); let busy = false;
@@ -117,5 +122,5 @@ export async function create(cv, shots, o = {}) {
     busy = true; try { return pixels(await R.readRenderTargetPixelsAsync(sheet.out, 0, 0, w, h), w, h, gpu); } catch (e) { return null; } finally { busy = false; }
   }
   let tries = 0, dialT = 1, lim = 1, less = 0, lastS = 0;
-  return { load, frame, snap, grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, flames: fire.list, top, less, info: R.info.render }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, fix(x, y = 0) { top = x; less = y; frame.capped = true; } };
+  return { load, frame, snap, grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, flames: fire.list, top, less, info: R.info.render }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, fix(x, y = 0) { top = x; less = y; frame.capped = frame.fixed = true; } };
 }

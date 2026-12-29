@@ -7,7 +7,7 @@
 | `sim/` | 引擎模擬、設計檢查。不碰畫面和網路 | 只有自己 |
 | `io/` | 讀車輛資料和模型、存設定、安裝與更新。**只有這裡碰網路和儲存** | 只有自己 |
 | `audio/` | 聲音執行緒、Web Audio、曲線計算 | `sim`、`state.js` |
-| `view3d/` | 剖面引擎（`stage.js`）、車輛、場景、火焰、鏡頭的共用算法（`lens.js`）、後製。不讀目前狀態，需要的都由呼叫者傳入 | `sim`、`io` |
+| `view3d/` | 剖面引擎（`stage.js`）、車輛、場景、火焰、鏡頭的共用算法（`lens.js`）、後製。不讀目前狀態，需要的都由呼叫者傳入。怎麼畫見「3D 畫面怎麼畫」 | `sim`、`io` |
 | `ui/` | 介面：一棵樹，見下一節 | 全部 |
 | `state.js` | 目前狀態 `S` 和事件 | |
 | `drive.js`、`edit.js` | 駕駛動作（發動、檔位、油門、煞車）；改設定（復原、還原、存檔） | |
@@ -61,9 +61,36 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `back`、`exposure` | 背景色、曝光 |
 | `mirror` | `true`：地板映出車子 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
-| `build()` | 回傳 `THREE.Group`。用 `surface.js` 的 `mat`（材質）、`extrude`（沿路拉長的斷面）、`many` 和 `every`（重複的東西）、`solid`。每 600 公尺重複一次，`every` 的間隔要能整除 600 |
+| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。用 `surface.js` 的 `mat`（材質，寫法見「3D 畫面怎麼畫」）、`extrude`（沿路拉長的斷面）、`many` 和 `every`（重複的東西）、`solid`。每 600 公尺重複一次，`every` 的間隔要能整除 600 |
 
 顏色都是線性的 `[紅, 綠, 藍]`，可以大於 1。
+
+## 3D 畫面怎麼畫
+用 three.js r188 的 `WebGPURenderer`：瀏覽器有 WebGPU 就用 WebGPU，沒有就自動退回 WebGL2，兩邊用同一份程式。著色器用 TSL 寫（JavaScript 的函式，three.js 轉成兩邊各自的語言），**不能用 `ShaderMaterial`、`onBeforeCompile` 或 GLSL 字串**。
+
+| 檔案 | 內容 |
+|---|---|
+| `three.js`（最上層） | 從 three.js 打包出來的，只有用到的名稱。**新用到一個名稱時要重做**：先 `npm install three@0.188 esbuild` 到任一個資料夾，再執行 `node dev/three.mjs <那個資料夾>`。漏了的話 `dev/files.mjs` 會說 |
+| `nodes.js` | 共用的小工具：`shared`（整張畫面一個值）、`own`（每個物件一個值）、`drawn`（程式自己畫的圖）、`sheet`（蓋滿畫面的一步）、`film`、`shown`（底片曲線、螢幕的數值） |
+| `surface.js` | 場景的材質 `mat(({ P, N, V, wx, … }) => 顏色, 選項)`，和怎麼排東西 |
+| `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
+| `screen.js` | 三個效果：角落的陰影（AO）、車身映出旁邊的東西（SSR）、時間抗鋸齒（TAA） |
+| `scene.js` 的 `develop()` | 一張畫面的順序：地板倒影 → 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 光暈、景深、熱氣、動態模糊 |
+
+裝置太慢時依序關掉反射、關掉角落的陰影，再降低解析度，不降張數。省電模式一開始就不用這兩個效果。
+
+**容易出錯的地方**
+- `ColorManagement` 是關的，顏色都是線性的數字；寫網頁色碼要用 `C('#…')`。最後轉成螢幕的數值由 `shown` 做，渲染器不會做。
+- 材質不可以自己讀陰影貼圖或還沒畫完的圖，會在畫到一半時觸發另一次繪圖。
+- 移動的東西要讓 `screen.js` 知道它上一張在哪裡，不然會留下殘影：場景跟著 `U.uS` 往後移的已經算好；車上會轉的零件由 `veh.js` 的 `moved()` 記錄。用 `positionNode` 自己移動的東西沒有。
+- 車停著、燈沒變時才不裁切舊畫面（細的燈桿才留得住，畫面才完全靜止）。車在跑時不裁切，天空會留下燈桿的殘影。
+- 螢幕反射不包含燈管：又細又亮，會變成一顆顆白點。燈管的倒影由 `veh.js` 的 `Light` 算。
+- 模型已經烤過一層陰影，角落的陰影在車上只用一部分，否則輪圈全黑。
+- 沒有指定畫布時不要呼叫 `renderer.clear()`，在 WebGL2 會清掉上一張圖（r188 的問題）。改成 `autoClear`。
+- 反射圖的相機不要放在網格的接縫上（x = 0），會出現壞掉的像素，整台車變黑。
+- WebGPU 不等晶片畫完就回報，量快慢要用 `queue.onSubmittedWorkDone()`。
+
+拍照檢查用 `node dev/look.mjs <車:場景:運鏡> …`（說明在檔頭），`GPU=1` 用軟體跑 WebGPU。雲端沒有顯示晶片，速度不準，只能請使用者用手機看。
 
 ## 加一個視角或運鏡
 `ui/pages/listen/views/` 底下一個資料夾是一個視角，裡面一個檔是一個運鏡。

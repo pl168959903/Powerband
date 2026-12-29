@@ -184,7 +184,7 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 | `sw.js`、`manifest.webmanifest`、`icons/` | 安裝成 App 和離線使用。`sw.js` 的版號和檔案清單由 `node dev/files.mjs` 產生 |
 | `dev/files.mjs` | 產生離線與預先載入清單，檢查程式結構。部署前也會執行 |
 | `index.html`、`style.css` | 頁面與樣式 |
-| `three.min.js` | three.js 0.128.0，未修改 |
+| `three.js` | three.js 0.188.0，由 `dev/three.mjs` 打包，只留用到的部分 |
 
 ## 授權
 
