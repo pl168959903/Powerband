@@ -17,7 +17,7 @@ export default {
   actions: [{ id: 'freeze', name: '停格', on: () => S.still, run: () => freeze(!S.still) }],
   boot() {
     on('built', () => { if (stage) stage.build(S.cfg); dirty = true; }); for (const e of ['view', 'resize']) on(e, () => dirty = true);
-    on('boot', () => { stage = createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; });
+    on('boot', async () => { stage = await createStage($('gl'), $('cylLabels')); $('noGl').hidden = !!stage; if (stage && S.cfg) stage.build(S.cfg); dirty = true; });
     let shown = '';
     on('frame', (s, dt) => {
       const turns = !S.still && s.rpm > 20, rate = turns ? s.rpm * 6 / S.spd * sim.q : 0; S.whirl = rate > QUIET;      // whirl: too fast for the angle read-outs to be of use

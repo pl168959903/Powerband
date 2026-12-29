@@ -1,10 +1,11 @@
 /* A camera clamped to the vehicle, low beside the tail: the rear wheel turning, and the tailpipe. */
+import * as T from '../../../../../../three.js';
 import { clamp } from '../../../../../util.js';
 import { rolling, seen, tremor } from '../../../../../view3d/lens.js';
 import { mount } from './mount.js';
 import { far, high, side as which, zoom } from './settings.js';
 
-const T = THREE, p = new T.Vector3(), t = new T.Vector3(), q = new T.Vector3();
+const p = new T.Vector3(), t = new T.Vector3(), q = new T.Vector3();
 export default {
   id: 'close', name: '輪圈與排氣', rig: 'car', part: true, edge: .7, settings: [{ ...which }, far(), high(.2, 1.2, .5), zoom()],      // part: it does not show the whole vehicle
   aim(C, k) {

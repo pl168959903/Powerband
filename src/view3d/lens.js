@@ -1,8 +1,8 @@
 /* What the cameras share: getting the whole vehicle in, what is in focus, and the shake of a hand-held camera. */
+import * as T from '../../three.js';
 import { clamp } from '../util.js';
 import { smooth } from './math.js';
 
-const T = THREE;
 /* shake: smooth wandering, and a quick tremble. None at all when the device is set to less motion */
 let still = 1; export const steady = on => { still = on ? 0 : 1; };
 export const wander = (t, k) => still * (Math.sin(t * 1.7 + k) * .5 + Math.sin(t * 3.1 + k * 2.3) * .3 + Math.sin(t * 6.7 + k * 4.1) * .2);

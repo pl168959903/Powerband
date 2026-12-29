@@ -2,7 +2,7 @@
 import { S, on } from '../../state.js';
 import { make } from './dom.js';
 
-const W = 120, H = 76, MOST = 60, kept = new Map(), k = Math.min(2, Math.ceil(devicePixelRatio || 1)); let todo = [], rest = 0;
+const W = 120, H = 76, MOST = 60, kept = new Map(), k = Math.min(2, Math.ceil(devicePixelRatio || 1)); let todo = [], rest = 0, busy = false;
 const draw = (cv, pic) => { cv.width = pic.width; cv.height = pic.height; cv.getContext('2d').putImageData(pic, 0, 0); };
 /* box: the element, in its menu. items() lists { v, name, shot, place }: the value, the name, and what the picture shows. get, set: as for seg() in dom.js. Returns what brings the row up to date */
 export function strip(box, items, get, set) {
@@ -19,7 +19,6 @@ export function strip(box, items, get, set) {
 }
 /* called after every picture of the scene: takes at most one of those still missing, with a pause in between so that the scene goes on moving */
 export function work(scene, now) {
-  if (!todo.length || now < rest) return; const t = todo[0], w = W * k, h = H * k, bits = scene.snap(t.shot, t.place, w, h); if (!bits) return; todo.shift(); rest = now + 60;
-  const pic = new ImageData(w, h); for (let y = 0; y < h; y++) pic.data.set(bits.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);      // the scene delivers the lowest row first
-  kept.set(t.key, pic); if (kept.size > MOST) kept.delete(kept.keys().next().value); t.cv.dataset.key = t.key; draw(t.cv, pic);
+  if (busy || !todo.length || now < rest) return; const t = todo[0], w = W * k, h = H * k; busy = true;
+  scene.snap(t.shot, t.place, w, h).then(bits => { rest = now + 60; if (!bits) return; todo = todo.filter(q => q !== t); const pic = new ImageData(bits, w, h); kept.set(t.key, pic); if (kept.size > MOST) kept.delete(kept.keys().next().value); t.cv.dataset.key = t.key; draw(t.cv, pic); }).catch(e => console.warn('3D', e)).finally(() => { busy = false; });
 }

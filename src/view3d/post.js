@@ -1,37 +1,52 @@
-/* The last pass: streaks of what moves, glow, film curve. */
-import { BEYOND } from './surface.js';
-const T = THREE;
-const QUAD = 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const passMat = (fragmentShader, uniforms) => new T.ShaderMaterial({ vertexShader: QUAD, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+/* The last passes: streaks of what moves, depth of field, glow, hot air, film curve. */
+import * as T from '../../three.js';
+import { Break, Fn, If, Loop, abs, clamp, cos, dot, exp, float, fract, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4 } from '../../three.js';
+import { chance, dither, drawn, film, sheet, shown } from './nodes.js';
+import { beyond, noise } from './surface.js';
+
 /* how much out of focus, 0 to 1, at the distance d. foc: z sharp up to this distance, w complete so many metres further on */
-const SOFT = 'float softAt(float d, vec4 foc) { return smoothstep(foc.z, foc.z + foc.w, d); }';
-export function posts() {
-  const v = () => ({ value: null }), m4 = () => ({ value: new T.Matrix4() }), v2 = () => ({ value: new T.Vector2() });
-  const down = passMat('varying vec2 u; uniform sampler2D a; uniform vec2 px; uniform float cut; void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec3 s = min(vec3(40.), texture2D(a, u + px * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.)).rgb); float l = max(s.r, max(s.g, s.b)); c += s * max(0., l - cut) / max(l, 1e-4); } gl_FragColor = vec4(c * .25, 1.); }', { a: v(), px: v2(), cut: { value: 1.6 } });
+const softAt = (d, foc) => smoothstep(foc.z, foc.z.add(foc.w), d);
+/* each pass has its values in .v, by name. Pictures are given as textures (v.a.value = texture) */
+export function posts(gpu) {
+  const m4 = () => uniform(new T.Matrix4()), v2 = () => uniform(new T.Vector2()), v4 = () => uniform(new T.Vector4()), num = x => uniform(x), deep = () => texture(new T.DepthTexture(1, 1)), pass = (v, f) => Object.assign(sheet(f), { v }), four = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  /* inv: from the picture back into the scene */
+  const world = (inv, u, z) => inv.mul(vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1));
+  const down = (v => pass(v, () => { const c = vec3(0).toVar(); for (const [x, y] of four) { const s = min(vec3(40), v.a.sample(screenUV.add(v.px.mul(vec2(x, y)))).rgb).toVar(), l = max(s.r, max(s.g, s.b)).toVar(); c.addAssign(s.mul(max(0, l.sub(v.cut))).div(max(l, 1e-4))); } return vec4(c.mul(.25), 1); }))({ a: drawn(), px: v2(), cut: num(1.6) });
   /* a quarter of the size and without the vehicle, for wide out-of-focus discs that are smooth.  a: the weight. What is sharp hardly counts, so that it leaves no glow in what is soft */
-  const rest = passMat(`varying vec2 u; uniform sampler2D a, z; uniform vec2 px; uniform vec4 foc; uniform mat4 inv; ${SOFT} void main() { vec4 c = vec4(0.); for (int i = 0; i < 4; i++) { vec2 q = u + px * vec2(i < 2 ? -1. : 1., i == 0 || i == 2 ? -1. : 1.); vec4 s = texture2D(a, q); c += vec4(min(s.rgb, vec3(24.)), 1.) * step(s.a, .02) * max(.004, softAt(1. / (inv * vec4(vec3(q, texture2D(z, q).x) * 2. - 1., 1.)).w, foc)); } gl_FragColor = c * .25; }`, { a: v(), z: v(), px: v2(), foc: { value: new T.Vector4() }, inv: m4() });
-  const blur = passMat('varying vec2 u; uniform sampler2D a; uniform vec2 d; void main() { gl_FragColor = texture2D(a, u) * .204 + (texture2D(a, u + d * 1.41) + texture2D(a, u - d * 1.41)) * .304 + (texture2D(a, u + d * 3.29) + texture2D(a, u - d * 3.29)) * .094; }', { a: v(), d: v2() });
-  const last = passMat(`precision highp float; varying vec2 u; uniform sampler2D a, z, g1, g2, far; uniform mat4 inv, now, was; uniform vec2 px; uniform vec4 haz; uniform sampler2D nz; uniform vec4 pl[2]; uniform vec3 pr; uniform vec4 wheel; uniform vec3 wz; uniform vec4 foc; uniform float dx, turn, expo, time, taps, heat, grain, vig, maxB;
-    ${BEYOND} ${SOFT}
-    vec2 at(mat4 m, vec3 p) { vec4 q = m * vec4(p, 1.); return q.xy / q.w * .5 + .5; }
-    vec3 film(vec3 x) { x *= .6; const mat3 A = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777), B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); x = A * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(B * x, 0., 1.); }
-    vec2 boil(vec2 p, vec2 v) { return texture2D(nz, p - v * time).rg - texture2D(nz, p * 1.31 + vec2(.37, .19) - v * time * 1.45).rg; }
-    void main() { vec2 q = u, uu = vec2(u.x * px.y / px.x, u.y);
-      if (haz.x + heat > 0.) { vec4 w0 = inv * vec4(vec3(u, texture2D(z, u).x) * 2. - 1., 1.); float D = 1. / w0.w; vec2 o = vec2(0.);
-        /* hot air: only the half metre right above the road, and only as strong as the way through it is long.  haz: strength, how fine, height of the camera, distance of the vehicle.  Neither the vehicle nor the road it stands on is ever bent: see beyond() in surface.js */
-        if (haz.x > 0.) { float y = max(0., w0.y / w0.w), way = D * clamp((.5 - min(haz.z, y)) / max(abs(haz.z - y), 1e-3), 0., 1.); o += boil(uu * haz.y * vec2(.35, 1.), vec2(.12, .42)) * vec2(.35, 1.) * haz.x * smoothstep(6., 70., way) * beyond(D, haz.w) * step(texture2D(a, u).a, .5); if (texture2D(a, u + o * vec2(px.x / px.y, 1.)).a > .5) o = vec2(0.); }
-        if (heat > 0. && D > pr.z - .3) for (int i = 0; i < 2; i++) { vec2 A = vec2(pl[i].x * px.y / px.x, pl[i].y), b = vec2(pl[i].z * px.y / px.x, pl[i].w) - A; float t = clamp(dot(uu - A, b) / max(dot(b, b), 1e-7), 0., 1.), r = mix(pr.x, pr.y, sqrt(t)), e = length(uu - A - b * t) / r; o += boil(uu * .26 / pr.y, normalize(b + 1e-5) * 1.1) * heat * exp(-e * e) * (1. - t) * smoothstep(0., .08, t); }      /* what the pipes blow out */
-        q += o * vec2(px.x / px.y, 1.); }
-      vec4 c0 = texture2D(a, q); float d = texture2D(z, q).x, bg = step(c0.a, .5); vec4 w = inv * vec4(vec3(q, d) * 2. - 1., 1.); vec3 P = w.xyz / w.w; vec4 cen = vec4(0.); bool spin = false; float coc = min(foc.x + foc.y * bg * softAt(1. / w.w, foc), maxB * .16), wide = smoothstep(2., 5., coc), m = wide > 0. ? taps * 2. : taps;      /* foc: x so many pixels out of focus all over, y at the horizon. The vehicle always is sharp */
-      if (bg < .5 && turn > .02) { float r1 = length(P.xy - wheel.xy), r2 = length(P.xy - wheel.zw), az = abs(P.z); if (az > wz.x && az < wz.y) { if (r1 < wheel.y * 1.01) { cen.xy = wheel.xy; spin = true; } else if (r2 < wheel.w * 1.01) { cen.xy = wheel.zw; spin = true; } } }
-      vec3 o = c0.rgb; float n = 1., j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-      #define DISC(i) (px * coc * sqrt((i + .5) / m) * vec2(cos(i * 2.39996 + j * 6.2832), sin(i * 2.39996 + j * 6.2832)))
-      vec2 ve = q - at(was, P + vec3(dx * bg, 0., 0.)); float l = length(ve / px); ve *= l > 1. ? min(1., maxB / l) : 0.;
-      /* a wheel turns, and goes along with the vehicle: go is that way in metres, as far as it lies in the plane of the wheel; seen edge on, all of it is left to the picture */
-      if (spin) { vec2 r = P.xy - cen.xy, ex = at(now, P + vec3(.1, 0., 0.)) - q, ey = at(now, P + vec3(0., .1, 0.)) - q, go = vec2(0.); float det = ex.x * ey.y - ex.y * ey.x; if (abs(det) > .12 * dot(ey, ey)) { go = vec2(ve.x * ey.y - ve.y * ey.x, ex.x * ve.y - ex.y * ve.x) / det * .1; ve = vec2(0.); }
-        for (float i = 0.; i < 14.; i++) { if (i >= taps) break; float k = (i + j) / taps - .5, an = turn * k, s = sin(an), co = cos(an); vec2 e = r - go * k, uv = at(now, vec3(cen.xy + vec2(co * e.x - s * e.y, s * e.x + co * e.y), P.z)) - ve * k + DISC(i); vec4 t = texture2D(a, uv); o += t.rgb * t.a; n += t.a; } }
-      else { if (l > 1. || coc > .5) { if (coc > 1.) { n = mix(.3, .01, wide); o *= n; } for (float i = 0.; i < 28.; i++) { if (i >= m) break; float k = (i + j) / m - .5; vec2 uv = clamp(q + ve * k + DISC(i), px, 1. - px); if (wide < 1.) { vec4 t = texture2D(a, uv); float ok = (bg > .5 ? step(t.a, .5) : 1.) * (1. - wide); o += min(t.rgb, vec3(24.)) * ok; n += ok; } if (wide > 0.) { vec4 t = texture2D(far, uv) * wide; o += t.rgb; n += t.a; } } } }
-      o /= n; o += texture2D(g1, u).rgb * .10 + texture2D(g2, u).rgb * .11; vec2 e = u - .5; o *= 1. - vig * dot(e, e); o = film(o * expo); o = mix(o * 12.92, 1.055 * pow(max(o, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, o)); o += (fract(sin(dot(gl_FragCoord.xy + time * 61., vec2(12.9898, 78.233))) * 43758.5) - .5) * grain; gl_FragColor = vec4(o, 1.); }`,
-    { a: v(), z: v(), g1: v(), g2: v(), far: v(), inv: m4(), now: m4(), was: m4(), px: v2(), haz: { value: new T.Vector4() }, nz: v(), pl: { value: [new T.Vector4(), new T.Vector4()] }, pr: { value: new T.Vector3() }, wheel: { value: new T.Vector4() }, wz: { value: new T.Vector3() }, foc: { value: new T.Vector4() }, dx: { value: 0 }, turn: { value: 0 }, expo: { value: 1 }, time: { value: 0 }, taps: { value: 10 }, heat: { value: 0 }, grain: { value: .012 }, vig: { value: .5 }, maxB: { value: 80 } });
+  const rest = (v => pass(v, () => { const c = vec4(0).toVar(); for (const [x, y] of four) { const q = screenUV.add(v.px.mul(vec2(x, y))).toVar(), s = v.a.sample(q).toVar(); c.addAssign(vec4(min(s.rgb, vec3(24)), 1).mul(step(s.a, .02)).mul(max(.004, softAt(float(1).div(world(v.inv, q, v.z.sample(q).r).w), v.foc)))); } return c.mul(.25); }))({ a: drawn(), z: deep(), px: v2(), foc: v4(), inv: m4() });
+  const blur = (v => pass(v, () => { const at = k => v.a.sample(screenUV.add(v.d.mul(k))); return at(0).mul(.204).add(at(1.41).add(at(-1.41)).mul(.304)).add(at(3.29).add(at(-3.29)).mul(.094)); }))({ a: drawn(), d: v2() });
+  const v = { a: drawn(), z: deep(), g1: drawn(), g2: drawn(), far: drawn(), inv: m4(), now: m4(), was: m4(), px: v2(), haz: v4(), pl: uniformArray([new T.Vector4(), new T.Vector4()]), pr: uniform(new T.Vector3()), wheel: v4(), wz: uniform(new T.Vector3()), foc: v4(), dx: num(0), turn: num(0), expo: num(1), time: num(0), taps: num(10), heat: num(0), grain: num(.012), vig: num(.5), maxB: num(80) };
+  /* in here pictures are measured from the bottom left corner, as directions in the scene are: up is up */
+  const turned = p => vec2(p.x, p.y.oneMinus()), see = (t, p) => t.sample(turned(p)), at = (m, p) => { const q = m.mul(vec4(p, 1)); return q.xy.div(q.w).mul(.5).add(.5); };
+  const last = pass(v, () => {
+    const { px } = v, wide1 = px.y.div(px.x), u = turned(screenUV).toVar(), q = u.toVar(), uu = vec2(u.x.mul(wide1), u.y).toVar(), boil = (p, w) => noise(p.sub(w.mul(v.time))).rg.sub(noise(p.mul(1.31).add(vec2(.37, .19)).sub(w.mul(v.time).mul(1.45))).rg);
+    If(v.haz.x.add(v.heat).greaterThan(0), () => {
+      const w0 = world(v.inv, turned(u), see(v.z, u).r).toVar(), D = float(1).div(w0.w).toVar(), o = vec2(0).toVar();
+      /* hot air: only the half metre right above the road, and only as strong as the way through it is long.  haz: strength, how fine, height of the camera, distance of the vehicle.  Neither the vehicle nor the road it stands on is ever bent: see beyond() in surface.js */
+      If(v.haz.x.greaterThan(0), () => {
+        const y = max(0, w0.y.div(w0.w)).toVar(), way = D.mul(clamp(float(.5).sub(min(v.haz.z, y)).div(max(abs(v.haz.z.sub(y)), 1e-3)), 0, 1)); o.addAssign(boil(uu.mul(v.haz.y).mul(vec2(.35, 1)), vec2(.12, .42)).mul(vec2(.35, 1)).mul(v.haz.x).mul(smoothstep(6, 70, way)).mul(beyond(D, v.haz.w)).mul(step(see(v.a, u).a, .5)));
+        If(see(v.a, u.add(o.mul(vec2(px.x.div(px.y), 1)))).a.greaterThan(.5), () => { o.assign(vec2(0)); });
+      });
+      /* what the pipes blow out */
+      If(v.heat.greaterThan(0).and(D.greaterThan(v.pr.z.sub(.3))), () => { for (const i of [0, 1]) { const l = v.pl.element(i), A = vec2(l.x.mul(wide1), l.y).toVar(), b = vec2(l.z.mul(wide1), l.w).sub(A).toVar(), t = clamp(dot(uu.sub(A), b).div(max(dot(b, b), 1e-7)), 0, 1).toVar(), e = length(uu.sub(A).sub(b.mul(t))).div(mix(v.pr.x, v.pr.y, sqrt(t))).toVar(); o.addAssign(boil(uu.mul(.26).div(v.pr.y), normalize(b.add(1e-5)).mul(1.1)).mul(v.heat).mul(exp(e.mul(e).negate())).mul(t.oneMinus()).mul(smoothstep(0, .08, t))); } });
+      q.addAssign(o.mul(vec2(px.x.div(px.y), 1)));
+    });
+    /* coc: so many pixels out of focus. foc: x all over, y at the horizon. The vehicle always is sharp */
+    const c0 = see(v.a, q).toVar(), d = see(v.z, q).r, bg = step(c0.a, .5).toVar(), w = world(v.inv, turned(q), d).toVar(), P = w.xyz.div(w.w).toVar(), cen = vec2(0).toVar(), spin = float(0).toVar(), coc = min(v.foc.x.add(v.foc.y.mul(bg).mul(softAt(float(1).div(w.w), v.foc))), v.maxB.mul(.16)).toVar(), wide = smoothstep(2, 5, coc).toVar(), m = select(wide.greaterThan(0), v.taps.mul(2), v.taps).toVar();
+    If(bg.lessThan(.5).and(v.turn.greaterThan(.02)), () => { const az = abs(P.z); If(az.greaterThan(v.wz.x).and(az.lessThan(v.wz.y)), () => { If(length(P.xy.sub(v.wheel.xy)).lessThan(v.wheel.y.mul(1.01)), () => { cen.assign(v.wheel.xy); spin.assign(1); }).ElseIf(length(P.xy.sub(v.wheel.zw)).lessThan(v.wheel.w.mul(1.01)), () => { cen.assign(v.wheel.zw); spin.assign(1); }); }); });
+    const o = c0.rgb.toVar(), n = float(1).toVar(), j = dither(screenCoordinate.xy).toVar(), DISC = i => { const a = i.mul(2.39996).add(j.mul(6.2832)).toVar(); return px.mul(coc).mul(sqrt(i.add(.5).div(m))).mul(vec2(cos(a), sin(a))); };
+    const ve = q.sub(at(v.was, P.add(vec3(v.dx.mul(bg), 0, 0)))).toVar(), l = length(ve.div(px)).toVar(); ve.mulAssign(select(l.greaterThan(1), min(1, v.maxB.div(l)), float(0)));
+    /* a wheel turns, and goes along with the vehicle: go is that way in metres, as far as it lies in the plane of the wheel; seen edge on, all of it is left to the picture */
+    If(spin.greaterThan(.5), () => {
+      const r = P.xy.sub(cen).toVar(), ex = at(v.now, P.add(vec3(.1, 0, 0))).sub(q).toVar(), ey = at(v.now, P.add(vec3(0, .1, 0))).sub(q).toVar(), go = vec2(0).toVar(), det = ex.x.mul(ey.y).sub(ex.y.mul(ey.x)).toVar(); If(abs(det).greaterThan(dot(ey, ey).mul(.12)), () => { go.assign(vec2(ve.x.mul(ey.y).sub(ve.y.mul(ey.x)), ex.x.mul(ve.y).sub(ex.y.mul(ve.x))).div(det).mul(.1)); ve.assign(vec2(0)); });
+      Loop(14, ({ i }) => { const f = float(i).toVar(); If(f.greaterThanEqual(v.taps), () => { Break(); }); const k = f.add(j).div(v.taps).sub(.5).toVar(), an = v.turn.mul(k).toVar(), s = sin(an).toVar(), co = cos(an).toVar(), e = r.sub(go.mul(k)).toVar(), uv = at(v.now, vec3(cen.add(vec2(co.mul(e.x).sub(s.mul(e.y)), s.mul(e.x).add(co.mul(e.y)))), P.z)).sub(ve.mul(k)).add(DISC(f)), t = see(v.a, uv).toVar(); o.addAssign(t.rgb.mul(t.a)); n.addAssign(t.a); });
+    }).ElseIf(l.greaterThan(1).or(coc.greaterThan(.5)), () => {
+      If(coc.greaterThan(1), () => { n.assign(mix(.3, .01, wide)); o.mulAssign(n); });
+      Loop(28, ({ i }) => { const f = float(i).toVar(); If(f.greaterThanEqual(m), () => { Break(); }); const k = f.add(j).div(m).sub(.5), uv = clamp(q.add(ve.mul(k)).add(DISC(f)), px, px.oneMinus()).toVar();
+        If(wide.lessThan(1), () => { const t = see(v.a, uv).toVar(), ok = select(bg.greaterThan(.5), step(t.a, .5), float(1)).mul(wide.oneMinus()).toVar(); o.addAssign(min(t.rgb, vec3(24)).mul(ok)); n.addAssign(ok); }); If(wide.greaterThan(0), () => { const t = see(v.far, uv).mul(wide).toVar(); o.addAssign(t.rgb); n.addAssign(t.a); }); });
+    });
+    o.divAssign(n); o.addAssign(see(v.g1, u).rgb.mul(.10).add(see(v.g2, u).rgb.mul(.11))); const e = u.sub(.5).toVar(); o.mulAssign(v.vig.mul(dot(e, e)).oneMinus()); o.assign(shown(film(o.mul(v.expo))));
+    return vec4(o.add(chance(screenCoordinate.xy.add(v.time.mul(61))).sub(.5).mul(v.grain)), 1);
+  });
   return { down, rest, blur, last };
 }

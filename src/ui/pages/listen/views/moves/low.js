@@ -1,4 +1,5 @@
 /* Lying at the edge of the lane, close to the ground: the vehicle comes straight at the lens and rushes past right beside it, and the camera is flung round after it. */
+import * as T from '../../../../../../three.js';
 import { clamp } from '../../../../../util.js';
 import { mix, smooth } from '../../../../../view3d/math.js';
 import { focus, rolling, tremor, whole, zoomed } from '../../../../../view3d/lens.js';
@@ -6,7 +7,7 @@ import { dash } from './run.js';
 import { speed, zoom } from './settings.js';
 import { HOLD, flat, look, post } from './stand.js';
 
-const T = THREE, from = new T.Vector3(), at = new T.Vector3(), TURN = 13;      // how fast the camera is turned
+const from = new T.Vector3(), at = new T.Vector3(), TURN = 13;      // how fast the camera is turned
 export default {
   id: 'low', name: '貼地低角度', rig: 'road', edge: .85, actions: [dash],
   settings: [

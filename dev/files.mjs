@@ -1,6 +1,7 @@
 /* node dev/files.mjs           copies the version and the list of files into sw.js and index.html, then checks the structure of src/
    node dev/files.mjs --check   only checks. The deployment runs this and stops when something is wrong or out of date */
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { given, used } from './names.mjs';
 process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const only = process.argv.includes('--check'), bad = [], text = f => fs.readFileSync(f, 'utf8'), code = f => text(f).replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -26,11 +27,14 @@ for (const f of all) {
   for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);
 }
 
+/* three.js at the top holds only what is used */
+{ const has = given('.'), lost = used('.').filter(n => !has.has(n)); if (lost.length) bad.push(`three.js 裡沒有 ${lost.join(', ')}，請執行 node dev/three.mjs`); }
+
 /* what is generated: the list the installed app keeps, and in the page the modules and vehicle data to fetch at once (otherwise the browser finds them one layer of imports after the other) */
 const wrap = list => list.reduce((o, f) => { const l = o[o.length - 1]; if ((l + f).length > 150) o.push(f); else o[o.length - 1] = l ? l + ', ' + f : f; return o; }, ['']).join(',\n  ');
 const version = text('src/version.js').match(/VERSION = '([^']+)'/)[1], write = (f, change) => {
   const old = text(f), now = change(old); if (now === old) return; if (only) bad.push(`${f} 的版號或檔案清單過期，請執行 node dev/files.mjs`); else { fs.writeFileSync(f, now); console.log(f + ' 已更新'); }
 };
 write('sw.js', t => t.replace(/VERSION = '[^']*'/, `VERSION = '${version}'`).replace(/(\/\* files \*\/ )\[[\s\S]*?\](?=;)/, (_, a) => a + '[\n  ' + wrap(["'./'", ...found.map(f => `'${f}'`)]) + '\n]'));
-write('index.html', t => t.replace(/(<!-- modules[^>]*-->\n)(<link rel="(?:modulepreload|preload)"[^\n]*\n)*/, (_, a) => a + '<link rel="preload" href="data/cars.json" as="fetch" crossorigin>\n' + found.filter(f => f.startsWith('src/')).map(f => `<link rel="modulepreload" href="${f}">\n`).join('')));
+write('index.html', t => t.replace(/(<!-- modules[^>]*-->\n)(<link rel="(?:modulepreload|preload)"[^\n]*\n)*/, (_, a) => a + '<link rel="preload" href="data/cars.json" as="fetch" crossorigin>\n' + found.filter(f => f.startsWith('src/') || f === 'three.js').map(f => `<link rel="modulepreload" href="${f}">\n`).join('')));
 console.log(bad.length ? bad.join('\n') : `v${version}，${found.length} 個檔案，結構檢查通過`); process.exit(bad.length ? 1 : 0);

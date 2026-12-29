@@ -6,7 +6,10 @@
      { text: value or '=words', at, size }   ink, align: left right center, seg: 1 for figures made of seven strokes, wide: how many places
      { area: [[x, y], …] } { round: [x, y, wide, high, radius] } { ring: [x, y, r] }   filled with ink, or drawn as a line of the thickness line; ring also from, to
    value: speed, rpm, boost (bar), gear, fuel, temp, oil, odo.  fuel, temp and oil stand still: nothing computes them.  min: where a scale starts (left out: 0) */
-const T = THREE, RAD = Math.PI / 180, F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif', C = h => new T.Color(h).convertSRGBToLinear();
+import * as T from '../../three.js';
+import { C } from './nodes.js';
+
+const RAD = Math.PI / 180, F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif';
 const STILL = { fuel: .7, temp: .5, oil: .5 };
 /* 0–1 of the scale */
 const share = (q, k, o) => k in STILL ? STILL[k] : Math.max(0, Math.min(1.02, ((k === 'rpm' ? o.rpm : k === 'boost' ? o.boost || 0 : Math.abs(o.v) * 3.6) - (q.min || 0)) / (q.max - (q.min || 0))));
@@ -48,15 +51,15 @@ function print(g, q, o) {
 }
 function text(g, q, s) { g.fillStyle = q.ink || '#eef1f3'; if (q.seg) return seven(g, s, q.at[0], -q.at[1], q.size, q.align || 'center', q.wide, g.fillStyle, q.dim); g.textAlign = q.align || 'center'; g.textBaseline = 'middle'; g.font = `${q.bold || 600} ${q.size}px ${F}`; g.fillText(s, q.at[0], -q.at[1]); }
 
-/* builds the faces on the body and returns what moves them: (state, seconds).  dress: from veh.js, gives a material the light of the place */
-export function panels(body, list, dress) {
-  const own = g => { g.setAttribute('ao', new T.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(235), 1, true)); return g; };
+/* builds the faces on the body and returns what moves them: (state, seconds).  M: from veh.js, makes a material */
+export function panels(body, list, M) {
+  const own = g => { g.setAttribute('ao', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(.92), 1)); return g; };
   const all = list.map(p => {
     const [w, h] = p.size, G = new T.Group(); G.matrixAutoUpdate = false; G.matrix.copy(frame(p)); G.name = 'panel'; body.add(G);
     /* two sheets: what stands still, and in front of it what changes */
-    const sheet = (z, px) => { const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const m = new T.Mesh(own(new T.PlaneGeometry(w / 1e3, h / 1e3)), dress(new T.MeshStandardMaterial({ color: 0x9a9a9a, map: t, roughness: .6, emissive: C('#ffffff'), emissiveMap: t, emissiveIntensity: p.light ?? .5, transparent: true, depthWrite: false }))); m.position.z = z; m.renderOrder = 1; G.add(m); const g = c.getContext('2d'); return { m, t, clean() { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(px, 0, 0, px, c.width / 2, c.height / 2); t.needsUpdate = true; return g; } }; };
+    const sheet = (z, px) => { const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.Mesh(own(new T.PlaneGeometry(w / 1e3, h / 1e3)), M({ color: 0x9a9a9a, map: t, roughness: .6, emissive: C('#ffffff'), emissiveMap: t, emissiveIntensity: p.light ?? .5, transparent: true, depthWrite: false })); m.position.z = z; m.renderOrder = 1; G.add(m); const g = c.getContext('2d'); return { m, t, clean() { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(px, 0, 0, px, c.width / 2, c.height / 2); t.needsUpdate = true; return g; } }; };
     const moves = p.draw.filter(q => q.bar || q.text && q.text[0] !== '=' && q.text !== 'odo'), px = Math.min(5, 1536 / w), back = sheet(.0002, px), front = moves.length && sheet(.0006, Math.min(px, 1024 / w));
-    const hands = p.draw.filter(q => q.dial).map(q => { const r = q.r / 1e3, a = q.long || .84, b = -(q.tail ?? .16), k = q.thick || .045, col = C(q.hand || '#ff4a1c'), m = new T.Mesh(own(new T.ShapeGeometry(new T.Shape([[-k, b], [k, b], [k * .35, a], [-k * .35, a]].map(v => new T.Vector2(v[0] * r, v[1] * r))))), dress(new T.MeshStandardMaterial({ color: col, roughness: .5, emissive: col, emissiveIntensity: .7 }))); m.position.set(q.at[0] / 1e3, q.at[1] / 1e3, .0035); G.add(m); const c = new T.Mesh(own(new T.CylinderGeometry(q.cap / 1e3 || r * .11, q.cap / 1e3 || r * .12, .005, 24)), dress(new T.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .5 }))); c.rotation.x = Math.PI / 2; c.position.set(q.at[0] / 1e3, q.at[1] / 1e3, .0032); G.add(c); return { q, m, u: 0 }; });
+    const hands = p.draw.filter(q => q.dial).map(q => { const r = q.r / 1e3, a = q.long || .84, b = -(q.tail ?? .16), k = q.thick || .045, col = C(q.hand || '#ff4a1c'), m = new T.Mesh(own(new T.ShapeGeometry(new T.Shape([[-k, b], [k, b], [k * .35, a], [-k * .35, a]].map(v => new T.Vector2(v[0] * r, v[1] * r))))), M({ color: col, roughness: .5, emissive: col, emissiveIntensity: .7 })); m.position.set(q.at[0] / 1e3, q.at[1] / 1e3, .0035); G.add(m); const c = new T.Mesh(own(new T.CylinderGeometry(q.cap / 1e3 || r * .11, q.cap / 1e3 || r * .12, .005, 24)), M({ color: 0x0b0b0c, roughness: .5 })); c.rotation.x = Math.PI / 2; c.position.set(q.at[0] / 1e3, q.at[1] / 1e3, .0032); G.add(c); return { q, m, u: 0 }; });
     const bars = p.draw.map(q => q.bar && trace(q.path, q.n || 30)); return { p, back, front, moves, hands, bars, key: '', now: '', wait: 0 };
   });
   return (o, dt) => { for (const s of all) {

@@ -1,8 +1,9 @@
 /* What the moves beside the road share: how far back one has to stand, where along the road, and the hand that holds the camera. */
+import * as T from '../../../../../../three.js';
 import { mix, wrap } from '../../../../../view3d/math.js';
 import { wander, whole } from '../../../../../view3d/lens.js';
 
-const T = THREE, at = new T.Vector3(), from = new T.Vector3();
+const at = new T.Vector3(), from = new T.Vector3();
 export const HAND = .007;    // how far the camera in the hand sways, slowly, also while the vehicle stands: share of the picture's height (of an upright picture only the part that a wide one would have, as the vehicle is no larger there: flat)
 export const HOLD = .6;      // seconds after the line during which the lens stays as it is, unless it is set otherwise
 export const LEAST = .3;     // metres above the ground, at least

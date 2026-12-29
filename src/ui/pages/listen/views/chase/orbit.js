@@ -1,8 +1,9 @@
 /* Three metres behind the tail, or wherever it has been turned to: the vehicle is the middle of a ball, and the camera slides over it. */
+import * as T from '../../../../../../three.js';
 import { clamp } from '../../../../../util.js';
 import { seen, wander, whole, zoomed } from '../../../../../view3d/lens.js';
 
-const T = THREE, A = { p: new T.Vector3(), t: new T.Vector3() }, UPWARD = .17, NEARER = .62;      // UPWARD: how far above the tail it starts. NEARER: under a low ceiling it may come this much closer to look down from higher up
+const A = { p: new T.Vector3(), t: new T.Vector3() }, UPWARD = .17, NEARER = .62;      // UPWARD: how far above the tail it starts. NEARER: under a low ceiling it may come this much closer to look down from higher up
 const base = V => (V.meta.bike ? 2.75 : 3.0) + V.meta.L / 2, middle = V => V.top * .46;
 /* how far up and down it can be turned: the lens stays above the road and below the ceiling. Dragging stops exactly there */
 const range = ({ V, here }) => { const d = base(V), y = middle(V), c = here.camera.ceiling; return [-Math.asin(clamp((y - .25) / d, 0, 1)), c ? Math.asin(clamp((c - y) / (NEARER * d), 0, 1)) : 1.45]; };

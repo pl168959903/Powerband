@@ -1,8 +1,8 @@
 /* The camera in use: asks one of SHOTS (the shots of the views, src/ui/pages/listen/views/) where to stand and how to look, and sets the lens of three.js by it. */
+import * as T from '../../three.js';
 import { clamp } from '../util.js';
 import { wrap } from './math.js';
 
-const T = THREE;
 export function camera(cam, SHOTS) {
   /* p, t: where it stands and what it looks at. fov: angle of the lens, up and down. soft: out of focus all over. blur: out of focus at the horizon (both as a share of the height). clear: up to this distance everything is sharp. fade: so many metres further on the blur is complete.
      own: what the camera in use wants to remember. orbit: how far the user has turned (a sideways, b up) and zoomed.  ax, pit: how the vehicle squats, from scene.js */

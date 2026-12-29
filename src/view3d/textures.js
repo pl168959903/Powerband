@@ -1,8 +1,8 @@
 /* Pictures painted by the program: noise, trees and signs. */
+import * as T from '../../three.js';
 import { clamp } from '../util.js';
 import { hash, mix } from './math.js';
 
-const T = THREE;
 /* noise picture used by every surface: R grains, G soft clouds, B other clouds, A blotches */
 export function noiseTex() {
   const n = 256, d = new Uint8Array(n * n * 4), lay = (cells, seed) => { const g = new Float32Array(cells * cells); for (let i = 0; i < g.length; i++) g[i] = hash(i * 1.37 + seed * 91.7); return (x, y) => { const u = x / n * cells, v = y / n * cells, i = Math.floor(u), j = Math.floor(v), f = u - i, k = v - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k), G = (p, q) => g[(q % cells) * cells + p % cells]; return mix(mix(G(i, j), G(i + 1, j), a), mix(G(i, j + 1), G(i + 1, j + 1), a), b); }; };
