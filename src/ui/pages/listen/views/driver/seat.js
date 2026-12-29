@@ -1,6 +1,6 @@
 /* The driver's own eyes, or the rider's. */
-import { clamp } from '../../../util.js';
-import { rolling, wander, zoomed } from '../lens.js';
+import { clamp } from '../../../../../util.js';
+import { rolling, wander, zoomed } from '../../../../../view3d/lens.js';
 
 export default {
   id: 'in', name: '駕駛的眼睛', hear: 'in', inside: true, edge: .5, zoom: [.8, 3],

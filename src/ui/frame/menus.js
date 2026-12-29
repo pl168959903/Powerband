@@ -1,7 +1,7 @@
 /* The small menus over the picture, one at a time. Each is a <div id="p-…" class="pop"> beside its button in index.html and opens right at that button: upwards at the foot of the picture, downwards (.down) in the bar. The pedals are never covered and go on working. */
-import { S, emit, on } from '../state.js';
+import { S, emit, on } from '../../state.js';
 import { $, enter, leave } from './dom.js';
-import { clamp } from '../util.js';
+import { clamp } from '../../util.js';
 
 let open = '', from = null;
 /* '' closes. by: the button that it belongs to; pressing it again closes */

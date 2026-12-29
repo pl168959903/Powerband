@@ -1,7 +1,7 @@
 /* Standing at the roadside with a long lens. */
-import { clamp } from '../../../util.js';
-import { mix, smooth } from '../../math.js';
-import { focus, rolling, tremor, wander, whole } from '../lens.js';
+import { clamp } from '../../../../../util.js';
+import { mix, smooth } from '../../../../../view3d/math.js';
+import { focus, rolling, tremor, wander, whole } from '../../../../../view3d/lens.js';
 
 const T = THREE, at = new T.Vector3(), from = new T.Vector3();
 /* the lens snaps to its new length and overshoots a little */

@@ -1,8 +1,8 @@
 /* Choosing a vehicle. */
 import { loadCar } from '../edit.js';
 import { S, on } from '../state.js';
-import { $, enter, leave, seg } from './dom.js';
-import { show } from './menus.js';
+import { $, enter, leave, seg } from './frame/dom.js';
+import { show } from './frame/menus.js';
 import { nf } from '../util.js';
 
 export default function () {

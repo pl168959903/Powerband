@@ -2,8 +2,8 @@
 import { send, setOut } from '../../audio/host.js';
 import { changed, save, touched } from '../../edit.js';
 import { S, emit, on } from '../../state.js';
-import { $, choice, enter, icon, leave, make, slider, tabs } from '../dom.js';
-import { show } from '../menus.js';
+import { $, choice, enter, icon, leave, make, slider, tabs } from '../frame/dom.js';
+import { show } from '../frame/menus.js';
 import { SECTIONS, TABS } from './sections.js';
 import { wideMq } from '../../util.js';
 

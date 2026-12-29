@@ -1,11 +1,13 @@
 /* The torque and power curves. */
-import { S, emit, litres, on, same, units } from '../state.js';
-import { $, tabs } from './dom.js';
-import { clamp, copy, nf, peak } from '../util.js';
+import { S, emit, litres, on, same, units } from '../../../state.js';
+import { $ } from '../../frame/dom.js';
+import { clamp, copy, nf, peak } from '../../../util.js';
 
+/* another curve kept to compare with */
+let kept = null, repaint = null;
+export const compare = { get on() { return !!kept; }, keep() { if (!S.curve.length) return; kept = { pts: S.curve, cfg: copy(S.cfg), name: S.preset.name + (same() ? '' : '（已修改）') }; repaint(); }, clear() { kept = null; repaint(); } };
 export default function () {
-  let kept = null, hover = -1;
-  tabs('curveTabs', [['t', '扭力'], ['p', '馬力']], $('charts'), 't');
+  let hover = -1; repaint = () => paintCurves();
   const geo = {};
   function drawChart(id, key, ku, un, refI, dec) {
     const svg = $(id), W = svg.clientWidth, H = svg.clientHeight; if (!W || H < 60 || !S.curve.length) return; const L = 46, B = 26, T = 24, Rr = 14, xm = Math.max(S.cfg.redline, kept ? kept.cfg.redline : 0) * 1.02;
@@ -26,7 +28,7 @@ export default function () {
     const df = (x, d) => { const v = +x.toFixed(d); return `（${v >= 0 ? '+' : '−'}${nf(Math.abs(v), d)}）`; }, d2 = b.tq * kt < 40 ? 1 : dt;
     $('peaks').innerHTML = [[nf(a.kw * kp, a.kw < 30 ? 1 : 0), `${up}${old ? df((a.kw - old[0].kw) * kp, 0) : ''} / ${nf(a.rpm)} rpm`], [nf(b.tq * kt, d2), `${ut}${old ? df((b.tq - old[1].tq) * kt, d2) : ''} / ${nf(b.rpm)} rpm`], [nf(a.kw * kp / V), up + '/L']].map(q => `<span><b>${q[0]}</b>${q[1]}</span>`).join('');
     $('legend').innerHTML = `<span><i style="color:var(--s1)"></i>目前設定</span>` + (S.pull.length ? `<span><i style="color:var(--s2)"></i>實測拉轉</span>` : '') + (kept ? `<span><i style="color:var(--base)"></i>對照：<span id="kName"></span></span>` : '') + (same() && S.preset.ref ? `<span><i class="o"></i>公布值</span>` : '') + `<span><i class="o" style="background:var(--ink)"></i>現在</span>`; if (kept) $('kName').textContent = kept.name;
-    $('tbl').innerHTML = `<thead><tr><th class="name">rpm</th><th>扭力 ${ut}</th><th>馬力 ${up}</th><th>進氣效率 %</th><th>歧管壓力 kPa</th><th>排氣溫度 °C</th><th>最大缸壓 bar</th><th>油耗 g/kWh</th><th>爆震退角 °</th></tr></thead><tbody>` + S.curve.map(p => `<tr><td class="name">${nf(p.rpm)}</td><td>${nf(p.tq * kt, small)}</td><td>${nf(p.kw * kp, 1)}</td><td>${nf(p.ve * 100)}</td><td>${nf(p.map / 1e3)}</td><td>${nf(p.egt - 273)}</td><td>${nf(p.pmax / 1e5)}</td><td>${p.bsfc ? nf(p.bsfc) : '－'}</td><td>${nf(p.ret, 1)}</td></tr>`).join('') + '</tbody>'; setHover(hover); emit('charts');
+    setHover(hover); emit('charts');
   }
   function setHover(i, at) {
     hover = i; const tip = $('tip'); for (const id of ['chT', 'chP']) { const g = geo[id]; if (!g) continue; if (i < 0 || !S.curve[i]) { g.cross.setAttribute('visibility', 'hidden'); continue; } g.cross.setAttribute('visibility', 'visible'); g.cross.setAttribute('transform', `translate(${g.X(S.curve[i].rpm)} 0)`); g.cross.lastChild.setAttribute('cy', g.Y(S.curve[i][g.key] * g.ku)); }
@@ -37,8 +39,6 @@ export default function () {
   }
   for (const id of ['chT', 'chP']) { const s = $(id); s.addEventListener('pointermove', e => { const g = geo[id]; if (!g) return; const r = (e.clientX - s.getBoundingClientRect().left - g.L) / (g.W - g.L - g.Rr) * g.xm; let b = 0; S.curve.forEach((p, i) => { if (Math.abs(p.rpm - r) < Math.abs(S.curve[b].rpm - r)) b = i; }); setHover(b, id); }); s.addEventListener('pointerleave', () => setHover(-1)); s.addEventListener('blur', () => setHover(-1));
     s.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); setHover(clamp((hover < 0 ? 0 : hover) + (e.key === 'ArrowRight' ? 1 : -1), 0, S.curve.length - 1), id); } }); }
-  $('keep').onclick = () => { if (!S.curve.length) return; kept = { pts: S.curve, cfg: copy(S.cfg), name: S.preset.name + (same() ? '' : '（已修改）') }; $('clearKeep').hidden = false; paintCurves(); };
-  $('clearKeep').onclick = () => { kept = null; $('clearKeep').hidden = true; paintCurves(); };
   on('calc', (n, all) => { if (n) $('calc').textContent = n < all ? `計算中 ${n}/${all}` : ''; else $('charts').classList.add('busy'); });
   on('curve', () => { $('charts').classList.remove('busy'); paintCurves(); }); on('refresh', paintCurves); on('pull', paintCurves); on('unit', paintCurves);
   on('frame', s => { if (S.view === 'curve') for (const [id, y] of [['chT', s.tq], ['chP', s.kw]]) { const g = geo[id]; if (g) { g.now.setAttribute('cx', g.X(Math.min(s.rpm, g.xm))); g.now.setAttribute('cy', g.Y(y * g.ku)); } } });

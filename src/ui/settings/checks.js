@@ -4,7 +4,7 @@ import { cutOff, running, startUp } from '../../drive.js';
 import { adopt, ptr } from '../../edit.js';
 import { evenOut } from '../../sim/layout.js';
 import { S, emit, on } from '../../state.js';
-import { $, icon } from '../dom.js';
+import { $, icon } from '../frame/dom.js';
 import { CURABLE } from './fields.js';
 import { nf } from '../../util.js';
 

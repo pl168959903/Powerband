@@ -10,8 +10,8 @@ export const S = {
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
   env: 'open', cam: 'road', seat: 'out', spk: touch, road: true,   // where one listens: the view in use (cam) decides whether that is at the roadside, or else in which seat
-  opt: {},                                            // the settings of the views that the user has changed, by their key (view3d/cameras/index.js)
-  ctl: { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 },
+  opt: {},                                            // the settings of the views that the user has changed, by their key (ui/pages/listen/views/index.js)
+  ctl: { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 }, auto: 0,      // what the engine is told; auto: the gearbox that the driver has chosen (a run past the listener shifts by itself)
   snap: null, trace: null,                            // the last report of the engine, and the pressure in cylinder 1
   curve: [], pull: [],                                // the calculated curve, and the one just being driven
   dash: null, linePass: null,                         // a run past the listener, and how it crossed the line

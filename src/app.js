@@ -8,24 +8,18 @@ import { S, begin, byId, emit } from './state.js';
 import { VERSION } from './version.js';
 
 import nodata from './ui/nodata.js';
-import engine from './ui/engine.js';
-import cockpit from './ui/cockpit.js';
-import nav from './ui/nav.js';
-import menus from './ui/menus.js';
+import tree from './ui/index.js';
+import frame from './ui/frame/index.js';
+import menus from './ui/frame/menus.js';
+import deck from './ui/deck.js';
 import settings from './ui/settings/index.js';
 import picker from './ui/picker.js';
-import loadMachine from './ui/load.js';
-import curves from './ui/curves.js';
-import data from './ui/data.js';
-import angles from './ui/angles.js';
-import scenery from './ui/scenery.js';
-import listen from './ui/listen.js';
 import install from './ui/install.js';
-import { SHOTS } from './view3d/cameras/index.js';
+import { SHOTS } from './ui/pages/listen/views/index.js';
 import { PLACES } from './view3d/places/index.js';
 
-/* a new panel is added here. They hear of an event in this order: engine first, because it turns the crank that the settings show; settings before install, whose button it holds */
-const PANELS = [engine, cockpit, nav, menus, settings, picker, loadMachine, curves, data, angles, scenery, listen, install];
+/* What stands on every page. They hear of an event in this order: the frame with all its pages first, because the page 引擎 turns the crank that the settings show; settings before install, whose button it holds. A new page or view does not come here: see ui/frame/tree.js */
+const PANELS = [frame(tree), deck, menus, settings, picker, install];
 
 let last = performance.now(), tSlow = 0, tScope = 0;
 function loop(now) {

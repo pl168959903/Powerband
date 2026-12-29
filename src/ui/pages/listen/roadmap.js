@@ -1,9 +1,9 @@
 /* The road from above, and how the pitch falls as a vehicle goes by. */
-import { inSpeed } from '../drive.js';
-import { Core } from '../sim/core.js';
-import { S, dist } from '../state.js';
-import { $ } from './dom.js';
-import { clamp, nf } from '../util.js';
+import { inSpeed } from '../../../drive.js';
+import { Core } from '../../../sim/core.js';
+import { S, dist } from '../../../state.js';
+import { $ } from '../../frame/dom.js';
+import { clamp, nf } from '../../../util.js';
 
 export function roadmap() {
   const roadCv = $('roadCv'), g2 = roadCv.getContext('2d'), CSS = getComputedStyle(document.documentElement), ink = k => CSS.getPropertyValue('--' + k).trim();

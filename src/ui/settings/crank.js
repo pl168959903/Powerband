@@ -3,7 +3,7 @@ import { changed } from '../../edit.js';
 import { Core } from '../../sim/core.js';
 import { balance, crossPlane, evenCyl, n360, setVee, sharedPins } from '../../sim/layout.js';
 import { S, litres, on } from '../../state.js';
-import { $, fillRange, seg } from '../dom.js';
+import { $, fillRange, seg } from '../frame/dom.js';
 import { clamp, nf } from '../../util.js';
 
 const html = `

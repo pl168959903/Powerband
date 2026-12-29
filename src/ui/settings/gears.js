@@ -2,7 +2,7 @@
 import { shift } from '../../drive.js';
 import { changed } from '../../edit.js';
 import { S, on } from '../../state.js';
-import { $ } from '../dom.js';
+import { $ } from '../frame/dom.js';
 import { clamp, nf } from '../../util.js';
 
 const html = '<div id="gearRows"></div>', now = c => c.cvt ? '無段變速' : `${c.gears.length} 檔`;

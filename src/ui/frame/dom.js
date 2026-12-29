@@ -1,6 +1,6 @@
 /* Building blocks shared by all pages: how a row of choices, a slider, a − n + and a sign look and move is decided here and in style.css, nowhere else. */
-import { emit } from '../state.js';
-import { calm, clamp, wideMq } from '../util.js';
+import { emit } from '../../state.js';
+import { calm, clamp, wideMq } from '../../util.js';
 
 export const $ = id => document.getElementById(id);
 /* the signs are drawn once, at the top of index.html */
@@ -32,11 +32,11 @@ export function tabs(id, items, root, first) {
 /* ---------- one thing that can be set, on one line ----------
    Each returns its element and what brings it up to date. get, set: the value as it is shown. */
 const now = x => typeof x === 'function' ? x() : x;
-/* q: { id, name, unit, min, max, step }; min and max may be functions. typed: the value can be typed in too */
+/* q: { id, name, unit, min, max, step, text(value) }; all but id, name and text may be functions. bare: the name is not shown. typed: the value can be typed in too */
 export function slider(q, get, set, typed) {
-  const e = make('div', 'row', `<label for="${q.id}">${q.name}${typed && q.unit ? `<small>${q.unit}</small>` : ''}</label><input type="range" id="${q.id}">` + (typed ? `<input type="number" id="${q.id}-n" inputmode="decimal" aria-label="${q.name}">` : '<output></output>')), [, r, out] = e.children;
-  const tell = v => { if (typed) out.value = v; else out.innerHTML = `${v} <small>${q.unit}</small>`; fillRange(r); };
-  const paint = () => { for (const f of typed ? [r, out] : [r]) { f.min = now(q.min); f.max = now(q.max); f.step = q.step; } r.value = get(); tell(typed ? get() : r.value); };
+  const e = make('div', 'row' + (q.bare ? ' bare' : ''), `<label for="${q.id}">${q.name}${typed && q.unit ? `<small>${q.unit}</small>` : ''}</label><input type="range" id="${q.id}" aria-label="${q.name}">` + (typed ? `<input type="number" id="${q.id}-n" inputmode="decimal" aria-label="${q.name}">` : '<output></output>')), [, r, out] = e.children;
+  const tell = v => { if (typed) out.value = v; else { const t = `${q.text ? q.text(v) : v} <small>${now(q.unit) || ''}</small>`; if (out.innerHTML !== t) out.innerHTML = t; } fillRange(r); };
+  const paint = () => { for (const f of typed ? [r, out] : [r]) { f.min = now(q.min); f.max = now(q.max); f.step = now(q.step); } r.value = get(); tell(typed ? get() : r.value); };
   r.oninput = () => { set(+r.value); tell(r.value); }; if (typed) out.onchange = () => { if (out.value !== '' && isFinite(out.value)) set(clamp(+out.value, now(q.min), now(q.max))); paint(); };
   return [e, paint];
 }

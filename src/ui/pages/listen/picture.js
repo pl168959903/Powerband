@@ -1,13 +1,13 @@
-/* The picture of the page 觀賞: the vehicle seen from the view in use, in 3D where that is possible, else as a map. The buttons that float over it: angles.js, scenery.js. */
-import * as Scene3D from '../view3d/scene.js';
-import { takeBang } from '../audio/host.js';
-import { car, running, watchDash } from '../drive.js';
-import { Core } from '../sim/core.js';
-import { S, cam, on, valueOf } from '../state.js';
-import { $ } from './dom.js';
+/* The picture of the page 觀賞: the vehicle seen from the view in use, in 3D where that is possible, else as a map. */
+import * as Scene3D from '../../../view3d/scene.js';
+import { takeBang } from '../../../audio/host.js';
+import { car, running } from '../../../drive.js';
+import { Core } from '../../../sim/core.js';
+import { S, cam, on, valueOf } from '../../../state.js';
+import { $ } from '../../frame/dom.js';
 import { roadmap } from './roadmap.js';
-import { work } from './thumbs.js';
-import { calm, clamp } from '../util.js';
+import { work } from '../../frame/thumbs.js';
+import { calm, clamp } from '../../../util.js';
 
 export default function () {
   /* view3d/scene.js draws the picture, the map steps in when that is not possible */
@@ -19,7 +19,7 @@ export default function () {
   const room = () => { app.classList.toggle('dash', !!S.dash && S.view === 'listen'); tBox = 0; }; for (const e of ['ear', 'view', 'resize']) on(e, room);
   function drawScene(s, dt, now) {
     if (S.gfx === 'off' || noScene || S.view !== 'listen') { setScene(false); return false; }
-    if (!scene3) { try { scene3 = Scene3D.create(sceneCv); } catch (e) { console.warn('3D', e); } if (!scene3) { noScene = true; setScene(false); return false; } scene3.cap(S.gfx === 'save' ? .6 : 1); }
+    if (!scene3) { try { scene3 = Scene3D.create(sceneCv, S.cams); } catch (e) { console.warn('3D', e); } if (!scene3) { noScene = true; setScene(false); return false; } scene3.cap(S.gfx === 'save' ? .6 : 1); }
     const id = S.preset.id; if (scene3.wants() !== id && (badId !== id || now > retry)) { badId = ''; scene3.load(id).then(ok => { if (!ok && S.preset.id === id) { badId = id; retry = performance.now() + 2e4; } }); }
     if (badId === id || scene3.state() === 'none') { setScene(false); return false; } setScene(true); const wait = scene3.state() !== 'ready'; if ($('sceneMsg').hidden === wait) $('sceneMsg').hidden = !wait;
     if (now > tBox) { tBox = now + 250; const a = sceneCv.getBoundingClientRect(), b = $('sceneGap').getBoundingClientRect(); gap = { W: a.width, H: a.height, F: { x: b.left - a.left, y: b.top - a.top, w: b.width, h: Math.max(44, b.height) } }; }
@@ -35,5 +35,5 @@ export default function () {
     const up = e => { if (held.delete(e.pointerId)) grab(); }; sceneCv.addEventListener('pointerup', up); sceneCv.addEventListener('pointercancel', up); sceneCv.addEventListener('dblclick', () => scene3 && scene3.home());
     sceneCv.addEventListener('wheel', e => { if (!scene3 || !cam().shot.zoom) return; e.preventDefault(); scene3.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .04 : e.ctrlKey ? .01 : .0015))); }, { passive: false }); }
   on('gfx', () => { if (scene3) scene3.cap(S.gfx === 'save' ? .6 : 1); });
-  on('frame', (s, dt, now) => { if (S.view === 'listen') { watchDash(s); if (!drawScene(s, dt, now)) drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); });
+  on('frame', (s, dt, now) => { if (S.view === 'listen') { if (!drawScene(s, dt, now)) drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); });
 }

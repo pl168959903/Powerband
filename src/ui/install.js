@@ -1,7 +1,7 @@
 /* The offers to install the page and to take a new version. */
 import { alone, asPage, canAsk, install, ios, seen, watchInstall, watchUpdates } from '../io/pwa.js';
 import { S, emit } from '../state.js';
-import { $ } from './dom.js';
+import { $ } from './frame/dom.js';
 import { touch } from '../util.js';
 
 export default function () {

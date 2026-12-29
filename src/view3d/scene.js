@@ -4,7 +4,7 @@ import * as Veh from './veh.js';
 import { modelUrl } from '../io/models.js';
 import { clamp } from '../util.js';
 import { camera } from './camera.js';
-import { rolling, steady, wander } from './cameras/lens.js';
+import { rolling, steady, wander } from './lens.js';
 import { flames } from './flame.js';
 import { mix, smooth, wrap } from './math.js';
 import { PLACES } from './places/index.js';
@@ -14,7 +14,7 @@ import { noiseTex, signTex, treeTex } from './textures.js';
 
 const T = THREE;
 /* cv = canvas */
-export function create(cv) {
+export function create(cv, shots) {
   let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }); } catch (e) { return null; } const gl = R.getContext(), g2 = R.capabilities.isWebGL2 && gl.getExtension('EXT_color_buffer_float'); if (!g2) { R.dispose(); return null; } gl.getExtension('OES_texture_float_linear'); gl.getExtension('EXT_color_buffer_half_float');
   R.autoClear = false; R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.info.autoReset = true;
   const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), post = posts(), quad = new T.Mesh(new T.PlaneGeometry(2, 2), post.last), Q = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; Q.add(quad);
@@ -22,7 +22,7 @@ export function create(cv) {
   const sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 2.4, bottom: -2.4, near: 1, far: 18 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .02; S.add(sun);
   const shade = new T.Mesh(new T.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .74, color: 0x000000 })); shade.receiveShadow = true; shade.position.y = .004; shade.renderOrder = 2; Object.assign(shade.material, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); S.add(shade);
   const built = {}, envs = {}, skies = {}, back = new T.Color(), pm = new T.PMREMGenerator(R); let here = null, V = null, sheet = null, mir = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, top = 1, slow = 0, dead = false, lit0 = 0;
-  const fire = flames(S), eye = camera(cam), { C } = eye, tmp = new T.Vector3(); let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
+  const fire = flames(S), eye = camera(cam, shots), { C } = eye, tmp = new T.Vector3(); let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; });
   const half = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }; let mine = null;
   /* what a picture of x by y pixels is made on: A the scene, g smaller ones for glow and blur; was: how the camera stood the time before */
@@ -93,7 +93,7 @@ export function create(cv) {
     if (frame.last) { const q = t0 - frame.last; if (q < 200) slow += ((q > 24 ? 1 : q < 18.5 ? -.35 : 0) - slow * .02); if (slow > 14 && top > .4) { top = Math.max(.4, top * .82); slow = 0; } else if (slow < -60 && top < 1 && !frame.capped) { top = Math.min(1, top * 1.12); slow = 0; if (++tries > 2) frame.capped = true; } } frame.last = t0; return true;
   }
   /* a still of w by h pixels: the vehicle parked in a place, by one of the shots with its default settings, for the buttons that offer them. The picture in use does not notice.  Returns the pixels, the lowest row first, or nothing when it cannot be done now */
-  const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2);
+  const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2, shots);
   function snap(shot, place, w, h) {
     if (dead || state !== 'ready' || !V || !here) return null; if (!sheet || sheet.w !== w || sheet.h !== h) sheet = { w, h, t: targets(w, h, 4), out: new T.WebGLRenderTarget(w, h, { depthBuffer: false }), bits: new Uint8Array(w * h * 4) };
     const was = here, cut = fresh, o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, B = V.body, tilt = B.rotation.z, up = B.position.y; enter(PLACES.find(p => p.id === place) || was); B.rotation.z = B.position.y = 0; V.turn(0);

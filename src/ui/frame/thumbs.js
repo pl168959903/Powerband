@@ -1,12 +1,12 @@
 /* Rows of buttons with a picture on each: the vehicle in use, from the view or in the place that the button stands for. The 3D scene takes the pictures one by one while the menu is open; they are kept. Without 3D there are only the names. */
-import { S, on } from '../state.js';
-import { $, make } from './dom.js';
+import { S, on } from '../../state.js';
+import { make } from './dom.js';
 
 const W = 120, H = 76, MOST = 60, kept = new Map(), k = Math.min(2, Math.ceil(devicePixelRatio || 1)); let todo = [], rest = 0;
 const draw = (cv, pic) => { cv.width = pic.width; cv.height = pic.height; cv.getContext('2d').putImageData(pic, 0, 0); };
-/* items() lists { v, name, shot, place }: the value, the name, and what the picture shows. get, set: as for seg() in dom.js. Returns what brings the row up to date */
-export function strip(id, items, get, set) {
-  const box = $(id), menu = box.closest('.pop').id; let here = false, shown = null;
+/* box: the element, in its menu. items() lists { v, name, shot, place }: the value, the name, and what the picture shows. get, set: as for seg() in dom.js. Returns what brings the row up to date */
+export function strip(box, items, get, set) {
+  const menu = box.closest('.pop').id; let here = false, shown = null;
   box.replaceChildren(...items().map(q => { const b = make('button', '', '<canvas></canvas>'); b.dataset.v = q.v; b.append(q.name); b.onclick = () => { set(q.v); paint(); }; return b; }));
   function paint() {
     const now = String(get()); items().forEach((q, i) => {

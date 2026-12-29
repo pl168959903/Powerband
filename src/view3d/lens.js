@@ -1,6 +1,6 @@
 /* What the cameras share: getting the whole vehicle in, what is in focus, and the shake of a hand-held camera. */
-import { clamp } from '../../util.js';
-import { smooth } from '../math.js';
+import { clamp } from '../util.js';
+import { smooth } from './math.js';
 
 const T = THREE;
 /* shake: smooth wandering, and a quick tremble. None at all when the device is set to less motion */

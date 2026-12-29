@@ -1,6 +1,6 @@
 /* Three metres behind the tail, or wherever it has been turned to: the vehicle is the middle of a ball, and the camera slides over it. */
-import { clamp } from '../../../util.js';
-import { seen, wander, whole, zoomed } from '../lens.js';
+import { clamp } from '../../../../../util.js';
+import { seen, wander, whole, zoomed } from '../../../../../view3d/lens.js';
 
 const T = THREE, A = { p: new T.Vector3(), t: new T.Vector3() }, UPWARD = .17, NEARER = .62;      // UPWARD: how far above the tail it starts. NEARER: under a low ceiling it may come this much closer to look down from higher up
 const base = V => (V.meta.bike ? 2.75 : 3.0) + V.meta.L / 2, middle = V => V.top * .46;
