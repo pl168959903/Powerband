@@ -60,7 +60,8 @@ class Dress(Cut):
         """騎士取自這台車原本的標準檔，手移到新的握把 grip（公釐）。bar 新握把的方向、was 舊握把的方向，都給才會轉手腕"""
         n=next((n for n in s.was if '#騎士' in n),None)
         if not n: say('原本的標準檔沒有騎士：先在 tools 執行 ./one',s.car['id'],'hand'); return
-        c0=next(v for k,v in s.marks.items() if '#握把' in k)*1000; c0=c0+(0,0,2.2); a0,a1=[np.array(a,float)/np.linalg.norm(a) for a in ((was,bar) if bar is not None and was is not None else ((0,0,1),)*2)]; ax=np.cross(a0,a1); sn=np.linalg.norm(ax); th=np.arctan2(sn,a0@a1); ax=ax/sn if sn>1e-6 else np.array([0,1.,0])
+        c0=next(v for k,v in s.marks.items() if '#握把' in k)*1000; mine=s.old.endswith('model/model.glb'); c0=c0+(0,0,0 if mine else 2.2); was=None if mine else was   # 已經收下的新模型：手在上次就轉好了，只跟著握把移
+        a0,a1=[np.array(a,float)/np.linalg.norm(a) for a in ((was,bar) if bar is not None and was is not None else ((0,0,1),)*2)]; ax=np.cross(a0,a1); sn=np.linalg.norm(ax); th=np.arctan2(sn,a0@a1); ax=ax/sn if sn>1e-6 else np.array([0,1.,0])
         def rot(v,t): t=t[:,None]; return v*np.cos(t)+np.cross(ax,v)*np.sin(t)+ax*(v@ax)[:,None]*(1-np.cos(t))
         out=[]
         for m,V,F,N in s.was[n]: r=np.linalg.norm(V-c0,axis=1); k=1-np.clip((r-near)/(far-near),0,1); k=k*k*(3-2*k)*np.clip((V[:,1]-low+20)/40,0,1); out.append((m,V+rot(V-c0,k*th)-(V-c0)+k[:,None]*(np.array(grip)-c0),F,rot(N,k*th)))
@@ -96,7 +97,7 @@ def main():
     if stale('fit',h2,['fit.npz']):
         w=w or W('whole.npz'); f=fitting.Fit(smooth(w.V,w.F,L,w),w.F,L,w.S,mesh.LAB); f.axles=axles; f.size={k:v*1000 for k,v in spec['size'].items()}; r['fit'](f); T=f.P[w.F]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); bad=((n*w.N).sum(1)<0)&(w.A>.2); keep=~np.isin(L,[i for i,x in enumerate(mesh.LAB) if x in parts.DROP]); np.savez('fit.npz',P=f.P); done('fit',h2); q=f.P[np.unique(w.F[keep])]; say('比例修好',f'翻面 {bad.sum()}'); X=T.mean(1); seat=(L==mesh.LAB.index('坐墊'))&(np.abs(X[:,2])<40)&(n[:,1]>.8*np.linalg.norm(n,axis=1)) if '坐墊' in mesh.LAB else np.zeros(len(L),bool)
         print('   實車／模型（公釐）：'+'｜'.join(f'{a_} {b:.0f}／{c_:.0f}'+(' ←差太多' if abs(c_/b-1)>.02 else '') for a_,b,c_ in [('全長',f.size['length'],max(q[:,0].max(),axles[0][0]+axles[0][1])-min(q[:,0].min(),axles[1][0]-axles[1][1])),('全高',f.size['height'],q[:,1].max())]+([('座高',f.size['seat'],np.percentile(X[seat][:,1],3))] if seat.any() and 'seat' in f.size else [])))
-    only=a[a.index('只')+1].split(',') if '只' in a else None; h3=H(made_('cut.npz'),made_('fit.npz'),const,body('dress'),code('made.py','parts.py','write.py'),json.dumps(spec,sort_keys=True))
+    only=a[a.index('只')+1].split(',') if '只' in a else None; h3=H(made_('cut.npz'),made_('fit.npz'),const,body('dress'),code('car.py','made.py','parts.py','write.py'),os.path.exists(f'{R}/model/model.glb'),json.dumps(spec,sort_keys=True))
     if only or stale('dress',h3,['raw.glb']):
         w=w or W('whole.npz'); X0=w.X.copy(); w2=object.__new__(W); w2.V,w2.F,w2.S,w2.C,w2.part=np.load('fit.npz')['P'],w.F,w.S,w.C,w.part; w2.geo(); g=Dress(w2,X0,spec,axles); mesh.LAB[:]=[str(x) for x in d['names']]; g.L[:]=L; g.N0=w.N; r['dress'](g); g.finish(); G=g.G
         if only: must=('前輪圈','後輪圈','前輪胎','後輪胎','頭燈','尾燈','煞車燈','定位燈','後方向燈','車牌'); G={k_:v for k_,v in G.items() if k_.split()[0] in must or any(k_.startswith(o) for o in only)}
