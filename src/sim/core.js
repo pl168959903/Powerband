@@ -476,8 +476,10 @@ export default function EngineCore() {
         const wg = this.v / cfg.tyre * gr, bite = Math.max(idle * 1.2, cfg.redline * .5 * c.thr), eng = this.clutch * Math.max(clamp((rpm - Math.max(idle * .85, bite * .85)) / (idle * 1.1 + 400), 0, 1), clamp((wg * 9.5493 - bite * .75) / (bite * .2), 0, 1)), cap = this.Tcap * eng;
         const locked = clamp((this.w - wg) * J * 420, -cap, cap); T += locked; /* the cush drive smooths the firing pulses before they reach the tyre */
         this.Fw += (locked * gr * eta / cfg.tyre - this.Fw) * Math.min(1, h * 45); const grip = M * 9.81 * (cfg.grip || GRIP); F = clamp(this.Fw, -grip, grip);
+        if (c.hold) { this.own = c.hold; c.hold = 0; } this.own = Math.max(0, (this.own || 0) - h);      // seconds during which an automatic stays in the gear the driver has chosen, unless the engine would stall or run too fast
         if (c.auto && this.shiftT <= 0 && this.clutch >= 1) {
           if (rpm > cfg.redline * .965 && this.gear < cfg.gears.length && c.thr > .2) this.auto = this.gear + 1;
+          else if (this.gear > 1 && this.own > 0) { if (wg * 9.5493 < idle * 1.3) this.auto = this.gear - 1; }
           else if (this.gear > 1 && wg * 9.5493 * cfg.gears[this.gear - 2] / cfg.gears[this.gear - 1] < cfg.redline * (c.thr > .7 ? .82 : .45)) this.auto = this.gear - 1;
         }
       }

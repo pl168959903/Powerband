@@ -1,10 +1,10 @@
-/* From where the vehicle is watched: ‹ › below the picture go through all shots; the panel 鏡頭 has the groups, a picture of every shot, and the settings of the shot in use.
+/* From where the vehicle is watched: one button for every shot, all in a row that can be swept sideways. What the shot in use can be set to and what it can do (衝線) are buttons of their own above that row, so that the row never changes.
    All of it is drawn from the data in view3d/cameras/. No group, shot or setting is named here. */
 import { DOES, car } from '../drive.js';
 import { adjust, look } from '../edit.js';
 import { S, cam, on, valueOf } from '../state.js';
-import { $, fillRange, seg } from './dom.js';
-import { strip } from './thumbs.js';
+import { $, fillRange } from './dom.js';
+import { show } from './menus.js';
 
 /* the kinds of settings: each returns its element and what brings it up to date */
 const KINDS = {
@@ -13,22 +13,22 @@ const KINDS = {
     const paint = () => { r.min = at(q.min); r.max = at(q.max); r.step = q.step; r.value = valueOf(q, car); out.innerHTML = `${r.value} <small>${q.unit}</small>`; fillRange(r); };
     r.oninput = () => { adjust(q, +r.value); paint(); }; return [e, paint];
   },
-  button(q, id = 'set-') { const e = document.createElement('button'), { press, on } = DOES[q.does]; e.type = 'button'; e.id = id + q.id; e.className = 'primary'; e.onclick = press; return [e, () => e.textContent = on() ? q.stop : q.name]; }
+  button(q) { const e = document.createElement('button'), { press, on } = DOES[q.does]; e.type = 'button'; e.id = 'do-' + q.id; e.className = 'primary'; e.onclick = press; return [e, () => e.textContent = on() ? q.stop : q.name]; }
 };
 const slides = c => c.settings.filter(q => q.kind === 'slide');
 
 export default function () {
-  const groups = [...new Set(S.cams.map(c => c.group))], last = {}, box = $('viewSet'); let drawn = '', paints = [];
-  const paintGroup = seg('viewSeg', groups.map(g => [g.id, g.name]), () => cam().group.id, id => look(last[id] || groups.find(g => g.id === id).shots[0].id));
-  const paintShots = strip('shotStrip', () => S.cams.map(c => ({ v: c.id, name: c.shot.name, shot: c.id, place: S.env })), () => S.cam, look);
-  const go = by => () => { const n = S.cams.length; look(S.cams[(S.cams.indexOf(cam()) + by + n) % n].id); }; $('shotPrev').onclick = go(-1); $('shotNext').onclick = go(1);
-  box.style.setProperty('--rows', Math.max(...S.cams.map(c => slides(c).length)));      // the panel keeps its height, so that the pictures stay under the finger
-  /* another view: its settings. The controls stay as they are while it is in use, so that a drag is not cut short. Its buttons are also below the picture */
+  let drawn = '', paints = [];
+  /* a group with a single shot gives it its name */
+  $('shots').replaceChildren(...S.cams.map(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.v = c.id; b.textContent = c.group.shots.length > 1 ? c.shot.name : c.group.name; b.onclick = () => { show(); if (S.cam !== c.id) look(c.id); }; return b;
+  }));
+  const tell = () => { $('setNow').textContent = slides(cam()).map(q => `${valueOf(q, car)} ${q.unit}`).join('・'); };
+  /* another view: its settings. They stay as they are while it is in use, so that a drag is not cut short */
   function build() {
-    const c = cam(), rows = document.createElement('div'), made = slides(c).map(q => KINDS[q.kind](q)), press = c.settings.filter(q => q.kind !== 'slide'), side = press.map(q => KINDS[q.kind](q)), below = press.map(q => KINDS[q.kind](q, 'do-')); drawn = last[c.group.id] = S.cam;
-    rows.append(...made.map(m => m[0])); box.replaceChildren(rows, ...side.map(m => m[0])); $('acts').replaceChildren(...below.map(m => m[0])); paints = [...made, ...side, ...below].map(m => m[1]); box.setAttribute('aria-label', c.shot.name + '的設定');
-    $('camGroup').textContent = c.group.name; $('camName').textContent = c.shot.name;
+    const c = cam(), make = l => l.map(q => KINDS[q.kind](q)), made = make(slides(c)), press = make(c.settings.filter(q => q.kind !== 'slide')); drawn = S.cam; $('p-set').replaceChildren(...made.map(m => m[0])); $('p-set').setAttribute('aria-label', c.shot.name + '的設定'); $('acts').replaceChildren(...press.map(m => m[0])); paints = [...made, ...press].map(m => m[1]); $('setBtn').hidden = !made.length; $('setBtn').setAttribute('aria-label', c.shot.name + '的設定');
+    for (const b of $('shots').children) { const on = b.dataset.v === S.cam; b.setAttribute('aria-pressed', on); if (on) $('shots').scrollLeft = b.offsetLeft - ($('shots').clientWidth - b.offsetWidth) / 2; }
   }
-  function paint() { if (drawn !== S.cam) build(); paintGroup(); paintShots(); for (const f of paints) f(); }
+  function paint() { if (drawn !== S.cam) build(); for (const f of paints) f(); tell(); }
   for (const e of ['cfg', 'curve', 'ear', 'view', 'boot']) on(e, paint);
 }

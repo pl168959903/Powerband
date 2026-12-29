@@ -19,8 +19,7 @@ export default {
     const f = Math.max(clamp(2 * Math.atan(Math.max(aw / (bk ? .50 : .66) / 2 / asp, av / .56 / 2)), .024, widest), Math.min(ahead.fov, 2.1)), dist = Math.hypot(s, z);
     /* a flyby the way an operator shoots it: look over to the car with a wide lens, punch in, pull back as it comes; past the line keep the lens as it is for a moment, then punch in and zoom further the further it gets */
     const wide = Math.log(.60 / Math.max(1, asp / 2.2)), tz = Math.log(f), flat = Math.min(1, asp / 1.9);
-    /* a panel opens and the window changes its shape: the picture keeps what it shows from left to right */
-    if (Q.asp && Q.asp !== asp && !fresh) { const by = z => Math.log(2 * Math.atan(Math.tan(Math.exp(z) / 2) * Q.asp / asp)); Q.z = by(Q.z); Q.hold = by(Q.hold); } Q.asp = asp; if (fresh) { Q.tp = go ? 0 : 9; Q.tx = s > 0 ? (go ? 0 : 9) : -1; Q.z = Q.hold = tz; }
+    if (fresh) { Q.tp = go ? 0 : 9; Q.tx = s > 0 ? (go ? 0 : 9) : -1; Q.z = Q.hold = tz; }
     Q.tp += dt; if (s < 0) Q.tx = -1; else if (Q.tx < 0) { Q.tx = 0; Q.hold = Q.z; } else Q.tx += dt;
     const past = s >= 0, t = past ? Q.tx - HOLD : Q.tp - 1.0, k = go ? punch(t) : 1, to = past && go ? Math.min(Q.hold, Math.max(tz - .16, mix(Q.hold, tz, k))) : Math.max(tz - .16, mix(wide, tz, k)); Q.z = fresh ? to : Q.z + (to - Q.z) * (1 - Math.exp(-dt / (go ? .06 : .4))); if (Math.abs(to - Q.z) < 1e-4) Q.z = to; C.fov = Math.exp(Q.z);
     /* the operator is always a little late, and the passing car shakes them a little. Otherwise the camera only sways slowly in the hand, so that the picture is never dead */

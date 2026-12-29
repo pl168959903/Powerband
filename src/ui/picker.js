@@ -2,7 +2,7 @@
 import { loadCar } from '../edit.js';
 import { S } from '../state.js';
 import { $, enter, leave, seg } from './dom.js';
-import { show } from './sheets.js';
+import { show } from './menus.js';
 import { nf } from '../util.js';
 
 export default function () {

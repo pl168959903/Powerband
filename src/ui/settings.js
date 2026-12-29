@@ -5,7 +5,7 @@ import { Core } from '../sim/core.js';
 import { S, emit, on } from '../state.js';
 import { $, enter, field, leave, painters, tabs } from './dom.js';
 import { GROUPS, SND } from './groups.js';
-import { show } from './sheets.js';
+import { show } from './menus.js';
 import { wideMq } from '../util.js';
 
 /* some settings only make sense for pistons, others only for a rotary engine */
