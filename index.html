@@ -39,6 +39,7 @@
 <link rel="modulepreload" href="src/view3d/stage.js">
 <link rel="modulepreload" href="src/ui/crank.js">
 <link rel="modulepreload" href="src/ui/cockpit.js">
+<link rel="modulepreload" href="src/ui/sheets.js">
 <link rel="modulepreload" href="src/ui/nav.js">
 <link rel="modulepreload" href="src/ui/settings.js">
 <link rel="modulepreload" href="src/ui/gearbox.js">
@@ -47,6 +48,7 @@
 <link rel="modulepreload" href="src/ui/curves.js">
 <link rel="modulepreload" href="src/ui/data.js">
 <link rel="modulepreload" href="src/ui/angles.js">
+<link rel="modulepreload" href="src/ui/thumbs.js">
 <link rel="modulepreload" href="src/ui/scenery.js">
 <link rel="modulepreload" href="src/ui/listen.js">
 <link rel="modulepreload" href="src/view3d/scene.js">
@@ -79,10 +81,9 @@
 <div id="app">
   <header id="bar">
     <h1>Powerband <small class="ver"></small></h1>
-    <button id="car" type="button" aria-haspopup="dialog"><b id="carName"></b><span id="carEng"></span></button>
-    <div id="nav" class="seg" role="group" aria-label="畫面"></div>
-    <button id="snd" type="button" aria-pressed="true" aria-label="聲音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button>
-    <button id="cfgOpen" type="button" aria-expanded="false" aria-controls="cfg">設定</button>
+    <button id="car" class="glass" type="button" aria-haspopup="dialog"><span><b id="carName"></b><small id="carEng"></small></span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <button id="pageBtn" class="glass" type="button" aria-expanded="false" aria-controls="p-page"><svg id="hush" class="ic s" viewBox="0 0 24 24" role="img" aria-label="聲音關著" hidden><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9.500l5 5m0-5l-5 5"/></svg><span id="pageName"></span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <button id="cfgOpen" class="glass" type="button" aria-expanded="false" aria-controls="cfg" aria-label="設定"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
 
   <main id="view">
@@ -102,15 +103,18 @@
 
     <section id="v-listen" class="v" hidden>
       <canvas id="sceneCv" role="img" aria-label="車輛的 3D 畫面，拖曳可以轉動視角"></canvas><p id="sceneMsg" role="status" hidden>載入車輛模型…</p>
-      <div id="views">
-        <div class="tools"><div class="seg" id="viewSeg" role="group" aria-label="觀賞角度"></div></div>
-        <div class="tools" id="shots" hidden><div class="seg" id="shotSeg" role="group" aria-label="運鏡"></div></div>
-        <div id="place"><button id="placeBtn" type="button" aria-expanded="false" aria-controls="placeBox">場景</button><div id="placeBox" role="group" aria-label="場景" hidden><span id="placeLbl">地點</span><div class="seg" id="placeSeg" role="group" aria-labelledby="placeLbl"></div></div></div>
-      </div>
       <div id="sceneGap"></div>
       <canvas id="roadCv" role="img" aria-label="俯視圖：車在路上的位置、你站的地方，以及聽到的音高變化"></canvas>
-      <p class="peaks" id="lineOut" role="status"></p>
-      <div id="viewSet" role="group"></div>
+      <p id="lineOut" role="status"></p>
+      <div id="watch">
+        <button id="placeBtn" class="glass" type="button" aria-expanded="false" aria-controls="p-scene"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.4A7 7 0 0 0 5 9.600C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.700" r="2.500"/></svg><span id="placeName"></span></button>
+        <div id="shotNav" class="glass" role="group" aria-label="運鏡">
+          <button id="shotPrev" type="button" aria-label="上一個運鏡"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button>
+          <button id="camBtn" type="button" aria-expanded="false" aria-controls="p-cam"><small id="camGroup"></small><b id="camName"></b></button>
+          <button id="shotNext" type="button" aria-label="下一個運鏡"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg></button>
+        </div>
+        <div id="acts"></div>
+      </div>
     </section>
 
     <section id="v-load" class="v" hidden>
@@ -148,22 +152,39 @@
 
   <footer id="deck">
     <div id="rev">
-      <div class="nums"><span><output id="rpm">0</output> rpm</span><span><output id="kmh">0</output> km/h</span></div>
       <div class="track"><i id="revFill"></i><svg id="revTicks" aria-hidden="true"></svg></div>
+      <div class="nums"><span><output id="rpm">0</output> rpm</span><span><output id="kmh">0</output> km/h</span></div>
     </div>
-    <div id="aux">
-      <button id="ign" type="button">發動</button>
-      <div class="seg" id="autoSeg" role="group" aria-label="換檔方式"></div>
-      <button id="neutral" type="button">空檔</button>
-      <button id="latch" type="button" aria-pressed="false">油門定住</button>
+    <div id="pads">
+      <button id="brk" class="pad" type="button" aria-label="煞車，按住"><i></i><b>煞車</b><kbd>↓</kbd></button>
+      <div id="shift">
+        <button id="up" type="button" aria-label="進檔">+</button>
+        <button id="gearBtn" type="button" aria-expanded="false" aria-controls="p-drive"><output id="gearOut">N</output><span id="gearMode"></span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+        <button id="dn" type="button" aria-label="退檔">−</button>
+      </div>
+      <button id="thr" class="pad" type="button"><i></i><b></b><output id="thrOut">0%</output><kbd>↑</kbd></button>
     </div>
-    <button id="brk" class="pad" type="button" aria-label="煞車，按住"><i></i><b>煞車</b><kbd>↓</kbd></button>
-    <div id="shift">
-      <button id="up" type="button" aria-label="進檔">+</button>
-      <output id="gearOut" aria-label="檔位">N</output>
-      <button id="dn" type="button" aria-label="退檔">−</button>
+    <!-- the panels, one at a time, in place of the pedals. Each is opened by the button that names it in aria-controls: ui/sheets.js -->
+    <div id="sheet" hidden>
+      <div id="p-cam" role="group" aria-label="鏡頭" hidden>
+        <div class="top"><div class="seg" id="viewSeg" role="group" aria-label="運鏡的分類"></div><button class="shut" type="button" aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="thumbs" id="shotStrip" role="group" aria-label="運鏡"></div>
+        <div id="viewSet" role="group"></div>
+      </div>
+      <div id="p-scene" role="group" aria-label="場景" hidden>
+        <div class="top"><h2>場景</h2><button class="shut" type="button" aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="thumbs" id="placeStrip" role="group" aria-label="地點"></div>
+      </div>
+      <div id="p-drive" role="group" aria-label="駕駛" hidden>
+        <div class="top"><div class="seg" id="autoSeg" role="group" aria-label="換檔方式"></div><button class="shut" type="button" aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="big"><button id="neutral" type="button">空檔</button><button id="latch" type="button" aria-pressed="false">油門定住</button><button id="ign" type="button">發動</button></div>
+      </div>
+      <div id="p-page" role="group" aria-label="頁面" hidden>
+        <div class="top"><h2>頁面</h2><button class="shut" type="button" aria-label="關閉"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div id="pages"></div>
+        <div class="foot"><button id="snd" type="button"></button><span class="ver"></span></div>
+      </div>
     </div>
-    <button id="thr" class="pad" type="button" aria-label="油門，按住；按得越高油門越大"><i></i><b>油門</b><output id="thrOut">0%</output><kbd>↑</kbd></button>
   </footer>
 
   <aside id="cfg" aria-label="設定" hidden>
@@ -199,8 +220,8 @@
         <div class="field"><label for="unit">單位</label><select id="unit"><option value="ps">PS、N·m</option><option value="hp">hp、lb-ft</option><option value="kw">kW、N·m</option><option value="kg">PS、kg-m</option></select></div>
         <div class="field"><label for="gfx">3D 畫面</label><select id="gfx"><option value="auto">自動</option><option value="save">省電</option><option value="off">關閉</option></select></div>
         <h3>操作</h3>
-        <p>按住油門踏板，手指越往上油門越大，放開就回彈。按「油門定住」後放手也不會回彈，方便一邊加負載一邊看數字。</p>
-        <p>按 + 入檔就會上路，按「空檔」離檔。速克達只有 D 檔，變速比會自己滑動。</p>
+        <p>按住油門踏板，手指越往上油門越大，放開就回彈。點檔位數字，按「油門定住」後放手也不會回彈，方便一邊加負載一邊看數字。</p>
+        <p>按 + 入檔就會上路。點檔位數字可以選手排或自排、空檔、熄火；自排時踩油門就會自己入檔起步，想原地催油門就按「空檔」。速克達只有 D 檔，變速比會自己滑動。</p>
         <p class="keys"><kbd>↑</kbd> 油門　<kbd>↓</kbd> 煞車　<kbd>→</kbd> 進檔　<kbd>←</kbd> 退檔　<kbd>E</kbd> 發動或熄火　<kbd>M</kbd> 聲音</p>
         <p>iPhone 開著靜音模式時，網頁不會出聲。</p>
         <h3>模型怎麼算</h3>

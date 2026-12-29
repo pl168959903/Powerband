@@ -27,4 +27,4 @@ export function whole(p, t, box, asp, w, h, x = 0) {
 const OPEN = .028;
 export function focus(C, n) { C.blur = OPEN / 2 / Math.tan(C.fov / 2) / n.far; C.clear = n.far; C.fade = Math.max(40, n.far * 1.3); }
 /* the lens turned to a closer (above 1) or wider picture */
-export const zoomed = (fov, by) => clamp(2 * Math.atan(Math.tan(fov / 2) / by), .01, 1.9);
+export const zoomed = (fov, by) => clamp(2 * Math.atan(Math.tan(fov / 2) / by), .01, 2.2);

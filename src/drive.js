@@ -4,7 +4,7 @@ import { Core } from './sim/core.js';
 import { S, dist, emit, on, setting, valueOf } from './state.js';
 import { clamp, touch } from './util.js';
 
-let crankT = 0, starting = false, after = null, latched = false, held = 0, foot = false, lastS = 0, tHold = 0;
+let crankT = 0, starting = false, after = null, latched = false, held = 0, foot = false, rest = false, lastS = 0, tHold = 0;
 export const cranking = () => performance.now() < crankT, running = () => !!S.ctl.ign && (cranking() || !!(S.snap && S.snap.rpm > 60));
 export async function startUp() {
   if (starting) return; starting = true; crankT = performance.now() + 2500; S.ctl.ign = 1; await ignite();
@@ -20,16 +20,21 @@ export function runAfter(s) { if (after && S.ctl.ign && s.rpm > S.cfg.idle * .7)
 
 export function setThr(v) { setCtl({ thr: v }); emit('thr', v); }
 export const setBrk = v => { setCtl({ brake: v }); emit('brk', v); };
-export const pressThr = v => { takeOver(); foot = true; if (latched) held = v; setThr(v); }, pressBrk = v => { takeOver(); setBrk(v); };
+/* an automatic drives off when the throttle is pressed, unless the driver has chosen neutral (rest) or the load machine is at work */
+const driveOff = () => { if (S.ctl.auto && !S.ctl.gear && !rest && S.ctl.mode === 'free' && running()) shift(1); };
+export const pressThr = v => { takeOver(); driveOff(); foot = true; if (latched) held = v; setThr(v); }, pressBrk = v => { takeOver(); setBrk(v); };
 export const thrUp = () => { foot = false; if (!latched) held = 0; setThr(held); };
 export function latch() { latched = !latched; held = latched ? S.ctl.thr : 0; if (!foot) setThr(held); return latched; }
-export const floor = on => { if (on) { takeOver(); foot = true; setThr(1); } else if (foot) thrUp(); };
+/* stay: only to hear it, without driving off */
+export const floor = (on, stay) => { if (on) { takeOver(); if (!stay) driveOff(); foot = true; setThr(1); } else if (foot) thrUp(); };
 on('sleep', () => floor(false));
 
-export function shift(g) { g = clamp(g, 0, S.cfg.gears.length); if (g === S.ctl.gear) return; const o = { gear: g }; if (g && S.ctl.mode !== 'road') o.mode = 'road'; setCtl(o); if (touch) try { navigator.vibrate?.(8); } catch (e) { } emit('gear'); emit('mode'); }
+export function shift(g) { g = clamp(g, 0, S.cfg.gears.length); rest = !g; if (g === S.ctl.gear) return; const o = { gear: g }; if (g && S.ctl.mode !== 'road') o.mode = 'road'; setCtl(o); if (touch) try { navigator.vibrate?.(8); } catch (e) { } emit('gear'); emit('mode'); }
 export const step = d => { takeOver(); if (d > 0 && !running()) { if (!mayStart()) return; startUp(); } shift(S.ctl.gear + d); };
-export const neutral = () => { takeOver(); shift(0); };
-export function setMode(m) { const o = { mode: m }; if (m === 'road') { if (!S.ctl.gear) o.gear = 1; } else if (S.ctl.gear) o.gear = 0; if (m === 'sweep') { S.pull = []; emit('pull'); } setCtl(o); emit('gear'); emit('mode'); }
+/* pressing neutral again gives an automatic its gears back */
+export const neutral = () => { takeOver(); if (S.ctl.auto && inNeutral()) rest = false; else shift(0); emit('gear'); }, inNeutral = () => !S.ctl.gear && (!S.ctl.auto || rest);
+export function setAuto(on) { rest = false; setCtl({ auto: +on }); emit('auto'); emit('gear'); }
+export function setMode(m) { rest = m === 'free'; const o = { mode: m }; if (m === 'road') { if (!S.ctl.gear) o.gear = 1; } else if (S.ctl.gear) o.gear = 0; if (m === 'sweep') { S.pull = []; emit('pull'); } setCtl(o); emit('gear'); emit('mode'); }
 /* a pull on the load machine is drawn point by point */
 export function sweeping(s) { if (S.ctl.mode === 'sweep') { const q = S.pull[S.pull.length - 1]; if (s.sweep > 1.3 && s.rpm > (q ? q.rpm : 0) + S.cfg.redline / 90) { S.pull.push({ rpm: s.rpm, tq: s.tq, kw: s.tq * s.rpm / 9549.3 }); if (S.pull.length % 3 === 0) emit('pull'); } if (s.done) { setMode('free'); emit('pull'); } } }
 

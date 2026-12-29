@@ -21,7 +21,8 @@ export function field(box, f, obj, on) {
   box.append(d); painters.push(paint); paint();
 }
 /* on a phone the back button closes what is open */
-let pushed = false;
-export const enter = () => { if (!wideMq.matches) try { history.pushState({ panel: 1 }, ''); pushed = true; } catch (e) { } };
-export const leave = () => { if (pushed) { pushed = false; try { history.back(); } catch (e) { } } };
-addEventListener('popstate', () => { pushed = false; emit('back'); });
+let pushed = false, want = false, own = false;
+/* when one thing closes and another opens at once, nothing has to be done: hence the wait. own: the step back is ours, nobody pressed the button */
+const settle = () => setTimeout(() => { if (own || want === pushed) return; try { if (want) history.pushState({ panel: 1 }, ''); else { own = true; setTimeout(() => own = false, 500); history.back(); } pushed = want; } catch (e) { pushed = own = false; } });
+export const enter = () => { if (!wideMq.matches) { want = true; settle(); } }, leave = () => { want = false; settle(); };
+addEventListener('popstate', () => { if (own) { own = false; settle(); return; } pushed = want = false; emit('back'); });

@@ -12,7 +12,7 @@ function pose(k, a, b, more, zoom, S = A) {
   if (lim.side) dist = Math.min(dist, (sa > 0 ? lim.side[1] : -lim.side[0]) / Math.max(1e-3, Math.abs(sa) * cb)); if (lim.ceiling && sb > 0) dist = Math.min(dist, (lim.ceiling - cy) / sb);
   S.t.set(bk ? -.05 : -.1, cy, 0); S.p.set(S.t.x - ca * cb * dist, cy + sb * dist, sa * cb * dist);
   const ds = dist, aw = (L * Math.abs(sa) + 2 * hw * Math.abs(ca)) / (ds - L * .42 * Math.abs(ca)), av = top / (ds - L * .40 * Math.abs(ca)), fov = Math.max(2 * Math.atan(aw / 2 / .74) / Math.max(asp, .4), 2 * Math.atan(av / 2 / (asp > 2 ? .74 : .60)));
-  S.fov = zoomed(Math.max(clamp(fov, .3, 1.35), Math.min(whole(S.p, S.t, V.box, asp, .96, .96).fov, 1.6)), zoom); return S;
+  S.fov = zoomed(Math.max(clamp(fov, .3, 1.35), Math.min(whole(S.p, S.t, V.box, asp, .96, .96).fov, 2.2)), zoom); return S;
 }
 export default {
   id: 'out', name: '繞著車看', hear: 'out', edge: .5, zoom: [.7, 5],

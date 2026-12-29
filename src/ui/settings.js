@@ -5,6 +5,7 @@ import { Core } from '../sim/core.js';
 import { S, emit, on } from '../state.js';
 import { $, enter, field, leave, painters, tabs } from './dom.js';
 import { GROUPS, SND } from './groups.js';
+import { show } from './sheets.js';
 import { wideMq } from '../util.js';
 
 /* some settings only make sense for pistons, others only for a rotary engine */
@@ -23,7 +24,7 @@ export default function () {
   const turboRows = [$('soundGroups').lastChild];
   for (const [k, n, u, a, b, s, m] of SND) field($('soundGroups'), { k, t: n, u, a, b, s, m }, () => S.mix, f => { send({ ctl: { [f.k]: S.mix[f.k] } }); touched(); });
   tabs('cfgTabs', [['crank', '曲軸'], ['spec', '規格'], ['car', '車身'], ['check', '檢查'], ['sound', '聲音'], ['misc', '說明']], $('cfgBody'), 'crank');
-  function openCfg(on) { if ($('cfg').hidden === !on) return; $('cfg').hidden = !on; $('cfgOpen').setAttribute('aria-expanded', on); if (on) { enter(); if (!wideMq.matches) $('cfgClose').focus(); } else { leave(); $('cfgOpen').focus(); } }
+  function openCfg(on) { if ($('cfg').hidden === !on) return; $('cfg').hidden = !on; $('cfgOpen').setAttribute('aria-expanded', on); if (on) { show(); enter(); if (!wideMq.matches) $('cfgClose').focus(); } else { leave(); $('cfgOpen').focus(); } }
   $('cfgOpen').onclick = () => openCfg($('cfg').hidden); $('cfgClose').onclick = () => openCfg(false);
   on('opencfg', tab => { openCfg(tab !== false); if (tab) $('cfgTabs').querySelector(`[data-v=${tab}]`).click(); });
   on('back', () => { if ($('picker').open) $('picker').close(); else openCfg(false); });

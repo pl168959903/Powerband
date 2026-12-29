@@ -13,6 +13,7 @@ import engine from './ui/engine.js';
 import crank from './ui/crank.js';
 import cockpit from './ui/cockpit.js';
 import nav from './ui/nav.js';
+import sheets from './ui/sheets.js';
 import settings from './ui/settings.js';
 import gearbox from './ui/gearbox.js';
 import picker from './ui/picker.js';
@@ -27,7 +28,7 @@ import { SHOTS } from './view3d/cameras/index.js';
 import { PLACES } from './view3d/places/index.js';
 
 /* a new panel is added here. They hear of an event in this order: checks first, because the others build on its marks; engine before crank, because it turns the crank */
-const PANELS = [checks, engine, crank, cockpit, nav, settings, gearbox, picker, loadMachine, curves, data, angles, scenery, listen, install];
+const PANELS = [checks, engine, crank, cockpit, nav, sheets, settings, gearbox, picker, loadMachine, curves, data, angles, scenery, listen, install];
 
 let last = performance.now(), tSlow = 0, tScope = 0;
 function loop(now) {
