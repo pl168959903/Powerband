@@ -1,5 +1,6 @@
 /* The camera in use: asks one of SHOTS (the shots of the views, src/ui/pages/listen/views/) where to stand and how to look, and sets the lens of three.js by it. */
 import { clamp } from '../util.js';
+import { wrap } from './math.js';
 
 const T = THREE;
 export function camera(cam, SHOTS) {
@@ -8,10 +9,11 @@ export function camera(cam, SHOTS) {
   const C = { hot: 0, p: new T.Vector3(), t: new T.Vector3(), fov: .7, near: .06, roll: 0, soft: 0, blur: 0, clear: 1e4, fade: 40, own: {}, orbit: { a: 0, b: 0, zoom: 1 }, held: null, use: SHOTS[0].shot, pit: 0, pv: 0, ax: 0, lv: 0 }, ray = new T.Raycaster();
   /* set: the settings of the view, by name. What the caller leaves out has its default; one that depends on the vehicle must come from the caller */
   const plain = c => Object.fromEntries(c.settings.filter(q => typeof q.value === 'number').map(q => [q.id, q.value]));
-  let k = null, F = null, set = plain(SHOTS[0]); const E = { p: new T.Vector3(), t: new T.Vector3() };
+  let k = null, F = null, set = plain(SHOTS[0]), hand = false, held = '';
   /* on: { V, here, time, fresh, W, H }.  free = the free part of the picture {x, y, w, h} in page pixels, so that nothing important hides behind the controls */
   function aim(o, dt, free, on) {
     F = free; k = { o, dt, asp: F.w / F.h, set: { ...set, ...o.set }, ...on }; Object.assign(C, { near: .06, roll: 0, soft: 0, blur: 0 }); C.use.aim(C, k);
+    { const now = `${C.orbit.a} ${C.orbit.b} ${Object.values(k.set)}`; hand = now !== held; held = now; }
     cam.position.copy(C.p); cam.up.set(0, 1, 0); cam.lookAt(C.t); if (C.roll) cam.rotateZ(C.roll);
     /* the angle is meant for the free window; the picture itself covers the whole canvas */
     cam.near = C.near; cam.fov = C.fov * 180 / Math.PI; cam.aspect = k.asp; cam.setViewOffset(F.w, F.h, -F.x, -F.y, on.W, on.H); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
@@ -20,8 +22,12 @@ export function camera(cam, SHOTS) {
     C, aim,
     /* another camera; true when it is not the one already in use */
     pick(id) { const c = SHOTS.find(c => c.id === id) || SHOTS[0]; if (c.shot === C.use) return false; C.use = c.shot; C.own = {}; set = plain(c); this.home(); return true; },
-    /* where the ear is and where its right side points (audio/host.js, listen), as the shot in use has it. Nothing as long as nothing was drawn */
-    ears() { if (!k) return null; C.use.ears(C, k, E); const x = E.t.x - E.p.x, z = E.t.z - E.p.z, n = Math.hypot(x, z) || 1; return { x: E.p.x, y: E.p.y, z: E.p.z, rx: -z / n, rz: x / n }; },
+    /* Where one listens (audio/host.js, listen): where the camera really is. No shot says anything about sound. A camera beside the road (rig: 'road') hears like whoever stands there and faces the road, so that a vehicle passes from one side to the other, however fast the lens follows it; x counts along the road from the line.
+       One that goes along hears the way it looks; x counts from the vehicle's middle. cabin: inside a closed car. hand: the user is moving it just now.  Nothing as long as nothing was drawn */
+    ear() {
+      if (!k) return null; const { V, o } = k, p = C.p, road = C.use.rig === 'road', x = C.t.x - p.x, z = C.t.z - p.z, n = Math.hypot(x, z) || 1, e = V.eye;
+      return { x: road ? wrap(p.x + o.s) : p.x, y: p.y, z: p.z, rx: road ? Math.sign(p.z) || 1 : -z / n, rz: road ? 0 : x / n, road, cabin: !V.meta.bike && !!e && Math.abs(p.x - e[0]) < 1.1 && Math.abs(p.z) < V.half - .1 && p.y > .4 && p.y < V.top, hand };
+    },
     home() { Object.assign(C.orbit, { a: 0, b: 0, zoom: 1 }); C.held = null; },
     /* the finger touches the picture at x, y; then it moves by dx, dy; two fingers move apart by a factor */
     grab(x, y) { if (!k || !C.use.grab) return; ray.setFromCamera({ x: x / k.W * 2 - 1, y: 1 - y / k.H * 2 }, cam); C.use.grab(C, k, ray.ray); },

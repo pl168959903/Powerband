@@ -1,11 +1,11 @@
 /* Engine host: the engine runs in the page until sound is on, then on the audio thread. The only part that touches Web Audio. */
 import { workletSource } from './threads.js';
 import { Core } from '../sim/core.js';
-import { S, dist, emit, place } from '../state.js';
+import { S, dist, emit } from '../state.js';
 import { touch } from '../util.js';
 
 export let sim = null, live = 'page';      // live: page, worklet or script (worklets blocked)
-let ac = null, node = null, gain, walls, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
+let ac = null, node = null, gain, walls, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, wait = 0, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
 export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
 export const setCtl = (o, more) => { Object.assign(S.ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o, ...more }); };
 export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setCtl({ ...S.ctl, ...S.mix }); }
@@ -18,7 +18,7 @@ async function audioOn() {
     ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
     gain = ac.createGain(); walls = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = walls.gain.value = 0;
     const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25 * .9; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off what still gets through
-    /* Volume stage. Straight path: louder than the simulation's own scale; the compressor only catches the tops, less of it at the roadside, where a car going by must swell.
+    /* Volume stage. Straight path: louder than the simulation's own scale; the compressor only catches the tops.
        Phone speaker path: such a speaker plays next to nothing below 400 Hz, and an idle has most of its sound there. So the bass is held back to leave room, the rest comes forward,
        and overtones made from the bass itself carry the beat of the engine into what the speaker can play. Nothing but the engine's own sound goes in */
     const G = v => { const g = ac.createGain(); g.gain.value = v; return g; }, F = (type, f, q = .707) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, comp = (t, k, r, a, l) => { const c = ac.createDynamicsCompressor(); c.threshold.value = t; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = l; return c; }, chain = (...n) => n.reduce((a, b) => (a.connect(b), b));
@@ -55,17 +55,23 @@ export function tick(dt, busy, trace) {
 function take(s) { S.snap = s; if (s.bang > boom) boom = s.bang; if (s.trace) S.trace = s.trace; if (s.cgear !== S.ctl.gear && performance.now() > gearWait) { S.ctl.gear = s.cgear; emit('gear'); } }
 export const takeBang = () => { const b = boom; boom = 0; return b; };      // the strongest backfire since it was last asked for
 
-/* What the ears hear: silencer and body come from this engine's own dimensions (core.js, acoustics). Another engine, or another shot, which stands elsewhere: dip for a moment so that the change does not click */
+/* What the ears hear: silencer and body come from this engine's own dimensions (core.js, acoustics). Another engine, or another shot, which stands elsewhere: dip for a moment so that the change does not click, and wait for the first picture, which says where the ear is */
 export function setPath() {
-  if (!ac) return; const by = place(), sound = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), by]), key = sound + S.cam; if (key === pathKey) return;
-  const first = !pathKey, put = () => { tPath = 0; if (sound !== filled) Core.acoustics(S.cfg, by, ac.sampleRate).forEach((h, i) => fill(paths[i], [h])); filled = sound; const ear = spot || usual(); told = name(ear); send({ road: { by, ear, hold: false, key: Math.random() } }); setOut(); setMute(); };
-  pathKey = key; spot = null; clearTimeout(tPath); if (first) return put(); fade(0, .008); tPath = setTimeout(put, 45);
+  if (!ac) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), S.cam, S.road && S.view !== 'listen']); if (key === pathKey) return;
+  const first = !pathKey; pathKey = key; if (first) return put(); spot = undefined; wait = 12; dip();
 }
-/* Where the ear is: { x ahead of the vehicle's middle, y up, z to its right, rx, rz: where the right ear points }; at the roadside x and z count from the line. The shot in use says so, picture by picture. null: the usual place */
-const usual = () => place() === 'road' ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0 } : null, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() : '';
-export function listen(e) { spot = e; if (!ac || tPath) return; const ear = e || usual(), n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
-/* the straight path or the one for a phone's own speaker; less push at the roadside, so that a car going by still swells */
-export const setOut = now => { if (!ac) return; const r = place() === 'road'; for (const [g, v] of [[flat, S.spk ? 0 : r ? 2.4 : 3.4], [small, S.spk ? (r ? 1.2 : 2.4) : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
+const dip = () => { clearTimeout(tPath); fade(0, .008); tPath = setTimeout(put, 45); }, bank = e => e && e.cabin ? 'in' : 'out';
+function put() {
+  if (spot === undefined && wait-- > 0) { tPath = setTimeout(put, 30); return; } tPath = 0; const ear = spot || usual(), by = bank(ear), sound = by + JSON.stringify(S.cfg); if (sound !== filled) Core.acoustics(S.cfg, by, ac.sampleRate).forEach((h, i) => fill(paths[i], [h]));
+  filled = sound; told = name(ear); send({ road: { ear, hold: false, key: Math.random() } }); setMute();
+}
+/* Where the ear is, picture by picture: where the camera is (view3d/camera.js, ear). Everything else follows from that in core.js, Ears. Without a picture: beside the road, on board, or null, the usual place behind the vehicle */
+const usual = () => S.view === 'listen' && S.road ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0, road: true } : S.seat !== 'in' ? null : S.cfg.mass >= 400 ? Core.SEAT : { x: -.1, y: 1.45, z: 0, rx: 0, rz: 1 }, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() + !!e.road + !!e.cabin + !!e.hand : '';
+/* metres between the road and whoever stands beside it */
+export const beside = () => spot?.road ? Math.abs(spot.z) : dist();
+export function listen(e) { spot = e; if (!ac || tPath) return; const ear = e || usual(); if (!filled.startsWith(bank(ear))) return dip(); const n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
+/* the straight path or the one for a phone's own speaker */
+export const setOut = now => { if (!ac) return; for (const [g, v] of [[flat, S.spk ? 0 : 3.4], [small, S.spk ? 2.4 : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
 /* the direct sound and what goes to the walls */
 const fade = (to, s) => { for (const g of [gain, walls]) g.gain.setTargetAtTime(to, ac.currentTime, s); };
 export const setMute = () => { if (gain) fade(S.muted ? 0 : 1, .03); emit('mute'); };

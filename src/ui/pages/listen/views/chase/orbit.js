@@ -15,14 +15,12 @@ function pose(k, a, b, more, zoom, S = A) {
   S.fov = zoomed(Math.max(clamp(fov, .3, 1.35), Math.min(whole(S.p, S.t, V.box, asp, .96, .96).fov, 2.2)), zoom); return S;
 }
 export default {
-  id: 'out', name: '繞著車看', hear: 'out', edge: .5, zoom: [.7, 5],
+  id: 'out', name: '繞著車看', rig: 'car', edge: .5, zoom: [.7, 5],
   start: ({ V, asp }) => (V.meta.bike ? .42 : .34) * (asp < 1 ? .8 : 1),
   aim(C, k) {
     const { o, time } = k, O = C.orbit, shake = Math.min(1, o.v / 70), ds = pose(k, this.start(k) + O.a, clamp(UPWARD + O.b, ...range(k)), clamp(C.ax * .035, -.25, .35) + shake * .3, O.zoom, C);
     C.fov = ds.fov * (1 + .10 * shake); const q = (shake * .006 + Math.min(1, o.bangs || 0) * .004) * C.p.distanceTo(C.t) / O.zoom; C.t.y += wander(time * 7, 3) * q; C.t.z += wander(time * 6, 8) * q * .7;
   },
-  /* the ear is where the camera is and looks the same way. Zooming only changes the lens, and what the picture does by itself when the vehicle speeds up is not heard */
-  ears(C, k, E) { pose(k, this.start(k) + C.orbit.a, clamp(UPWARD + C.orbit.b, ...range(k)), 0, 1, E); },
   /* the finger takes hold of a point of the vehicle, and the ball turns so that this point stays under it */
   grab(C, { V }, ray) { const q = new T.Vector3(); if (!ray.intersectBox(V.box, q)) ray.closestPointToPoint(C.t, q).sub(C.t).setLength(V.half).add(C.t); C.held = q; },
   turn(C, k, dx, dy, pix) {

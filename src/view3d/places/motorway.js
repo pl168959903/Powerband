@@ -11,7 +11,7 @@ export default {
     sky: [.30, .40, .60], horizon: [.92, .72, .50], ground: [.10, .085, .06], above: [[.42, .52, .66], [.19, .29, .50], [.095, .145, .26]], glow: [[1.5, .82, .34], [3, 2, 1]]
   },
   fog: .0011, back: [.13, .14, .145], exposure: 1.42,
-  camera: { height: z => Math.max(1.35, z * .21) },
+  camera: { lane: [-8, 5.1], height: z => Math.max(1.35, z * .21) },
   build
 };
 function build() {

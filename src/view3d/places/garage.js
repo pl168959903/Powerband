@@ -7,7 +7,7 @@ export default {
   sound: { dry: .85, wet: .5, tail: .9, echo: [[7, .8], [13, .6], [23, .45], [31, .3]] },
   lamps: { high: 2.62, long: 1.25, share: .62, body: { strong: 1.3, high: 2.6, long: 1.2 } },
   fog: .005, haze: [.13, .14, .145], back: [.13, .14, .145], exposure: 1.3, mirror: true,      // mirror: the floor reflects the vehicle, softly
-  camera: { far: 3.05, height: () => 1.45, side: [-7.8, 7.8], ceiling: 2.5 },
+  camera: { lane: [-3.2, 3.2], far: 3.05, height: () => 1.45, side: [-7.8, 7.8], ceiling: 2.5 },
   build
 };
 function build() {

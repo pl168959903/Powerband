@@ -1,8 +1,8 @@
 /* 衝線: the run past the listener. It belongs to the view Flyby and to nothing else; it ends when that view is left. */
-import { live, send, setCtl } from '../../../../../audio/host.js';
+import { beside, live, send, setCtl } from '../../../../../audio/host.js';
 import { ensureRunning, gearKmh, inSpeed, throttle } from '../../../../../drive.js';
 import { Core } from '../../../../../sim/core.js';
-import { S, cam, dist, emit, on } from '../../../../../state.js';
+import { S, cam, emit, on } from '../../../../../state.js';
 import { clamp } from '../../../../../util.js';
 
 let lastS = 0, tHold = 0;
@@ -23,7 +23,7 @@ const here = () => S.view === 'listen' && !!cam().group.actions?.includes(dash);
 export function boot() {
   on('hands', hand); on('halt', () => end(1)); for (const e of ['view', 'ear', 'cfg']) on(e, () => { if (S.dash && !here()) end(); });
   on('frame', s => {
-    if (here() && lastS < 0 && s.s >= 0 && s.s < 30 && s.v > 3) S.linePass = { v: s.v, up: Core.pitch(-60, s.v, dist()), dn: Core.pitch(60, s.v, dist()) }; lastS = s.s;
+    if (here() && lastS < 0 && s.s >= 0 && s.s < 30 && s.v > 3) S.linePass = { v: s.v, up: Core.pitch(-60, s.v, beside()), dn: Core.pitch(60, s.v, beside()) }; lastS = s.s;
     if (S.dash && S.dash.go && performance.now() - S.dash.t > 900 && s.s > clamp(s.v * 5, 70, 270)) end();
   });
 }

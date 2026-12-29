@@ -35,5 +35,5 @@ export default function () {
     const up = e => { if (held.delete(e.pointerId)) grab(); }; sceneCv.addEventListener('pointerup', up); sceneCv.addEventListener('pointercancel', up); sceneCv.addEventListener('dblclick', () => scene3 && scene3.home());
     sceneCv.addEventListener('wheel', e => { if (!scene3 || !cam().shot.zoom) return; e.preventDefault(); scene3.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .04 : e.ctrlKey ? .01 : .0015))); }, { passive: false }); }
   on('gfx', () => { if (scene3) scene3.cap(S.gfx === 'save' ? .6 : 1); });
-  on('frame', (s, dt, now) => { let ear = null; if (S.view === 'listen') { if (drawScene(s, dt, now)) ear = scene3.ears(); else drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); listen(ear); });      // the ear goes where the picture is seen from; without a picture it is at its usual place
+  on('frame', (s, dt, now) => { let ear = null; if (S.view === 'listen') { if (drawScene(s, dt, now)) ear = scene3.ear(); else drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); listen(ear); });      // the ear goes where the picture is seen from; without a picture it is at its usual place
 }

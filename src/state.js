@@ -25,17 +25,15 @@ export const emit = (name, ...a) => { let ok = true; for (const f of ears[name] 
 export const byId = id => S.cars.find(p => p.id === id);
 export function begin(cars, first, places, cams) { Object.assign(S, { cars, first, places, cams }); S.preset = byId(first); S.cfg = copy(S.preset.cfg); }
 export const same = () => JSON.stringify(S.cfg) === JSON.stringify(S.preset.cfg);
-/* the view in use: { id, shot, group, settings }. Another one brings with it the way one listens (hear): at the roadside, going along outside, or on board. The last one that goes along is kept for the other pages, where nobody stands at the roadside. Where exactly the ear is, the shot says by itself (ears, see README.md) */
+/* the view in use: { id, shot, group, settings }. Its shot says where the camera is mounted (rig): beside the road, or on the vehicle or something that goes along with it. How that sounds is worked out from where the camera is (view3d/camera.js, ear). seat: whether the last one that went along was on board; the other pages, which have no picture, go on listening from there */
 export const cam = () => S.cams.find(c => c.id === S.cam);
-export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0], { hear } = c.shot; S.cam = c.id; S.road = hear === 'road'; if (!S.road) S.seat = hear; }
+export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0], { rig, inside } = c.shot; S.cam = c.id; S.road = rig === 'road'; if (!S.road) S.seat = inside ? 'in' : 'out'; }
 /* the settings of the view in use. A value is what the user has set, or else the default, which may depend on the vehicle: then car says what it can do (drive.js) */
 export const setting = id => cam().settings.find(q => q.id === id), allSettings = () => [...new Map(S.cams.flatMap(c => c.settings).map(q => [q.key, q])).values()];
 export const valueOf = (q, car) => S.opt[q.key] ?? (typeof q.value === 'function' ? q.value(car) : q.value);
 export function setOpt(q, v) { if (v === q.value) delete S.opt[q.key]; else S.opt[q.key] = v; }
-/* metres from the road to the listener: the setting d of a view at the roadside */
+/* metres from the road to whoever stands beside it, where there is no picture that shows it: the setting d of a shot, if it has one */
 export const dist = () => { const q = setting('d'); return q ? valueOf(q) : 5; };
-/* how one listens: going along outside the vehicle, on board, or (only while that view is open) at the roadside */
-export const place = () => S.road && S.view === 'listen' ? 'road' : S.seat;
 export const litres = () => (S.cfg.rotors || S.cfg.cyl.length) * Core.swept(S.cfg) / 1e3;      // a rotary is counted by one chamber per rotor, as its makers do
 export const layName = () => S.cfg.rotors ? ['單', '雙', '三', '四'][S.cfg.rotors - 1] + '轉子' : S.cfg.layout === 'I' ? (S.cfg.cyl.length === 1 ? '單缸' : `直列 ${S.cfg.cyl.length} 缸`) : S.cfg.layout === 'V' ? `V${S.cfg.cyl.length} ${S.cfg.vee}°` : `水平對臥 ${S.cfg.cyl.length} 缸`;
 /* units: torque factor, its name, power factor, its name, decimals */

@@ -56,6 +56,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 /* choices with a picture */
 .thumbs{display:flex;gap:10px;margin:0 -14px;padding:8px 14px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}.thumbs::-webkit-scrollbar{display:none}
 .thumbs button{flex:1 0 96px;max-width:132px;min-height:0;padding:0;border:0;background:none;color:var(--mut);line-height:24px}.thumbs button[aria-pressed=true]{background:none;color:var(--ink)}
+.thumbs:has(:nth-child(4)) button{flex-basis:90px}/* the fourth looks in at the edge: there is more */
 .thumbs canvas{display:block;width:100%;aspect-ratio:120/76;margin-bottom:4px;border-radius:var(--r);background:var(--p2);box-shadow:0 0 0 0 var(--ink);transition:box-shadow var(--quick)}.thumbs [aria-pressed=true] canvas{box-shadow:0 0 0 2px var(--ink)}
 #app:not(.scene) .thumbs canvas{display:none}#app:not(.scene) .thumbs button{min-height:var(--h);border:1px solid var(--line);background:var(--p2)}#app:not(.scene) .thumbs [aria-pressed=true]{background:var(--ink);color:#000}
 table{border-collapse:collapse;width:100%;font-family:var(--num);font-variant-numeric:tabular-nums}th,td{padding:6px 10px 6px 0;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}th{font-weight:500;font-size:var(--t1);color:var(--mut)}td{font-size:var(--t2);font-weight:600}.name{text-align:left;color:var(--mut)}
@@ -188,7 +189,7 @@ dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:10
 #app .brand,#appChip{display:none}#newVer{top:78px}.v{padding-top:4px;gap:12px}#v-listen{padding:var(--bar) var(--gut) 14px}.kit{justify-content:center}.acts{margin-left:0}.kit>.glass.glass:not(:first-of-type){width:auto;padding:0 14px}.kit>.glass.glass:not(:first-of-type) span{display:block}.kit.top{justify-content:flex-start}#v-data .kit{display:none}.scene #v-listen>#roadCv{left:50%;width:min(900px,100% - 2*var(--gut));transform:translateX(-50%);bottom:68px}
 .tabs,.narrow{display:none}.panes{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}#v-load{max-width:760px;margin:0 auto;padding-top:24px;gap:20px}#v-data{grid-template-rows:fit-content(55%) minmax(0,1fr)}
 .pane{display:flex;gap:12px}.pane h2{display:block}figcaption{display:block}.charts figure{display:flex}
-#v-engine .kit{bottom:14px}.peaks{font-size:var(--t3);gap:0 32px}.peaks span:nth-child(3){display:inline}.peaks b{font-size:var(--t5)}.legend{gap:0 24px}
+.kit .pictures{width:max-content;max-width:100%}#v-engine .kit{bottom:14px}.peaks{font-size:var(--t3);gap:0 32px}.peaks span:nth-child(3){display:inline}.peaks b{font-size:var(--t5)}.legend{gap:0 24px}
 #deck{display:grid;grid-template:"ign brk rev gear shift thr" 96px/84px minmax(0,1fr) minmax(0,2.6fr) 92px minmax(0,1.4fr) minmax(0,1.3fr);gap:0 14px;padding:12px var(--gut) 14px}#gauge,#pads{display:contents}#ign{grid-area:ign}#gearBtn{grid-area:gear;gap:4px}#gearBtn output{font-size:var(--t6)}
 #rev{grid-area:rev;padding:0 6px}#shift{flex-direction:row}#dn{order:-1}#p-drive{right:calc(var(--gut) + 20%)}
 .track{height:18px}.nums{font-size:var(--t3);line-height:48px}.nums output{font-size:var(--t6)}
@@ -196,6 +197,9 @@ dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:10
 dialog{margin:auto;width:min(620px,92vw);height:min(760px,88vh);border:1px solid var(--line);border-radius:var(--r2);background:var(--p1);padding:14px 18px}}
 @media(min-width:900px) and (min-height:501px) and (hover:hover){.pad kbd{display:inline-block;position:relative;margin-top:4px;background:#0006}}
 @media(max-width:899px){#real thead{display:none}#real,#real tbody{display:grid}#real tbody{grid-template-columns:1fr 1fr;gap:0 18px}#real tr{display:grid;grid-template-columns:auto auto;justify-content:space-between;border-bottom:1px solid var(--grid);padding:3px 0}#real td{border:0;padding:0;line-height:1.25;text-align:left}#real td.name{grid-column:1/-1;font-size:var(--t1);line-height:1.35}#real td+td::before{content:"公布 ";font-size:var(--t1);font-weight:500;color:var(--mut)}#real td+td+td::before{content:"模擬 "}#real td+td+td{text-align:right}}
+/* narrow: the row has up to five buttons, and the last one must not be pushed out */
+@media(max-width:380px),(orientation:landscape) and (max-height:500px) and (max-width:780px){.kit{gap:6px}.kit>.glass:first-of-type{padding:0 12px}.kit>.glass:first-of-type .turn{display:none}.acts .primary{min-width:72px}}
+@media(orientation:landscape) and (max-height:500px) and (max-width:700px){.kit{gap:4px}.kit>.glass.glass:first-of-type{width:var(--h);padding:0}.kit>.glass:first-of-type span{display:none}.acts .primary{min-width:60px;padding:0 8px}}
 @media(max-width:380px){#real td{font-size:var(--t1)}#laySeg button{padding:0 3px;font-size:var(--t1)}.row{column-gap:10px}}
 /* whoever has asked the device for less movement gets none */
 @media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
