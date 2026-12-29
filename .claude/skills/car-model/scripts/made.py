@@ -1,6 +1,9 @@
-"""新做的零件，給造型程式 import（公釐；輪子以輪軸為原點、繞 z 軸）。回傳 (點, 面)。
-輪胎 tyre、輪圈外環 rim＋lathe、碟盤 reardisc、齒盤 sprocket、螺帽 nut、任意剖面旋轉 lathe、任意外形擠出 extr。尺寸和花紋照那台車改。
-做完一定跑 back.py：lathe 的剖面走反了，整個零件會朝內，在網站上是透的。"""
+"""新做的零件，給 cars/<車>/做法.py 用。尺寸全部是參數，預設值從輪胎規格和直徑推算；沒有哪一台車的數字寫死在這裡。公釐；輪子以輪軸為原點、繞 z 軸，右邊 +z。
+回傳 (點, 面)。做完跑 back.py：剖面走反了，整個零件會朝內，在網站上是透的
+  size('200/55R17') → 半徑、寬、輪圈寬…      tyre 輪胎（花紋 PATTERN 或自己給）  rim＋rimlathe 輪圈外環
+  disc 碟盤   sprocket 齒盤   nut 螺帽   lathe 任意剖面轉一圈   extr 任意外形擠出
+  放到車上：turn 旋轉件  post 板子或柱子  plane＋panel 貼在一個平面上  drape 貼在表面的細線
+  整組：gauge 指針錶  screen 螢幕  reservoir 油壺  damper 轉向阻尼  mirror 鏡面  lamp 圓燈  plate 車牌"""
 import numpy as np, trimesh; from shapely.geometry import Polygon, Point, LineString; from shapely.ops import unary_union; from shapely import affinity
 from scipy.interpolate import PchipInterpolator as PC
 def lathe(prof,n=180,closed=False):
@@ -14,45 +17,58 @@ def rounded(p,r=2.,n=4):
         u,v=a-b,c-b; lu,lv=np.linalg.norm(u),np.linalg.norm(v); d=min(r,lu*.45,lv*.45); A,B=b+u/lu*d,b+v/lv*d
         for t in np.linspace(0,1,n): o.append((1-t)**2*A+2*t*(1-t)*b+t*t*B)
     return np.array(o+[p[-1]])
-def tyre(R,hw,seat=229,front=True,N=13,px=1.6):
-    """胎面是真的溝紋：左右各一組長弧溝，外側加短溝。hw 半寬"""
-    crown=.30 if front else .235; zt=hw*.985
-    # 截面：胎唇 → 胎側最寬 → 胎肩 → 胎面正中
-    shape=[(hw*.86 if front else hw*.80,seat-1.5),(hw*.93,seat+4),(hw,seat+(R-seat)*.38),(hw*.985,seat+(R-seat)*.55)]
-    q=np.array(shape); arc=[]; z0,r0=shape[-1]
-    for t in np.linspace(0,1,40)[1:]:
-        a=t*np.pi/2; e=1.72 if front else 1.95; arc.append((z0*np.cos(a)**(2/e),r0+(R-r0)*np.sin(a)**(2/e)))
-    h=np.r_[q,arc]; prof=np.r_[h,(h*[-1,1])[::-1][1:]]; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(prof,axis=0),axis=1))]; m=int(s[-1]/px); u=np.linspace(0,s[-1],m); p=np.c_[np.interp(u,s,prof[:,0]),np.interp(u,s,prof[:,1])]
-    # 平滑截面
+import re
+def size(t,kind='bike',rimw=None):
+    """'200/55R17'、'110/70-13'、'130/90B16' → R 外徑的一半、hw 半寬、lip 輪圈邊緣半徑、W 輪圈寬（公釐）。輪圈寬沒給就用常見搭配，吋"""
+    w,a,r=(float(x) for x in re.match(r'(\d+)/(\d+)\D+([\d.]+)',str(t)).groups()); W=rimw or round(w/25.4*(.88 if kind=='car' else .75)*2)/2; return dict(R=r*12.7+w*a/100,hw=w/2,lip=r*12.7+13.1,W=W*25.4)
+# 花紋：每組溝是 (起點, 終點, 往後斜幾弧度, 錯開幾分之一節, 寬, 深)，起點終點是離中線多遠（半寬的倍數）。N 一圈幾節；ribs 是繞一圈的直溝 (位置, 寬, 深)；round 截面有多圓（2＝圓，越大越平）；shoulder 胎肩多高
+PATTERN={
+ '運動前':dict(N=11,groove=[(.10,.66,.30,0,5.2,3.6),(.30,.80,.16,.52,4.2,3.2),(.80,.93,.03,.30,3.2,2.)],dir=1,round=1.72),
+ '運動後':dict(N=12,groove=[(.10,.66,.30,0,6.4,3.6),(.30,.80,.16,.52,5.4,3.2),(.80,.93,.03,.30,3.2,2.)],dir=-1,round=1.95),
+ '旅行':dict(N=16,groove=[(.05,.55,.26,0,5,4.5),(.35,.92,.20,.5,5,4.2)],ribs=[(0,5,4.5)],dir=1,round=1.85),
+ '經典':dict(N=30,groove=[(.18,.60,.05,0,4,4.5),(.52,.95,-.04,.5,4.5,4.5)],ribs=[(0,3.5,4.5),(.30,3.5,4.5)],dir=1,round=1.9),
+ '速克達':dict(N=20,groove=[(.12,.70,.16,0,4,4),(.55,.94,.08,.5,4,4)],ribs=[(0,4,4)],dir=1,round=2.),
+ '汽車':dict(N=54,groove=[(.10,.30,.02,0,2.2,5),(.66,.99,.015,.5,3.2,5)],ribs=[(.14,9,7),(.52,9,7)],dir=1,round=5.5,shoulder=.60)}
+def tyre(t,pattern='運動前',px=2.,bead=None,kind='bike',rimw=None,**over):
+    """輪胎，胎面是真的溝紋。t 是規格字串或 size() 的結果；over 可以改 PATTERN 的任何一項"""
+    z=t if isinstance(t,dict) else size(t,kind,rimw); q={**PATTERN[pattern],**over}; R,hw,seat=z['R'],z['hw'],z['lip']; bead=bead or min(z['W']/2+6,hw*.97); H=R-seat; sh=q.get('shoulder',.55); z0=hw*.985; r0=seat+H*sh; e=q['round']
+    t_=np.linspace(0,1,40)[1:]*np.pi/2; h=np.r_[[(bead,seat-1.5),(max(hw*.93,bead),seat+min(4,H*.1)),(hw,seat+H*.38),(z0,r0)],np.c_[z0*np.cos(t_)**(2/e),r0+(R-r0)*np.sin(t_)**(2/e)]]
+    prof=np.r_[h,(h*[-1,1])[::-1][1:]]; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(prof,axis=0),axis=1))]; u=np.linspace(0,s[-1],int(s[-1]/px)); p=np.c_[np.interp(u,s,prof[:,0]),np.interp(u,s,prof[:,1])]
     for _ in range(6): p[1:-1]=(p[:-2]+2*p[1:-1]+p[2:])/4
-    n=int(2*np.pi*R/px); V,F=lathe(p,n); r=np.hypot(V[:,0],V[:,1]); th=np.arctan2(V[:,1],V[:,0]); z=V[:,2]; az=np.abs(z)/hw; side=z>0; P=2*np.pi/N; dirn=1 if front else -1
-    def groove(z0,z1,sweep,phase,w,depth,bend=.5):
-        """從離中線 z0 到 z1（半寬的倍數），往後斜 sweep 弧度"""
-        t=np.clip((az-z0)/(z1-z0),0,1); c=phase+dirn*sweep*(t**(1+bend)); d=(th-c+P/2)%P-P/2; ds=np.abs(d)*r; slope=sweep*(1+bend)*t**bend/((z1-z0)*hw); dist=ds/np.sqrt(1+(slope*r)**2)
-        over=np.maximum(z0-az,az-z1)*hw; dist=np.where(over>0,np.hypot(dist,over),dist); return depth*np.clip((w/2+.9-dist)/1.3,0,1)
-    off=np.where(side,0,P/2); th0=th; th=th+off
-    D=np.maximum.reduce([groove(.10,.66,.30,0,5.2 if front else 6.4,3.6),groove(.30,.80,.16,P*.52,4.2 if front else 5.4,3.2),groove(.80,.93,.03,P*.30,3.2,2.)])
-    D*=np.clip((r-(R-(R-seat)*.50))/4,0,1)
-    # 胎側的細環線
-    rs=(r<R-(R-seat)*.47)&(az>.7); ring=.45*(np.abs((r-seat-9)%14-7)<.8)*rs
-    f=(r-D-ring)/r; V[:,0]*=f; V[:,1]*=f; return V,F[:,::-1]
-def rim(W,rin,lip=229,stripe=True):
-    """輪圈外環：左右法蘭＋看得見的內圈面。W 法蘭內距"""
-    h=W/2; o=[(h+7,lip-9),(h+7.2,lip-2.5),(h+5,lip),(h+2,lip-.5),(h,lip-4),(h-1,217.5),(h-14,215.5)]   # 外側（輪胎壓住的一面）
-    i=[(h+6.2,lip-13),(h+3,207.5),(h-3,205),(h*.62,rin+5.5),(h*.36,rin+.6),(0,rin)]
-    a=np.array(i[::-1]+o); left=(a*[-1,1])[::-1][:-1]; prof=rounded(np.r_[left,a],2.2,5); return prof
+    V,F=lathe(p,int(2*np.pi*R/px)); r=np.hypot(V[:,0],V[:,1]); az=np.abs(V[:,2])/hw; P=2*np.pi/q['N']; th=np.arctan2(V[:,1],V[:,0])+np.where(V[:,2]>0,0,P/2); D=np.zeros(len(V))
+    for a,b,sweep,ph,w,dep in q['groove']:
+        x=np.clip((az-a)/(b-a),0,1); d=np.abs((th-(P*ph+q['dir']*sweep*x**1.5)+P/2)%P-P/2)*r; slope=sweep*1.5*x**.5/((b-a)*hw); d=d/np.sqrt(1+(slope*r)**2); o=np.maximum(a-az,az-b)*hw; d=np.where(o>0,np.hypot(d,o),d); D=np.maximum(D,dep*np.clip((w/2+.9-d)/1.3,0,1))
+    for a,w,dep in q.get('ribs',()): D=np.maximum(D,dep*np.clip((w/2+.9-np.abs(az-a)*hw)/1.3,0,1))
+    D*=np.clip((r-(R-H*.50))/4,0,1); ring=.45*(np.abs((r-seat-9)%14-7)<.8)*((r<R-H*.47)&(az>.7)); f=(r-D-ring)/r; V[:,0]*=f; V[:,1]*=f; return V,F[:,::-1]
+def rim(t,inner=None,stripe=None,n=300,kind='bike',rimw=None):
+    """輪圈外環：左右法蘭＋看得見的內圈面。inner 最裡面的半徑；stripe=(內,外) 離邊緣幾公釐：那一圈另外回傳，貼邊條的顏色。回傳 (點, 面, 邊條的面)"""
+    z=t if isinstance(t,dict) else size(t,kind,rimw); h=z['W']/2; L=z['lip']; rin=inner or L-37
+    o=[(h+7,L-9),(h+7.2,L-2.5),(h+5,L),(h+2,L-.5),(h,L-4),(h-1,L-11.5),(h-14,L-13.5)]; i=[(h+6.2,L-13),(h+3,L-21.5),(h-3,L-24),(h*.62,rin+5.5),(h*.36,rin+.6),(0,rin)]; a=np.array(i[::-1]+o); p=rounded(np.r_[(a*[-1,1])[::-1][:-1],a],2.2,5)
+    V,F=lathe(p,n); F=F[:,::-1]; m=len(p); zr=(p[:-1]+p[1:])/2; g=(np.abs(zr[:,0])>h+1.5)&(zr[:,1]>L-stripe[0])&(zr[:,1]<L-stripe[1]) if stripe else np.zeros(m-1,bool); g=np.tile(g[np.tile(np.arange(m-1),n)],2); return V,F[~g],F[g]
+def outward(V,F):
+    """封閉的零件：面一律朝外"""
+    T=V[F]-V.mean(0); return V,(F if (T[:,0]*np.cross(T[:,1],T[:,2])).sum()>0 else F[:,::-1])
 def extr(poly,t,z=0): m=trimesh.creation.extrude_polygon(poly,t); V=np.array(m.vertices); V[:,2]+=z-t/2; return V,np.array(m.faces)
 def ringpoly(ri,ro,n=240): return Point(0,0).buffer(ro,quad_segs=n//4).difference(Point(0,0).buffer(ri,quad_segs=n//4))
 def pt(r,a): return r*np.cos(np.radians(a)),r*np.sin(np.radians(a))
-def reardisc():
-    """後碟 250：銀色外環有孔，黑色內盤 5 爪"""
-    hole=[Point(*pt(r,a*15+o)).buffer(3.1,quad_segs=5) for r,o in ((117.5,0),(110.5,5),(103.5,10)) for a in range(24)]; ring=ringpoly(95,125).difference(unary_union(hole)); cut=[Point(*pt(95,a*45+22.5)).buffer(7,quad_segs=6) for a in range(8)]; ring=ring.difference(unary_union(cut))
-    arms=unary_union([affinity.rotate(Polygon([(55,-9),(96,-7),(96,7),(55,9)]),a*45,origin=(0,0)) for a in range(8)]); car=unary_union([ringpoly(40,66),arms]).buffer(3).buffer(-3)
-    but=[(lambda V,F:(V+np.r_[pt(93,a*45),0],F))(*lathe(rounded([(-5.2,0.01),(-5.2,7.2),(5.2,7.2),(5.2,.01)],1),20)) for a in range(8)]; return extr(ring,5),extr(car,5.4),but
-def sprocket(n=44,pitch=15.875,k=1.):
-    """後齒盤 44 齒（鏈條 525），有減重孔"""
-    R=pitch/2/np.sin(np.pi/n); a=np.arange(n)*2*np.pi/n; ro=R+3.8; roll=[Point(R*np.cos(x+np.pi/n),R*np.sin(x+np.pi/n)).buffer(5.3,quad_segs=5) for x in a]; tooth=Point(0,0).buffer(ro,quad_segs=90).difference(unary_union(roll)); tip=unary_union([Polygon([(0,0)]+[(np.cos(x+d)*(ro+2 if d in(-.016,.016) else R-2),np.sin(x+d)*(ro+2 if d in(-.016,.016) else R-2)) for d in (-.0714,-.045,-.016,.016,.045,.0714)]) for x in a]); g=tooth.intersection(tip)
-    slot=unary_union([affinity.rotate(affinity.scale(Point(0,0).buffer(1,quad_segs=10),4.2,9.5),x*30).buffer(0) if 0 else affinity.translate(affinity.rotate(affinity.scale(Point(0,0).buffer(1,quad_segs=10),4.0,10.),x*30,origin=(0,0)),*pt(97,x*30)) for x in range(12)]); g=g.difference(slot).difference(Point(0,0).buffer(80,quad_segs=60)); return extr(g,6.)
+def disc(D,band=30,t=5,holes=(7.5,14.5,21.5),count=24,hole=3.1,notch=8,arms=8,hub=(40,66),buttons=8,hat=None,vent=False):
+    """碟盤。D 外徑，band 外環多寬，holes 是孔離外緣多遠、每圈 count 個；arms 內盤幾爪（0＝沒有內盤），hub 內盤中心的內外半徑，buttons 浮動扣。汽車用 hat=(半徑, 深)＋vent=True（兩片中間有縫）。回傳 外環、內盤、扣子的清單，沒有的是空的"""
+    R=D/2; ri=R-band; k=360/max(count,1); H=[Point(*pt(R-r,a*k+j*k/3)).buffer(hole,quad_segs=5) for j,r in enumerate(holes) for a in range(count)]; g=ringpoly(ri,R).difference(unary_union(H)) if H else ringpoly(ri,R)
+    if notch: g=g.difference(unary_union([Point(*pt(ri,(a+.5)*360/notch)).buffer(7,quad_segs=6) for a in range(notch)]))
+    if vent: a,b=extr(g,t*.3,t*.35),extr(g,t*.3,-t*.35); v,f=outward(*lathe([(-t*.21,R-6),(t*.21,R-6),(t*.21,ri+3),(-t*.21,ri+3)],120,True)); out=(np.r_[a[0],b[0],v],np.r_[a[1],b[1]+len(a[0]),f+len(a[0])+len(b[0])])
+    else: out=extr(g,t)
+    inn=[]
+    if hat: r,dep=hat; inn=[outward(*lathe(rounded([(-t/2,ri+2),(-t/2,r),(dep,r),(dep,hub[0]),(dep-5,hub[0]),(dep-5,r-6),(-t/2+5,r-6),(-t/2+5,ri+2)],1.2),160,True))]
+    elif arms: w=np.pi*2*hub[1]/arms/2.6*.9; inn=[extr(unary_union([ringpoly(*hub)]+[affinity.rotate(Polygon([(hub[1]-11,-w/2),(ri+1,-w*.39),(ri+1,w*.39),(hub[1]-11,w/2)]),a*360/arms,origin=(0,0)) for a in range(arms)]).buffer(3).buffer(-3),t+.4)]
+    but=[]
+    if buttons: v,f=lathe(rounded([(-t/2-2.7,.01),(-t/2-2.7,7.2),(t/2+2.7,7.2),(t/2+2.7,.01)],1),20); but=[(v+np.r_[pt(ri-2,a*360/buttons),0],f) for a in range(buttons)]
+    return out,inn,but
+CHAIN={'415':12.7,'420':12.7,'428':12.7,'520':15.875,'525':15.875,'530':15.875}
+def sprocket(teeth,chain='525',bore=80,slots=12,t=6.):
+    """後齒盤：齒數、鏈條號數、中間的孔、減重孔幾個"""
+    p=CHAIN[str(chain)]; n=teeth; R=p/2/np.sin(np.pi/n); a=np.arange(n)*2*np.pi/n; k=p/15.875; ro=R+3.8*k; roll=[Point(R*np.cos(x+np.pi/n),R*np.sin(x+np.pi/n)).buffer(5.3*k,quad_segs=5) for x in a]; W=2*np.pi/n/.1428; tip=unary_union([Polygon([(0,0)]+[(np.cos(x+d*W)*r,np.sin(x+d*W)*r) for d,r in ((-.0720,R-2),(-.045,R-2),(-.016,ro+2),(.016,ro+2),(.045,R-2),(.0720,R-2))]) for x in a]); g=Point(0,0).buffer(ro,quad_segs=90).difference(unary_union(roll)).intersection(tip).difference(Point(0,0).buffer(bore,quad_segs=60)); h=(R-bore)/2
+    if slots and h>8: g=g.difference(unary_union([affinity.translate(affinity.rotate(affinity.scale(Point(0,0).buffer(1,quad_segs=10),4,h-5.65),x*360/slots,origin=(0,0)),*pt((R+bore)/2+1.35,x*360/slots)) for x in range(slots)]))
+    return extr(g,t)
 def nut(r=8,h=8,n=6):
     V,F=lathe(rounded([(0,r*1.25),(1.6,r*1.25),(1.6,r),(h,r),(h,.01)],.7,3),n*4); return V,F
 # ---- 擺到車上：add(物件, 材質, 點, 面) 由造型程式自己定，w 是 mesh.W
@@ -66,7 +82,6 @@ def panel(poly,c,n,u,h,z0,t=None):
     if t: V_,F_=extr(poly,t,z0-t/2)
     else: V2,F_=triangulate_polygon(poly,engine='earcut'); V_=np.c_[V2,np.full(len(V2),z0)]
     R=np.c_[h,u,n]; return c+V_@R.T,(F_ if np.linalg.det(R)>0 else F_[:,::-1])
-rr=lambda a,b,r:Polygon([(-a/2+r,-b/2+r),(a/2-r,-b/2+r),(a/2-r,b/2-r),(-a/2+r,b/2-r)]).buffer(r,quad_segs=6)
 # 貼在表面上的線條
 def drape(add,w,view,path,wd,node,m,sel,px=.35,n_=90,cols=5,lift=1.3):
     """貼在表面上的細線：path 是 view 方向看的折線，wd 是各點的寬度，lift 浮起幾公釐（減面後才不會被蓋住）"""
@@ -79,4 +94,39 @@ def turn(add,node,m,prof,at,axis,n_=48):
     a=np.array(axis,float); a/=np.linalg.norm(a); e=np.array([0,1,0.]) if abs(a[1])<.9 else np.array([1,0,0.]); b=np.cross(e,a); b/=np.linalg.norm(b); R=np.c_[b,np.cross(a,b),a]; v,f_=lathe(np.array(prof,float),n_); c0=v.mean(0)*[0,0,1]; T=v[f_]; o=(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])*(T.mean(1)-c0)).sum(); add(node,m,np.array(at,float)+v@R.T,f_ if o>0 else f_[:,::-1])
 def post(add,node,m,poly,at,axis,t):
     a=np.array(axis,float); a/=np.linalg.norm(a); e=np.array([1,0,0.]); e=e-a*(a@e); e/=np.linalg.norm(e); b=np.cross(a,e); R=np.c_[e,b,a]; v,f_=extr(poly,t,t/2); add(node,m,np.array(at,float)+v@R.T,f_ if np.linalg.det(R)>0 else f_[:,::-1])
+rr=lambda a,b,r:Polygon([(-a/2+r,-b/2+r),(a/2-r,-b/2+r),(a/2-r,b/2-r),(-a/2+r,b/2-r)]).buffer(r,quad_segs=6)
 rod=lambda a,b,r,c=1.: rounded([(a,.01),(a,r),(b,r),(b,.01)],c)
+def notch(r,k_=28): a=np.linspace(0,2*np.pi,k_*4,endpoint=False); q=np.where(np.arange(len(a))%4<2,r,r*.955); return Polygon(np.c_[q*np.cos(a),q*np.sin(a)])
+def cham(a,b,q,at=(0,0)): return affinity.translate(Polygon([(-a/2+q,-b/2),(a/2-q,-b/2),(a/2,-b/2+q),(a/2,b/2-q),(a/2-q,b/2),(-a/2+q,b/2),(-a/2,b/2-q),(-a/2,-b/2+q)]).buffer(-.8).buffer(.8,quad_segs=4),*at)
+# ---- 整組的零件。pl=(中心, 朝外, 往上, 往右) 是 plane() 的結果；位置都用這個平面上的 (右, 上) 公釐
+def gauge(add,node,pl,at,r,ring=None,cut=None,lamps=(),z=0.):
+    """指針錶的框：at 指針軸心、r 錶面半徑、ring=(中心偏移, 半徑) 外框；cut 錶面右邊切齊的位置（D 形窗）；lamps=[(角度, 寬, 高, 材質)…] 排在外框上。錶面和指針由網站畫。回傳 (軸心, 朝外, 仰角)，給 #儀表=1 和 clocks"""
+    c,n,u,h=pl; t=c-u*0; pa=lambda m,poly,z0,th=None: add(node,m,*panel(poly,t,n,u,h,z+z0,th)); at=np.array(at,float); dx,R=ring or (0,r+7); cen=at+[dx,0]; win=Point(*at).buffer(r,quad_segs=24)
+    if cut is not None: win=win.intersection(Polygon([(at[0]-2*r,at[1]-2*r),(at[0]+cut,at[1]-2*r),(at[0]+cut,at[1]+2*r),(at[0]-2*r,at[1]+2*r)]))
+    g=Point(*cen).buffer(R,quad_segs=30); pa('儀表框',g.difference(win),15,6); pa('儀表框',g.buffer(-1.3).difference(win.buffer(1.2)),15.9,2); pa('平黑',win.buffer(1),10.4,2); q=(r+R)/2-.25
+    for an,b,d,m in lamps: x=np.radians(an); pa(m,affinity.translate(affinity.rotate(rr(b,d,1.4),-an,origin=(0,0)),cen[0]+q*np.sin(x),cen[1]+q*np.cos(x)),16.3,1.2)
+    return t+n*(z+11.6)+h*at[0]+u*at[1],n,float(np.degrees(np.arcsin(n[1])))
+def screen(add,node,pl,at,w,h_,frame=5.5,corner=8,view=None,z=0.):
+    """彩色螢幕：w×h 是外框；view=(寬, 高, 右, 上) 會亮的範圍，內容由網站畫"""
+    c,n,u,h=pl; fx,fy=frame if isinstance(frame,tuple) else (frame,frame); pa=lambda m,poly,z0,th=None: add(node,m,*panel(poly,c,n,u,h,z+z0,th)); q=lambda a,b,cr:cham(w-2*a,h_-2*b,max(cr,1.5),at); vw,vh,vx,vy=view or (w-2*fx-8,h_-2*fy-8,0,0)
+    pa('儀表框',q(0,0,corner).difference(q(fx,fy,corner/2)),17.4,9); pa('儀表框',q(1.2,1.2,corner*.925).difference(q(fx-1,fy-1,corner*.55)),18.2,2); pa('亮黑',q(fx-.6,fy-.6,corner*.375),14.4,2); pa('site:dash',affinity.translate(rr(vw,vh,1),at[0]+vx,at[1]+vy),14.8); return c+n*(z+14.8)+h*(at[0]+vx)+u*(at[1]+vy)
+def reservoir(add,node,at,r,h,m='油壺',screws=False,stem=60,side=None,tilt=20):
+    """煞車或離合器油壺：at 底部中心、r 半徑、h 高；stem 底下的管子多長；side=1/-1 支架在外側哪邊"""
+    x,y0,z=at; y1=y0+h; p=(x,0,z); Y=(0,1,0); T=lambda m,q,n=48,o=(0,0):turn(add,node,m,q,(x+o[0],0,z+o[1]),Y,n); T(m,rounded([(y0,.01),(y0,r*.62),(y0+5,r*.9),(y1-13,r*.9),(y1-13,.01)],1.5)); post(add,node,'平黑',notch(r),(x,y1-13.5,z),Y,9.5); T('平黑',rounded([(y1-4.5,.01),(y1-4.5,r*.97),(y1,r*.9),(y1,.01)],1.2)); T('平黑',rod(y0-stem,y0+.5,r*.3),24); T('平黑',rod(y0+3.5,y0+6.5,r*.95,.6))
+    if screws: [T('銀螺絲',rod(y1-.4,y1+1.4,r*.12,.5),20,(q*r*.51,q*r*.39)) for q in (1,-1)]
+    if side: s=h; g=rr(11,s,3).difference(affinity.translate(rr(4.4,s*.33,2),0,s*.22)).difference(affinity.translate(rr(4.4,s*.33,2),0,-s*.22)); v,f=extr(g,2.4,0); a=np.radians(tilt); R=np.array([[np.cos(a),np.sin(a),0],[-np.sin(a),np.cos(a),0],[0,0,1]]); add(node,'支架黑',np.array((x-15.,y0+5,z+side*(r*.9+1.5)))+v@R.T,f)
+def damper(add,node,at,body=115,r=12,left=50,right=42,bolt=None):
+    """橫在三角台上的轉向阻尼：at 中心、body 筒身長、left 粗調節段長、right 拉桿長。bolt=(往前, 往上)：右端固定座相對中心的位置"""
+    x,y,z0=at; A=(0,0,1); h=body/2; D=lambda m,a,b,q,c=1.:turn(add,node,m,rod(a,b,q,c),at,A,40); D('亮黑',-h,h,r*.96,2); D('平黑',-h-left,-h,r*1.07,2.5); D('平黑',h-4,h+2,r*1.03,1); D('銀件',h,h+right,r*.35,.5); post(add,node,'平黑',notch(r*1.18,22),(x,y,z0-h+5),A,11)
+    if bolt: bx,by=x+bolt[0],y+bolt[1]; z=z0+h+right+11; Y=(0,1,0); T=lambda m,a,b,q,c:turn(add,node,m,rod(a,b,q,c),(bx,by,z),Y); post(add,node,'平黑',affinity.scale(Point(0,0).buffer(r,quad_segs=8),1.2,1),(bx,by,z),Y,9); T('金件',8,10,r*.75,.4); T('銀件',9,15,r*.62,2)
+def mirror(add,node,w,sel,pts,m='site:mirror',lift=1.2):
+    """後照鏡鏡面：sel 殼子朝後的面，pts 鏡面的外形（那個平面上的 右, 上），貼一片平的鏡子"""
+    c,n,u,h=plane(w,sel); z=(w.X[sel]-c)@n; g=Polygon(pts).buffer(-3).buffer(3,quad_segs=6); o=np.percentile(z,99); add(node,m,*panel(g,c,n,u,h,o+lift)); add(node,'平黑',*panel(g.buffer(1.8),c,n,u,h,o+lift-.4,3))
+def lamp(add,node,pl,r,ring=8,role='頭燈面 #頭燈',down=0.):
+    """圓形燈：r 燈面半徑，外面一圈銀環，燈面微凸"""
+    c,n,u,h=pl; c=c-u*down
+    for m,p in (('燈環',rounded([(1,r+ring),(7.5,r+ring-1),(9,r+ring-3.5),(8,r+1.4),(3,r)],1.5)[::-1]),(role,np.c_[3+9*np.sin(np.linspace(0,np.pi/2,9)),np.maximum((r+.1)*np.cos(np.linspace(0,np.pi/2,9)),.01)][::-1])):
+        v,f=lathe(p,48); v=c+v@np.c_[h,u,n].T; T=v[f]; o=(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])@n).sum(); add(node,m,v,f if o>0 else f[:,::-1])
+def plate(add,node,w,sel,W=182,H=96,frame=True):
+    """車牌：貼在車牌架的平面上，字由網站畫。機車 182×96（大型重機 260×140 之類照實車改），汽車 380×160"""
+    c,n,u,h=plane(w,sel); z=np.percentile((w.X[sel]-c)@n,99.5); add(node,'site:plate',*panel(rr(W,H,8),c,n,u,h,z+.8)); frame and add(node,'平黑',*panel(rr(W+2,H+2,9),c,n,u,h,z+.5,3))

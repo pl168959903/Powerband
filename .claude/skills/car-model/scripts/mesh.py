@@ -10,7 +10,7 @@ from scipy.sparse.csgraph import connected_components
 VIEW=dict(左=((0,1,2),-1,1),右=((0,1,2),1,1),上=((0,2,1),1,1),下=((0,2,1),-1,1),前=((2,1,0),1,-1),後=((2,1,0),-1,1))   # (橫軸,直軸,深度軸),深度方向
 class W:
     def __init__(s,f='whole.npz'):
-        d=np.load(f); s.V,s.F,s.S,s.C=[d[k] for k in 'VFSC']; s.geo()
+        d=np.load(f); s.V,s.F,s.S,s.C=[d[k] for k in 'VFSC']; s.part=list(d['part']) if 'part' in d else []; s.geo()
     def geo(s):
         V,F=s.V,s.F; T=V[F]; c=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); a=np.linalg.norm(c,axis=1); s.A=a/2; s.N=c/(a[:,None]+1e-12); s.X=T.mean(1); m=len(F)
         E=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]; k=np.sort(E,1); key=k[:,0]*len(V)+k[:,1]; o=np.argsort(key,kind='stable'); q=key[o]; j=np.nonzero(q[1:]==q[:-1])[0]; f=np.tile(np.arange(m),3); s.a,s.b=f[o[j]],f[o[j+1]]; e=E[o[j]]; s.L=np.linalg.norm(V[e[:,0]]-V[e[:,1]],axis=1); s.e=e
@@ -24,17 +24,15 @@ def cast(w,view,box,px,sel=None,n=None):
     (h,v,d),sg,_=VIEW[view]; f=np.arange(len(w.F)) if sel is None else np.nonzero(sel)[0]; X=w.X[f]; k=(X[:,h]>box[0]-9)&(X[:,h]<box[1]+9)&(X[:,v]>box[2]-9)&(X[:,v]<box[3]+9); f=f[k]; T=w.V[w.F[f]]
     WW,H=int((box[1]-box[0])/px),int((box[3]-box[2])/px); Z=np.full(H*WW,-1e9); I=np.full(H*WW,-1); g=[]
     ln=np.maximum(np.ptp(T[:,:,h],1),np.ptp(T[:,:,v],1)); lv=np.clip(np.ceil(np.log2(np.maximum(ln/px*1.3,1))),0,6).astype(int)
-    for l in range(7):
-        q=np.nonzero(lv==l)[0]
-        if not len(q): continue
-        m=2**l; b=[(i,j,m-i-j) for i in range(m+1) for j in range(m+1-i)] if m>1 else [(1,1,1),(1,0,0),(0,1,0),(0,0,1)]; b=np.array(b,float); b/=b.sum(1)[:,None]
-        for c in b:
-            p=(T[q]*c[None,:,None]).sum(1); x=((p[:,h]-box[0])/px).astype(int); y=((box[3]-p[:,v])/px).astype(int); ok=(x>=0)&(x<WW)&(y>=0)&(y<H); r=y[ok]*WW+x[ok]; z=p[ok,d]*sg; o=np.argsort(z); r,z,i=r[o],z[o],f[q[ok]][o]; b2=z>Z[r]; Z[r[b2]]=z[b2]; I[r[b2]]=i[b2]
+    for l in range(7):                     # 大的面多取幾點，一批一批算，每個像素留最近的
+        q=np.nonzero(lv==l)[0]; m=2**l; b=[(i,j,m-i-j) for i in range(m+1) for j in range(m+1-i)] if m>1 else [(1,1,1),(1,0,0),(0,1,0),(0,0,1)]; b=np.array(b,float); b/=b.sum(1)[:,None]; step=max(1,3000000//len(b))
+        for o in range(0,len(q),step):
+            u=q[o:o+step]; P=T[u]; x=((P[:,:,h]@b.T-box[0])/px).astype(np.int64); y=((box[3]-P[:,:,v]@b.T)/px).astype(np.int64); z=(P[:,:,d]@b.T)*sg; ok=(x>=0)&(x<WW)&(y>=0)&(y<H); r=(y*WW+x)[ok]; z=z[ok]; i=np.broadcast_to(f[u][:,None],ok.shape)[ok]; k=z>Z[r]; r,z,i=r[k],z[k],i[k]; np.maximum.at(Z,r,z); k=z==Z[r]; I[r[k]]=i[k]
     return I.reshape(H,WW),Z.reshape(H,WW)
 FONT=None
 def font(z=13):
     import glob
-    return ImageFont.truetype(sorted(glob.glob('/usr/share/fonts/**/*.tt[fc]',recursive=True))[0],z)
+    return ImageFont.truetype(sorted(glob.glob('/usr/share/fonts/**/*.[ot]t[fc]',recursive=True),key=lambda f:(not any(k in f.lower() for k in ('cjk','noto','unifont_jp','wqy')),f))[0],z)
 def pic(w,view,box,px,out,lab=None,col=None,sel=None,grid=50,mode='shape',ss=1):
     I,Z=cast(w,view,box,px,sel); H,WW=I.shape; (h,v,d),sg,_=VIEW[view]; m=I>=0; L=np.array([.35,.7,.6]); L/=np.linalg.norm(L); q=[0,0,0]; 
     e=np.zeros(3); e[d]=sg; l=np.zeros(3); l[h]=.35; l[v]=.55; l[d]=.75*sg; l/=np.linalg.norm(l); n=w.NS[I[m]]; sh=.25+.75*np.abs(n@l); A=np.full((H,WW,3),235.)
@@ -61,7 +59,7 @@ def whole(src,length,out='whole.npz',front='+z'):
     import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from glb import Model
     M=Model(src,length,front); P=[];F=[];S=[];C=[];o=0
     for p in M.parts: P.append(p['P']); F.append(p['F']+o); o+=len(p['P']); S.append(np.full(len(p['F']),p['i'],np.int16)); C.append(M.colours(p).astype(np.uint8))
-    P,F,S,C=map(np.concatenate,(P,F,S,C)); _,i,w=np.unique(np.round(P/1e-2).astype(np.int64),axis=0,return_index=True,return_inverse=True); F=w.ravel()[F]; k=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]); np.savez(out,V=P[i],F=F[k],S=S[k],C=C[k])
+    P,F,S,C=map(np.concatenate,(P,F,S,C)); _,i,w=np.unique(np.round(P/1e-2).astype(np.int64),axis=0,return_index=True,return_inverse=True); F=w.ravel()[F]; k=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]); np.savez(out,V=P[i],F=F[k],S=S[k],C=C[k],part=np.array([str(p['name']) for p in M.parts]))
 from scipy.sparse.csgraph import dijkstra
 LAB=['?']
 def lid(n):
@@ -110,3 +108,85 @@ def smooth(V,F,L,w,it=14,mx=1.6):
     d=U-V; l=np.linalg.norm(d,axis=1); d*=np.minimum(1,mx/np.maximum(l,1e-9))[:,None]
     # 交界移動時，旁邊的點跟著移一半，三角形才不會翻面
     E=w.e; A=sparse.csr_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)); mv=l>0; nb=np.asarray((A@d)/np.maximum(A.sum(1),1)); d2=np.where(mv[:,None],d,nb*.6); print('交界點',mv.sum(),'平均移動 %.2f 最多 %.2f 公釐'%(l[mv].mean(),np.minimum(l,mx).max())); return V+d2
+sig=lambda x,m,k:1/(1+np.exp(-np.clip((x-m)/k,-30,30)))
+class Cut:
+    """切一台車。每個動作都是「選一些面 → 給名稱」；名稱用 parts.py 的標準零件名，材質和減面就自動有了。
+    選面：parts(原零件編號…)、named(原零件名稱裡的字…)、has(名稱…)、area(方向,多邊形)、around(x,y) 回傳離軸心多遠、along(點,方向) 回傳沿管子的位置和離中心多遠
+    分面：grow 種子長到板縫；two 照亮度或顏色分成兩種；tube 沿中心線找管子；bolts 自己找螺絲；tidy 併碎塊；put 直接指定"""
+    def __init__(s,w):
+        s.w=w; s.X,s.NS,s.N,s.S,s.A=w.X,w.NS,w.N,w.S,w.A; s.L=np.zeros(len(w.F),int); LAB[:]=['?']; C=w.C.astype(float); s.C=C; s.lum=C.mean(1); s.gr=C[:,1]-np.maximum(C[:,0],C[:,2]); s.rd=C[:,0]-np.maximum(C[:,1],C[:,2]); s.warm=C[:,0]-C[:,2]; s.az=np.abs(s.X[:,2]); s.side=np.where(s.X[:,2]>0,1,-1); s.out=s.NS[:,2]*s.side
+    parts=lambda s,*i:np.isin(s.S,i)
+    def named(s,*words): return np.isin(s.S,[i for i,n in enumerate(s.w.part) if any(w in n for w in words)])   # 原檔的零件名稱含有這些字
+    has=lambda s,*n:np.isin(s.L,[LAB.index(i) for i in n if i in LAB])
+    light=lambda s,at,soft=12:sig(s.lum,at,soft)          # 比 at 亮的程度 0–1；green、red、warmth 同樣是「多像」
+    green=lambda s,at=28,soft=6:sig(s.gr,at,soft)
+    red=lambda s,at=30,soft=8:sig(s.rd,at,soft)
+    warmth=lambda s,at=3,soft=4:sig(s.warm,at,soft)
+    def put(s,sel,name): s.L[sel]=lid(name); return sel
+    def area(s,view,pts,fold=False):
+        """從某個方向看，落在多邊形裡的面；fold=True 左右兩邊一起（用 |z|）"""
+        from matplotlib.path import Path as MP
+        i,j,_=VIEW[view][0]; q=s.X[:,[i,j]].copy()
+        if fold: q=np.where(np.array([i,j])==2,np.abs(q),q)
+        return MP(np.array(pts,float)).contains_points(q)
+    around=lambda s,x,y:np.hypot(s.X[:,0]-x,s.X[:,1]-y)
+    def along(s,p,axis,side=1):
+        a=np.array(axis,float)*[1,1,side]; a/=np.linalg.norm(a); Q=s.X-np.array(p,float)*[1,1,side]; t=Q@a; return t,np.linalg.norm(Q-t[:,None]*a,axis=1)
+    @staticmethod
+    def both(q): return [x for n,v,h,u in q for x in ((n,v,h,u),(n,{'左':'右','右':'左'}.get(v,v),-h if v in '前後' else h,-u if v in '上下' else u))]
+    def grow(s,sel,seeds,mirror=False,**k): f,l=grow(s.w,sel,s.both(seeds) if mirror else seeds,**k); s.L[f[l>0]]=l[l>0]
+    def bi(s,sel,p,lam=4,a0=14):
+        """二選一圖割：p 是像前景的程度 0–1；lam 越大邊界越順、小碎塊越少（公釐）"""
+        import maxflow
+        w=s.w; f=np.nonzero(sel)[0]; loc=np.full(len(s.S),-1); loc[f]=np.arange(len(f)); k=sel[w.a]&sel[w.b]; a,b=loc[w.a[k]],loc[w.b[k]]; g=lam*w.L[k]*np.exp(-(w.ang[k]/a0)**2)+.02*w.L[k]; A=w.A[f]; q=p[f]
+        G=maxflow.Graph[float](len(f),len(a)); G.add_nodes(len(f)); G.add_edges(a,b,g,g); G.add_grid_tedges(np.arange(len(f)),A*q,A*(1-q)); G.maxflow(); o=np.zeros(len(s.S),bool); o[f]=~G.get_grid_segments(np.arange(len(f))); return o
+    def two(s,sel,fg,bg,p,lam=4,a0=14):
+        k=s.parts(*sel) if isinstance(sel,(tuple,list)) else sel; o=s.bi(k,p,lam,a0); s.L[k&o]=lid(fg)
+        if bg: s.L[k&~o]=lid(bg)
+        return k&o
+    def tidy(s,keep=60,only=None,times=1): s.L[:]=tidy(s.w,s.L,keep,only,times)
+    def tube(s,sel,name,segs,seen=None,zmin=60):
+        """車架管：segs=[((x,y),(x,y),半徑)…] 是側面看的中心線，兩邊都找；兩點相同＝接頭的圓盤。seen：看得到管子顏色的面（例如 c.gr>25），用它量管子離中線多遠"""
+        X,NS=s.X,s.NS; fr=np.zeros(len(s.L),bool)
+        for sg in (-1,1):
+            k=sel&(X[:,2]*sg>zmin); i0=np.nonzero(k)[0]; n=NS[k]; Z=X[k][:,2]*sg
+            for A,B,R in segs:
+                A,B=np.array(A,float),np.array(B,float); D=B-A; l=np.linalg.norm(D); D=D/l if l>.1 else np.array([1.,0]); e0=np.array([-D[1],D[0]]); q=X[k][:,:2]-A; t=q@D; e=q@e0; m=(np.abs(e)<5)&(t>-4)&(t<l+4)&(n[:,2]*sg>.75); z=Z[m]
+                g=seen[k][m] if seen is not None else np.ones(m.sum(),bool)
+                if g.sum()<5 and m.sum(): g=z>np.percentile(z,60)
+                if not g.any(): print('找不到管子',sg,A,B); continue
+                tt,zz=t[m][g],z[g]; bins=np.linspace(-4,l+4,max(2,int(l/25)+1)); H=[((a+b)/2,np.median(zz[(tt>=a)&(tt<=b)])) for a,b in zip(bins[:-1],bins[1:]) if ((tt>=a)&(tt<=b)).sum()>2]
+                if not H: continue
+                c,h=np.array(H).T; p=np.polyfit(c,h,1 if len(c)>2 else 0); dz=Z-(np.polyval(p,t)-R); rr=np.hypot(e,dz); rad=((n[:,:2]@e0)*e+n[:,2]*sg*dz)/(rr+1e-6)
+                fr[i0[(np.hypot(*q.T)<R)&(np.abs(dz-R)<7) if l<5 else (np.abs(rr-R)<4.5)&(rad>.55)&(t>-3)&(t<l+3)]]=True
+        return s.put(fr,name)
+    def bolts(s,skip,hand=(),never=(),box=None,name='螺絲',px=.7):
+        """螺絲：左右兩面自己找比周圍高一點的小平頂；hand=[(方向,橫,直,半徑)…] 手點的會自己對準最凸的中心。never：這些零件上不放"""
+        from scipy import ndimage as nd
+        X,NS=s.X,s.NS; lo,hi=np.floor(X.min(0))-3,np.ceil(X.max(0))+3; bx=box or (lo[0],hi[0],lo[1],hi[1]); bb=np.zeros(len(s.L),bool); n0=0; cc={}
+        for v,sg in (('右',1),('左',-1)):
+            I,Z=cast(s.w,v,bx,px,~skip); f=np.where(I<0,-999.,Z); hit=np.zeros(f.shape,int); flat=nd.maximum_filter(f,5)-nd.minimum_filter(f,5)<1.6
+            for R in (6,7.5,9,10.5):
+                ok=flat&(hit==0)&(I>=0)
+                for a in range(16): dy,dx=int(round(np.sin(a*np.pi/8)*R/px)),int(round(np.cos(a*np.pi/8)*R/px)); ok&=f-np.roll(f,(dy,dx),(0,1))>1.3
+                hit[ok]=int(R*2)
+            lb,n=nd.label(nd.binary_dilation(hit>0,iterations=2))
+            for j,o in enumerate(nd.find_objects(lb)):
+                m=(lb[o]==j+1)&(hit[o]>0); ar=m.sum()*px*px
+                if ar<4 or ar>120: continue
+                cy,cx=nd.center_of_mass(m); R=np.median(hit[o][m])/2-1.2; y=bx[3]-(o[0].start+cy)*px; x=bx[0]+(o[1].start+cx)*px; z=float(np.median(Z[o][m])); d=X[:,2]*sg-z; bb|=(np.hypot(X[:,0]-x,X[:,1]-y)<R)&(d>-6)&(d<2)&(NS[:,2]*sg>-.3); n0+=1
+        a=np.arange(16)*np.pi/8; miss=[]
+        for v,h,y,r in hand:
+            (i,j,k_),q,_=VIEW[v]
+            if v not in cc: b=(bx[0],bx[1]) if i==0 else (lo[2],hi[2]); cc[v]=cast(s.w,v,(b[0],b[1],bx[2],bx[3]),px,~skip)[1],b[0]
+            Z,b0=cc[v]; best=(-9,)
+            for dh in np.arange(-6,6.1,px):
+                for dy in np.arange(-6,6.1,px):
+                    g=lambda R:Z[((bx[3]-y-dy-R*np.sin(a))/px).astype(int),((h+dh+R*np.cos(a)-b0)/px).astype(int)]; c1,c2=g(r*.5),g(r+2.2); sc=np.median(c1)-np.median(c2)-.6*np.std(c1)-.15*np.std(c2)
+                    if sc>best[0]: best=(sc,h+dh,y+dy,np.median(c1))
+            if best[0]<.25: miss.append((v,h,y)); continue
+            z=X[:,k_]*q; bb|=(np.hypot(X[:,i]-best[1],X[:,j]-best[2])<r+.8)&(np.abs(z-best[3])<4)&(NS[:,k_]*q>-.2)
+        print(f'螺絲：自己找到 {n0} 顆，手點 {len(hand)} 顆',f'沒有凸起 {miss}' if miss else ''); bb&=~s.has(*never); return s.put(bb,name)
+    def left(s):
+        """還沒有名稱的面在哪些原零件"""
+        k=s.L==0; return {int(i):int(n) for i,n in zip(*np.unique(s.S[k],return_counts=True))}
