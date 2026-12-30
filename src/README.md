@@ -126,7 +126,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 進度條和指針用 `ui/start/glide.js`：像有重量的指針一樣加速、減速，不跳、不倒退；沒有新進度時照剛才的速度慢慢走，最多領先一步。整段移動一次交給瀏覽器，網頁忙著編譯時也不會停。
 - **畫面或頁面要先準備東西時**，聽 `stock` 這個事件，放進 `{ id, name, run(tell) }`（例子在 `ui/pages/listen/picture.js` 和 `engine/index.js`）；`start.js` 不必改，只有要讓總進度更準時在 `USUAL` 加上時間。`curtain` 是在等人點、不必畫；`enter` 是要進去了。
 - 別台車才用到的材質寫在 `view3d/veh.js` 的 `scraps`。多了一種材質或頂點資料，就要加進去。
-- 換了場景、光線或視角，選單小圖就要重拍：`node dev/pics.mjs check` 會比對（發版也會），不同時把它的 `SCENE` 加 1 再執行 `node dev/pics.mjs`（約 6 分鐘），所有人會重新下載 37 MB。`DRAWN` 裡的運鏡（自動導演、車尾緊咬、搖臂環繞、美拍、街頭環繞、穿越機、車載）不拍，由裝置用線條畫（`ui/outline.js` 的 `sketch`）；要改成拍的，就從那裡拿掉再全部重拍。
+- 換了場景、光線或視角，選單小圖就要重拍：`node dev/pics.mjs check` 會比對（發版也會），不同時把它的 `SCENE` 加 1 再執行 `node dev/pics.mjs`（約 20 分鐘），所有人會重新下載 約 58 MB。`DRAWN` 裡的運鏡（自動導演、車尾緊咬、搖臂環繞、美拍、街頭環繞、穿越機、車載）不拍，由裝置用線條畫（`ui/outline.js` 的 `sketch`）；要改成拍的，就從那裡拿掉再全部重拍。
 - 網站出現字型檔裡沒有的字時，`dev/files.mjs` 會請你執行 `python3 dev/fonts.py`（約 5 秒）。不要改回 Google Fonts：它的字分成上百段，換版時還在抓就會卡住新版。
 - **全部備好才能進去**（使用者 2026-12-30 要的），沒有「先進去」這種捷徑。只有斷線、下載不到時例外：每個檔試 3 次，還是不行就說明有幾台車沒下載到，下次打開再繼續，不會把人關在外面。
 - 檢查：`node dev/start.mjs` 把第一次、只改一台車、沒有網路三種開場走一遍，也看中間的車會不會換、點下去是不是那一台；`node dev/turns.mjs all` 看有沒有哪台車還缺著色器；`node dev/update.mjs` 把更新的各種情況演一遍；`node dev/page.mjs` 最後會確認還沒備好時點畫面進不去。

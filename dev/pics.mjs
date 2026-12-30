@@ -3,7 +3,7 @@
      node dev/pics.mjs jet h2     只看這幾台
      node dev/pics.mjs check      用現在的程式重拍幾張和存著的比對。場景、光線或視角改了就會不同，這時把下面的 SCENE 加 1，全部重拍 */
 import fs from 'fs'; import http from 'http'; import path from 'path'; import { createHash } from 'crypto'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), SCENE = 2, W = 240, H = 152, SIDE = 4, T0 = Date.now(), DRAWN = ['auto', 'tail', 'crane', 'reel', 'street', 'fpv', 'board'];      // DRAWN：這幾個運鏡不拍，由裝置用線條畫（src/ui/outline.js 的 sketch）。要改成拍的就從這裡拿掉，SCENE 加 1，全部重拍
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), SCENE = 3, W = 240, H = 152, SIDE = 4, T0 = Date.now(), DRAWN = ['auto', 'tail', 'crane', 'reel', 'street', 'fpv', 'board'];      // DRAWN：這幾個運鏡不拍，由裝置用線條畫（src/ui/outline.js 的 sketch）。要改成拍的就從這裡拿掉，SCENE 加 1，全部重拍
 const mark = id => createHash('sha1').update(`${SCENE} ${W} ${H} `).update(fs.readFileSync(`${ROOT}/m/${id}.bin`)).digest('hex').slice(0, 12), file = id => `${ROOT}/pics/${id}.bin`;
 export const headOf = b => { const n = b.readUInt32LE(0); return { ...JSON.parse(b.subarray(4, 4 + n)), at: 4 + n }; }, fresh = id => fs.existsSync(file(id)) && headOf(fs.readFileSync(file(id))).of === mark(id);
 
@@ -13,7 +13,7 @@ async function take([id, W, H, some, DRAWN]) {
   const all = [...new Map(every(PLACES, SHOTS.filter(c => !DRAWN.includes(c.id))).map(q => [nameOf(q), q])).values()], out = []; for (const k of [0, 0]) { const q = all[k]; await X.snap(q.shot, q.place, W, H, q.air); }      // what a body mirrors is still that of the frame before in the very first one
   for (const q of some ? all.filter((_, i) => i % some === 3) : all) {
     const bits = await X.snap(q.shot, q.place, W, H, q.air); if (!bits) throw Error(`${id} ${nameOf(q)} 拍不到`); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.putImageData(new ImageData(bits, W, H), 0, 0);
-    if (some) out.push([nameOf(q), await text(new Blob([bits]))]); else out.push([nameOf(q), await text(await new Promise(ok => c.toBlob(ok, 'image/webp', .86)))]);
+    if (some) out.push([nameOf(q), await text(new Blob([bits]))]); else out.push([nameOf(q), await text(await new Promise(ok => c.toBlob(ok, 'image/webp', .76)))]);
   } return out;
 }
 async function look([b64, W, H]) { const p = await createImageBitmap(await (await fetch('data:image/webp;base64,' + b64)).blob()), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(p, 0, 0); return [...g.getImageData(0, 0, W, H).data]; }
