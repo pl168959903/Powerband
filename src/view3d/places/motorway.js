@@ -1,9 +1,11 @@
 /* Expressway at the edge of a city. The light, by time of day and weather, comes from skies.js. */
 import * as T from '../../../three.js';
-import { If, abs, atan, cameraPosition, clamp, cos, cross, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, vec2, vec3 } from '../../../three.js';
-import { beacons, skyline, towers } from '../city.js';
+import { If, abs, cameraPosition, clamp, cos, cross, dot, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, vec2, vec3 } from '../../../three.js';
+import { beacons, towers } from '../city.js';
+import { dome } from '../dome.js';
 import { LOOP, NEAR, hash } from '../math.js';
-import { band, chance, sq } from '../nodes.js';
+import { band, chance } from '../nodes.js';
+import { back, board, both, plates, screens } from '../signs.js';
 import { AIR, outdoors } from '../skies.js';
 import { U, asphalt, beyond, boxG, every, extrude, ground as onto, join, leaves, lit, many, mat, near as nearby, noise, paintLine, shadeAt, sign, skyAt, soaked, solid, spots, under, water } from '../surface.js';
 import { cell } from '../textures.js';
@@ -48,13 +50,11 @@ function build() {
     const c = onto(al, N, P, V, g, oc).add(gleam).toVar(); If(wet.greaterThan(0), () => { c.addAssign(soaked(P, V, deep).mul(wet)); }); const hot = beyond(far, length(cameraPosition)).mul(smoothstep(.0125, .0045, V.y.add(noise(vec2(wx.mul(.011), U.uTime.mul(.10))).g.sub(.5).mul(.005)))).mul(.85).mul(road).mul(U.hot); return mix(c, skyAt(normalize(vec3(V.x.negate(), .02, V.z.negate()))).mul(.8), hot);
   })); G.add(land);
   /* crash barriers: W-beam on posts, both outer edges. Pieces of 4 m lie over each other, held by eight bolts; rust runs down from there */
-  const both = (N, front) => select(front, N, N.negate()).toVar(), W = [[0, .52], [.055, .56], [.055, .60], [.012, .64], [.012, .67], [.055, .71], [.055, .75], [0, .79]], steel = mat(({ P, N, V, wx, front }) => {
+  const W = [[0, .52], [.055, .56], [.055, .60], [.012, .64], [.012, .67], [.055, .71], [.055, .75], [0, .79]], steel = mat(({ P, N, V, wx, front }) => {
     const n = both(N, front), a = spots(vec2(wx, P.y), .13, 1.9), b = spots(vec2(wx, P.y), 1.1, .5, .3), x = mod(wx, 4).sub(2).toVar(), al = c3(.36, .365, .36).mul(a.g.mul(.35).add(.74)).mul(chance(vec2(floor(wx.div(4)), 2)).mul(.14).add(.9)).toVar(), dots = length(vec2(abs(abs(x).sub(.10)).sub(.055), abs(abs(P.y.sub(.655)).sub(.075)).sub(.028))); al.assign(mix(al, c3(.20, .12, .06), smoothstep(.75, .9, a.b).mul(.5).add(smoothstep(.55, .85, b.g).mul(smoothstep(.45, .05, abs(x))).mul(.55)).min(.8)));
     al.mulAssign(band(x, .17, .012).mul(.65).oneMinus()); al.mulAssign(smoothstep(.016, .012, dots).mul(.55).oneMinus()); return lit(al, n, P, V, .55, smoothstep(-.8, .1, n.y).mul(.45).add(.55));
   }, { side: T.DoubleSide });
   G.add(solid(extrude(W.map(([z, y]) => [5.55 - z, y]), -X, X), steel), solid(extrude(W.map(([z, y]) => [-26.1 + z, y]), -X, X), steel));
-  /* reflectors and signs send the light of the headlamps back to where it came from */
-  const back = P => U.head.mul(smoothstep(160, 30, P.x)).mul(step(2, P.x)).mul(1.6);
   /* kind 0 galvanised steel, 1 glare screen, 2 pale paint, 3 lamp posts, 4 reflectors, 5 concrete, 6 noise barriers, 7 black */
   const post = mat(({ P, N, V, wx, k }) => {
     const a = noise(vec2(wx.add(P.z.mul(.3)).mul(.7), P.y.mul(.7))).toVar(), b = noise(vec2(wx.add(P.z).mul(.31), P.y.mul(.035))).toVar(), on = i => k.lessThan(i + .5), rough = c3(.26, .25, .235).mul(a.g.mul(.40).add(.72)).mul(smoothstep(.55, .85, b.g).mul(.45).oneMinus()).mul(band(mod(P.z.add(wx), 2.4), 1.2, .02).mul(.35).oneMinus()), wave = sin(wx.mul(31.4)).mul(.18).add(.82);
@@ -78,9 +78,9 @@ function build() {
   const arm = x => [[x, 0, -10.9, 0, .22, 8.0, .22, 0], [x, 7.5, -8.7, 0, .16, .16, 4.4, 0], [x, 6.4, -8.7, 0, .16, .16, 4.4, 0]], fence = WALLS.flatMap(([a, b]) => Array.from({ length: (b - a) / 4 + 1 }, (_, i) => [[a + 4 * i, .3, -27.6, 0, .16, 4.4, .16, 0], ...a + 4 * i < b ? [[a + 4 * i + 2, .3, -27.6, 0, 3.86, 4.2, .08, 6]] : []]).flat());
   G.add(many(cube, post, [...BRIDGES.flatMap(bridge), ...[...FRAMES.map(q => q[0]), ...BOARDS].flatMap(frame), ...ARMS.flatMap(q => arm(q[0])), ...BOARDS.map(x => [x + .1, 6.42, -3.65, 0, .5, 1.6, 6.5, 7]), ...fence]));
   /* what they say is in textures.js. kind + the number of a sign; the lit one is made of lamps */
-  const plate = mat(({ P, N, V, k, uv, front }) => { const t = sign(k, uv).toVar(), n = both(N, front), rib = step(.5, fract(uv.y.mul(4))).mul(.05); return select(front, lit(t.mul(.8), n, P, V, .3, 1).add(t.mul(back(P).mul(.30).add(.05).add(smoothstep(0, 90, U.street).mul(.22)))), lit(c3(.28, .285, .28).add(rib), n, P, V, .3, 1)); }, { inst: 1, side: T.DoubleSide }), board = (x, y, z, w, n) => [x, y, z, -Math.PI / 2, w, w / 2, 1, cell(n)], flat = new T.PlaneGeometry(1, 1);
+  const plate = plates(), flat = new T.PlaneGeometry(1, 1);
   G.add(many(flat, plate, [...FRAMES.flatMap(([x, ...n]) => n.map((q, i) => board(x - .55, 7.25, .15 - 3.8 * (2 - i), 3.5, q))), ...ARMS.map(([x, n]) => board(x - .15, 6.95, -7.6, 3.9, n)), ...BRIDGES.flatMap((x, i) => [board(x - 5.14, 7.75, -1.8, 4.2, ['air', 'mid', 'bridge'][i]), board(x - 5.14, 7.75, -7.3, 4.2, ['loop', 'down', 'air'][i])])]));
-  G.add(many(new T.CircleGeometry(.5, 32), plate, every(200, (i, x) => [[x - .02, 2.35, -10.9, -Math.PI / 2, .9, .9, 1, cell('speed')]], 95)), many(flat, mat(({ k, uv }) => sign(k, uv).mul(1.9).add(.004), { inst: 1 }), BOARDS.map(x => [x - .2, 7.22, -3.65, -Math.PI / 2, 6.2, 1.5, 1, cell('slow')])), many(cube, post, every(200, (i, x) => [x + .04, .95, -10.9, 0, .05, 1.8, .05, 0], 95)));
+  G.add(many(new T.CircleGeometry(.5, 32), plate, every(200, (i, x) => [[x - .02, 2.35, -10.9, -Math.PI / 2, .9, .9, 1, cell('speed')]], 95)), many(flat, screens(), BOARDS.map(x => [x - .2, 7.22, -3.65, -Math.PI / 2, 6.2, 1.5, 1, cell('slow')])), many(cube, post, every(200, (i, x) => [x + .04, .95, -10.9, 0, .05, 1.8, .05, 0], 95)));
   /* trees and bushes on both banks. On the listener's side no leaf reaches nearer than 31.5 m, or it would hang in front of the camera */
   const L = []; for (let i = 0; i < LOOP * .7; i++) { const l = i % 5 > 1, x = hash(i) * LOOP, z = l ? -34 - 44 * hash(i + .3) ** 1.5 : 34 + 50 * hash(i + .3) ** 1.4, h = 5.5 + 6.5 * hash(i + .6), k = Math.floor(hash(i + .1) * 4.6); L.push([x, up(z) - .9, z, 0, h * (.95 + .35 * hash(i + .8)), h * (k > 3 ? 1.25 : 1), 1, k]); } for (let i = 0; i < LOOP * .7; i++) { const l = i % 5 > 1, z = l ? -29.5 - 14 * hash(i + 7.3) : 33 + 14 * hash(i + 7.3), h = 1.2 + 2.6 * hash(i + 7.6) ** 1.5; L.push([hash(i + 7) * LOOP, up(z) - .4, z, 0, h * 1.7, h * 1.5, 1, Math.floor(hash(i + 7.1) * 4)]); }
   for (const q of L) if (q[2] > 0) { q[2] = Math.max(q[2], 31.5 + q[4] / 2); q[1] = up(q[2]) - .6; }
@@ -91,12 +91,5 @@ function build() {
   G.add(many(board1, green, Array.from({ length: 1500 }, (_, i) => { const q = hash(i + .7) ** 2.4, z = i % 3 ? 5.78 + q * 1.9 : -26.42 - q * 1.6, h = .12 + .26 * hash(i + .2) ** 1.6; return [hash(i + .4) * 200, up(z) - .06, z, 0, h * 1.7, h, 1, 5]; }), { loop: 200 }));
   /* the city: towers behind the trees, the nearest 130 m away, higher in three places */
   const N = LOOP / 13, C = Array.from({ length: N }, (_, i) => { const l = i % 3, z = l ? -130 - 230 * hash(i + .5) : 150 + 200 * hash(i + .5), h = 16 + (50 + 34 * Math.sin(i / N * 6.283 * 3 + 1.2)) * hash(i + .9) ** 2; return [(i + hash(i + .1) * .8) * LOOP / N, l ? 5 : 8, z, 0, 14 + 20 * hash(i + .2), h, 14 + 22 * hash(i + .3), i]; }); G.add(towers(C), beacons(C));
-  /* sky with thin clouds, and hills far away */
-  const sky = solid(new T.SphereGeometry(1400, 32, 24), mat(({ P }) => {
-    const d = normalize(P.sub(cameraPosition)).toVar(), c = skyAt(d).toVar(), q = d.xz.div(max(d.y, 0).add(.16)).toVar(), a = noise(q.mul(.05).add(U.uTime.mul(.0002))), b = noise(q.mul(vec2(.21, .13)).add(.4)), n = a.g.mul(.72).add(b.b.mul(.34)).toVar(), up = smoothstep(.015, .16, d.y).toVar(), cl = mix(U.cloud1, U.cloud2, pow(max(0, dot(d, U.uSun)).mul(.5).add(.5), 3)); c.mulAssign(n.sub(.5).mul(U.cloud.w).mul(up).add(1)); c.assign(mix(c, cl, smoothstep(U.cloud.x, U.cloud.y, n).mul(up).mul(U.cloud.z)));
-    const az = atan(d.z, d.x).toVar(), h1 = noise(vec2(az.mul(.32), .13)).g.mul(.030).add(.010).add(noise(vec2(az.mul(2.1), .7)).b.mul(.006)), h2 = noise(vec2(az.mul(.53).add(.4), .43)).b.mul(.018).add(.004).add(noise(vec2(az.mul(3.3), .2)).g.mul(.004)), hz = skyAt(normalize(vec3(d.x, .02, d.z))).toVar(), e = max(fwidth(d.y), 2e-4).toVar(), clear = exp(max(0, U.fogD.sub(.0012)).mul(-1100)).toVar(); c.assign(mix(c, hz.mul(c3(.50, .56, .68)), smoothstep(h1.add(e), h1.sub(e), d.y).mul(clear))); If(d.y.lessThan(.08), () => { skyline(c, d, az, hz, clear.mul(.85)); }); c.assign(mix(c, hz.mul(c3(.27, .31, .33)), smoothstep(h2.add(e), h2.sub(e), d.y).mul(clear)));
-    /* the lights of a town at the foot of the hills */
-    If(U.town.greaterThan(0).and(d.y.greaterThan(-.002)).and(d.y.lessThan(.03)), () => { const q = vec2(az.mul(230), d.y.mul(420)).toVar(), i = floor(q).toVar(), r = chance(i).toVar(), s = chance(i.add(.37)); c.addAssign(mix(c3(1, .62, .28), c3(.8, .9, 1), step(.7, s)).mul(step(.90, r)).mul(smoothstep(.34, .08, length(fract(q).sub(.5)))).mul(smoothstep(h2.add(.004), h2.mul(.3), d.y)).mul(U.town).mul(s.mul(.5).add(.2))); });
-    return c;
-  }, { side: T.BackSide, nohaze: 1, far: 1, set: { depthWrite: false } })); sky.renderOrder = -5; G.add(sky); return G;
+  G.add(dome({ hills: true })); return G;
 }

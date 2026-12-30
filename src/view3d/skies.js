@@ -4,6 +4,8 @@ export const AIR = [
   { id: 'time', name: '時間', kind: 'pick', options: [['day', '白天'], ['dusk', '黃昏'], ['night', '夜晚']], value: 'dusk' },
   { id: 'weather', name: '天氣', kind: 'pick', options: [['clear', '晴'], ['cloudy', '陰'], ['rain', '雨']], value: 'clear' }
 ];
+/* the same settings for another place, which keeps its own values of them. first: what they are until somebody changes them, { time: 'night' } */
+export const airs = first => AIR.map(q => ({ ...q, value: first[q.id] ?? q.value }));
 
 /* behind clouds there is no sun to be seen: a little light from high up, and hardly a shadow */
 const VEIL = { at: [.18, .95, .26], body: [1, .99, .97], glow: [[0, 0, 0], [0, 0, 0]] }, RAIN = { wet: 1 }, LAMPS = { dark: true, beam: 2.4 };
@@ -33,8 +35,8 @@ const LIGHT = {
       cloud: [0, 1, 0, .8], lamps: 270, town: .35, fog: .0044, exposure: 2.4, cabin: [.09, .17] }
   }
 };
-/* own: what the place adds. sun: { bridge }; lamps: where its street lamps stand; how bright they are is said above, and where nothing is said they are off.  Gives light(air), where air holds the values of the settings above; the same air always gives the same object */
-export function outdoors({ sun, lamps }) {
-  const all = Object.fromEntries(Object.entries(LIGHT).map(([t, l]) => [t, Object.fromEntries(Object.entries(l).map(([w, q]) => [w, { back: [.13, .14, .145], ...q, sun: { ...q.sun, ...sun }, lamps: q.lamps && { ...lamps, street: q.lamps } }]))])), usual = i => AIR[i].value;
+/* own: what the place adds. sun: { bridge }; lamps: where its street lamps stand; how bright they are is said above, and where nothing is said they are off. strong: by how much brighter or darker these are, as lower ones stand nearer to the road.  more: what else is different there, more[time][weather].  first: as for airs().  Gives light(air), where air holds the values of the settings above; the same air always gives the same object */
+export function outdoors({ sun, lamps: { strong = 1, ...lamps }, more = {}, first = {} }) {
+  const all = Object.fromEntries(Object.entries(LIGHT).map(([t, l]) => [t, Object.fromEntries(Object.entries(l).map(([w, q]) => [w, { ...q, ...more[t]?.[w] }]).map(([w, q]) => [w, { back: [.13, .14, .145], ...q, sun: { ...LIGHT[t][w].sun, ...q.sun, ...sun }, lamps: q.lamps && { ...lamps, street: q.lamps * strong } }]))])), usual = i => first[AIR[i].id] ?? AIR[i].value;
   return ({ time, weather } = {}) => (all[time] || all[usual(0)])[weather] || all[usual(0)][usual(1)];
 }
