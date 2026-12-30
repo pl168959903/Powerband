@@ -55,7 +55,7 @@ export default function EngineCore() {
       this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(24); this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
-      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(8); this.dice = 7; this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.bang = 0;
+      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(8); this.dice = 7; this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.glow = 0; this.left = 0; this.blip = 0; this.bang = 0;
       if (cfg) this.configure(cfg);
     }
 
@@ -289,7 +289,7 @@ export default function EngineCore() {
           const pd = Math.max(2e4, P0 + 2 * aE), gz = g * RG * dt / V;
           if (p > pd) { me = Math.min(this.orf(Ae, p, T, pd, Ze + gz * T), .25 * m / dt); p -= gz * T * me; m -= me * dt; acc.eT += me * T; acc.eM += me; }
           else { const Tu = this.Tex * .85; me = -this.orf(Ae, pd, Tu, p, Ze + gz * Tu); const d = -me * dt; p += gz * Tu * -me; xb = (xb * m + d) / (m + d); m += d; }
-          if (this.unb[i] && th > 150 && th < 260) { if (this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popR * 34 * 120 / (wRpm * n * this.q)) { const u = this.rnd(), k = .4 + .96 * u * u; this.pop[i] = k * this.popA; this.bang = Math.max(this.bang, k * this.popA / (9e4 * Math.max(.2, c.popV))); } this.unb[i] = 0; }
+          if (this.unb[i] && th > 150 && th < 260) { const per = 34 * 120 / (wRpm * n * this.q), puff = this.left > 0 && .5 + .5 * this.rnd() < .3 * per && .5 + .5 * this.rnd() < this.left; if (puff) this.left = Math.max(0, this.left - 1); if (puff || this.pop0 > 0 && .5 + .5 * this.rnd() < c.pops * this.popR * per) { const u = this.rnd(), k = (.4 + .96 * u * u) * (puff ? .85 : 1); this.pop[i] = k * this.popA; this.bang = Math.max(this.bang, k * this.popA / (9e4 * Math.max(.2, c.popV))); } this.unb[i] = 0; }
         }
         mE += me; if (this.pop[i] > 100) { pE += this.pop[i] * (1 + .5 * this.rnd()); this.pop[i] *= 1 - 350 * dt; }
         if (last) {
@@ -385,9 +385,13 @@ export default function EngineCore() {
       const fo = !cfg.flap || this.late > .5 || rpm > cfg.flap * (this.flap > .5 ? .92 : 1) && this.thr > .12 || this.thr > .85 && rpm > cfg.flap * .7 ? 1 : 0; this.flap += (fo - this.flap) * Math.min(1, h * 9);
       /* wind and tyres. Above 100 km/h they gain about 7 dB up to 180, as measured inside fast road cars; the pitch of both rises as well, which the ear counts as louder */
       const vk = this.v / 27.8; this.gT += (.05 * this.roll * Math.pow(vk, vk > 1 ? .7 : 1.6) - this.gT) * Math.min(1, h * 12); this.gW += (.045 * Math.sqrt(cfg.cda / .6) * Math.pow(vk, vk > 1 ? .9 : 2.6) - this.gW) * Math.min(1, h * 12);
-      /* Backfire: one bang burns what several cylinders sent out unburnt, so in an engine built to do it each one is worth about three full-throttle exhaust pulses.
-         They come thickest right after the lift. Engines with a low setting only puff now and then */
-      this.popW = c.thr > .3 && this.thr > .3 ? 1 : this.popW * Math.exp(-h * 1.3);
+      /* Backfire takes three things: petrol that went out unburnt, a pipe hot enough to light it, and air. The air comes when the throttle is shut and the injection cut, or a spark is left out: cylinders that do not fire (unb).
+         Petrol is left over from full throttle: the film on the walls of the ports goes on giving off vapour for a second or so (popW). So they come thickest right after the lift; in an upshift and at the rev limiter the spark is cut in the middle of it.
+         A downshift opens the throttle for a moment, to bring the revs up, and shuts it again: a small portion of petrol, enough for so many bangs (left), if the pipe is still hot from pulling (glow: 1 after half a second of that, cold again after some ten seconds without) and the revs are up. An engine that is tuned to run clean leaves none.
+         One bang burns what several cylinders sent out, so in an engine built to do it each one is worth about three full-throttle exhaust pulses. Engines with a low setting only puff now and then */
+      this.popW = c.thr > .3 && this.thr > .3 ? 1 : this.popW * Math.exp(-h * 1.3); this.left *= Math.exp(-h * 1.1); if (c.thr > .3) this.left = 0;
+      { const pull = this.thr > .3 && this.clutch > .5 && !this.blip; this.glow += ((pull ? 1 : 0) - this.glow) * Math.min(1, h * (pull ? 4 : .12)); }
+      if (this.blip && this.shiftT <= 0) { const a = this.pop0; this.blip = 0; if (a > .12 && c.thr < .1) this.left = c.pops * 2.5 * (.9 + 1.7 * Math.pow(a, .8)) * this.glow * clamp((rpm / cfg.redline - .25) / .15, 0, 1) * (.8 + .4 * (.5 + .5 * this.rnd())); }
       { const a = this.pop0, w = this.popW, z = a * a / (a * a + .03); this.popR = a * w * (c.thr < .1 ? 1 + a * w * w : 1) * (1 + .5 * z); this.popA = 9e4 * c.popV * (.25 + 3.4 * a * a / (a * a + .13)) * (1 + 1.4 * z) * (this.sB && cfg.cyl.length > 2 ? 1 + .9 * z : 1); }      // as loud as full throttle in cars that do it, as in recordings; z leaves the tame ones as they were
       this.dN += ((rpm - this.rN) / idle / h * .1 - this.dN) * Math.min(1, h * 14); this.rN = rpm;
       let want = c.thr;
@@ -414,7 +418,7 @@ export default function EngineCore() {
       if (this.shiftT > 0) {
         this.shiftT -= h; this.clutch = 0;
         if (this.shiftT < .1) this.gear = this.reqGear;
-        if (this.gear) { const wg = this.v / cfg.tyre * this.ratio(this.gear) * cfg.final; if (this.shiftUp) want = 0; else want = this.w < wg ? .75 : 0; }
+        if (this.gear) { const wg = this.v / cfg.tyre * this.ratio(this.gear) * cfg.final; if (this.shiftUp) want = 0; else { want = this.w < wg ? .75 : 0; if (want) this.blip = 1; } }
       } else this.clutch = c.start ? 0 : Math.min(1, this.clutch + h * 9);
       this.fcut = this.shiftT > .02 && this.shiftUp && this.gear > 0 && c.thr > .3;
       this.thr += clamp(want - this.thr, -h * 14, h * 11);
