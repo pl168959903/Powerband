@@ -3,7 +3,9 @@
   whole('原檔.glb',2085,'whole.npz')   先做一次；W('whole.npz') 讀回來：V 點 F 面 S 原零件編號 C 顏色 X 面中心 N/NS 方向 A 面積
   pic(w,'右',(小,大,小,大),每像素公釐,'圖.png',sel=要看的面)   方向：左右上下前後
   grow 從種子往外長，停在板縫；cut 照每面的成本分類；tidy 併掉碎塊；smooth 把交界的鋸齒排順"""
-import numpy as np, sys
+import numpy as np, sys, os, time, hashlib
+from concurrent.futures import ThreadPoolExecutor
+MEMO=None      # car.py 給一個資料夾，投影就記在那裡
 from PIL import Image, ImageDraw, ImageFont
 from scipy import sparse
 from scipy.sparse.csgraph import connected_components
@@ -21,6 +23,14 @@ class W:
         s.NS=q; d=np.clip((q[s.a]*q[s.b]).sum(1),-1,1); s.ang=np.degrees(np.arccos(d)); s.cav=((s.X[s.b]-s.X[s.a])*q[s.a]).sum(1)>0
 def cast(w,view,box,px,sel=None,n=None):
     """每個像素看到的面。box=(橫軸小,橫軸大,直軸小,直軸大)，px 每像素幾公釐"""
+    if MEMO:      # 同一個網格、同樣的面、同樣的框：用上次的
+        k=hashlib.sha1(repr((view,[float(x) for x in box],px)).encode()+b''.join(np.ascontiguousarray(x).tobytes() for x in (w.V,w.F,*([] if sel is None else [sel])))).hexdigest(); q=f'{MEMO}/{k}.npz'
+        if os.path.exists(q): os.utime(q); z=np.load(q); return z['I'],z['Z']
+        t=time.time(); I,Z=_cast(w,view,box,px,sel)
+        if time.time()-t>.8: os.makedirs(MEMO,exist_ok=True); np.savez(q[:-4]+f'.{os.getpid()}.npz',I=I,Z=Z); os.replace(q[:-4]+f'.{os.getpid()}.npz',q)
+        return I,Z
+    return _cast(w,view,box,px,sel)
+def _cast(w,view,box,px,sel):
     (h,v,d),sg,_=VIEW[view]; f=np.arange(len(w.F)) if sel is None else np.nonzero(sel)[0]; X=w.X[f]; k=(X[:,h]>box[0]-9)&(X[:,h]<box[1]+9)&(X[:,v]>box[2]-9)&(X[:,v]<box[3]+9); f=f[k]; T=w.V[w.F[f]]
     WW,H=int((box[1]-box[0])/px),int((box[3]-box[2])/px); Z=np.full(H*WW,-1e9); I=np.full(H*WW,-1); g=[]
     ln=np.maximum(np.ptp(T[:,:,h],1),np.ptp(T[:,:,v],1)); lv=np.clip(np.ceil(np.log2(np.maximum(ln/px*1.3,1))),0,6).astype(int)
@@ -163,9 +173,10 @@ class Cut:
     def bolts(s,skip,hand=(),never=(),box=None,name='螺絲',px=.7):
         """螺絲：左右兩面自己找比周圍高一點的小平頂；hand=[(方向,橫,直,半徑)…] 手點的會自己對準最凸的中心。never：這些零件上不放"""
         from scipy import ndimage as nd
-        X,NS=s.X,s.NS; lo,hi=np.floor(X.min(0))-3,np.ceil(X.max(0))+3; bx=box or (lo[0],hi[0],lo[1],hi[1]); bb=np.zeros(len(s.L),bool); n0=0; cc={}
+        X,NS=s.X,s.NS; lo,hi=np.floor(X.min(0))-3,np.ceil(X.max(0))+3; bx=box or (lo[0],hi[0],lo[1],hi[1]); bb=np.zeros(len(s.L),bool); n0=0; cc={}; sel=~skip; views=list(dict.fromkeys(['右','左']+[q[0] for q in hand])); wide=lambda v:(bx[0],bx[1]) if VIEW[v][0][0]==0 else (lo[2],hi[2])
+        with ThreadPoolExecutor(4) as E: C=dict(zip(views,E.map(lambda v:cast(s.w,v,(*wide(v),bx[2],bx[3]),px,sel),views)))      # 幾個方向同時算
         for v,sg in (('右',1),('左',-1)):
-            I,Z=cast(s.w,v,bx,px,~skip); f=np.where(I<0,-999.,Z); hit=np.zeros(f.shape,int); flat=nd.maximum_filter(f,5)-nd.minimum_filter(f,5)<1.6
+            I,Z=C[v]; f=np.where(I<0,-999.,Z); hit=np.zeros(f.shape,int); flat=nd.maximum_filter(f,5)-nd.minimum_filter(f,5)<1.6
             for R in (6,7.5,9,10.5):
                 ok=flat&(hit==0)&(I>=0)
                 for a in range(16): dy,dx=int(round(np.sin(a*np.pi/8)*R/px)),int(round(np.cos(a*np.pi/8)*R/px)); ok&=f-np.roll(f,(dy,dx),(0,1))>1.3
@@ -178,7 +189,7 @@ class Cut:
         a=np.arange(16)*np.pi/8; miss=[]
         for v,h,y,r in hand:
             (i,j,k_),q,_=VIEW[v]
-            if v not in cc: b=(bx[0],bx[1]) if i==0 else (lo[2],hi[2]); cc[v]=cast(s.w,v,(b[0],b[1],bx[2],bx[3]),px,~skip)[1],b[0]
+            if v not in cc: cc[v]=C[v][1],wide(v)[0]
             Z,b0=cc[v]; best=(-9,)
             for dh in np.arange(-6,6.1,px):
                 for dy in np.arange(-6,6.1,px):

@@ -4,9 +4,12 @@ python3 shoot.py <車> 輸出.jpg 對照 新.bin [舊.bin] 左=照片.jpg@x0,y0,
 環境變數 SIZE=1100x700、COLS=2"""
 import sys,json,os,tempfile,struct,subprocess as sp,re; sys.dont_write_bytecode=True; from PIL import Image,ImageDraw,ImageFont; import numpy as np,glob
 R=os.path.abspath(os.path.dirname(os.path.abspath(__file__))+'/../../../../../powerband-cars'); T=R+'/tools'; a=sys.argv[1:]; len(a)>3 or sys.exit(__doc__); car,out,*a=a; pair='對照' in a; a=[x for x in a if x!='對照']; fs=[x for x in a if x.endswith('.bin')]; vs=[x for x in a if x not in fs]; w,h=[int(x) for x in os.environ.get('SIZE','1100x700').split('x')]; c=json.load(open(f'{R}/cars/{car}/car.json')); Z=c['size']; L=Z['length']; H=Z['height']; D=tempfile.mkdtemp()   # 各用各的資料夾，兩個一起跑才不會互相蓋掉
+for f in fs:      # 沒有騎士的檔，要拍時才轉
+    g=f[:-3]+'glb'
+    if os.path.basename(f)=='bare.bin' and os.path.exists(g) and (not os.path.exists(f) or os.path.getmtime(f)<os.path.getmtime(g)): sp.run(['node','glb.mjs','make',car,os.path.abspath(g),os.path.abspath(f),os.path.abspath(f)+'.json'],cwd=T,check=True,capture_output=True)
 DIR={'右':(0,.06,1),'左':(0,.06,-1),'前':(1,.06,0),'後':(-1,.1,0),'上':(.001,1,0),'右前':(.55,.12,.85),'左前':(.55,.12,-.85),'右後':(-.62,.2,.8),'左後':(-.62,.2,-.8),'駕駛':(-.62,.62,0)}
 def box(name):
-    f=next((x for x in (f'{T}/out/make/{car}/slim.glb',f'{T}/out/make/{car}/part.glb') if os.path.exists(x)),None) or sys.exit('先用 car.py 做出 slim.glb'); d=open(f,'rb').read(); n=struct.unpack('<I',d[12:16])[0]; J=json.loads(d[20:20+n]); lo,hi=[],[]
+    f=max((x for x in (f'{os.path.dirname(os.path.abspath(fs[0]))}/{n}.glb' for n in ('slim','part')) if os.path.exists(x)),key=lambda x:(('part' in os.path.basename(fs[0]))==('part.glb' in x),os.path.getmtime(x)),default=None) or sys.exit('先用 car.py 做出 slim.glb'); d=open(f,'rb').read(); n=struct.unpack('<I',d[12:16])[0]; J=json.loads(d[20:20+n]); lo,hi=[],[]
     for q in J['nodes']:
         if 'mesh' in q and q['name'].split()[0]==name:
             for p in J['meshes'][q['mesh']]['primitives']: x=J['accessors'][p['attributes']['POSITION']]; o=np.array(q.get('translation',(0,0,0))); lo.append(o+x['min']); hi.append(o+x['max'])

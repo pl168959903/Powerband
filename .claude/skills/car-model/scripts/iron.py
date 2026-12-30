@@ -1,22 +1,55 @@
 """把生成模型表面的細波浪和鋸齒邊燙平，折線和圓角不變。car.py 在修比例之後會自動做，要燙哪些零件寫在 parts.py 的 IRON"""
-import numpy as np, os
+import numpy as np, os, hashlib, mmap
 from scipy.spatial import cKDTree
-_G=None
-def _flat(q):
+_G=None; CELL=48.      # 一塊 48 公釐見方
+_unit=lambda x:x/(np.linalg.norm(x,axis=1)[:,None]+1e-12)
+_sum=lambda w,A,B:(A*w[:,:,None]).transpose(0,2,1)@B      # 每個點對它的鄰居加權相加
+def _flat(U,N,Q,J,i0,sa,sp,sf):
     """一批點：照附近的面修正。平的地方貼合一片順的曲面，折線的地方沿著折線的方向取平均（圓角留著，鋸齒和波浪去掉）"""
-    (U,N,Q,tr),(kk,i0,sa,sp,sf)=_G,q; J=tr.query(U[i0],k=kk)[1]; n=len(J); D=U[J]-U[i0][:,None]; M=N[J]; c=np.einsum('nkc,nc->nk',M,N[i0]); r2=(D*D).sum(2); near=(c>-.2)*Q[J]
-    w=np.exp(-r2/18)*near; T=np.einsum('nk,nka,nkb->nab',w,M,M)/w.sum(1)[:,None,None]; ev,E=np.linalg.eigh(T); a=np.clip((ev[:,1]-.006)/.03,0,1); e=E[:,:,0]; O=np.zeros((n,3))
+    n=len(J); D=U.take(J,0)-U[i0][:,None]; M=N.take(J,0); c=(M@N[i0][:,:,None])[:,:,0]; r2=(D*D).sum(2); near=(c>-.2)*Q.take(J)
+    w=np.exp(-r2/18)*near; T=_sum(w,M,M)/w.sum(1)[:,None,None]; ev,E=np.linalg.eigh(T); a=np.clip((ev[:,1]-.006)/.03,0,1); e=E[:,:,0]; O=np.zeros((n,3))
     k=a>0
     if k.any():      # 折線：沿 e 方向，用垂直方向也靠近的點配二次曲線
-        d=D[k]; t=np.einsum('nkc,nc->nk',d,e[k]); p2=r2[k]-t*t; g=np.exp(-t*t/(2*sa*sa)-p2/(2*sp*sp))*near[k]; B=np.stack([np.ones_like(t),t/sa,(t/sa)**2],2); G=np.einsum('nk,nka,nkb->nab',g,B,B)+np.eye(3)*[1e-6,1e-3,3e-2]; R=np.einsum('nk,nka,nkc->nac',g,B,d); x=np.linalg.solve(G,R)[:,0]; x-=np.einsum('nc,nc->n',x,e[k])[:,None]*e[k]; O[k]+=x*a[k][:,None]
+        d=D[k]; t=(d@e[k][:,:,None])[:,:,0]; p2=r2[k]-t*t; g=np.exp(-t*t/(2*sa*sa)-p2/(2*sp*sp))*near[k]; B=np.stack([np.ones_like(t),t/sa,(t/sa)**2],2); G=_sum(g,B,B)+np.eye(3)*[1e-6,1e-3,3e-2]; R=_sum(g,B,d); x=np.linalg.solve(G,R)[:,0]; x-=np.einsum('nc,nc->n',x,e[k])[:,None]*e[k]; O[k]+=x*a[k][:,None]
     k=a<1
     if k.any():      # 平面和曲面：只沿著法線動
-        d=D[k]; nn=N[i0][k]; u=np.cross(nn,np.where(np.abs(nn[:,:1])<.8,[[1.,0,0]],[[0,1.,0]])); u/=np.linalg.norm(u,axis=1)[:,None]; v=np.cross(nn,u); x,y,h=[np.einsum('nkc,nc->nk',d,z)/sf for z in (u,v,nn)]; g=np.exp(-r2[k]/(2*sf*sf)-(1-c[k])/.03)*near[k]; B=np.stack([np.ones_like(x),x,y,x*x,x*y,y*y],2); G=np.einsum('nk,nka,nkb->nab',g,B,B)+np.eye(6)*[1e-6,1e-3,1e-3,2e-2,2e-2,2e-2]; z=np.linalg.solve(G,np.einsum('nk,nka,nk->na',g,B,h)[:,:,None])[:,0,0]*sf; O[k]+=(nn*z[:,None])*(1-a[k])[:,None]
+        d=D[k]; nn=N[i0][k]; u=np.cross(nn,np.where(np.abs(nn[:,:1])<.8,[[1.,0,0]],[[0,1.,0]])); u/=np.linalg.norm(u,axis=1)[:,None]; v=np.cross(nn,u); q=d@np.stack([u,v,nn],2)/sf; x,y,h=q[:,:,0],q[:,:,1],q[:,:,2:]; g=np.exp(-r2[k]/(2*sf*sf)-(1-c[k])/.03)*near[k]; B=np.stack([np.ones_like(x),x,y,x*x,x*y,y*y],2); G=_sum(g,B,B)+np.eye(6)*[1e-6,1e-3,1e-3,2e-2,2e-2,2e-2]; z=np.linalg.solve(G,_sum(g,B,h))[:,0,0]*sf; O[k]+=(nn*z[:,None])*(1-a[k])[:,None]
     return O
-def _light(q):
+def _light(U,N,Q,J,i0,sa,sp,sf):
     """反光方向：平面取附近的平均，折線只沿著折線取平均，反射才不會有鋸齒"""
-    (U,N,Q,tr),(kk,i0,sa,sp,sf)=_G,q; J=tr.query(U[i0],k=kk)[1]; D=U[J]-U[i0][:,None]; M=N[J]; c=np.einsum('nkc,nc->nk',M,N[i0]); r2=(D*D).sum(2); near=(c>0)*Q[J]; w=np.exp(-r2/18)*near; T=np.einsum('nk,nka,nkb->nab',w,M,M)/w.sum(1)[:,None,None]; ev,E=np.linalg.eigh(T); a=np.clip((ev[:,1]-.006)/.03,0,1)[:,None]
-    t=np.einsum('nkc,nc->nk',D,E[:,:,0]); g=np.exp(-t*t/(2*sa*sa)-(r2-t*t)/(2*sp*sp))*near; h=np.exp(-r2/(2*sf*sf)-(1-c)/.02)*near; unit=lambda x:x/(np.linalg.norm(x,axis=1)[:,None]+1e-12); return unit(unit(np.einsum('nk,nkc->nc',g,M))*a+unit(np.einsum('nk,nkc->nc',h,M))*(1-a))
+    D=U.take(J,0)-U[i0][:,None]; M=N.take(J,0); c=(M@N[i0][:,:,None])[:,:,0]; r2=(D*D).sum(2); near=(c>0)*Q.take(J); w=np.exp(-r2/18)*near; T=_sum(w,M,M)/w.sum(1)[:,None,None]; ev,E=np.linalg.eigh(T); a=np.clip((ev[:,1]-.006)/.03,0,1)[:,None]
+    t=(D@E[:,:,:1])[:,:,0]; g=np.exp(-t*t/(2*sa*sa)-(r2-t*t)/(2*sp*sp))*near; h=np.exp(-r2/(2*sf*sf)-(1-c)/.02)*near; return _unit(_unit((g[:,None]@M)[:,0])*a+_unit((h[:,None]@M)[:,0])*(1-a))
+def _cell(b):
+    """算一塊。需要的只有這一塊和周圍的點；這些點和上次完全相同，就只回傳代號，用上次的結果。回傳 (範圍不夠大的代號, 代號, 結果或 None)"""
+    W0,U,N,Q,at,grid,known,near,far,(kind,par)=_G; c=grid[0][b]; a0,a1=at[b],at[b+1]; R=32.; lo,hi=W0[a0:a1].min(0),W0[a0:a1].max(0); small=[]; K=near.shape[1]
+    while True:      # 周圍要拿多遠：直到每個點的鄰居都在裡面
+        m=int(np.ceil(R/CELL)); s=np.concatenate([np.arange(at[q],at[q+1]) for x in range(-m,m+1) for y in range(-m,m+1) for z in range(-m,m+1) if (q:=grid[1].get((c[0]+x,c[1]+y,c[2]+z))) is not None]); w=W0[s]; k=((w>=lo-R)&(w<=hi+R)).all(1); s=s[k]; w=w[k]; i0=np.nonzero((s>=a0)&(s<a1))[0]
+        u,n,q=U[s],N[s],Q[s]; key=hashlib.sha1(b''.join(x.tobytes() for x in (w,u,n,q))+repr((a1-a0,int(i0[0]),kind,par,R,K)).encode()).digest(); g=known.get(key)
+        if g and g[0]<0: small.append(key); R*=2; continue
+        if g: return small,key,None
+        kk=min(K,len(s))
+        if far[b]==R: J=near[a0:a1,:kk].astype(np.int64); break
+        d,J=cKDTree(w,leafsize=32).query(w[i0],k=kk)
+        if R>=64 or kk==K and d[:,-1].max()<=R:      # 候選的鄰居只找一次，多找一些，之後幾輪從裡面挑。64 公釐以外的權重等於 0，不必再遠
+            if len(s)<65536: near[a0:a1,:kk]=J; far[b]=R
+            break
+        small.append(key); R*=2
+    O=np.zeros((a1-a0,3)); move=np.linalg.norm(u-w,axis=1); slack=move.max()+move[i0]; reach=np.linalg.norm(w[J[:,-1]]-w[i0],axis=1) if kk==K else np.full(len(i0),1e9); tr=None; far2=None if kk<=24 else np.empty(J.shape)      # far2：現在離每個候選多遠（平方），一輪只算一次
+    def nearest(h,k):
+        """h 這些點現在最近的 k 個：從候選裡挑；候選的範圍不夠確定時才重新找"""
+        nonlocal tr
+        if k>=kk: return J[h]
+        e=far2[h]; o=np.argpartition(e,k-1,axis=1)[:,:k]; c=np.take_along_axis(J[h],o,1); q=np.sqrt(np.take_along_axis(e,o,1).max(1))>reach[h]-slack[h]
+        if q.any(): tr=tr or cKDTree(u,leafsize=32); c[q]=tr.query(u[i0[h[q]]],k=k)[1]
+        return c
+    B=200; cut=lambda g:[g[i:i+B] for i in range(0,len(g),B)]; every=np.arange(a1-a0)      # 一次算少一點，都放得進快取
+    if far2 is not None:
+        for h in cut(every): e=u.take(J[h],0); e-=u[i0[h]][:,None]; far2[h]=np.einsum('nkc,nkc->nk',e,e)
+    if kind=='光': groups=((every,200),)
+    else: vary=np.concatenate([1-(n[nearest(h,24)]@n[i0[h]][:,:,None])[:,:,0].min(1) for h in cut(every)]); groups=((np.nonzero(vary<=.03)[0],90),(np.nonzero(vary>.03)[0],260))      # 折線附近要看遠一點
+    for g,k in groups:
+        for h in cut(g): O[h]=(_light if kind=='光' else _flat)(u,n,q,nearest(h,k),i0[h],*par)
+    return small,key,O
 def _split(F,m):
     """m：每個面三條邊（01 12 20）的中點編號，沒有就是 -1。相鄰的面切在同一點，不會裂開。回傳新的面、來自哪個舊的面"""
     n=(m>=0).sum(1); out=[F[n==0]]; par=[np.nonzero(n==0)[0]]
@@ -30,12 +63,14 @@ def refine(P,V,F,pick,h=2.,times=5,L=None):
     par=np.arange(len(F)); n0=len(F)
     for t in range(times):
         k=pick[par]; G=F[k]; on=np.zeros(len(P),bool); on[G]=True; idx=np.nonzero(on)[0]; T=P[G]; c=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); N=np.stack([np.bincount(G.ravel(),np.repeat(c[:,x],3),len(P)) for x in range(3)],1); N/=np.linalg.norm(N,axis=1)[:,None]+1e-12
-        d,J=cKDTree(P[idx]).query(P[idx],k=16,distance_upper_bound=5,workers=-1); q=np.where(J<len(idx),np.einsum('nkc,nc->nk',N[idx][np.minimum(J,len(idx)-1)],N[idx]),1.); hot=np.zeros(len(P),bool); hot[idx]=q.min(1)<.96
+        d,J=cKDTree(P[idx]).query(P[idx],k=16,distance_upper_bound=5,workers=-1); n=N[idx]; q=np.where(J<len(idx),(n.take(np.minimum(J,len(idx)-1),0)@n[:,:,None])[:,:,0],1.); hot=np.zeros(len(P),bool); hot[idx]=q.min(1)<.96
         if L is not None: l=L[par[k]]; lo=np.full(len(P),9999); hi=np.full(len(P),-1); np.minimum.at(lo,G.ravel(),np.repeat(l,3)); np.maximum.at(hi,G.ravel(),np.repeat(l,3)); hot|=hi>lo
-        E=np.concatenate([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]); E=np.sort(E,1); E=np.unique(E[:,0]*len(P)+E[:,1]); E=np.stack([E//len(P),E%len(P)],1); E=E[(hot[E[:,0]]|hot[E[:,1]])&(np.linalg.norm(P[E[:,0]]-P[E[:,1]],axis=1)>h)]
-        if not len(E): break
-        key=E[:,0]*len(P)+E[:,1]; m=np.full(F.shape,-1)
-        for x,(i,j) in enumerate(((0,1),(1,2),(2,0))): a,b=F[:,i],F[:,j]; w=np.minimum(a,b)*len(P)+np.maximum(a,b); z=np.minimum(np.searchsorted(key,w),len(key)-1); m[:,x]=np.where(key[z]==w,z+len(P),-1)
+        SIDE=((0,1),(1,2),(2,0)); E=[]      # 先挑出要切的邊再排序，只有它們要找編號
+        for i,j in SIDE: a,b=G[:,i],G[:,j]; c=hot[a]|hot[b]; a,b=a[c],b[c]; c=np.linalg.norm(P[a]-P[b],axis=1)>h; a,b=a[c],b[c]; E.append(np.minimum(a,b)*len(P)+np.maximum(a,b))
+        key=np.sort(np.concatenate(E))
+        if not len(key): break
+        key=key[np.r_[True,key[1:]!=key[:-1]]]; E=np.stack([key//len(P),key%len(P)],1); m=np.full(F.shape,-1)
+        for x,(i,j) in enumerate(SIDE): a,b=F[:,i],F[:,j]; c=np.nonzero(hot[a]|hot[b])[0]; a,b=a[c],b[c]; w=np.minimum(a,b)*len(P)+np.maximum(a,b); z=np.minimum(np.searchsorted(key,w),len(key)-1); m[c,x]=np.where(key[z]==w,z+len(P),-1)
         F,q=_split(F,m); par=par[q]; P=np.r_[P,P[E].mean(1)]; V=np.r_[V,V[E].mean(1)]
     print(f'折線切細 {n0:,} → {len(F):,} 面'); return P,V,F,par
 def seams(P,F,L,ok,r=3.5,most=1.2):
@@ -54,21 +89,31 @@ def seams(P,F,L,ok,r=3.5,most=1.2):
     for _ in range(30):
         for f in (.5,-.52): q=(M@U)/np.maximum(deg,1)[:,None]-U; q-=(q*nn).sum(1)[:,None]*nn; q[fix]=0; U+=f*q
     d=U-P[u]; m=np.linalg.norm(d,axis=1); d*=np.minimum(1,most/np.maximum(m,1e-9))[:,None]; R=P.copy(); R[u]+=d; f=i[(G>=0).any(1)]; T=R[F[f]]; c=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); T0=P[F[f]]; c0=np.cross(T0[:,1]-T0[:,0],T0[:,2]-T0[:,0]); bad=np.unique(F[f][(c*c0).sum(1)<=0]); R[bad]=P[bad]; print(f'顏色交界：{(l!=was).sum():,} 個小面換邊，{len(u):,} 點排順'); return R,O
-def iron(V,F,pick,times=3,along=6.,across=1.1,flat=5.,most=.8,k=(90,260)):
-    """燙平：pick 這些面的表面去掉生成模型留下的細波浪和鋸齒邊，折線和圓角的形狀不變。along 沿折線看多遠、across 折線旁邊看多寬、flat 平面看多遠、most 最多移動（公釐）"""
-    global _G; from multiprocessing import get_context; F1=F[pick]; idx=np.unique(F1); loc=np.full(len(V),-1); loc[idx]=np.arange(len(idx)); G=loc[F1]; U=V[idx].copy(); W0=U.copy()
+def iron(V,F,pick,times=3,along=6.,across=1.1,flat=5.,most=.8,K=320,store=None):
+    """燙平：pick 這些面的表面去掉生成模型留下的細波浪和鋸齒邊，折線和圓角的形狀不變。along 沿折線看多遠、across 折線旁邊看多寬、flat 平面看多遠、most 最多移動（公釐）
+    store：記住每一塊結果的檔。改了一個零件，只有它和旁邊的塊要重算，結果和整台重算的相同"""
+    global _G; from multiprocessing import get_context; F1=F[pick]; on=np.zeros(len(V),bool); on[F1]=True; idx=np.nonzero(on)[0]; W0=V[idx]
+    # 點照位置排順序，面也是：別處多了或少了點，這裡的順序不變，算出來才會一模一樣
+    ce=np.floor(W0/CELL).astype(np.int64); o=np.lexsort((W0[:,2],W0[:,1],W0[:,0],ce[:,2],ce[:,1],ce[:,0])); idx,W0,ce=idx[o],W0[o],ce[o]; loc=np.full(len(V),-1); loc[idx]=np.arange(len(idx)); G=loc[F1]; r=G.argmin(1)[:,None]; G=np.take_along_axis(G,(r+[0,1,2])%3,1); G=G[np.lexsort((G[:,2],G[:,1],G[:,0]))]
+    at=np.r_[0,np.nonzero((np.diff(ce,axis=0)!=0).any(1))[0]+1,len(idx)]; cs=[tuple(x) for x in ce[at[:-1]].tolist()]; grid=(cs,{c:i for i,c in enumerate(cs)}); U=W0.copy(); old={}; data=None; keep=[]; redo=0; order=np.argsort(-np.diff(at),kind='stable'); share=lambda t,*n:np.frombuffer(mmap.mmap(-1,int(np.prod(n))*np.dtype(t).itemsize),t).reshape(n); near=share(np.uint16,len(idx),K); far=share(float,len(cs))      # 幾個程序共用
+    if store and os.path.exists(store): z=np.load(store); data=z['O']; old={x.tobytes():(a,b) for x,a,b in zip(z['key'],z['a'].tolist(),z['b'].tolist())}
     def norm(U):
-        T=U[G]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); N=np.stack([np.bincount(G.ravel(),np.repeat(n[:,c],3),len(U)) for c in range(3)],1); l=np.linalg.norm(N,axis=1); return N/(l[:,None]+1e-12),n
+        T=U[G]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); N=np.stack([np.bincount(G.ravel(),np.repeat(n[:,c],3),len(U)) for c in range(3)],1); l=np.linalg.norm(N,axis=1); N/=l[:,None]+1e-12; z=np.nonzero(l<1e-9)[0]
+        if len(z):      # 四周的面都縮成一條線，沒有方向：用相鄰的點的
+            g=G[np.isin(G,z).any(1)]; M=np.zeros(U.shape); [np.add.at(M,g[:,a],N[g[:,b]]) for a in range(3) for b in range(3) if a!=b]; m=M[z]; e=np.linalg.norm(m,axis=1); N[z]=np.where(e[:,None]>1e-9,m/np.maximum(e,1e-9)[:,None],[0,1.,0])
+        return N,n
+    def run(U,N,what):
+        nonlocal redo
+        global _G; _G=(W0,U,N,Q,at,grid,old,near,far,what); O=np.zeros(U.shape)
+        with get_context('fork').Pool(os.cpu_count()) as P:
+            for b,(small,key,v) in zip(order,P.imap(_cell,order.tolist(),chunksize=4)):
+                keep.extend((x,None) for x in small)
+                if v is None: a,e=old[key]; v=data[a:e]
+                else: redo+=1
+                O[at[b]:at[b+1]]=v; keep.append((key,v))
+        return O
     n0=norm(U)[1]; ar=np.linalg.norm(n0,axis=1)/6; Q=np.bincount(G.ravel(),np.repeat(ar,3),len(U)); Q=np.sqrt(np.clip(Q,.05,20))   # 點有多密不影響結果
-    for t in range(times):
-        N,_=norm(U); tr=cKDTree(U); near=tr.query(U,k=24,workers=-1)[1]; vary=1-np.einsum('nkc,nc->nk',N[near],N).min(1); jobs=[]
-        for sel,kk in ((np.nonzero(vary<=.03)[0],k[0]),(np.nonzero(vary>.03)[0],k[1])):      # 折線附近要看遠一點
-            jobs+=[(min(kk,len(U)),sel[i:i+4000],along,across,flat) for i in range(0,len(sel),4000)]
-        _G=(U,N,Q,tr)
-        with get_context('fork').Pool(os.cpu_count()) as P: R=P.map(_flat,jobs,chunksize=1)
-        U=U.copy()
-        for q,o in zip(jobs,R): U[q[1]]+=o
-        d=U-W0; l=np.linalg.norm(d,axis=1); U=W0+d*np.minimum(1,most/np.maximum(l,1e-9))[:,None]
-    n1=norm(U)[1]; bad=((n0*n1).sum(1)<0)&(ar*3>.3); b=np.unique(G[bad]); U[b]=W0[b]; l=np.linalg.norm(U-W0,axis=1); N,_=norm(U); _G=(U,N,Q,cKDTree(U)); print(f'燙平 {len(idx):,} 點，最多移動 {l.max():.2f} 公釐；翻面還原 {bad.sum()}')
-    with get_context('fork').Pool(os.cpu_count()) as P: R=P.map(_light,[(min(200,len(U)),np.arange(i,min(i+4000,len(U))),5.,.7,7.) for i in range(0,len(U),4000)],chunksize=1)
-    O=V.copy(); O[idx]=U; M=np.full(V.shape,np.nan); M[idx]=np.concatenate(R); return O,M
+    for t in range(times): U=U+run(U,norm(U)[0],('面',(along,across,flat))); d=U-W0; l=np.linalg.norm(d,axis=1); U=W0+d*np.minimum(1,most/np.maximum(l,1e-9))[:,None]
+    n1=norm(U)[1]; bad=((n0*n1).sum(1)<0)&(ar*3>.3); b=np.unique(G[bad]); U[b]=W0[b]; l=np.linalg.norm(U-W0,axis=1); L=run(U,norm(U)[0],('光',(5.,.7,7.))); print(f'燙平 {len(idx):,} 點，最多移動 {l.max():.2f} 公釐；翻面還原 {bad.sum()}；重算 {redo}／{(times+1)*len(cs)} 塊')
+    if store: n=[0 if v is None else len(v) for _,v in keep]; e=np.cumsum([0]+n); np.savez(store+'.new.npz',key=np.frombuffer(b''.join(q for q,_ in keep),np.uint8).reshape(-1,20),a=np.where(n,e[:-1],-1),b=e[1:],O=np.concatenate([v for _,v in keep if v is not None])); os.replace(store+'.new.npz',store)
+    O=V.copy(); O[idx]=U; M=np.full(V.shape,np.nan); M[idx]=L; return O,M
