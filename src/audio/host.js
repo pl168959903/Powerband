@@ -6,16 +6,17 @@ import { touch } from '../util.js';
 
 export let sim = null, live = 'page';      // live: page, worklet or script (worklets blocked)
 let ac = null, node = null, gain, walls, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, wait = 0, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
-export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
+export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.stop) sim.w = 0; if (o.calm) sim.calm = 1; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
 export const setCtl = (o, more) => { Object.assign(S.ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o, ...more }); };
 export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setCtl({ ...S.ctl, ...S.mix }); }
 
 /* the sounds of the vehicle (core.js, SOUNDS) go through one filter each, then into the ears (core.js, Ears). What the surroundings scatter has a filter of its own; what goes to the walls of a tunnel or garage goes to its echo (conv) */
 const fill = (c, l) => { const b = ac.createBuffer(l.length, l[0].length, ac.sampleRate); l.forEach((h, i) => b.copyToChannel(h, i)); c.buffer = b; };
 const K = Core.SOUNDS, around = () => { const c = ac.createConvolver(); c.normalize = false; fill(c, Core.scatter(ac.sampleRate)); c.connect(gain); return c; };
+/* a phone only lets sound begin at a touch. When the engine is to start a little later, this is called at the touch */
+export function wake() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' }); ac.resume(); } catch (e) { } }
 async function audioOn() {
-  if (!ac) {
-    ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' });
+  wake(); if (!gain) {
     gain = ac.createGain(); walls = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = walls.gain.value = 0;
     const lim = ac.createWaveShaper(), half = ac.createGain(), pts = 4097; half.gain.value = .25 * .9; lim.curve = Float32Array.from({ length: pts }, (_, i) => Core.limit((i / (pts - 1) * 2 - 1) * 4));   // rounds off what still gets through
     /* Volume stage. Straight path: louder than the simulation's own scale; the compressor only catches the tops.
@@ -57,7 +58,7 @@ export const takeBang = () => { const b = boom; boom = 0; return b; };      // t
 
 /* What the ears hear: silencer and body come from this engine's own dimensions (core.js, acoustics). Another engine, or another shot, which stands elsewhere: dip for a moment so that the change does not click, and wait for the first picture, which says where the ear is */
 export function setPath() {
-  if (!ac) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, S.cfg.axles, S.cfg.eye, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), S.cam, S.road && S.view !== 'listen']); if (key === pathKey) return;
+  if (!gain) return; const key = JSON.stringify([S.cfg.mass >= 400, S.cfg.muffler, S.cfg.sil, S.cfg.mlen, S.cfg.outz, S.cfg.ahead, S.cfg.pipes, S.cfg.axles, S.cfg.eye, Core.swept(S.cfg), S.cfg.cyl.length, S.cfg.rotors, Core.groups(S.cfg), S.cam, S.road && S.view !== 'listen']); if (key === pathKey) return;
   const first = !pathKey; pathKey = key; if (first) return put(); spot = undefined; wait = 12; dip();
 }
 const dip = () => { clearTimeout(tPath); fade(0, .008); tPath = setTimeout(put, 45); }, bank = e => e && e.cabin ? 'in' : 'out';
@@ -69,9 +70,9 @@ function put() {
 const usual = () => S.view === 'listen' && S.road ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0, road: true } : S.seat !== 'in' ? null : S.cfg.mass >= 400 ? Core.SEAT : { x: -.1, y: 1.45, z: 0, rx: 0, rz: 1 }, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() + !!e.road + !!e.cabin + !!e.hand : '';
 /* metres between the road and whoever stands beside it */
 export const beside = () => spot?.road ? Math.abs(spot.z) : dist();
-export function listen(e) { spot = e; if (!ac || tPath) return; const ear = e || usual(); if (!filled.startsWith(bank(ear))) return dip(); const n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
+export function listen(e) { spot = e; if (!gain || tPath) return; const ear = e || usual(); if (!filled.startsWith(bank(ear))) return dip(); const n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
 /* the straight path or the one for a phone's own speaker */
-export const setOut = now => { if (!ac) return; for (const [g, v] of [[flat, S.spk ? 0 : 3.4], [small, S.spk ? 2.4 : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
+export const setOut = now => { if (!gain) return; for (const [g, v] of [[flat, S.spk ? 0 : 3.4], [small, S.spk ? 2.4 : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
 /* the direct sound and what goes to the walls */
 const fade = (to, s) => { for (const g of [gain, walls]) g.gain.setTargetAtTime(to, ac.currentTime, s); };
 export const setMute = () => { if (gain) fade(S.muted ? 0 : 1, .03); emit('mute'); };
@@ -80,7 +81,7 @@ document.addEventListener('visibilitychange', () => { if (!ac) return; if (docum
 addEventListener('pointerdown', () => { if (ac && ac.state !== 'running' && !document.hidden) ac.resume(); }, true);
 /* the room one listens in; the figures are in the file of the place */
 export function setEnv() {
-  if (!ac) return; const { dry: d, wet: w, tail: T, echo } = (S.places.find(p => p.id === S.env) || S.places[0]).sound, n = Math.round(ac.sampleRate * T), b = ac.createBuffer(2, n, ac.sampleRate);
+  if (!gain) return; const { dry: d, wet: w, tail: T, echo } = (S.places.find(p => p.id === S.env) || S.places[0]).sound, n = Math.round(ac.sampleRate * T), b = ac.createBuffer(2, n, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const x = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += (.55 - .42 * k) * ((Math.random() * 2 - 1) - y); x[i] = y * Math.pow(1 - k, 2.2) * Math.exp(-3.5 * k); }
     for (const [ms, a] of echo) x[Math.round((ms + c * 1.7) * ac.sampleRate / 1e3)] += a * 3; }
   conv.buffer = b; dry.gain.value = d; wet.gain.value = w;

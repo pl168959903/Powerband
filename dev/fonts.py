@@ -10,9 +10,10 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); os.chdir(ROOT)
 KEEP = os.path.join(tempfile.gettempdir(), 'powerband-fonts'); os.makedirs(KEEP, exist_ok=True); os.makedirs('fonts', exist_ok=True)
 SRC = 'https://raw.githubusercontent.com/google/fonts/main/ofl/'
-# name of the file: (source, weights of a variable font). The numbers and Latin letters; the dials in the 3D view are drawn with them too
-NUM = {f'num{w}': (f'barlowsemicondensed/BarlowSemiCondensed-{n}.ttf', None) for w, n in ((500, 'Medium'), (600, 'SemiBold'), (700, 'Bold'))}
-ALL = {'tc': ('notosanstc/NotoSansTC[wght].ttf', (400, 900)), **NUM}
+# name of the file: (source, weights of a variable font). num: the numbers and Latin letters of the page. dial: those of the instruments in the 3D view, which have to look like real ones
+NUM = {f'num{w}': (f'chakrapetch/ChakraPetch-{n}.ttf', None) for w, n in ((500, 'Medium'), (600, 'SemiBold'), (700, 'Bold'))}
+DIAL = {f'dial{w}': (f'barlowsemicondensed/BarlowSemiCondensed-{n}.ttf', None) for w, n in ((600, 'SemiBold'), (700, 'Bold'))}
+ALL = {'tc': ('notosanstc/NotoSansTC[wght].ttf', (400, 900)), **NUM, **DIAL}
 
 signs = subprocess.run(['node', 'dev/files.mjs', '--signs'], capture_output=True, text=True).stdout; used = set(signs) | {chr(i) for i in range(32, 127)}
 # 專案文件用過的字也放進去：下一則更新說明多半用得到，不必每次重做

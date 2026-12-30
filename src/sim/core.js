@@ -418,6 +418,7 @@ export default function EngineCore() {
       } else this.clutch = c.start ? 0 : Math.min(1, this.clutch + h * 9);
       this.fcut = this.shiftT > .02 && this.shiftUp && this.gear > 0 && c.thr > .3;
       this.thr += clamp(want - this.thr, -h * 14, h * 11);
+      if (this.calm) { const to = idle * 1.2 / 9.5493; if (c.thr > .05 || c.gear || this.w < to) this.calm = 0; else this.w -= (this.w - to * .9) * Math.min(1, h * 9); }      // brought down to idle by hand, while nobody hears it
       if (this.fixed) this.thr = 1;
       this.thrA = Math.pow(this.thr, 1.75);
       if (this.thr < .02 && !this.fixed) {

@@ -43,7 +43,9 @@ The files are cut down by dev/fonts.py to the signs that this site uses.
 
 tc.woff2: Noto Sans TC
   Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
-num500.woff2, num600.woff2, num700.woff2: Barlow Semi Condensed
+num500.woff2, num600.woff2, num700.woff2: Chakra Petch
+  Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)
+dial600.woff2, dial700.woff2: Barlow Semi Condensed
   Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

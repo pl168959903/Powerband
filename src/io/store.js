@@ -18,7 +18,7 @@ export function read(d, byId) {
 /* calls f with that state, as soon as it is there */
 export function whenReady(f) { const hot = window.claude?.hot; if (hot?.ready) hot.ready(f); else f(hot?.data); }
 
-/* For the start screen, which has to be there before anything else is. known: what was kept as it is, or null at the first visit. note: { v: the version last seen, times: how many ms each step took, road: what lay along the road, last: the last start in numbers } */
+/* For the start screen, which has to be there before anything else is. known: what was kept as it is, or null at the first visit. note: { v: the version last seen, shut: the version whose news have been closed, times: how many ms each step took, road: what lay along the road, last: the last start in numbers } */
 const START = 'powerband-start';
 export const known = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
 export function note() { try { return JSON.parse(localStorage.getItem(START)) || {}; } catch (e) { return {}; } }

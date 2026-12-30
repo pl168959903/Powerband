@@ -1,4 +1,4 @@
-/* The lines of the start screen: a vehicle, from the sharp edges of its own model (dev/lines.mjs), driving along a road, seen by one camera after another (shots.js). Every now and then its lines fly apart and those of another vehicle come together. In the end the camera swings to where that of the page 觀賞 stands, so that they lie exactly on the picture that follows.
+/* The lines of the start screen: a vehicle, from the sharp edges of its own model (dev/lines.mjs), driving along a road, seen by one camera after another (shots.js): first calmly, then on the move, then a punch. After that its lines fly apart and those of another vehicle come together. In the end the camera swings to where that of the page 觀賞 stands, so that they lie exactly on the picture that follows.
    Runs as a worker, away from the page, which stands still now and then while the 3D view is made ready; without workers index.js calls it.
    It is told: { cv, calm }; { size: [w, h, pixels per point] }; { zone: { x, y, w, h } }: the part of the screen where the vehicle belongs; { car }: the lines of the vehicle that comes next (as soon as this one has been shown for long enough; at once if there is none); { stay }: no other one from now on; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener; the lines turn dark, because all around them turns white.
    Answers { out } when the vehicle begins to come apart, { in } when the lines of the next one set out, { whole } when it stands, { stays } once the one that is to stay stands, { locked } when all has come to rest at the true camera */
@@ -6,9 +6,10 @@ import { SHOTS, between, camera, matrix, parts } from './shots.js';
 /* the colours by night, and on white: 0 cyan, 1 pink, 2 white, 3 amber, 4 lamps */
 const NIGHT = [[25, 227, 255], [255, 46, 136], [234, 252, 255], [255, 214, 74], [255, 240, 214]], DAY = [[10, 112, 150], [120, 160, 184], [90, 130, 150], [120, 160, 184], [90, 130, 150]], colours = e => NIGHT.map((c, i) => c.map((x, j) => Math.round(x + (DAY[i][j] - x) * e)).join());
 const ROAD = { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } };
-const LAST = 640, SHOT = 4600, EACH = 2, OUT = 620, IN = 980, FLASH = 200;      // ms: from the tap to the picture, a shot, (shots for each vehicle), coming apart, coming together, the light when it stands
+const LAST = 640, OUT = 620, IN = 980, FLASH = 200, WHIP = 140, OFF = 300;      // ms: from the tap to the picture, coming apart, coming together, the light when it stands, half of a whip pan, how long a camera that has waited needs to get going
+const ACTS = ['calm', 'move', 'punch'], TURN = 30;      // the kinds of shots that each vehicle is seen in, one after the other; a cut that turns less than so many degrees around it looks like a mistake
 const NONE = { L: 4.4, T: 1.3, axle: 1.25, R: .33, box: { lo: [-2.2, 0, -.9], hi: [2.2, 1.3, .9] } };
-const ease = v => v < 1 ? .55 * v * v * (3 - 2 * v) + .45 * v : 1 + .45 * (v - 1), hold = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const hold = x => x < 0 ? 0 : x > 1 ? 1 : x;
 
 /* A vehicle as it comes from the file: whole numbers, nine for each line (two points in tenths of a millimetre, the direction in which that spot faces, ten thousand long). The first nine say: how many lines the body, the front and the rear wheel have; x of the axle and radius of both wheels.
    For the flight every line gets a way of its own (way), a direction to tumble in (tum) and its turn (when) */
@@ -23,24 +24,41 @@ function vehicle(D) {
 
 export function neon(me) {
   let [CY, PK, WHITE, AMBER, LAMP] = colours(0), day = 0, cv, g, W = 1, H = 1, k = 1, zone = null, room = null, road = ROAD, calm = false, live = true, p = 0, goal = 0, s = 0, last = 0, tear = 900, way = 1, halo = null;
-  let fit = null, car = null, next = null, stay = false, state = 'none', since = 0, shot = null, count = 0, glow1 = 0;      // state of the vehicle: none, out, in, whole
+  let car = null, next = null, stay = false, state = 'none', since = 0, shot = null, side = 1, count = 0, glow1 = 0, fx = {}, fling = 0;      // state of the vehicle: none, out, in, whole. side: from which it is seen. count: its shots so far. fx: what the present shot asks for (shots.js). fling: how far a whip pan has thrown the picture
   let to = null, end = 0, swing = null, s0 = 0, s1 = 0, C = null, M = Array(16).fill(0), eye = [0, 0, 0];
-  const say = m => me.postMessage(m), tick = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0], size = car => car ? { ...car, axle: car.wheels[shot?.rear ? 1 : 0][2], R: car.wheels[0][3] } : NONE;
+  const say = m => me.postMessage(m), tick = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0], rail = () => road.rails?.find(([z]) => z > 4 && z < 9)?.[0], scene = (name, rear) => { const q = car ? { ...car, axle: car.wheels[rear ? 1 : 0][2], R: car.wheels[0][3] } : NONE; return { ...q, B: q.box.hi[2], s: SHOTS[name].side || side, wide: zone.w > zone.h, rail: rail() }; };
   me.onmessage = ({ data: d }) => {
     if (d.cv) { cv = d.cv; g = cv.getContext('2d'); calm = d.calm; tick(draw); } if (d.size) { [W, H, k] = d.size; cv.width = W * k; cv.height = H * k; halo = null; } if (d.zone) { room = d.zone; zone ||= { ...room }; }
     if (d.road) road = d.road; if (d.p !== undefined) goal = d.p; if (d.car && !stay) next = vehicle(d.car); if (d.stay && !stay) { stay = true; if (state === 'whole') next = null; if (state === 'whole' || state === 'none' && !next) say({ stays: true }); } if (d.end) to ||= d.end; if (d.stop) live = false;
   };
-  function cut(t) { const l = Object.keys(SHOTS).filter(n => n !== shot?.name); shot = { name: calm ? 'nose' : car ? l[Math.random() * l.length | 0] : 'chase', side: Math.random() < .5 ? 1 : -1, rear: Math.random() < .5, at: t }; fit = null; count++; if (car && count > 1) tear = t; }
-  /* what the camera has to fit in: goes over from one vehicle to the next */
-  function sized(dt) { for (const q in zone) zone[q] += (room[q] - zone[q]) * (calm ? 1 : Math.min(1, dt * 5)); const { L, T, axle, R, box } = size(car), l = [L, T, axle, R, ...box.lo, ...box.hi]; fit = fit ? fit.map((x, i) => x + (l[i] - x) * Math.min(1, dt * 5)) : l; return { L: fit[0], T: fit[1], axle: fit[2], R: fit[3], box: { lo: fit.slice(4, 7), hi: fit.slice(7) } }; }
+  /* the next shot. Those of a kind come in turn, shuffled like cards, and none that would look nearly the same way as the one before. After a move the camera is flung over to it */
+  const cards = {}, bearing = eye => Math.hypot(eye[0], eye[2]) < eye[1] * .2 ? null : Math.atan2(eye[2], eye[0]) * 180 / Math.PI, apart = (a, b) => a === null || b === null || Math.abs(((a - b) % 360 + 540) % 360 - 180) >= TURN;
+  function deal(kind) {
+    const all = Object.keys(SHOTS).filter(n => SHOTS[n].kind === kind), was = C && shot && bearing(C.eye), rear = Math.random() < .5; cards[kind] ||= { left: [], last: '' }; const q = cards[kind];
+    for (const again of [false, true]) {
+      if (again || !q.left.length) q.left = all.map(n => [Math.random() + (n === q.last ? 1 : 0), n]).sort((a, b) => a[0] - b[0]).map(l => l[1]);
+      for (const n of q.left) for (const r of [rear, !rear]) { const c = scene(n, r), it = SHOTS[n]; if (it.side && it.side !== side || it.need && !it.need(c) || C && shot && !apart(was, bearing(it.go(0, c).eye))) continue; q.left = q.left.filter(x => x !== n); q.last = n; return [n, r]; }
+    }
+    return [all[0], rear];
+  }
+  function cut(t) { const flung = !!fling, [name, rear] = calm ? ['nose', false] : car ? deal(ACTS[count % ACTS.length]) : ['chase', false]; shot = { name, rear, at: t, flung }; count++; if (car && count > 1 && !flung) tear = t; }
+  /* the next vehicle sets out: it comes together in its first shot, which waits for it */
+  function arrive(t) { car = next; next = null; side = Math.random() < .5 ? 1 : -1; count = 0; fling = 0; cut(t); shot.waits = !calm; }
   /* the vehicle: whole, coming apart, coming together */
   function turnOf(t) {
-    const been = t - since, go = (n, m) => { state = n; since = t; if (m) say({ [m]: true }); }, fast = stay ? 2 : 1;
-    if (state === 'none') { if (next) { car = next; next = null; shot = null; go('in', 'in'); } }
-    else if (state === 'in') { if (been * fast > IN) { glow1 = t; count = 0; go('whole', 'whole'); if (stay) say({ stays: true }); else cut(t); } }
-    else if (state === 'out') { if (been * fast > OUT) { car = next; next = null; go('in', 'in'); } }
-    else if (next && !stay && count >= EACH && t - shot.at > SHOT) { if (calm) { car = next; next = null; say({ out: true }); go('in', 'in'); } else go('out', 'out'); }
-    if (!shot || !stay && t - shot.at > SHOT && (state === 'none' || state === 'whole' && (!next || count < EACH))) cut(t);
+    const been = t - since, go = (n, m) => { state = n; since = t; if (m) say({ [m]: true }); }, fast = stay ? 2 : 1, over = shot && t - shot.at > SHOTS[shot.name].ms;
+    if (state === 'none') { if (next) { arrive(t); go('in', 'in'); } }
+    else if (state === 'in') { shot.at = t; if (been * fast > IN) { glow1 = t; go('whole', 'whole'); if (stay) say({ stays: true }); } }
+    else if (state === 'out') { if (been * fast > OUT) { arrive(t); go('in', 'in'); } }
+    else if (over && leaves()) { if (calm) { arrive(t); say({ out: true }); go('in', 'in'); } else go('out', 'out'); }
+    if (!shot || over && !stay && state === 'whole' && !leaves()) cut(t);
+  }
+  const leaves = () => next && !stay && count >= ACTS.length && !fling;
+  /* where the present shot is. One that has waited sets off gently, one that is held after its end hardly moves any more.  A whip pan: at the end of a move the picture is thrown out to one side, and that of the next shot comes in from the other */
+  function look(t, dt) {
+    const it = SHOTS[shot.name], c = scene(shot.name, shot.rear), at = t - shot.at, u = (shot.waits ? at < OFF ? at * at / 2 / OFF : at - OFF / 2 : at) / it.ms; fx = it.go(calm ? .9 : u > 1 ? 1.35 - .35 * Math.exp((1 - u) / .35) : u, c); if (calm || stay) fx = { ...fx, trail: 0, tails: calm ? 0 : fx.tails };
+    const out = hold((at - it.ms) / WHIP + 1), into = shot.flung ? hold(1 - at / WHIP) : 0; if (stay) fling *= Math.exp(-dt * 25); else fling = calm || state !== 'whole' ? 0 : into ? c.s * into * into : it.kind === 'move' && out && !leaves() ? -c.s * out * out : 0;
+    if (fling && !stay) fx = { ...fx, trail: Math.max(.75, fx.trail || 0) }; const C = camera(fx, c.box, zone, W, H); C.n[2] += 2.2 * fling; return C;
   }
 
   const clip = (x, y, z) => { for (let i = 0; i < 4; i++) P[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z + M[12 + i]; return P; }, X = (x, w) => (x / w * .5 + .5) * W, Y = (y, w) => (.5 - y / w * .5) * H, NEAR = .25;
@@ -60,6 +78,11 @@ export function neon(me) {
     /* glints lying on the road, left behind as it goes */
     for (const [a, b, o] of [[-5, 9, .42], [-16, -5, .2], [9, 30, .2]]) ink(CY, o * q, 1.2, () => { for (let i = Math.ceil((s + a) / .7); i * .7 < s + b; i++) { const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), x = i * .7 - s; seg(x, 0, r * 13.6 - 8.4, x + .7 + r * 1.6, 0, r * 13.6 - 8.4); } });
     const L = road.lamps; if (L) for (let x = at(L.every, L.first) - L.every + 7 * L.every; x > B; x -= L.every) { const o = q * Math.max(.12, 1 - Math.abs(x) / 330); glow(CY, o * .7, 1.3, () => { seg(x, .9, L.at, x, L.high, L.at); for (const i of [-1, 1]) seg(x, L.high, L.at, x, L.high + .2, L.at + i * L.arm); }); glow(LAMP, o, 2.6, () => { for (const i of [-1, 1]) seg(x, L.high + .2, L.at + i * (L.arm - .35), x, L.high + .2, L.at + i * (L.arm + .35)); }); }
+  }
+  /* the light of the tail lamps, drawn out behind the vehicle as on a long exposure */
+  function lights(t) {
+    const a = (fx.tails || 0) * hold((t - since) / 500); if (a < .02 || state !== 'whole') return; const { lo, hi } = car.box, y = .56 * car.T, z = hi[2] > .5 ? [-.74 * hi[2], .74 * hi[2]] : [0];
+    for (const [m, n, o] of [[0, 1.2, .8], [1.2, 3, .42], [3, 7, .18]]) glow(PK, o * a, 2.2, () => { for (const q of z) for (const h of [0, .09]) seg(lo[0] - m * car.L, y + h, q, lo[0] - n * car.L, y + h, q); });
   }
   /* the vehicle. Classes: 1 looks away, 2 far, 3 near, 5 under the gleam that runs along it, 10 to 14 on the wing, ever fainter */
   function body(t) {
@@ -84,10 +107,12 @@ export function neon(me) {
     if (!live) return; tick(draw); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g || !zone) return; p += (goal - p) * Math.min(1, dt * 6); turnOf(t);
     if (to && !end && (state === 'whole' || state === 'none' || calm)) { end = t; swing = between(C, parts(to)); const at = (to.s % 50 + 50) % 50; s0 = s; s1 = Math.ceil((s + 12 - at) / 50) * 50 + at; }
     if (end) { const u = calm ? 1 : hold((t - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; way = to.road ? 1 : 1 - e; C = swing(e); day = hold(u / .4); [CY, PK, WHITE, AMBER, LAMP] = colours(day); }
-    else { if (!calm) s += dt * (19 + 14 * p); const q = sized(dt); C = camera(SHOTS[shot.name](calm ? .6 : ease((t - shot.at) / SHOT), { ...q, s: shot.side, wide: W > H }), q.box, zone, W, H); }
-    M = matrix(C); eye = C.eye; g.setTransform(k, 0, 0, k, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = day > .3 ? 'source-over' : 'lighter'; g.lineCap = 'round'; dawn(); ground(); body(t);
+    else { if (!calm) s += dt * (19 + 14 * p); for (const q in zone) zone[q] += (room[q] - zone[q]) * (calm ? 1 : Math.min(1, dt * 5)); C = look(t, dt); }
+    /* kept: how much of the picture before stays. What lies on top of itself then must be weaker, or all turns white */
+    M = matrix(C); eye = C.eye; g.setTransform(k, 0, 0, k, 0, 0); let kept = end ? 0 : Math.pow(fx.trail || 0, dt * 60); if (kept > .02) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${1 - kept})`; g.fillRect(0, 0, W, H); } else { kept = 0; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); }
+    g.globalCompositeOperation = day > .3 ? 'source-over' : 'lighter'; g.lineCap = 'round'; g.globalAlpha = 1 - kept; dawn(); g.globalAlpha = 1 - .55 * kept; ground(); if (!end) lights(t); body(t); g.globalAlpha = 1;
     /* where one shot follows another, and now and then, the picture tears: strips of it once more, out of place */
-    if (!calm && (t > tear || end && day < .5)) { if (t > tear + 130) tear = t + 2200 + Math.random() * 3000; g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 5; i++) { const y = Math.random() * H * k | 0, h = (3 + Math.random() * 26) * k | 0; g.drawImage(cv, 0, y, W * k, h, (Math.random() - .5) * 60 * k, y, W * k, h); } }
+    if (!calm && !kept && (t > tear || end && day < .5)) { if (t > tear + 130) tear = t + 2200 + Math.random() * 3000; g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 5; i++) { const y = Math.random() * H * k | 0, h = (3 + Math.random() * 26) * k | 0; g.drawImage(cv, 0, y, W * k, h, (Math.random() - .5) * 60 * k, y, W * k, h); } }
     if (end && t - end > (calm ? 0 : LAST + 20)) { say({ locked: true }); live = false; }
   }
 }

@@ -1,7 +1,7 @@
 /* Changes of the settings: what follows from one, undo, reset, another vehicle, and saving. */
 import { runCurve } from './audio/curves.js';
 import { send, setCfg, setCtl, setEnv, setOut, setPath } from './audio/host.js';
-import { cranking, running, setThr, shift, startUp } from './drive.js';
+import { comes, cranking, cutOff, running, setThr, shift, startUp, waiting } from './drive.js';
 import { write } from './io/store.js';
 import { S, SPDS, allSettings, byId, emit, same, setOpt, useCam } from './state.js';
 import { clamp, copy } from './util.js';
@@ -39,15 +39,15 @@ function remember() { const { id, cfg } = S.preset, c = Object.fromEntries(Objec
 function take(id) { S.preset = byId(id) || S.preset; const o = own[S.preset.id] || {}; S.cfg = Object.assign(copy(S.preset.cfg), copy(o.cfg || {})); for (const q of byCar()) { delete S.opt[q.key]; const v = o.opt?.[q.key]; if (typeof v === 'number') setOpt(q, v); } }
 /* first: the vehicle the start screen went in with; there is no way back to the one before */
 export function loadCar(id, first) {
-  emit('halt'); const was = running(); remember(); if (first) { clearTimeout(tHist); hist.length = 0; } take(id); send({ park: 1 });
-  setCtl({ gear: 0, mode: 'free', target: Math.round(S.cfg.redline * .45 / 100) * 100, loadT: Math.round(S.preset.ref[2] * .4), grade: 0, auto: S.cfg.cvt ? 0 : S.auto }); emit('auto'); emit('mode'); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
+  if (id === S.preset.id && !first) return; emit('halt'); const was = running() || waiting(), way = { first }; if (was) cutOff(); remember(); if (first) { clearTimeout(tHist); hist.length = 0; } take(id); send({ park: 1, stop: 1 });
+  setCtl({ gear: 0, mode: 'free', target: Math.round(S.cfg.redline * .45 / 100) * 100, loadT: Math.round(S.preset.ref[2] * .4), grade: 0, auto: S.cfg.cvt ? 0 : S.auto }); emit('auto'); emit('mode'); changed({ all: 1, now: 1 }); emit('swap', way); comes(way.ready); if (was) startUp();      // the new engine is started afresh, and only when the new vehicle stands there (way.ready, from whoever shows it: ui/pages/listen/picture.js)
 }
 /* what is kept for the next visit */
-const state = () => { remember(); const mine = byCar().map(q => q.key); return { v: 7, id: S.preset.id, own, gfx: S.gfx, unit: S.unit, spd: S.spd, mix: S.mix, env: S.env, seat: S.seat, spk: S.spk, road: S.road, cam: S.cam, opt: Object.fromEntries(Object.entries(S.opt).filter(([k]) => !mine.includes(k))), auto: S.auto }; };
+const state = () => { remember(); const mine = byCar().map(q => q.key); return { v: 7, id: S.preset.id, own, gfx: S.gfx, look: S.look, latch: S.latch, unit: S.unit, spd: S.spd, mix: S.mix, env: S.env, seat: S.seat, spk: S.spk, road: S.road, cam: S.cam, opt: Object.fromEntries(Object.entries(S.opt).filter(([k]) => !mine.includes(k))), auto: S.auto }; };
 export const save = () => write(state);
 /* s: what io/store.js read, already brought up to date, or nothing at the first visit; id: the vehicle to begin with */
 export function restore(s, id) {
-  own = s?.own || {}; if (!s) return take(id); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (q.kind === 'pick' ? q.options.some(o => o[0] === v) : typeof v === 'number') setOpt(q, q.kind === 'pick' ? v : clamp(v, end(q.min), end(q.max))); } take(id); S.auto = +s.auto || 0; S.ctl.auto = S.cfg.cvt ? 0 : S.auto;
+  own = s?.own || {}; if (!s) return take(id); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['high', 'mid', 'save', 'off'].includes(s.gfx)) S.gfx = s.gfx; for (const k in S.look) if (typeof s.look?.[k] === typeof S.look[k]) S.look[k] = s.look[k]; S.latch = s.latch === true; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (q.kind === 'pick' ? q.options.some(o => o[0] === v) : typeof v === 'number') setOpt(q, q.kind === 'pick' ? v : clamp(v, end(q.min), end(q.max))); } take(id); S.auto = +s.auto || 0; S.ctl.auto = S.cfg.cvt ? 0 : S.auto;
 }
 /* the first pass over everything, once all panels are there */
 export function firstPaint() {

@@ -11,5 +11,7 @@ export const across = value => slide('z', '左右位置', 'm', -4, 4, .1, value)
 export const side = { id: 'side', name: '哪一側', kind: 'pick', options: [[0, '自動'], [-1, '左側'], [1, '右側']], value: 0 };
 /* the lens: above 1 closer than the move would have it, below 1 wider */
 export const zoom = () => slide('zoom', '縮放', '倍', .5, 3, .1, 1);
+/* how much the camera travels by itself: at 0 it stays where it is set, and only goes along */
+export const play = () => slide('play', '運鏡幅度', '%', 0, 100, 10, 100);
 /* under a ceiling the camera stays this much below it */
 export const under = most => (car, at) => Math.min(most, (at.place.camera.ceiling || 99) - .4);

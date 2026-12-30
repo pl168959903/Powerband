@@ -1,4 +1,4 @@
-/* Lying at the edge of the lane, close to the ground: the vehicle comes straight at the lens and rushes past right beside it, and the camera is flung round after it. */
+/* Lying at the edge of the lane, close to the ground: the vehicle comes straight at the lens and rushes past right beside it, and the camera is flung round after it, and leans for a moment. */
 import * as T from '../../../../../../three.js';
 import { clamp } from '../../../../../util.js';
 import { mix, smooth } from '../../../../../view3d/math.js';
@@ -26,6 +26,6 @@ export default {
     /* whoever holds it cannot turn as fast as it goes by: for a blink it is out of the picture */
     if (Math.abs(to - Q.yaw) < 1e-4 && Math.abs(Q.w) < 1e-4) { Q.yaw = to; Q.w = 0; } else for (let i = 0; i < 4; i++) { Q.w += (TURN * TURN * (to - Q.yaw) - 1.7 * TURN * Q.w) * dt / 4; Q.yaw += Q.w * dt / 4; }
     const blast = Math.min(1.4, v / 42) * Math.exp(-(x + 3) * (x + 3) / (x > -3 ? 25 : 300)), sh = mo * C.fov * flat(asp) * (.0008 + .009 * blast);
-    C.p.set(x, HIGH, z); look(C, Q.yaw + tremor(time, 1) * sh, Math.atan2(mid - HIGH, dist) + tremor(time, 9) * sh, k, mo); focus(C, { far: Math.max(n.far, dist + L / 2) });
+    C.p.set(x, HIGH, z); look(C, Q.yaw + tremor(time, 1) * sh, Math.atan2(mid - HIGH, dist) + tremor(time, 9) * sh, k, mo); C.roll += (o.calm ? 0 : .11) * mo * Math.exp(-(x + 1) * (x + 1) / 26); focus(C, { far: Math.max(n.far, dist + L / 2) });
   }
 };

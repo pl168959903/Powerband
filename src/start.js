@@ -10,7 +10,7 @@ import { begin } from './ui/start/index.js';
 import { VERSION } from './version.js';
 
 const came = arrived(), was = note(), kept = known(), first = !kept, flat = kept?.gfx === 'off', took = {}, T0 = performance.now(), any = l => l[Math.random() * l.length | 0], wait = ms => new Promise(ok => setTimeout(ok, ms)); let run = null, over = false, there = false, busy = null;
-const ui = begin({ version: VERSION, road: was.road, share: came?.share, stands: another, open });
+const ui = begin({ version: VERSION, road: was.road, share: came?.share, stands: another, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
 /* a line to smile at for each step, one of them each time */
 const FUN = {
   check: ['問一下原廠有沒有新料號', '翻一下保養手冊'], load: ['新零件到貨，正在簽收', '這次真的有改，不是只換貼紙'], swap: ['換裝中，扳手先借我'], code: ['找鑰匙中，剛剛明明在口袋', '暖機中，請勿直接拉轉'], first: ['第一台車正在下拖車', '交車中，鑰匙先給你'], read: ['把車從車庫倒出來', '掀開車罩，先擦一下灰塵'], sky: ['清空路面，請其他用路人先讓讓', '正在喬太陽的角度'], make: ['烤漆上第三層，不要摸', '打蠟中，師傅說要順時針'],
@@ -37,7 +37,7 @@ async function open(id) {
   over = true; await busy; const o = {}, last = { keep: id }; if (!run) return o; run.emit('next', last); await last.ready; if (id && id !== run.S.preset.id) run.loadCar(id, true); run.emit('enter', o); if (!o.go) return o; for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); const { road, ...lens } = o.lens(); return { lens, road: !!road, go: o.go };
 }
 
-if (!first && was.v !== VERSION || came) latest().then(([v, , text]) => ui.news(v, text), () => { });
+if (!first && was.v !== VERSION || came) latest().then(([v, , text]) => news(v, text), () => { });
 plan(...came ? [] : ['check'], ...REST); drawn.then(show).catch(e => console.warn(e));
 const files = document.querySelectorAll('link[rel=modulepreload]').length, app = import('./app.js'); app.catch(() => { });
 /* a phone that goes to sleep would stop the downloads */
@@ -47,7 +47,7 @@ ui.entered.then(() => { sleep(); document.getElementById('app').inert = false; r
 async function go() {
   if (!came) {
     const how = await renew(s => {
-      if (s.note) ui.news(s.v, s.note);
+      if (s.note) news(s.v, s.note);
       if (s.step === 'check') step('check', { name: '檢查版本' });
       else if (s.step === 'load') { if (at !== 'load') plan('load', 'swap', ...REST); step('load', { name: `下載新版 v${s.v}`, part: s.done / s.all, count: `${s.done}／${s.all} 個檔` }); }
       else { if (at === 'check' || !at) plan('swap', ...REST); step('swap', { name: s.v ? `從 v${VERSION} 換成 v${s.v}` : '換成新版' }); }

@@ -13,15 +13,28 @@ export default function () {
   /* view3d/scene.js draws the picture, the map steps in when that is not possible */
   const { drawRoad, drawStrip } = roadmap();
   let scene3 = null, making = false, noScene = false, badId = '', retry = 0, failed = 0, tBox = 0, gap = null, rs = { s: 0, v: 0 }, told, since = 0, still = false;
+  /* Another vehicle (src/edit.js, loadCar): the engine is started when it stands there, all of it, or at once where there is no picture. The road rolls on to a stop meanwhile. off: so many metres the picture is then ahead of what the engine reports; whoever stands beside the road sees the vehicle glide back to them, for all others it makes no difference */
+  let gate = null, coast = 0, off = 0, back = null; const STOP = .6, BACK = .7, through = () => { gate?.ok(); gate = null; };
+  on('swap', o => { through(); if (o.first || S.view !== 'listen' || S.gfx === 'off' || noScene || !app.classList.contains('scene')) return; if (!calm && rs.v > .5) coast = rs.v / STOP; o.ready = new Promise(ok => { gate = { id: S.preset.id, ok }; }); });
+  on('ear', () => { if (S.road && !coast) off = 0; });
+  function roll(s, dt) {
+    if (coast) { rs.v = Math.max(0, rs.v - coast * dt); rs.s = near(rs.s + rs.v * dt); if (!rs.v) { coast = 0; off = near(rs.s - s.s); back = S.road ? { from: off, at: 0 } : null; } return; }
+    if (back) { back.at = Math.min(1, back.at + dt / BACK); off = back.from * (1 - back.at * back.at * (3 - 2 * back.at)); if (back.at >= 1) back = null; }
+    /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
+    rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s + off - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = near(s.s + off); rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
+  }
+  /* the settings of the picture. most: share of the pixels, at best. less: 1 no reflections, 2 no shade in corners either. free: it may take away and give back by itself, to reach goal pictures a second; more than the browser gives is no use trying */
+  const LEVEL = { auto: [1, 0, true], high: [1, 0, false], mid: [.8, 1, true], save: [.6, 2, true] }; let seen = 0;
+  function tune() { if (!scene3 || S.gfx === 'off') return; const [most, less, free] = LEVEL[S.gfx] || LEVEL.auto, { fps, blur, focus, light } = S.look; scene3.tune({ most, less: light ? less : 2, free, blur, focus, goal: () => Math.min(fps || 60, S.hz) }); }
   const sceneCv = $('sceneCv'), app = $('app'), LOOP2 = Core.LOOP * 2, near = x => ((x + Core.LOOP) % LOOP2 + LOOP2) % LOOP2 - Core.LOOP;
-  function setScene(on) { if (app.classList.contains('scene') !== on) { app.classList.toggle('scene', on); tBox = 0; if (!on && scene3) scene3.pause(); } app.classList.toggle('turns', !!cam().shot.turn); }
+  function setScene(on) { if (!on) through(); if (app.classList.contains('scene') !== on) { app.classList.toggle('scene', on); tBox = 0; if (!on && scene3) scene3.pause(); } app.classList.toggle('turns', !!cam().shot.turn); }
   /* during a run past the listener the pitch stands where the shots are chosen */
   const room = () => { app.classList.toggle('dash', !!S.dash && S.view === 'listen'); tBox = 0; }; for (const e of ['ear', 'view', 'resize']) on(e, room);
   /* what the picture still lacks, for whoever waits for it (the start screen, the chip here): { step: wait | read | sky | make, part, done, all, what, place }; { step: 'there' } with the camera and the road as lines once it is complete; false when there is none */
   const chip = $('sceneMsg'), NAMES = { wait: '準備畫面', read: '載入車輛', sky: '佈置場景', make: '準備畫面' };
   function tell(m, now) {
     if (m === null) { if (told === null) return; emit('making', { step: 'there', road: at.place.outline, gpu: scene3.debug().gpu ? 'WebGPU' : 'WebGL' }); } else if (m || told !== m) emit('making', m);
-    if (!m) { told = m; chip.hidden = true; return; } if (!told) since = now; told = m; if (chip.hidden) { if (now - since < 250) return; chip.hidden = false; } const [t, i] = chip.children, part = m.step === 'read' ? m.all ? m.done / m.all : 0 : m.part || 0, name = NAMES[m.step]; if (t.textContent !== name) t.textContent = name; i.style.transform = `scaleX(${part})`;
+    if (!m) { told = m; chip.hidden = true; return; } if (!told) since = now; told = m; if (m.quiet && now - since < 3000) { chip.hidden = true; return; } if (chip.hidden) { if (now - since < 900) return; chip.hidden = false; } const [t, i] = chip.children, part = m.step === 'read' ? m.all ? m.done / m.all : 0 : m.part || 0, name = NAMES[m.step]; if (t.textContent !== name) t.textContent = name; i.style.transform = `scaleX(${part})`;
   }
   /* Behind the start screen (start.js). stock: whoever has something to get ready adds it: { id, name, run(tell) }, tell(part, count, say) answers false when nobody waits any more. Here it is the shaders of every view in every place and light.
      curtain: true while nobody can see the picture, so none is drawn. next: another vehicle may be the one to go in with; o.ready resolves when it could be shown at once, o.keep is to stay as ready as it is. enter: the way in begins; who can says where the camera stands (lens) and lets the picture come together (go) */
@@ -32,14 +45,13 @@ export default function () {
   function drawScene(s, dt, now) {
     if (S.view !== 'listen') { setScene(false); return false; } if (S.gfx === 'off' || noScene) { tell(false); setScene(false); return false; }
     /* getting hold of the graphics chip takes a moment */
-    if (!scene3) { if (!making) { making = true; Scene3D.create(sceneCv, S.cams).catch(e => { console.warn('3D', e); return null; }).then(q => { scene3 = q; noScene = !q; if (q) q.cap(S.gfx === 'save' ? .6 : 1); }); } setScene(true); tell({ step: 'wait' }, now); return true; }
+    if (!scene3) { if (!making) { making = true; Scene3D.create(sceneCv, S.cams).catch(e => { console.warn('3D', e); return null; }).then(q => { scene3 = q; noScene = !q; tune(); }); } setScene(true); tell({ step: 'wait' }, now); return true; }
     const id = S.preset.id; if (scene3.wants() !== id && (badId !== id || now > retry)) { badId = ''; scene3.load(id).then(ok => { if (!ok && S.preset.id === id) { badId = id; retry = performance.now() + 2e4; } }); }
     if (badId === id || scene3.state() === 'none') { tell(false); setScene(false); return false; } setScene(true); if (still && told === null) return true;
     if (now > tBox) { tBox = now + 250; const a = sceneCv.getBoundingClientRect(), b = $('sceneGap').getBoundingClientRect(); gap = { W: a.width, H: a.height, F: { x: b.left - a.left, y: b.top - a.top, w: b.width, h: Math.max(44, b.height) } }; }
-    /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
-    rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = s.s; rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
+    roll(s, dt);
     const boom = takeBang(), max = Math.ceil(S.cfg.redline * 1.06 / 1000) * 1000, f = boom ? clamp((boom - 1.4) / 7.5, 0, 1.2) : 0; if (!gap || gap.W < 20) return true;
-    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm }, dt, gap.W, gap.H, gap.F); tell(scene3.report(), now); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
+    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm }, dt, gap.W, gap.H, gap.F); if (scene3.drawn !== seen) { seen = scene3.drawn; emit('drew', scene3.gpu ? 'WebGPU' : 'WebGL'); } tell(scene3.report(), now); if (gate && scene3.stands(gate.id)) through(); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
     if (S.dash) drawStrip(s); return true;
   }
   /* one finger turns the view, two fingers or the wheel zoom, two taps bring it back */
@@ -48,6 +60,6 @@ export default function () {
     sceneCv.addEventListener('pointermove', e => { const p = held.get(e.pointerId); if (!p) return; const two = held.size > 1, was = two && apart(), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (two) scene3.zoom(apart() / was); else scene3.turn(dx, dy); });
     const up = e => { if (held.delete(e.pointerId)) grab(); }; sceneCv.addEventListener('pointerup', up); sceneCv.addEventListener('pointercancel', up); sceneCv.addEventListener('dblclick', () => scene3 && scene3.home());
     sceneCv.addEventListener('wheel', e => { if (!scene3 || !cam().shot.zoom) return; e.preventDefault(); scene3.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .04 : e.ctrlKey ? .01 : .0015))); }, { passive: false }); }
-  on('gfx', () => { if (scene3) scene3.cap(S.gfx === 'save' ? .6 : 1); });
+  for (const e of ['gfx', 'look']) on(e, tune);
   on('frame', (s, dt, now) => { let ear = null; if (S.view === 'listen') { if (drawScene(s, dt, now)) ear = scene3 && scene3.ear(); else drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); listen(ear); });      // the ear goes where the picture is seen from; without a picture it is at its usual place
 }

@@ -3,6 +3,7 @@
    more: scale: shown = stored × scale.   of: kept somewhere else than the others of its section.   only: c => … for which engines (c: S.cfg).   wide: the choices take the whole width
    Names may be functions of c as well. Where a list is kept is said by the section that shows it (sections.js: of). */
 import { Core } from '../../sim/core.js';
+import { S } from '../../state.js';
 
 const num = (key, name, unit, min, max, step, more) => ({ key, name, unit, min, max, step, scale: 1, ...more }), pick = (key, name, options, more) => ({ key, name, options, ...more });
 const piston = { only: c => !c.rotors }, rotary = { only: c => !!c.rotors }, banks = c => !c.rotors && Math.max(...Core.groups(c)) > 0, blown = c => c.boost > 0;
@@ -25,4 +26,9 @@ const loud = (key, name, max = 150, more) => num(key, name, '%', 0, max, max > 1
 export const OUTPUT = [loud('vol', '總音量'), pick('spk', '喇叭', [[true, '手機'], [false, '耳機、音響']], { of: 'app' }), pick('dyn', '各車音量', [[1, '有差別'], [0, '一樣大']])];
 export const PARTS = [loud('vEx', '排氣'), loud('vIn', '進氣'), loud('vMech', '機械'), loud('vTur', '渦輪', 200, { only: blown }), pick('bov', '洩氣閥', [[1, '外洩'], [0, '原廠回流'], [2, '沒有裝']], { only: c => blown(c) && !c.blower }), loud('vAir', '氣流聲', 100), loud('vRoll', '胎噪與風切', 200)];
 export const EVENTS = [loud('vSt', '啟動馬達', 200), loud('bark', '啟動聲浪'), loud('popV', '回火音量', 250), num('pops', '回火次數', '%', 0, 200, 5, { scale: 250 })];
-export const DISPLAY = [pick('unit', '單位', [['ps', 'PS、N·m'], ['hp', 'hp、lb-ft'], ['kw', 'kW、N·m'], ['kg', 'PS、kg-m']], { wide: true }), pick('gfx', '3D 畫面', [['auto', '自動'], ['save', '省電'], ['off', '關閉']])];
+const ON = [[true, '開啟'], [false, '關閉']], in3D = { of: 'look', only: () => S.gfx !== 'off' };
+export const DRIVE = [pick('auto', '換檔', [[0, '手排'], [1, '自排']], { only: c => !c.cvt }), pick('latch', '放開油門', [[false, '回彈'], [true, '定住']])];
+export const UNITS = [pick('unit', '單位', [['ps', 'PS、N·m'], ['hp', 'hp、lb-ft'], ['kw', 'kW、N·m'], ['kg', 'PS、kg-m']], { wide: true })];
+export const QUALITY = [pick('gfx', '3D 畫質', [['auto', '自動'], ['high', '高'], ['mid', '中'], ['save', '低'], ['off', '關閉']], { wide: true })];
+export const RATE = [pick('fps', '幀率上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']], { of: 'look', wide: true }), pick('show', '顯示幀率', ON, { of: 'look' })];
+export const EFFECTS = [pick('blur', '動態模糊', ON, in3D), pick('focus', '景深', ON, in3D), pick('light', '反射與角落陰影', ON, in3D)];

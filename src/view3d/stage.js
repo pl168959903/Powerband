@@ -31,7 +31,7 @@ export async function createStage(canvas, labelBox, o = {}) {
 
   function degreeWheel(r) {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-    g.fillStyle = '#17191c'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#f3f4f5'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 38px "Barlow Semi Condensed",Arial,sans-serif';
+    g.fillStyle = '#17191c'; g.beginPath(); g.arc(256, 256, 256, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = '#f3f4f5'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 38px "Chakra Petch",Arial,sans-serif';
     for (let a = 0; a < 360; a += 5) { const s = Math.sin(a * D), k = -Math.cos(a * D), L = a % 30 ? (a % 10 ? 14 : 22) : 34; g.lineWidth = a % 30 ? 3 : 6; g.beginPath(); g.moveTo(256 + s * 250, 256 + k * 250); g.lineTo(256 + s * (250 - L), 256 + k * (250 - L)); g.stroke(); }
     for (let a = 0; a < 360; a += 30) { g.save(); g.translate(256 + Math.sin(a * D) * 188, 256 - Math.cos(a * D) * 188); g.rotate(a * D); g.fillStyle = a ? '#f3f4f5' : '#ff5a4f'; g.fillText(a, 0, 0); g.restore(); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;

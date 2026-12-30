@@ -7,6 +7,8 @@ import { calm, copy, touch } from './util.js';
 export const S = {
   cars: [], places: [], cams: [], first: '',          // what there is to choose from
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
+  look: { fps: 0, show: false, blur: true, focus: true, light: true }, hz: 60,      // the picture: at most so many a second (0: as many as there can be), whether their number is shown, streaks of what moves, depth of field, reflections and shade in corners. hz: how many the browser gives at best, measured in app.js
+  latch: false,                                       // the throttle stays where it is let go
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
   env: 'open', cam: 'road', seat: 'out', spk: touch, road: true,   // where one listens: the view in use (cam) decides whether that is at the roadside, or else in which seat

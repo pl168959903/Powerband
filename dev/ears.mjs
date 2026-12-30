@@ -2,7 +2,7 @@
    - at the roadside the sound goes from left to right with the vehicle, and its pitch follows Doppler's rule   - around the vehicle the tailpipes are loudest behind it, and what stands on the left is heard on the left
    - at the roadside the tailpipes open up once they point at the listener, their high notes most of all   - the echo of a room does not depend on where the camera is, and stays when the vehicle has gone by   - the tailpipes of every vehicle in data/cars.json give finite numbers
    - tyres and wind come from the wheels and the body
-   - when the camera is flung about, the pitch does not bend and nothing clicks: 5 cents are just about audible   - a new distance from the road does not click either
+   - when the camera is flung about, the pitch does not bend and nothing clicks: 5 cents are just about audible   - a new distance from the road does not click either, nor does a cut from one camera to another
    How loud and how clean each vehicle is on the way around it is measured by ./snd in powerband-cars/tools */
 import fs from 'node:fs';
 import { Core as C } from '../src/sim/core.js';
@@ -42,5 +42,6 @@ let worst = 0; for (const [how, T] of [['半秒轉半圈', .5], ['0.2 秒轉半�
 }
 /* at rest again, the travel time is brought up to date: the loudness of a sound of many notes stays the same meanwhile */
 { const P = play(CAR, 0, 3.2, noise, (E, t) => { E.ear = { ...spot(t < 1 ? .3 : 3.4), hand: t >= 1 && t < 1.05 }; }); for (const x of P) { const l = []; for (let t = 1.3; t < 3.1; t += .1) l.push(power(x, t, t + .1)); const m = Math.max(...l) - Math.min(...l); if (m > 1.5) bad.push(`鏡頭停下來後，聲音忽大忽小 ${m.toFixed(1)} dB`); } }
+{ const A = { x: 0, y: 1, z: 3.5, rx: 1, rz: 0 }, B = [{ x: 6, y: .5, z: .4, rx: 0, rz: -1 }, { x: -4.5, y: .5, z: -.6, rx: 0, rz: 1 }, { x: 11, y: 1.1, z: -2, rx: -.2, rz: -.98 }]; for (const [i, b] of B.entries()) for (const f0 of [120, 400]) for (const x of play(CAR, 0, 2, t => Math.sin(2 * Math.PI * f0 * t), (E, t) => { E.ear = { ...(t < 1 ? A : b) }; })) { const c = clicks(x, f0, .7), m = Math.max(...track(x, f0).filter(q => q[0] > .8 && q[0] < 1.9).map(q => Math.abs(q[1]))); if (c > .002) bad.push(`自動導演跳到第 ${i + 1} 個鏡頭時，${f0} Hz 有爆音（${c.toFixed(4)}）`); if (process.env.LOG) console.log('cut', i, f0, c.toFixed(5), m.toFixed(1)); } }
 { const [x] = play(CAR, 0, 2, t => Math.sin(400 * Math.PI * t), (E, t) => { E.ear = { x: 0, y: 1.6, z: t < 1 ? 5 : Math.min(30, 6 + Math.floor((t - 1) * 30)), rx: 1, rz: 0, road: true, hand: t >= 1 && t < 1.85 }; }), c = clicks(x, 200, .7); if (c > .002) bad.push(`拉動離路邊的距離時有爆音（${c.toFixed(4)}）`); }
 console.log(bad.length ? `耳朵有 ${bad.length} 個問題\n` + bad.slice(0, 30).join('\n') : `耳朵檢查通過：路邊由左到右、尾管朝你時變大聲、回音穩定、繞車的方向和大小都對，快速轉動時音高最多偏 ${worst.toFixed(1)} 音分（${(performance.now() / 1e3).toFixed(0)} 秒）`); process.exit(bad.length ? 1 : 0);
