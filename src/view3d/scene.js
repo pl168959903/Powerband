@@ -109,7 +109,7 @@ export async function create(cv, shots, o = {}) {
       const ways = (air.sun.bridge || []).map(x => far(at - x)), u = ways.length ? ways.reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a) : 1e5, b = 1 - smooth(-6.5, -4, u) * smooth(6.5, 4, u); U.brX.value = at - u; let bright = air.sun.strong, deep = air.sun.shade;      // on the ground the lamps have shadows of their own (shade.js); this one is for the vehicle
       /* street lamps: the one that is nearest throws the shadow, by as much as it is brighter than the next one, so that nothing jumps halfway between the two */
       if (L && L.street) { const g = L.every, x = ((L.first - o.s) % g + g * 1.5) % g - g / 2, z = L.middle + L.side, e = x => L.street * L.high ** 2 / (x * x + L.high ** 2 + z * z) ** 2, a = e(x), c = e(g - Math.abs(x)); if (a - c > bright) { bright = a - c; deep = 0; sun.color.setRGB(...L.color); sun.position.set(x, L.high, z).setLength(9); } else { sun.color.setRGB(...air.sun.body); sun.position.copy(U.uSun.value).multiplyScalar(9); } }
-      sun.intensity = Math.max(1e-6, bright * b * Math.PI); shade.material.opacity = deep * b; shade.visible = V.root.visible && deep * b > 0;
+      sun.intensity = Math.max(1e-6, bright * b * Math.PI); shade.material.opacity = deep * b; shade.visible = V.root.visible && (deep * b > 0 || !!o.all);      // all: while things are made ready it has to be there, or the shadow map would not be gone through
     }
     V.driver(inside); return lit;
   }
