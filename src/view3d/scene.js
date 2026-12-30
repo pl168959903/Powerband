@@ -1,7 +1,7 @@
 /* The scene around the vehicle: places, vehicle, cameras, flames, and the finished picture.
    Everything is drawn relative to the vehicle: it stays at the origin pointing to +x, and the world slides past. s = metres past the listener. */
 import * as T from '../../three.js';
-import { Fn, atan, exp, length, max, pmremTexture, positionGeometry, sin, varying, vec3, vec4 } from '../../three.js';
+import { Fn, atan, exp, length, max, mix as blend, pmremTexture, positionGeometry, positionWorld, sin, varying, vec3, vec4 } from '../../three.js';
 import * as Veh from './veh.js';
 import { modelUrl } from '../io/models.js';
 import { clamp } from '../util.js';
@@ -16,7 +16,8 @@ import { PLACES } from './places/index.js';
 import { posts } from './post.js';
 import { rain } from './rain.js';
 import { S as SEEN, screen } from './screen.js';
-import { U, light } from './surface.js';
+import { shades } from './shade.js';
+import { U, light, under as shaded } from './surface.js';
 import { noiseTex, signTex, treeTex } from './textures.js';
 
 /* what is beyond everything: the end of a tunnel */
@@ -29,10 +30,12 @@ function pixels(b, w, h, gpu) { const row = w * 4, d = new Uint8ClampedArray(row
 export async function create(cv, shots, o = {}) {
   let R; try { R = new T.WebGPURenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', forceWebGL: !!o.webgl }); await R.init(); } catch (e) { return null; } const gpu = R.backend.isWebGPUBackend === true; if (!gpu && !R.getContext().getExtension('EXT_color_buffer_float')) { R.dispose(); return null; }
   R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
-  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), post = posts(gpu), way = arrival(gpu), seen = screen(R), early = ahead(R);
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), post = posts(gpu), way = arrival(gpu), seen = screen(R), early = ahead(R), cast = shades(R);
   U.nz.value = noiseTex(); U.tree.value = treeTex(); U.sign.value = signTex();
   const sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 2.4, bottom: -2.4, near: 1, far: 18 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .02; S.add(sun);
-  const shade = new T.Mesh(new T.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new T.ShadowNodeMaterial({ opacity: .74, color: 0x000000 })); shade.receiveShadow = true; shade.position.y = .004; shade.renderOrder = 2; Object.assign(shade.material, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); shade.material.userData.surface = null; S.add(shade);
+  /* where the sun does not come, the ground keeps the light of the sky, less what the vehicle hides of that: so the shadow has the colour of the sky, and is black under the vehicle */
+  const shade = new T.Mesh(new T.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new T.ShadowNodeMaterial({ opacity: 1, color: 0x000000 })); shade.receiveShadow = true; shade.position.y = .004; shade.renderOrder = 2; Object.assign(shade.material, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); shade.material.userData.surface = null; S.add(shade);
+  { const sky = U.skyC.mul(shaded(vec3(positionWorld.x, 0, positionWorld.z)).x), left = sky.div(sky.add(U.sunC.mul(max(U.uSun.y, .01)))); shade.material.setupOutput = (_, q) => vec4(blend(vec3(1), left, q.a.mul(U.blob)), 0); }
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
   const built = {}, envs = new Map(), pm = new T.PMREMGenerator(R), wetness = rain(), under = new T.PerspectiveCamera(); Object.assign(under, { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, coordinateSystem: R.coordinateSystem }); let here = null, air = null, V = null, next = null, sheet = null, mir = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, top = 1, slow = 0, dead = false, lit0 = 0;
   const fire = flames(S), eye = camera(cam, shots), { C } = eye, tmp = new T.Vector3(); let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
@@ -49,7 +52,7 @@ export async function create(cv, shots, o = {}) {
   /* the vehicle upside down below the floor, by itself on a smaller picture (glass), which the floor of the place softens and shows */
   function mirror(on, cam) {
     const { A } = on; on.glass ||= new T.RenderTarget(A.width >> 1, A.height >> 1, { ...half, depthBuffer: true });
-    V.reflect(mir); const rest = S.children.filter(q => q.visible && !q.isLight); rest.forEach(q => { q.visible = false; }); mir.visible = true; R.setRenderTarget(on.glass); R.setClearColor(0, 0); R.clear(); R.render(S, cam); mir.visible = false; rest.forEach(q => { q.visible = true; });
+    V.reflect(mir); const rest = S.children.filter(q => q.visible && !q.isLight); rest.forEach(q => { q.visible = false; }); mir.visible = V.root.visible; R.setRenderTarget(on.glass); R.setClearColor(0, 0); R.clear(); R.render(S, cam); mir.visible = false; rest.forEach(q => { q.visible = true; });
     U.mirT.value = on.glass.texture; U.mirS.value.set(1 / A.width, 1 / A.height, .5 / Math.tan(cam.fov * Math.PI / 360), A.height / A.width);
   }
   /* The same for a wet road, which mirrors all there is: the scene taken by a camera as far below the road as the true one stands above it, looking up. It has a target of its own (pool): unlike the floor's (glass) it needs the depth. Its picture is upside down (surface.js, soaked). Lamps are left out, they are worked out there */
@@ -91,7 +94,7 @@ export async function create(cv, shots, o = {}) {
     const v = Object.assign(Veh.make(hd, hd.look || {}), { id, known: new Set() }), p = placeOf(o.place), k = needs(p, o.air, o.seat); spares.set(id, v); await inTurn(() => spares.get(id) === v && prepare({ v, p, set: o.air, seat: o.seat, k })); return v.known.has(k);
   }
   function bring(v) {
-    if (V) S.remove(V.root, mir); V = v; dialT = 1; if (!V) return; const m = V.meta, bk = !!m.bike, first = !V.twin; mir = V.twin ||= V.mirror(); mir.visible = false; S.add(V.root, mir); U.car.value.set(m.L / 2, 1, bk ? .22 : V.half); U.headP.value.copy(V.lamp || new T.Vector3(m.L / 2, .65, bk ? 0 : .6)); U.tailP.value.copy(V.rearLamp || new T.Vector3(-m.L / 2, .8, bk ? 0 : .6));
+    if (V) S.remove(V.root, mir); V = v; dialT = 1; if (!V) return; const m = V.meta, bk = !!m.bike, first = !V.twin; mir = V.twin ||= V.mirror(); mir.visible = false; S.add(V.root, mir); U.car.value.set(m.L / 2, 1, bk ? .22 : V.half); U.headP.value.copy(V.lamp || new T.Vector3(m.L / 2, .65, bk ? 0 : .6)); U.tailP.value.copy(V.rearLamp || new T.Vector3(-m.L / 2, .8, bk ? 0 : .6)); cast.fit(V);
     fire.fit(m); if (first) V.move(0, lit0, 0);
   }
   function change() { const old = V; bring(next); next = null; fresh = 1; if (old) old.free(); }
@@ -103,10 +106,10 @@ export async function create(cv, shots, o = {}) {
   function dress(o, inside, dt) {
     const m = V.meta, E = Veh.env, L = air.lamps, lit = (air.dark || air.wet || m.bike) && o.on ? 1 : 0; U.uS.value = o.s; U.uV.value = o.v; U.uTime.value = time; E.roll.value = (o.s - E.lampX.value + E.lampP.value * 1.5) % E.lampP.value; U.head.value = lit * (air.beam || 0); U.tail.value = (lit ? .5 : 0) + (o.brk > .05 ? 1.6 : 0); { const [cab, trim] = air.cabin; E.cab.value = inside ? cab : 0; E.trim.value = inside && m.panels ? trim : 0; } E.roof.value = inside && !m.bike ? 0 : 1; V.lights(lit, o.brk > .05 ? 1 : 0, o.on); if (dt) { V.move(dt, lit, o.v); lit0 = lit; }
     if (air.sun) {
-      const u = wrap(o.s - air.sun.bridge), b = air.sun.bridge === undefined ? 1 : 1 - smooth(-6.5, -4, u) * smooth(6.5, 4, u); let bright = air.sun.strong, deep = air.sun.shade;
+      const u = wrap(o.s - air.sun.bridge), b = air.sun.bridge === undefined ? 1 : 1 - smooth(-6.5, -4, u) * smooth(6.5, 4, u); let bright = air.sun.strong, deep = air.sun.shade;      // on the ground the lamps have shadows of their own (shade.js); this one is for the vehicle
       /* street lamps: the one that is nearest throws the shadow, by as much as it is brighter than the next one, so that nothing jumps halfway between the two */
-      if (L && L.street) { const g = L.every, x = ((L.first - o.s) % g + g * 1.5) % g - g / 2, z = L.middle + L.side, e = x => L.street * L.high ** 2 / (x * x + L.high ** 2 + z * z) ** 2, a = e(x), c = e(g - Math.abs(x)); if (a - c > bright) { bright = a - c; deep = .8 * (a - c) / (a + c + air.sun.sky[1] * .5); sun.color.setRGB(...L.color); sun.position.set(x, L.high, z).setLength(9); } else { sun.color.setRGB(...air.sun.body); sun.position.copy(U.uSun.value).multiplyScalar(9); } }
-      sun.intensity = Math.max(1e-6, bright * b * Math.PI); shade.material.opacity = deep * b;
+      if (L && L.street) { const g = L.every, x = ((L.first - o.s) % g + g * 1.5) % g - g / 2, z = L.middle + L.side, e = x => L.street * L.high ** 2 / (x * x + L.high ** 2 + z * z) ** 2, a = e(x), c = e(g - Math.abs(x)); if (a - c > bright) { bright = a - c; deep = 0; sun.color.setRGB(...L.color); sun.position.set(x, L.high, z).setLength(9); } else { sun.color.setRGB(...air.sun.body); sun.position.copy(U.uSun.value).multiplyScalar(9); } }
+      sun.intensity = Math.max(1e-6, bright * b * Math.PI); shade.material.opacity = deep * b; shade.visible = V.root.visible && deep * b > 0;
     }
     V.driver(inside); return lit;
   }
@@ -114,7 +117,7 @@ export async function create(cv, shots, o = {}) {
      Only the picture in use (mine) gets what takes several pictures: see screen.js */
   function develop(on, to, C, cam, F, h, o, dt, first) {
     const { A, g, was } = on, live = on === mine; now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); inv.copy(now).invert(); if (first) was.copy(now); if (here.mirror) mirror(on, cam); else if (air.wet) below(on, cam);
-    SEEN.now.value.copy(now); SEEN.was.value.copy(was); SEEN.dx.value = first ? 0 : wrap(o.s - lastS); lastS = o.s; const extra = { ao: less < 2 && lim === 1, ssr: less < 1 && lim === 1 }; U.blob.value = live && extra.ao ? .8 : 1; if (live) seen.before(S, cam, !!first, extra, [o.s, U.head.value, U.tail.value, Veh.env.flash.value].join(), C.use.inside && o.rpm);
+    SEEN.now.value.copy(now); SEEN.was.value.copy(was); SEEN.dx.value = first ? 0 : wrap(o.s - lastS); lastS = o.s; const extra = { ao: less < 2 && lim === 1, ssr: less < 1 && lim === 1 }; U.blob.value = V.root.visible ? 1 : 0; cast.cast(!!air.lamps && V.root.visible, live && [V.id, o.s, here.id, U.street.value].join()); if (live) seen.before(S, cam, !!first, extra, [o.s, U.head.value, U.tail.value, Veh.env.flash.value, U.blob.value].join(), C.use.inside && o.rpm);
     R.setRenderTarget(A); R.setClearColor(0, 0); R.clear(); R.render(S, cam); const done = live ? seen.after(A, cam) : A.texture; if (live) V.moved();
     const m = V.meta, inside = !!C.use.inside && !!m.eye, p = post, x = A.width, y = A.height, bl = (f, a, b, r) => { const { v } = p.blur; v.a.value = f.texture; v.d.value.set(r / f.width, 0); run(p.blur, a); v.a.value = a.texture; v.d.value.set(0, r / a.height); run(p.blur, b); }, n = p.last.v, foc = n.foc.value.set(C.soft * F.h * y / h, C.blur * F.h * y / h, C.clear, C.fade);
     { const { v } = p.down; v.a.value = done; v.px.value.set(1 / x, 1 / y); v.cut.value = 1.5; run(p.down, g[0]); } if (C.blur) { const { v } = p.rest; v.a.value = done; v.z.value = A.depthTexture; v.px.value.set(1 / x, 1 / y); v.foc.value.copy(foc); v.inv.value.copy(inv); run(p.rest, g[4]); bl(g[4], g[1], g[4], .6); }
