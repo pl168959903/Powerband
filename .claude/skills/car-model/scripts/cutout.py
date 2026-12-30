@@ -1,11 +1,12 @@
-"""python3 cutout.py 輸出資料夾 前=照片 左=照片 後=照片 右=照片   四面圖：去背、把車調成一樣高、放到 2048 見方的白底，並指出哪張不能用
+"""python3 cutout.py 輸出資料夾 前=照片 左=照片 後=照片 右=照片 [尺寸=全長,軸距]   四面圖：去背、把車調成一樣高、放到 2048 見方的白底，並指出哪張不能用
 輸出 前.png 左.png 後.png 右.png 和對照圖 四面圖.jpg（上排原圖、下排結果）。只在本機處理，不上傳。
+尺寸是實車的公釐（ref/spec.json 的 l、wb），用來檢查兩張側面的輪子距離對不對。
 已經是白底的圖（Muse 整理的那批）不再去背，也不用裝東西；要去背時先裝：pip install rembg onnxruntime（模型會自動從 GitHub 下載，170 MB）"""
 import sys,os; sys.dont_write_bytecode=True; len(sys.argv)>2 or sys.exit(__doc__)
 import numpy as np; from PIL import Image,ImageOps
-out=sys.argv[1]; os.makedirs(out,exist_ok=True); N=2048; P={}; bad={}; note={}; s=None
+out=sys.argv[1]; os.makedirs(out,exist_ok=True); N=2048; P={}; bad={}; note={}; s=None; size=next((x[3:] for x in sys.argv[2:] if x.startswith('尺寸=')),''); pics=[x for x in sys.argv[2:] if not x.startswith('尺寸=')]
 def shape(k,b): return np.asarray(Image.fromarray(k[b[1]:b[3],b[0]:b[2]]).resize((200,120)))
-for x in sys.argv[2:]:
+for x in pics:
     n,_,f=x.partition('='); im=ImageOps.exif_transpose(Image.open(f)).convert('RGB'); g=np.asarray(im.convert('L')); bad[n]=[]; note[n]=[]
     if min(np.percentile(e,2) for e in (g[:4],g[-4:],g[:,:4],g[:,-4:]))>=250: k=g<243; a=im.copy(); a.putalpha(255); soft=0
     else:
@@ -24,6 +25,15 @@ for n,(im,a,b,w,h,k) in P.items():
         if not car and k[b[3]-max(2,h//60):b[3],b[0]:b[2]].any(0).mean()>.5: bad[n].append('底部是平的，輪胎被裁掉了')
         if min(w,h)<400: note[n].append('像素少，細節會比較糊，有更大的同一張就換')
     elif max(w,h)<900: bad[n].append('太小')
+def base(k,b):                                                                                    # 前後輪著地處的距離÷車長
+    w=[]
+    for a,c in ((b[0],b[0]+int((b[2]-b[0])*.42)),(b[2]-int((b[2]-b[0])*.42),b[2])):
+        m=k[:,a:c]; low=np.where(m.any(0),len(m)-1-m[::-1].argmax(0),0); w.append(a+np.nonzero(low>=low.max()-max(3,(b[3]-b[1])*.012))[0].mean())
+    return (w[1]-w[0])/(b[2]-b[0])
+for n in '左右':
+    if size and n in P:
+        l,wb=map(float,size.split(',')); e=base(P[n][5],P[n][2])/(wb/l)-(1.057 if car else 1)         # 汽車照片一律偏大約 6%（94 台量的，近拍造成）
+        if abs(e)>(.05 if car else .04): note[n].append(f'輪子距離和實車差 {e:+.0%}：斜拍、腳架或殘影、或款式不同，放大看')
 if '左' in P and '右' in P:
     L,R=(shape(P[n][5],P[n][2]) for n in '左右'); iou=lambda a,b:(a&b).sum()/(a|b).sum(); same,flip=iou(L,R),iou(L,R[:,::-1])
     p=[np.asarray(P[n][0].crop(P[n][2]).convert('L').resize((300,180)),float) for n in '左右']
