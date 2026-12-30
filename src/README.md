@@ -70,7 +70,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 1. 新增 `view3d/places/<名稱>.js`，`export default` 一個物件，欄位如下。最快的做法是從最像的場景複製。
 2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，可以有自己的 `settings`（格式見「設定的欄位」），會自己存檔，並且放在選場景的那個選單裡；換到別的場景就消失。
 
-**場景分成兩部分**：`places/` 寫那裡有什麼東西，光線另外寫。光線不會變的（車庫、隧道）直接把下表的光線欄位寫在場景上；會變的（公路）寫 `light(設定值)`，傳回一組光線。露天的場景用 `skies.js`：`settings: AIR, light: outdoors({ sun, lamps })` 就有三種時間、三種天氣，數字都在那個檔的 `LIGHT`。
+**場景分成兩部分**：`places/` 寫那裡有什麼東西，光線另外寫。光線不會變的（車庫、隧道）直接把下表的光線欄位寫在場景上；會變的（公路）寫 `light(設定值)`，傳回一組光線。露天的場景用 `skies.js`：`settings: AIR, light: outdoors({ sun, lamps })` 就有三種時間、三種天氣，數字都在那個檔的 `LIGHT`。第二個露天的場景要寫 `settings: airs({ time: 'night' })`，它才有自己的設定值（括號裡是預設值，`outdoors` 的 `first` 要寫一樣的）；和公路不同的數字寫在 `outdoors` 的 `more`，例如 `{ dusk: { clear: { town: .75 } } }`（見 `places/viaduct.js`）。
 
 | 欄位 | 意思 |
 |---|---|
@@ -81,7 +81,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `sun` 或 `lamps` | 露天的寫 `sun`（路燈另外加 `lamps`），屋頂下的只寫 `lamps`。這兩種的著色器不同，同一個場景不能換來換去 |
 | `sun` | `at` 方向；`light` 陽光；`sky`、`horizon`、`ground` 環境光；`above` 天空由低到高三色；`glow` 太陽旁的光暈兩色；`body`、`strong` 照在車身上的顏色和強度；`shade` 陽光被車擋住多少（1 是全部，陰天寫 0），影子的顏色由天空算出來；`bridge` 天橋影子的位置 `[公尺, …]`（沒有就不寫） |
 | `cloud`、`clouds` | 雲：`[雜訊從多少開始有雲, 到多少最厚, 蓋住多少天空, 陰天的斑駁]`；背光和向光的兩個顏色 |
-| `lamps` | `color`、`high` 高度、`side` 離中線多遠、`every` 間隔、`long` 燈長、`middle` 中線偏移、`share` 亮度；`body` 是照在車身上的那一份。路燈另有 `street` 強度（0 是沒開）、`first` 第一盞在哪裡 |
+| `lamps` | `color`、`high` 高度、`side` 離中線多遠、`every` 間隔、`long` 燈長、`middle` 中線偏移、`share` 亮度；`body` 是照在車身上的那一份。路燈另有 `street` 強度（0 是沒開）、`first` 第一盞在哪裡；交給 `outdoors` 的不寫 `street`，寫 `strong`：比公路的亮幾倍（燈比較低的要小一點） |
 | `dark`、`beam` | `true`：車燈要開；頭燈照在路上多亮 |
 | `wet`、`hot`、`town` | 路面多濕（有水就會下雨）、有沒有熱氣、遠處城鎮的燈光，都是 0 到 1。濕的時候不能有熱氣 |
 | `cabin` | 駕駛位的車內補光：`[全部, 布和塑膠再加多少]` |
@@ -97,6 +97,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - `every` 的間隔要能整除 3000。沿路的花紋用 `spots`，它會把頻率湊到剛好接得起來。
 - 只有近處看得到的小東西（螺栓、支架、草）用 `near` 和 `many(…, { loop: NEAR })`，每 600 公尺重複；要從遠處也看得到的，另外做一份簡單的，用 `{ from: NEAR / 2 }` 只在 300 公尺外出現。
 - 路邊的人在世界的 0、600、1200…都會站，靠他那一側的柱子要離這些位置 150 公尺以上（`node dev/cams.mjs` 會檢查）。
+- 世界可以比路面低（高架下的街道、樓房的下半截）：濕路面的倒影是從路面下方往上看的，`surface.js` 會把 `many` 做的東西在路面以下的部分收起來；自己這條路的底面和橋墩不要做，沒有鏡頭看得到，還會擋住倒影。
 - 室內不要做成看不到盡頭：車庫的車道門用 `{ shut: 1 }`，車和鏡頭之間都是開的，更遠的地方是關的。
 
 ## 開場和更新
@@ -166,7 +167,9 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `skies.js` | 露天的光線：時間和天氣的設定，和九種組合各自的數字 |
 | `rain.js` | 雨絲、路上的水花、輪胎帶起的水霧 |
 | `shade.js` | 車在地上的影子：每台車拍一次離地高度（`print`），算出天光的接觸陰影，和每盞燈各自的軟影（`cast`） |
-| `city.js` | 大樓、屋頂的紅燈、遠方的天際線 |
+| `city.js` | 樓房：`fronts` 路邊的（窗戶裡有房間）、`balconies` 陽台、`neons` 沒有字的燈箱、`towers` 遠一點的大樓、`beacons` 屋頂的紅燈、`mast` 鐵塔、`skyline` 遠方的天際線 |
+| `dome.js` | 天空、雲和地平線上的東西（山或一整圈城市） |
+| `signs.js` | 路牌和電子看板的材質、面向來車的牌子 |
 | `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
 | `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
 | `screen.js` | 三個效果：角落的陰影（AO）、車身映出旁邊的東西（SSR）、時間抗鋸齒（TAA） |
