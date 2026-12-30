@@ -34,6 +34,14 @@ export async function renew(tell) {
     w.addEventListener('statechange', () => { if (w.state === 'installed') { clearInterval(t); ready(w).then(ok); } else if (w.state === 'redundant') { clearInterval(t); ok('failed'); } });
   });
 }
+/* The first visit: all files of the page are fetched for keeps, so that it opens without a network from then on. tell({ done, all, file }).  false when that could not be done */
+export function settle(tell) {
+  if (!asPage() || !sw) return Promise.resolve(true); let moved = performance.now();
+  return new Promise(ok => {
+    sw.addEventListener('message', ({ data: d }) => { if (!d?.all) return; moved = performance.now(); tell(d); }); sw.startMessages?.(); const t = setInterval(() => { if (performance.now() - moved > 15e3) end(false); }, 500), end = v => { clearInterval(t); ok(v); };
+    sw.register('sw.js', { updateViaCache: 'none' }).then(r => { if (r.active) return end(true); const w = r.installing || r.waiting; if (!w) return end(false); w.postMessage('how'); w.addEventListener('statechange', () => { if (w.state === 'activated') end(true); else if (w.state === 'redundant') end(false); }); if (w.state === 'activated') end(true); }).catch(() => end(false));
+  });
+}
 /* From then on: a new version is taken at once when the page comes back to the front, as long as nothing has been touched since and no engine runs; otherwise a button offers it */
 export function watchUpdates(idle, tell) {
   if (!sw) return; let busy = true, back = 0; addEventListener('pointerdown', () => { busy = true; }, { capture: true });

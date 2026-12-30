@@ -1,13 +1,15 @@
 /* The lines of the start screen: the vehicle, from the sharp edges of its own model (io/lines.js), on a road. In the end the camera swings to where that of the page 觀賞 stands, so that they lie exactly on the picture that follows.
    Runs as a worker, away from the page, which stands still now and then while the 3D view is made ready; without workers index.js calls it.
-   It is told: { cv, calm }; { size: [w, h, pixels per point] }; { M, eye }: the camera (16 numbers from metres to the middle of the screen, -1 to 1, and where it stands); { lines, car }; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener.  Answers { locked } when the lines have come to rest there */
-const CY = '25,227,255', PK = '255,46,136', WHITE = '234,252,255';
+   It is told: { cv, calm }; { size: [w, h, pixels per point] }; { M, eye }: the camera (16 numbers from metres to the middle of the screen, -1 to 1, and where it stands); { lines, car }; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener; the lines turn dark, because all around them turns white.  Answers { locked } when the lines have come to rest there */
+/* the colours by night, and on white: 0 cyan, 1 pink, 2 white, 3 amber, 4 lamps */
+const NIGHT = [[25, 227, 255], [255, 46, 136], [234, 252, 255], [255, 214, 74], [255, 240, 214]], DAY = [[10, 112, 150], [120, 160, 184], [90, 130, 150], [120, 160, 184], [90, 130, 150]], colours = e => NIGHT.map((c, i) => c.map((x, j) => Math.round(x + (DAY[i][j] - x) * e)).join());
 const ROAD = { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } };
 const START = { M: [.488803, .181863, .949388, .94935, 0, .981678, -.169189, -.169182, 1.752532, -.050724, -.264796, -.264786, .04888, -.47027, 5.209517, 5.329306], eye: [-4.973, 1.47, 1.359] };
 
 const LAST = 640;      // ms from full bars to the picture
 
 export function neon(me) {
+  let [CY, PK, WHITE, AMBER, LAMP] = colours(0), day = 0;
   let cv, g, W = 1, H = 1, k = 1, M = START.M, aim = M, eye = START.eye, road = ROAD, E = null, goal = 0, p = 0, car = 0, want = 0, calm = false, s = 0, end = 0, from = null, to = null, swing = null, s0 = 0, s1 = 0, y0 = 0, yaw = 0, last = 0, tear = 900, live = true, way = 1;
   const next = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0];
   me.onmessage = ({ data: d }) => {
@@ -22,9 +24,9 @@ export function neon(me) {
     const at = (step, first) => ((first - s) % step + step) % step, B = -30, q = way;
     /* the land, fading into the distance */
     for (const [a, b, o] of [[-30, 24, .3], [24, 60, .16], [60, 130, .08]]) ink(CY, o * q, 1, () => { for (let x = at(5, 0) - 35; x < b; x += 5) if (x >= a) seg(x, 0, -9, x, 0, 5.6); }), ink(PK, o * .9 * q, 1, () => { for (let x = at(5, 0) - 35; x < b; x += 5) if (x >= a) { seg(x, 0, 5.6, x, 0, 40); seg(x, 0, -13, x, 0, -46); } for (const z of [9, 14, 20, 28, 40, -16, -22, -30, -46]) seg(a, 0, z, b, 0, z); });
-    glow(WHITE, .85 * q, 1.6, () => { for (const z of road.solid) seg(B, 0, z, 260, 0, z); }); glow(CY, .8 * q, 1.5, () => { for (let x = at(10, 3) - 40; x < 160; x += 10) for (const z of road.dashed) seg(x, 0, z, x + 4, 0, z); }); glow('255,214,74', .75 * q, 1.5, () => { for (const z of road.centre) seg(B, 0, z, 260, 0, z); });
+    glow(WHITE, .85 * q, 1.6, () => { for (const z of road.solid) seg(B, 0, z, 260, 0, z); }); glow(CY, .8 * q, 1.5, () => { for (let x = at(10, 3) - 40; x < 160; x += 10) for (const z of road.dashed) seg(x, 0, z, x + 4, 0, z); }); glow(AMBER, .75 * q, 1.5, () => { for (const z of road.centre) seg(B, 0, z, 260, 0, z); });
     glow(PK, .8 * q, 1.4, () => { for (const [z, y] of road.rails) seg(B, y, z, 260, y, z); }); ink(PK, .35 * q, 1, () => { for (let x = at(4, 0) - 32; x < 90; x += 4) for (const [z, y] of road.rails) seg(x, 0, z, x, y, z); });
-    const L = road.lamps; if (L) for (let x = at(L.every, L.first) - L.every + 7 * L.every; x > B; x -= L.every) { const o = q * Math.max(.12, 1 - Math.abs(x) / 330); glow(CY, o * .7, 1.3, () => { seg(x, .9, L.at, x, L.high, L.at); for (const i of [-1, 1]) seg(x, L.high, L.at, x, L.high + .2, L.at + i * L.arm); }); glow('255,240,214', o, 2.6, () => { for (const i of [-1, 1]) seg(x, L.high + .2, L.at + i * (L.arm - .35), x, L.high + .2, L.at + i * (L.arm + .35)); }); }
+    const L = road.lamps; if (L) for (let x = at(L.every, L.first) - L.every + 7 * L.every; x > B; x -= L.every) { const o = q * Math.max(.12, 1 - Math.abs(x) / 330); glow(CY, o * .7, 1.3, () => { seg(x, .9, L.at, x, L.high, L.at); for (const i of [-1, 1]) seg(x, L.high, L.at, x, L.high + .2, L.at + i * L.arm); }); glow(LAMP, o, 2.6, () => { for (const i of [-1, 1]) seg(x, L.high + .2, L.at + i * (L.arm - .35), x, L.high + .2, L.at + i * (L.arm + .35)); }); }
   }
   let A = null, B = null;
   function body(t) {
@@ -41,10 +43,10 @@ export function neon(me) {
   }
   function draw(t) {
     if (!live) return; next(draw); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g) return; p += (goal - p) * Math.min(1, dt * 6); car += (want - car) * Math.min(1, dt * 5);
-    if (end) { const u = calm ? 1 : Math.min(1, (performance.now() - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; yaw = y0 * (1 - e); p = goal; way = to.road ? 1 : 1 - e; ({ M, eye } = swing(e)); } else if (!calm) { s += dt * (16 + 34 * p); yaw = .62 * Math.sin(t / 1000 * .85); } if (!end && M !== aim) M = calm ? aim : M.map((x, i) => x + (aim[i] - x) * Math.min(1, dt * 7));
-    g.setTransform(k, 0, 0, k, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; ground(); body(t);
+    if (end) { const u = calm ? 1 : Math.min(1, (performance.now() - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; yaw = y0 * (1 - e); p = goal; way = to.road ? 1 : 1 - e; ({ M, eye } = swing(e)); day = Math.min(1, u / .4); [CY, PK, WHITE, AMBER, LAMP] = colours(day); } else if (!calm) { s += dt * (16 + 34 * p); yaw = .62 * Math.sin(t / 1000 * .85); } if (!end && M !== aim) M = calm ? aim : M.map((x, i) => x + (aim[i] - x) * Math.min(1, dt * 7));
+    g.setTransform(k, 0, 0, k, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = day > .3 ? 'source-over' : 'lighter'; g.lineCap = 'round'; ground(); body(t);
     /* now and then the picture tears: strips of it once more, out of place */
-    if (!calm && (t > tear || end)) { if (t > tear + 130) tear = t + 900 + Math.random() * 1900; g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 5; i++) { const y = Math.random() * H * k | 0, h = (3 + Math.random() * 26) * k | 0; g.drawImage(cv, 0, y, W * k, h, (Math.random() - .5) * 60 * k, y, W * k, h); } }
+    if (!calm && (t > tear || end && day < .5)) { if (t > tear + 130) tear = t + 900 + Math.random() * 1900; g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 5; i++) { const y = Math.random() * H * k | 0, h = (3 + Math.random() * 26) * k | 0; g.drawImage(cv, 0, y, W * k, h, (Math.random() - .5) * 60 * k, y, W * k, h); } }
     if (end && performance.now() - end > (calm ? 0 : LAST + 20)) { me.postMessage({ locked: true }); live = false; }
   }
 }

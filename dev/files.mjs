@@ -6,7 +6,7 @@ process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 let note = ''; const only = process.argv.includes('--check'), bad = [], text = f => fs.readFileSync(f, 'utf8'), code = f => text(f).replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* every file the page needs, found by following index.html and the imports from there */
-const EXTRA = ['data/cars.json', 'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png'], found = [], from = {};
+const EXTRA = ['data/cars.json', 'data/notes.json', 'data/keep.json', 'manifest.webmanifest', 'icons/icon-192.png'], found = [], from = {};
 const follow = (f, by, found_ = found) => {
   if (!fs.existsSync(f)) return bad.push(`${by} 要用的 ${f} 不存在`); (from[by] ||= []).push(f); if (found_.includes(f)) return; found_.push(f);
   if (f.endsWith('.js')) for (const [, a, b, c] of code(f).matchAll(/(?:^|;)\s*(?:import|export)\b[^'"`;]*?from\s*'(\.[^']+)'|\bimport\s*\(?\s*'(\.[^']+)'|new Worker\(new URL\('(\.[^']+)'/gm)) follow(path.posix.join(path.posix.dirname(f), a || b || c), f, found_);
@@ -42,6 +42,8 @@ const version = text('src/version.js').match(/VERSION = '([^']+)'/)[1], write = 
 /* what each version has brought: the table in README.md, for the page */
 { const rows = (text('README.md').split('| 版本 | 日期 | 內容 |\n|---|---|---|\n')[1] || '').split('\n\n')[0].split('\n').map(l => l.match(/^\| ([\d.]+) \| ([\d-]+) \| (.*) \|$/)?.slice(1).map(s => s.replace(/`/g, ''))).filter(Boolean); if (!rows.length) bad.push('README.md 找不到版本紀錄的表格');
   write('data/notes.json', () => '[\n' + rows.map(r => JSON.stringify(r)).join(',\n') + '\n]\n'); note = rows[0]?.[0] === version ? rows[0][2] : ''; }
+/* what the page brings onto the device at its first start (src/io/keep.js): the size of every model, and every sign it can write, for which the letters are fetched */
+write('data/keep.json', () => JSON.stringify({ models: Object.fromEntries(fs.readdirSync('m').filter(f => f.endsWith('.bin')).sort().map(f => [f.slice(0, -4), fs.statSync('m/' + f).size])), letters: [...new Set(['index.html', 'data/cars.json', 'data/notes.json', ...all].map(f => f.endsWith('.js') ? code(f) : text(f)).join(''))].filter(c => c.codePointAt(0) > 126).sort().join('') }).replace(/(,"letters")/, '\n$1').replace('{"models":{', '{"models":{\n') + '\n');
 write('sw.js', t => t.replace(/VERSION = '[^']*'/, `VERSION = '${version}'`).replace(/(\/\* note \*\/ )'[^']*'/, (_, a) => a + `'${note.replace(/['\\]/g, '')}'`).replace(/(\/\* files \*\/ )\[[\s\S]*?\](?=;)/, (_, a) => a + '[\n  ' + wrap(["'./'", ...found.map(f => `'${f}'`)]) + '\n]'));
 write('index.html', t => t.replace(/(<!-- modules[^>]*-->\n)(<link rel="(?:modulepreload|preload)"[^\n]*\n)*/, (_, a) => a + '<link rel="preload" href="data/cars.json" as="fetch" crossorigin>\n' + found.filter(f => f.startsWith('src/') || f === 'three.js').map(f => `<link rel="modulepreload" href="${f}">\n`).join('')));
 console.log(bad.length ? bad.join('\n') : `v${version}，${found.length} 個檔案，結構檢查通過`); process.exit(bad.length ? 1 : 0);

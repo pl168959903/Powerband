@@ -6,6 +6,7 @@ import * as Veh from './veh.js';
 import { modelUrl } from '../io/models.js';
 import { clamp } from '../util.js';
 import { ahead } from './ahead.js';
+import { TIME, arrival } from './arrive.js';
 import { camera } from './camera.js';
 import { rolling, steady, wander } from './lens.js';
 import { flames } from './flame.js';
@@ -28,7 +29,7 @@ function pixels(b, w, h, gpu) { const row = w * 4, d = new Uint8ClampedArray(row
 export async function create(cv, shots, o = {}) {
   let R; try { R = new T.WebGPURenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', forceWebGL: !!o.webgl }); await R.init(); } catch (e) { return null; } const gpu = R.backend.isWebGPUBackend === true; if (!gpu && !R.getContext().getExtension('EXT_color_buffer_float')) { R.dispose(); return null; }
   R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
-  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), post = posts(gpu), seen = screen(R), early = ahead(R);
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), post = posts(gpu), way = arrival(gpu), seen = screen(R), early = ahead(R);
   U.nz.value = noiseTex(); U.tree.value = treeTex(); U.sign.value = signTex();
   const sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3.4, right: 3.4, top: 2.4, bottom: -2.4, near: 1, far: 18 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .02; S.add(sun);
   const shade = new T.Mesh(new T.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), new T.ShadowNodeMaterial({ opacity: .74, color: 0x000000 })); shade.receiveShadow = true; shade.position.y = .004; shade.renderOrder = 2; Object.assign(shade.material, { blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); shade.material.userData.surface = null; S.add(shade);
@@ -42,7 +43,7 @@ export async function create(cv, shots, o = {}) {
     const A = new T.RenderTarget(x, y, { ...half, depthBuffer: true }); A.depthTexture = new T.DepthTexture(x, y); const t = k => new T.RenderTarget(Math.max(2, x / k | 0), Math.max(2, y / k | 0), { ...half, depthBuffer: false }); return { A, g: [t(4), t(4), t(16), t(16), t(4)], was: new T.Matrix4() };
   }
   function size(w, h, r) {
-    if (w === W && h === H && r === ratio) return; fresh = 1; W = w; H = h; ratio = r; R.setPixelRatio(r); R.setSize(w, h, false); if (mine) { mine.A.depthTexture.dispose(); mine.A.dispose(); mine.g.forEach(t => t.dispose()); mine.glass?.dispose(); mine.pool?.depthTexture.dispose(); mine.pool?.dispose(); mine.rain?.dispose(); U.mirT.value = blank; U.mirZ.value = blankZ; }
+    if (w === W && h === H && r === ratio) return; fresh = 1; if (entry && (w !== W || h !== H)) entry.fit = false; W = w; H = h; ratio = r; R.setPixelRatio(r); R.setSize(w, h, false); if (mine) { mine.A.depthTexture.dispose(); mine.A.dispose(); mine.g.forEach(t => t.dispose()); mine.glass?.dispose(); mine.pool?.depthTexture.dispose(); mine.pool?.dispose(); mine.rain?.dispose(); mine.last?.dispose(); U.mirT.value = blank; U.mirZ.value = blankZ; }
     const x = Math.max(2, Math.floor(w * r)), y = Math.max(2, Math.floor(h * r)); mine = targets(x, y); seen.size(x, y);
   }
   /* the vehicle upside down below the floor, by itself on a smaller picture (glass), which the floor of the place softens and shows */
@@ -69,7 +70,7 @@ export async function create(cv, shots, o = {}) {
     const l = lightOf(p, set); if (here === p && air === l && !bare) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; light(l); const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); back.value.setRGB(...l.back); fresh = 1;
     sun.visible = shade.visible = !!l.sun; if (l.sun) { sun.color.setRGB(...l.sun.body); sun.position.copy(U.uSun.value).multiplyScalar(9); }
     if (bare) { air = null; return; }
-    if (!envs.has(l)) { envs.set(l, around(l, G)); if (envs.size > 6) { const [old, t] = envs.entries().next().value; envs.delete(old); t.dispose(); } }
+    if (!envs.has(l)) { envs.set(l, around(l, G)); if (envs.size > 12) { const [old, t] = envs.entries().next().value; envs.delete(old); t.dispose(); } }
     const E = envs.get(l); envs.delete(l); envs.set(l, E); if (S.environmentNode) S.environmentNode.value = E.texture; else S.environmentNode = pmremTexture(E.texture);
   }
   function around(l, G) {
@@ -125,12 +126,14 @@ export async function create(cv, shots, o = {}) {
   /* o = { s, v, thr, brk, gear, rpm, boost (bar), seat (which shot), set (its settings, by name), place, air (the settings of the place, by name), bangs, on } ; F = the free part of the picture, see camera.js */
   /* keep up on slower devices: first without reflections in the picture, then without shade in corners, then with fewer pixels; not with fewer frames. at: when a picture was finished.
      WebGPU does not wait for the pictures it was given, so there it asks when they are done, and does not hand over a third while two are not; busy: it had another to finish first, so a long time is not a pause */
+  /* resolves when the graphics chip has done all it was given */
+  const idle = async () => { if (queue) return queue.onSubmittedWorkDone(); const gl = R.backend.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); while (s && !gl.isContextLost() && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(ok => setTimeout(ok, 4)); gl.deleteSync(s); };
   const queue = gpu && R.backend.device.queue; let given = 0, owed = 0;
   function pace(at, busy) {
-    if (job) { frame.last = 0; return; } const q = at - frame.last; if (frame.last && (busy || q < 200)) { slow += (q > 24 ? 1 : q < 18.5 ? -.35 : 0) - slow * .02; if (slow > 14 && (less < 2 || top > .4) && !frame.fixed) { if (less < 2 && lim === 1) less++; else top = Math.max(.4, top * .82); slow = 0; } else if (slow < -60 && (top < 1 || less) && !frame.capped) { if (top < 1) top = Math.min(1, top * 1.12); else less--; slow = 0; if (++tries > 2) frame.capped = true; } } frame.last = at;
+    if (job || entry) { frame.last = 0; return; } const q = at - frame.last; if (frame.last && (busy || q < 200)) { slow += (q > 24 ? 1 : q < 18.5 ? -.35 : 0) - slow * .02; if (slow > 14 && (less < 2 || top > .4) && !frame.fixed) { if (less < 2 && lim === 1) less++; else top = Math.max(.4, top * .82); slow = 0; } else if (slow < -60 && (top < 1 || less) && !frame.capped) { if (top < 1) top = Math.min(1, top * 1.12); else less--; slow = 0; if (++tries > 2) frame.capped = true; } } frame.last = at;
   }
   function frame(o, dt, w, h, F) {
-    if (dead || !(V || next)) return false; if (given > 1 && !frame.fixed) { owed += dt; return true; } dt += owed; owed = 0; const t0 = performance.now(), dpr = Math.min(devicePixelRatio || 1, 2); size(w, h, clamp(dpr * top * lim, .5, 2));
+    if (dead || !(V || next)) return false; if (full) return true; if (given > 1 && !frame.fixed) { owed += dt; return true; } dt += owed; owed = 0; const t0 = performance.now(), dpr = Math.min(devicePixelRatio || 1, 2); size(w, h, clamp(dpr * top * lim, .5, 2));
     { const p = placeOf(o.place), v = next || V, k = needs(p, o.air, o.seat);
       if (frame.fixed || v.known.has(k)) { if (next) change(); shown = { place: o.place, air: o.air, seat: o.seat, set: o.set }; }
       else { if (!job || job.v !== v || job.k !== k) prepare({ v, p, set: o.air, seat: o.seat, k }); job.main = true; if (!shown || !V) { go(); return true; } o = { ...o, ...shown }; } }
@@ -140,13 +143,15 @@ export async function create(cv, shots, o = {}) {
     const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); const aim0 = clamp(C.ax * .0022, -.022, .016); C.pv += ((aim0 - C.pit) * 130 - C.pv * 13) * dt; C.pit += C.pv * dt; if (fresh) { C.pit = C.pv = 0; } V.body.rotation.z = C.pit + wander(time * 11, 4) * Math.min(1, o.v / 50) * .0012; V.body.position.y = wander(time * 9, 6) * Math.min(1, o.v / 50) * .003; V.turn(o.s);
     const lit = dress(o, inside, dt);
     if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here, time: hand, fresh, W, H }); if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam); glare(lit, air.dark, cam);
-    develop(mine, null, eye.C, cam, F, h, o, dt, fresh); fresh = 0; drawn++; go();
+    /* the way in: until it has begun there is nothing but white */
+    if (entry && !entry.fit) { entry.fit = true; way.fit(cam, V.box, inside, W, H); } if (entry) mine.last ||= new T.RenderTarget(mine.A.width, mine.A.height, { depthBuffer: false });
+    develop(mine, entry ? mine.last : null, eye.C, cam, F, h, o, dt, fresh); if (entry) { if (entry.go) entry.t += Math.min(dt, 1 / 24) / TIME; way.move(cam); way.draw(R, mine.last.texture, mine.A, entry.t, null); if (entry.t > .36) entry.stands?.(); if (entry.t >= 1) entry = null; } fresh = 0; drawn++; go();
     if (queue) { const busy = given++; queue.onSubmittedWorkDone().catch(() => { }).then(() => { given--; pace(performance.now(), busy); }); } else pace(t0); return true;
   }
   /* a still of w by h pixels: the vehicle parked in a place, by one of the shots with its default settings, for the buttons that offer them. The picture in use does not notice.  Gives the pixels, or nothing when it cannot be done now. It is drawn twice as large: that smooths the edges */
   const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2, shots); let busy = false;
   function still(seat, t, out, w, h, all) {
-    const o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, B = V.body, tilt = B.rotation.z, up = B.position.y; B.rotation.z = B.position.y = 0; V.turn(0); steady(true); eye2.pick(seat);
+    const o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, all: !!all, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, B = V.body, tilt = B.rotation.z, up = B.position.y; B.rotation.z = B.position.y = 0; V.turn(0); steady(true); eye2.pick(seat);
     try { const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); if (!t) return; eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); if (all) all(); develop(t, out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally { B.rotation.z = tilt; B.position.y = up; }
   }
   async function snap(shot, place, w, h, set) {
@@ -157,8 +162,8 @@ export async function create(cv, shots, o = {}) {
 
   /* ---------- getting ready ----------
      Another vehicle, place, light or shot is shown when all it needs is there; until then the picture goes on as it was. needs: what makes a difference to that. known: what each vehicle has been made ready for. shown: what the picture in use shows. job: what is being made ready, a few thousandths of a second after every picture; main: the picture waits for it, it is not just for a button */
-  const ids = new Map(), placeOf = id => PLACES.find(p => p.id === id) || PLACES[0], needs = (p, set, seat) => { const l = lightOf(p, set), c = (shots.find(c => c.id === seat) || shots[0]).shot; if (!ids.has(l)) ids.set(l, ids.size); return [ids.get(l), !!c.inside, c.rig].join(); };
-  let job = null, shown = null, read = null, drawn = 0; const turns = [], turn = () => new Promise(ok => turns.push(ok)), go = () => { for (const f of turns.splice(0)) f(); };
+  let entry = null; const ids = new Map(), placeOf = id => PLACES.find(p => p.id === id) || PLACES[0], needs = (p, set, seat) => { const l = lightOf(p, set), c = (shots.find(c => c.id === seat) || shots[0]).shot; if (!ids.has(l)) ids.set(l, ids.size); return [ids.get(l), !!c.inside, c.rig].join(); };
+  let job = null, shown = null, read = null, drawn = 0, full = false; const turns = [], turn = () => new Promise(ok => full ? setTimeout(ok) : turns.push(ok)), go = () => { for (const f of turns.splice(0)) f(); };
   /* does f with another vehicle or in another place, without the picture in use noticing */
   function aside(q, f, bare) {
     const was = here, had = last, v = V, cut = fresh, s0 = lastS; if (q.v !== V) bring(q.v); enter(q.p, q.set, bare);
@@ -168,7 +173,7 @@ export async function create(cv, shots, o = {}) {
   const bench = { t: targets(16, 16), out: new T.RenderTarget(8, 8, { depthBuffer: false }) };
   function whole(q) {
     const cut = []; S.traverse(m => { if (m.isMesh && m.frustumCulled) { cut.push(m); m.frustumCulled = false; } }); const hid = [...fire.list.map(f => f.mesh), ...gl2];
-    try { still(q.seat, bench.t, bench.out, 8, 8, () => { for (const m of hid) m.visible = true; seen.rehearse(S, cam2); }); if (!shown) run(post.last, null); } finally { for (const m of cut) m.frustumCulled = true; for (const m of hid) m.visible = false; }
+    try { still(q.seat, bench.t, bench.out, 8, 8, () => { for (const m of hid) m.visible = true; seen.rehearse(S, cam2); }); if (!shown) { run(post.last, null); way.fit(cam2, V.box, false, 1, 1); way.draw(R, bench.out.texture, bench.t.A, .5, null); } } finally { for (const m of cut) m.frustumCulled = true; for (const m of hid) m.visible = false; }
   }
   const nameOf = (m, q) => { if (m.isQuadMesh) return 'film'; let r = m; while (r.parent && r !== q.v.root) r = r.parent; return r === q.v.root ? m.name : 'place'; };
   async function prepare(q) {
@@ -181,7 +186,7 @@ export async function create(cv, shots, o = {}) {
           await turn(); if (q.off) return; const made = early.made, l = lightOf(q.p, q.set); if (sky && envs.has(l)) break;
           const todo = aside(q, () => early.look(() => { if (sky) around(l, built[q.p.id]).dispose(); else whole(q); }), sky), n = todo.length; q.all += n;
           while (todo.length) {
-            const until = performance.now() + (shown ? 7 : 45); aside(q, () => { if (!sky) still(q.seat); do { const t = todo.shift(); q.what = nameOf(t.object, q); early.make(t); q.done++; if (!round) q.part = .95 * (1 - todo.length / n); } while (todo.length && performance.now() < until); }, sky);
+            const until = performance.now() + (shown && !full ? 7 : 45); aside(q, () => { if (!sky) still(q.seat); do { const t = todo.shift(); q.what = nameOf(t.object, q); early.make(t); q.done++; if (!round) q.part = .95 * (1 - todo.length / n); } while (todo.length && performance.now() < until); }, sky);
             await turn(); if (q.off) return;
           }
           await early.settled(); if (q.off) return; if (early.made === made) break;
@@ -191,7 +196,13 @@ export async function create(cv, shots, o = {}) {
     } catch (e) { console.error('3D', e); }      // then the picture itself will tell
     q.v.known.add(q.k); if (job === q) job = null;
   }
+  /* Behind the start screen: whatever can be chosen, for the vehicle in use, and then the shaders that only other vehicles need. No picture is drawn meanwhile.  list: { place, air, seat } of all there is; tell({ part, done, all, q }): how far it is, q: one of the list, or nothing for the other vehicles; it answers false when nobody waits any more. alone: without those for other vehicles */
+  async function stock(list, tell, alone) {
+    if (!V || dead) return; const todo = new Map(), kinds = new Map(); for (const q of list) { const p = placeOf(q.place), k = needs(p, q.air, q.seat), l = lightOf(p, q.air), c = !!shots.find(c => c.id === q.seat).shot.inside; todo.set(k, { v: V, p, set: q.air, seat: q.seat, k, q }); kinds.set([!!p.mirror, !!l.wet, !!l.sun, c].join(), k); }
+    const other = alone ? [] : Veh.scraps().map(v => Object.assign(v, { id: '', known: new Set() })), jobs = [...[...todo.values()].filter(j => !V.known.has(j.k)), ...other.flatMap(v => [...kinds.values()].map(k => ({ ...todo.get(k), v, q: null })))]; let i = 0; full = true;
+    try { for (const j of jobs) { if (dead || tell({ part: i / jobs.length, done: i, all: jobs.length, q: j.q }) === false) break; await prepare(j); await idle(); i++; } } finally { full = false; fresh = 1; frame.last = 0; for (const v of other) v.free(); }
+  }
   const report = () => state === 'loading' ? { step: 'read', ...read } : job && job.main ? { step: job.sky ? 'sky' : 'make', part: job.part, done: job.done, all: job.all, what: job.what, place: job.p.name } : drawn && !next ? null : { step: 'wait' };
   let tries = 0, dialT = 1, lim = 1, less = 0, lastS = 0, last;
-  return { load, frame, snap, report, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, flames: fire.list, top, less, info: R.info.render, late: early.late, made: early.made }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, fix(x, y = 0) { top = x; less = y; frame.capped = frame.fixed = true; } };
+  return { load, frame, snap, stock, report, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, flames: fire.list, top, less, info: R.info.render, late: early.late, made: early.made }), pause() { frame.last = 0; fresh = 1; }, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x, y = 0) { top = x; less = y; frame.capped = frame.fixed = true; } };
 }

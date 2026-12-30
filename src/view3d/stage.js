@@ -210,8 +210,8 @@ export async function createStage(canvas, labelBox, o = {}) {
     }
   }
   /* span: degrees turned since the last picture; rate: degrees a second */
-  function frame(phi, core, heat, span = 0, rate = 0) {
-    if (!parts) return; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+  function frame(phi, core, heat, span = 0, rate = 0, side = 0) {
+    if (!parts) return; const w = side || canvas.clientWidth, h = side || canvas.clientHeight; if (!w || !h) return;
     const pr = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(w * pr) || canvas.height !== Math.round(h * pr)) { renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     soft = Math.max(0, Math.min(.7, (rate - QUIET) / 4000 + .15 * (rate > QUIET))); const hide = parts.rot && rate > QUIET ? '0' : ''; if (labelBox.style.opacity !== hide) labelBox.style.opacity = hide;
     glow += (Math.max(0, Math.min(.5, heat * .5)) - glow) * .04; M.pipe.emissiveIntensity = glow;
@@ -231,5 +231,7 @@ export async function createStage(canvas, labelBox, o = {}) {
   let drag = null; canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, az, el]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!drag) return; az = drag[2] - (e.clientX - drag[0]) * .4; el = Math.max(-12, Math.min(80, drag[3] + (e.clientY - drag[1]) * .3)); });
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => drag = null);
-  return { build, frame, moving: () => !!drag, positions: () => budget };
+  return { build, frame, moving: () => !!drag, positions: () => budget,
+    /* behind the start screen, while the canvas has no size yet: small pictures at rest and in fast motion, so that every shader is there when the page is opened */
+    warm(phi, core) { if (canvas.clientWidth) return; for (const [span, rate] of [[0, 0], [90, 5400], [90, 5400]]) frame(phi, core, 0, span, rate, 64); } };
 }

@@ -47,7 +47,7 @@ export function rain() {
     /* onto the picture `to`, as large as the scene A.  time: seconds. o: the state of the vehicle; V: the vehicle; still: the camera stands beside the road */
     draw(R, to, A, cam, V, o, time, still) {
       const m = V.meta, f = cam.matrixWorld.elements, flat = Math.hypot(f[8], f[10]) || 1; clock.value = time % AGAIN; Z.value = A.depthTexture; eye.value.copy(cam.position); mid.value.set(cam.position.x - f[8] / flat * 7, Math.max(3.4, cam.position.y + 1), cam.position.z - f[10] / flat * 5); own.value = still ? o.v : 0; nf.value.set(cam.near, cam.far); px.value.set(2 / A.width, 2 / A.height);
-      body.value.set(m.L / 2, V.top, V.half); wheel.value.set(m.ax[0], m.ax[1], m.bike ? 0 : m.z?.[1] || V.half * .82, m.R[0] || .33); const q = Math.min(1, Math.max(0, (o.v - 5) / 24)); much.value = q * q * (3 - 2 * q); spray.visible = q > 0; slow.value = still ? 1 : 1 - Math.min(1, Math.max(0, (o.v - 3) / 11)); splash.visible = slow.value > 0;
+      body.value.set(m.L / 2, V.top, V.half); wheel.value.set(m.ax[0], m.ax[1], m.bike ? 0 : m.z?.[1] || V.half * .82, m.R[0] || .33); const q = Math.min(1, Math.max(0, (o.v - 5) / 24)); much.value = q * q * (3 - 2 * q); spray.visible = q > 0 || !!o.all; slow.value = still ? 1 : 1 - Math.min(1, Math.max(0, (o.v - 3) / 11)); splash.visible = slow.value > 0 || !!o.all;
       R.setRenderTarget(to); R.setClearColor(0, 0); R.clear(); R.render(S, cam);
     }
   };

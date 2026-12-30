@@ -166,4 +166,14 @@ function make(head, col) {
     mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h }; return g; },
     reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
 }
+/* Two vehicles, a car and a motorcycle, that are nothing but a scrap of every material in every place it can have. Whoever has the shaders for these two has them for all vehicles: scene.js makes them ready at the start (stock).
+   dev/turns.mjs all tells when a vehicle needs one that is missing here */
+export function scraps() {
+  const at = (x, y, z) => ({ pos: new Float32Array([x, y, z, x + .3, y + .2, z, x, y + .3, z + .3]), nor: new Int16Array([0, 0, 32767, 0, 0, 0, 32767, 0, 0, 0, 32767, 0]), ao: new Float32Array(3).fill(1), ix: new Uint16Array([0, 1, 2]), box: [[x, y, z], [x + .3, y + .3, z + .3]], ball: [x + .15, y + .15, z + .15, .3] });
+  return [false, true].map(bike => {
+    const kinds = Object.keys(materials()), parts = []; for (const m of kinds) { if (m === 'dash' && !bike) continue; parts.push({ n: m === 'dash' || m === 'plate' ? 'full' : 'half', m, ...at(.4, .5, .1) }); } for (const n of ['pop', 'wing', 'wf', 'wr']) for (const m of ['paint', 'black', 'tyre', 'rim']) parts.push({ n, m, ...at(0, .1, 0) });
+    const face = [.3, .9, 0], meta = { L: 3, ax: [1, -1], z: bike ? undefined : [.7, .7], R: [.3, .3], nose: 1.5, tail: -1.5, eye: [-.3, 1, -.2], exh: [[-1.4, .3, .1, .04]], pop: [.4, .5, 40], wing: [.4, .5, 10, .05, 20], ...bike ? { bike: 1, clk: [[...face, .04, 38, 'n', 0, -130, 130, .004, 0, 1, 1], [...face, .04, 38, 'l', 200, -130, 130, .004, 0, 1, 3]] } : { panels: [{ at: face, tilt: 24, size: [200, 100], light: .5, draw: [] }] } };
+    return make({ meta, parts: parts.map(p => ({ ...p, g: shape(p) })) }, { plate: ['A', '#fff', '#000'], finish: 'metal' });      // metal: the one paint with a pattern of its own
+  });
+}
 export { load, make, env, materials };
