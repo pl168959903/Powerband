@@ -162,7 +162,7 @@ function make(head, col) {
     clocks: drawn && hands.move ? (o, dt) => { drawn(o, dt); hands.move(o, dt); } : drawn || hands.move,
     driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; for (const g of heads) g.setIndex(inside ? g.userData.own : g.userData.all); for (const { m: g, opacity, mirrors, side } of panes) { g.opacity = inside ? Math.min(.10, opacity) : opacity; g.envMapIntensity = inside ? .35 : mirrors; g.side = inside ? T.FrontSide : side; g.needsUpdate = true; g.userData.surface = inside ? null : BODIES[2]; } },
     /* gives back what the graphics chip holds for it */
-    free() { for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); },
+    free() { for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); this.print?.free(); },
     mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h }; return g; },
     reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
 }

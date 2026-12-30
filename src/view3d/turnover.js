@@ -26,8 +26,9 @@ export function turnover(gpu) {
     });
     /* a ring spreads from under the vehicle; inside it is the new place. Where the old one is gone and the new one is further off than the ring has come, the new one shimmers through as a grid of light */
     If(is(KIND.place), () => {
-      const da = length(p.xyz.sub(at)).toVar(), db = length(q.xyz.sub(at)).toVar(), za = length(p.xyz.sub(eye)), zb = length(q.xyz.sub(eye)), there = db.lessThan(k), still = da.greaterThan(k), wide = k.mul(.022).add(.03).toVar();
-      const net = max(band(fract(q.x.mul(.5)), float(.5), float(.02)), max(band(fract(q.y.mul(.5)), float(.5), float(.02)), band(fract(q.z.mul(.5)), float(.5), float(.02)))), ghost = CY.mul(luma(now).mul(.30).add(net.mul(.35)).add(.02)).mul(smoothstep(FAR * .6, FAR * .2, db)), new_ = there.and(still.not().or(zb.lessThanEqual(za.add(.05)))).toVar();
+      /* the ring goes up into the sky like a dome, from the horizon to overhead */
+      const high = d => max(0, d.y.div(length(d))).pow(.7).mul(420).add(110), out = d => length(d).greaterThan(FAR * .98), pa = p.xyz.sub(eye).toVar(), pb = q.xyz.sub(eye).toVar(), open = out(pb).toVar(), da = select(out(pa), high(pa), length(p.xyz.sub(at))).toVar(), db = select(open, high(pb), length(q.xyz.sub(at))).toVar(), za = length(pa), zb = length(pb), there = db.lessThan(k), still = da.greaterThan(k), wide = k.mul(.022).add(.03).toVar();
+      const net = max(band(fract(q.x.mul(.5)), float(.5), float(.02)), max(band(fract(q.y.mul(.5)), float(.5), float(.02)), band(fract(q.z.mul(.5)), float(.5), float(.02)))), ghost = CY.mul(luma(now).mul(.30).add(select(open, float(0), net.mul(.35))).add(.02)).mul(smoothstep(FAR * .6, FAR * .2, db)), new_ = there.and(still.not().or(zb.lessThanEqual(za.add(.05)))).toVar();
       c.assign(select(new_, now, select(still, old, ghost))); const d = select(new_, db, select(still, da, db)).sub(k).toVar(), low = smoothstep(700, 90, k).toVar();
       c.addAssign(CY.mul(exp(d.div(wide).mul(d.div(wide)).negate()).mul(.85).add(exp(min(0, d.div(wide.mul(7)))).mul(step(d, 0)).mul(.24)).add(exp(max(0, d.div(wide.mul(3))).negate()).mul(step(0, d)).mul(.16))).mul(low));
     });
