@@ -9,7 +9,7 @@ import { calm } from '../../util.js';
 
 /* road: what lay along the road at the last visit. share: how far the whole was before the page was loaded again. stands(id): called when the lines of a vehicle have come together. open(id): called at the tap, with the vehicle shown; gives { lens, road, go } of the picture to go to, or nothing of that; go() resolves when the vehicle stands there. shut(v): what the version v has brought has been closed */
 export function begin({ version, road, share = 0, stands, open, shut }) {
-  const box = $('start'), app = $('app'), q = s => box.querySelector(s), out = { all: q('.whole'), now: q('.now'), fun: q('.fun'), pct: q('.pct'), what: q('.what'), count: q('.count'), say: q('.say'), news: q('.news'), skip: q('.skip'), tap: q('.tap'), tag: q('.tag'), stage: q('.stage') }, wait = ms => new Promise(ok => setTimeout(ok, ms));
+  const box = $('start'), app = $('app'), q = s => box.querySelector(s), out = { all: q('.whole'), now: q('.now'), fun: q('.fun'), pct: q('.pct'), what: q('.what'), count: q('.count'), say: q('.say'), news: q('.news'), tap: q('.tap'), tag: q('.tag'), stage: q('.stage') }, wait = ms => new Promise(ok => setTimeout(ok, ms));
   let plan = [], whole = 0, over = false, done = false, land = null, settled = null, gone, lit = -1, shown = null, coming = null; const entered = new Promise(ok => { gone = ok; });
   const set = (e, s) => { if (e.textContent !== s) e.textContent = s; }; q('.ver').textContent = 'v' + version;
 
@@ -70,9 +70,7 @@ export function begin({ version, road, share = 0, stands, open, shut }) {
     car(l, lines) { if (over) return; coming = l; send({ car: lines }); },
     /* what lies along the road, as lines, or nothing where it is unknown */
     road(r) { if (r) send({ road: r }); },
-    /* offers to go in before all is done */
-    skip() { if (!out.skip.hidden || done) return; out.skip.hidden = false; out.skip.onclick = enter; },
-    /* all is done */
+    /* all is done: only now there is a way in */
     ready
   };
 }

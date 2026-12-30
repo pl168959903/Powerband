@@ -253,11 +253,11 @@ export async function create(cv, shots, o = {}) {
     } catch (e) { console.error('3D', e); }      // then the picture itself will tell
     q.v.known.add(q.k); if (job === q) job = null;
   }
-  /* Behind the start screen: whatever can be chosen, for the vehicle in use, and then the shaders that only other vehicles need. No picture is drawn meanwhile.  list: { place, air, seat } of all there is; tell({ part, done, all, q }): how far it is, q: one of the list, or nothing for the other vehicles; it answers false when nobody waits any more. alone: without those for other vehicles */
+  /* Behind the start screen: whatever can be chosen, for the vehicle in use, and then the shaders that only other vehicles need. No picture is drawn meanwhile.  list: { place, air, seat } of all there is; tell({ part, done, all, q }): how far it is, q: one of the list, or nothing for the other vehicles. alone: without those for other vehicles */
   async function stock(list, tell, alone) {
     if (!V || dead) return; const todo = new Map(), kinds = new Map(); for (const q of list) { const p = placeOf(q.place), k = needs(p, q.air, q.seat), l = lightOf(p, q.air), c = !!shots.find(c => c.id === q.seat).shot.inside; todo.set(k, { v: V, p, set: q.air, seat: q.seat, k, q }); kinds.set([!!p.mirror, !!l.wet, !!l.sun, c].join(), k); }
     const other = alone ? [] : Veh.scraps().map(v => Object.assign(v, { id: '', known: new Set() })), jobs = [...[...todo.values()].filter(j => !V.known.has(j.k)), ...other.flatMap(v => [...kinds.values()].map(k => ({ ...todo.get(k), v, q: null })))]; let i = 0; full++;
-    try { for (const j of jobs) { if (dead || tell({ part: i / jobs.length, done: i, all: jobs.length, q: j.q }) === false) break; await inTurn(() => prepare(j)); i++; } } finally { if (!--full) { fresh = 1; frame.last = 0; } for (const v of other) v.free(); }
+    try { for (const j of jobs) { if (dead) break; tell({ part: i / jobs.length, done: i, all: jobs.length, q: j.q }); await inTurn(() => prepare(j)); i++; } } finally { if (!--full) { fresh = 1; frame.last = 0; } for (const v of other) v.free(); }
   }
   const report = () => { const m = lacks(); return tr ? { step: 'make', part: 1, ...m, quiet: true } : m; }, lacks = () => state === 'loading' ? { step: 'read', ...read } : job && job.main ? { step: job.sky ? 'sky' : 'make', part: job.part, done: job.done, all: job.all, what: job.what, place: job.p.name } : drawn && !next ? null : { step: 'wait' };
   /* tune: how good and how fluent the picture is to be, see ui/pages/listen/picture.js */

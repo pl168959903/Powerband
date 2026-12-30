@@ -1,4 +1,4 @@
-/* The way in: shows the start screen at once (ui/start/), draws a vehicle, looks for a new version, loads the rest of the program (app.js), waits until the picture is ready, and then gets ready whatever could later make it wait: the shaders of all places and views, the files of all vehicles. Only then it asks for a tap; whichever vehicle is shown at that moment is the one that comes. What the screen says about each step is written here. */
+/* The way in: shows the start screen at once (ui/start/), draws a vehicle, looks for a new version, loads the rest of the program (app.js), waits until the picture is ready, and then gets ready whatever could later make it wait: the shaders of all places and views, the files of all vehicles. Only when all of that is done there is a way in: it asks for a tap, and whichever vehicle is shown at that moment is the one that comes. Nothing is put off until after that. What the screen says about each step is written here. */
 import { vehicles } from './io/cars.js';
 import { fetchCars, missing } from './io/keep.js';
 import { lines } from './io/lines.js';
@@ -9,7 +9,7 @@ import { latest } from './ui/notes.js';
 import { begin } from './ui/start/index.js';
 import { VERSION } from './version.js';
 
-const came = arrived(), was = note(), kept = known(), first = !kept, flat = kept?.gfx === 'off', took = {}, T0 = performance.now(), any = l => l[Math.random() * l.length | 0], wait = ms => new Promise(ok => setTimeout(ok, ms)); let run = null, over = false, there = false, busy = null;
+const came = arrived(), was = note(), kept = known(), first = !kept, flat = kept?.gfx === 'off', took = {}, T0 = performance.now(), any = l => l[Math.random() * l.length | 0], wait = ms => new Promise(ok => setTimeout(ok, ms)); let run = null, over = false, there = false;
 const ui = begin({ version: VERSION, road: was.road, share: came?.share, stands: another, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
 /* a line to smile at for each step, one of them each time */
 const FUN = {
@@ -21,7 +21,7 @@ const USUAL = { check: 400, load: 3000, swap: 500, code: 700, read: 700, sky: 70
 const MB = n => (n / 1048576).toFixed(1);
 /* what a mesh of the vehicle is (its name is that of its material), as people call it */
 const PARTS = [[/^(paint|body|carbon|white)/, '車身烤漆'], [/^(glass|clear|tint|lens|screen)/, '玻璃'], [/^(led|stop|tail|amber|bulb|reflector|signal)/, '燈具'], [/^(rim|tyre|disc|caliper|well|rubber)/, '輪胎和煞車'], [/^(seat|leather|inside|cloth|dash)/, '座椅和內裝'], [/^(needle|mirror|plate)/, '儀表和後照鏡'], [/^(exh|titan|burnt|hot)/, '排氣管'], [/^(chrome|metal|alu|frame|spring|case|gold)/, '金屬件'], [/^(helmet|suit|glove|boot|skin|flesh)/, '騎士'], [/^film$/, '光暈和景深'], [/^place$/, '路面和景物']], partOf = m => (PARTS.find(([r]) => r.test(m)) || [0, '車身零件'])[1];
-let at = '', since = T0; const to = id => { const n = performance.now(); if (at && at !== id) took[at] = (took[at] || 0) + n - since; if (at !== id) { at = id; since = n; } }, step = (id, o) => { to(id); ui.step(id, { fun: fun(id), ...o }); }, late = () => { if (performance.now() - T0 > 8000) ui.skip(); };
+let at = '', since = T0; const to = id => { const n = performance.now(); if (at && at !== id) took[at] = (took[at] || 0) + n - since; if (at !== id) { at = id; since = n; } }, step = (id, o) => { to(id); ui.step(id, { fun: fun(id), ...o }); };
 
 /* ---------- which vehicle ----------
    One is drawn every time, from those that are on the device (here); at the first visit from all, and that one is fetched before the others. lack: what is not here yet, null where nothing can be kept: then all are fetched when they are needed */
@@ -32,9 +32,9 @@ const about = async id => { const { name, eng } = (await vehicles).cars.find(c =
 async function another(now) {
   for (; !over; await wait(400)) { const l = pool().filter(id => id !== now); if (there && l.length) try { const o = { id: any(l), keep: now }; run.emit('next', o); await show(o.id, o.ready); return; } catch (e) { console.warn(e); await wait(3000); } }
 }
-/* the tap on the screen, also before all is done: what is under way is ended first. id: the vehicle shown. Gives { lens: where the camera stands, road, go: lets the picture come together }, or nothing when there is no picture to go to */
+/* the tap on the screen. id: the vehicle shown. Gives { lens: where the camera stands, road, go: lets the picture come together }, or nothing when there is no picture to go to */
 async function open(id) {
-  over = true; await busy; const o = {}, last = { keep: id }; if (!run) return o; run.emit('next', last); await last.ready; if (id && id !== run.S.preset.id) run.loadCar(id, true); run.emit('enter', o); if (!o.go) return o; for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); const { road, ...lens } = o.lens(); return { lens, road: !!road, go: o.go };
+  over = true; const o = {}, last = { keep: id }; if (!run) return o; run.emit('next', last); await last.ready; if (id && id !== run.S.preset.id) run.loadCar(id, true); run.emit('enter', o); if (!o.go) return o; for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); const { road, ...lens } = o.lens(); return { lens, road: !!road, go: o.go };
 }
 
 if (!first && was.v !== VERSION || came) latest().then(([v, , text]) => news(v, text), () => { });
@@ -56,7 +56,7 @@ async function go() {
     if (how === 'failed') ui.tell(`這次沒有更新完成，先用 v${VERSION}，下次打開再試`);
   }
   /* files of vehicles. One counts as here when all of it is */
-  const id = await drawn, mine = flat ? null : lack?.find(q => q.id === id), others = flat ? [] : (lack || []).filter(q => q !== mine), sum = l => l.reduce((a, q) => a + q.size, 0) / 4000, bring = (l, step_, name, say) => { let got = { done: 0, all: 1, n: 0, of: l.length }; const paint = () => { late(); if (at === step_ && !over) step(step_, { name, say, part: got.done / got.all, count: `${l.length > 1 ? `${got.n}／${got.of} 台，` : ''}${MB(got.done)}／${MB(got.all)} MB` }); }; return { paint, end: fetchCars(l, s => { got = s; if (s.id) here.add(s.id); paint(); }).catch(() => l.length) }; };
+  const id = await drawn, mine = flat ? null : lack?.find(q => q.id === id), others = flat ? [] : (lack || []).filter(q => q !== mine), sum = l => l.reduce((a, q) => a + q.size, 0) / 4000, bring = (l, step_, name, say) => { let got = { done: 0, all: 1, n: 0, of: l.length }; const paint = () => { if (at === step_) step(step_, { name, say, part: got.done / got.all, count: `${l.length > 1 ? `${got.n}／${got.of} 台，` : ''}${MB(got.done)}／${MB(got.all)} MB` }); }; return { paint, end: fetchCars(l, s => { got = s; if (s.id) here.add(s.id); paint(); }).catch(() => l.length) }; };
   own.first = mine ? sum([mine]) : 0; own.cars = sum(others); plan(...REST); const one = mine && bring([mine], 'first', '下載車輛', (await about(id)).name);
   const tick = () => { const l = performance.getEntriesByType('resource').filter(e => e.name.endsWith('.js')), n = Math.min(files, l.length); step('code', { name: first ? '下載程式' : '讀取程式', part: n / files, count: `${n}／${files} 個檔` }); }; tick(); const t = setInterval(tick, 100);
   try { await app; clearInterval(t); if (one) { to('first'); one.paint(); await one.end; } run = await (await app).default(id); } catch (e) { console.error(e); } finally { clearInterval(t); }
@@ -66,16 +66,16 @@ async function go() {
   const end = gpu => { if (at) took[at] = (took[at] || 0) + performance.now() - since; keepNote({ v: VERSION, times: { ...was.times, ...took }, last: { ms: Math.round(performance.now() - T0), took, gpu } }); };
   /* the picture is there (or there is none): the rest. Whoever has something to get ready hands it in (the event stock) */
   async function rest(gpu) {
-    there = true; if (over) return end(gpu); run.emit('curtain', true); const jobs = []; run.emit('stock', jobs); fetchOthers(); plan(...jobs.map(j => j.id), 'cars', 'files');
-    for (const j of jobs) { if (over) break; to(j.id); const tell = (part, count, say) => { late(); if (!over) step(j.id, { name: j.name, part, count, say }); return !over; }; await (busy = Promise.resolve(j.run(tell)).catch(e => console.warn(e))); }
-    if (coming && !over) { to('cars'); coming.paint(); const n = await Promise.race([coming.end, new Promise(ok => { const t = setInterval(() => { late(); if (over) { clearInterval(t); ok(0); } }, 300); coming.end.finally(() => clearInterval(t)); })]); if (n) ui.tell(`有 ${n} 台車這次沒有下載到，下次打開再繼續`); }
-    if (own.files && !over) { const tell = d => over || step('files', { name: '存到裝置', part: d.done / d.all, count: `${d.done}／${d.all} 個檔`, say: '以後沒有網路也打得開' }); tell({ done: 0, all: files }); if (await settle(tell) && !over) keepNote({ kept: VERSION }); }
-    end(gpu); sleep(); if (!over) ui.ready();
+    there = true; run.emit('curtain', true); const jobs = []; run.emit('stock', jobs); fetchOthers(); plan(...jobs.map(j => j.id), 'cars', 'files');
+    for (const j of jobs) { to(j.id); try { await j.run((part, count, say) => step(j.id, { name: j.name, part, count, say })); } catch (e) { console.warn(e); } }
+    if (coming) { to('cars'); coming.paint(); const n = await coming.end; if (n) ui.tell(`有 ${n} 台車這次沒有下載到，下次打開再繼續`); }
+    if (own.files) { const tell = d => step('files', { name: '存到裝置', part: d.done / d.all, count: `${d.done}／${d.all} 個檔`, say: '以後沒有網路也打得開' }); tell({ done: 0, all: files }); if (await settle(tell)) keepNote({ kept: VERSION }); }
+    end(gpu); sleep(); ui.ready();
   }
   /* The page 觀賞 says what its picture still lacks, or that it is there. What lies along the road there is kept for the next start */
   on('making', m => {
     if (m && m.step === 'there') { keepNote({ road: m.road }); if (!there) { ui.road(m.road); rest(m.gpu); } return; }
-    if (there) return; if (!m) return void rest(); if (m.step === 'sky' || m.step === 'make') fetchOthers(); if (over) return; late(); const n = m.all ? `${m.done}／${m.all} 件` : '', all = m.all && m.done === m.all;      // handed over; now the graphics chip is at work
+    if (there) return; if (!m) return void rest(); if (m.step === 'sky' || m.step === 'make') fetchOthers(); const n = m.all ? `${m.done}／${m.all} 件` : '', all = m.all && m.done === m.all;      // handed over; now the graphics chip is at work
     if (m.step === 'read') step('read', { name: lack ? '讀取車輛' : '下載車輛', part: m.all ? m.done / m.all : undefined, count: m.all ? `${MB(m.done)}／${MB(m.all)} MB` : '', say: S.preset.name });
     else if (m.step === 'sky') step('sky', { name: '佈置場景', part: m.part, count: n, say: m.place });
     else if (m.step === 'make') step('make', { name: '編譯著色器', part: m.part, count: n, say: all ? '等繪圖晶片做完' : m.what ? partOf(m.what) : '' });

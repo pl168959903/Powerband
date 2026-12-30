@@ -26,7 +26,7 @@
 #start .now{--c:#ff2e88;height:1.5px;margin-top:4px}#start .now i::after{width:4px;height:4px;margin-top:-2px;right:-2px;box-shadow:0 0 5px 1.5px var(--c)}#start .now .wait{width:32%;animation:sweep 1.5s cubic-bezier(.45,0,.55,1) infinite}
 #start .fun{font-size:var(--t3);font-weight:500}#start .pct{font-size:22px;line-height:1.2}#start .whole{margin-top:8px}
 #start .fine{margin-top:8px;font-size:var(--t1);color:var(--mut)}#start .fine output{font-size:var(--t1)}
-#start .say{display:block;margin-top:6px;color:var(--warn)}#start .say[hidden]{display:none}#start .skip{width:100%;margin-top:14px}
+#start .say{display:block;margin-top:6px;color:var(--warn)}#start .say[hidden]{display:none}
 /* .done: the bars are gone, the page waits for a tap */
 #start .bars{position:relative}#start .tap{position:absolute;inset:0 0 auto;padding:12px 0;border:0;background:none;color:#eafcff;font:700 var(--t4)/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.3em;text-indent:.3em;text-shadow:0 0 10px #19e3ffcc,0 0 28px #19e3ff80;visibility:hidden}
 #start.done{cursor:pointer}#start.done .bars>:not(.tap,.say){opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}#start.done .say{position:absolute;bottom:0;inset-inline:0;text-align:center}#start.done .tap{visibility:visible;animation:blink 1.5s ease-in-out infinite}
