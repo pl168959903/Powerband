@@ -15,9 +15,9 @@
 1. **評估**：`python3 scripts/cutout.py 輸出資料夾 前=… 左=… 後=… 右=…`。它去背、把車調成一樣高，並抓出被裁掉、去背不乾淨、太小、不是正前正後的圖。它看不出來、你要自己看的：是不是同一年同一款、左右有沒有放反、有沒有騎士、是不是從很遠的地方平視拍的。
 2. **不行的那張，換一張實車照片**：同一款、同一個車色優先。機車左右不一樣，不能用翻轉的。`tripo_generate_multiview_images` 用一張圖猜出其他三面，真的找不到照片才用，要先跟使用者說那是猜的。
 3. **把 `四面圖.jpg` 給使用者看，同意扣點才送。**
-4. 生成 `tripo_multiview_to_model`：`family=hd`、最新版、`geometry_quality=detailed`。兩種方式：
-   - 建議：`texture=true`，拿回來再用 `detailed` 分割一次（兩次請求）。貼圖不放上網站，只用來切零件，H2 有很多地方是靠原檔的顏色和明暗分的。
-   - `texture=false`＋`generate_parts=true`＋`segmentation_granularity=detailed`：一次請求就分好，但沒有顏色可以參考。
+4. 生成 `tripo_multiview_to_model`，**高精度白模，一次請求就分好零件**：`family=hd`、`model_version=v3.5-20261108`（有更新的就用更新的）、`geometry_quality=detailed`、`face_limit=3000000`、`texture=false`、`generate_parts=true`、`segmentation_granularity=detailed`。
+   - 不用智慧網格（`smart_mesh`）：最多 5 萬面，也不能直接分零件。
+   - 不用貼圖：成品的顏色材質都自己做。拿掉顏色重切 H2 量過，面積只有 6.6% 切錯，90 個名稱有 71 個不受影響；錯的是把手、排氣護套、增壓器蓋、油壺、避震金環、反光片這些小件和三成的車架，改看照片用種子切。
 5. 比例差太多就停下來問使用者，不要自己重送。座艙、車的上面、車底、輪子內側照片拍不到，是猜的，要另外對照照片。
 
 ## 用 Tripo 重畫網格（`tripo_remesh_model`）：不要用在整台
