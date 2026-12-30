@@ -14,7 +14,11 @@ export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setC
 const fill = (c, l) => { const b = ac.createBuffer(l.length, l[0].length, ac.sampleRate); l.forEach((h, i) => b.copyToChannel(h, i)); c.buffer = b; };
 const K = Core.SOUNDS, around = () => { const c = ac.createConvolver(); c.normalize = false; fill(c, Core.scatter(ac.sampleRate)); c.connect(gain); return c; };
 /* a phone only lets sound begin at a touch. When the engine is to start a little later, this is called at the touch */
-export function wake() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' }); ac.resume(); } catch (e) { } }
+export function wake() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: touch ? .05 : 'interactive' }); up(); } catch (e) { } }
+/* With the engine off for some seconds and nothing left to hear, all of the sound is switched off: otherwise the engine, the filters and the ears would go on being worked out, silent, and warm the phone. Whatever is changed meanwhile still reaches the engine, which then reports once (threads.js, rest) */
+const QUIET = 4; let quiet = 0, resting = false;
+function up() { quiet = 0; if (resting) { resting = false; told = ''; } return ac.resume(); }
+function rest(dt, busy) { if (busy || S.ctl.ign || S.snap?.rpm > 1 || S.snap?.v > .01) quiet = 0; else if (!resting && (quiet += dt) > QUIET && ac.state === 'running') { resting = true; send({ rest: 1 }); ac.suspend(); } }
 async function audioOn() {
   wake(); if (!gain) {
     gain = ac.createGain(); walls = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); conv = ac.createConvolver(); gain.gain.value = walls.gain.value = 0;
@@ -29,7 +33,7 @@ async function audioOn() {
     gain.connect(dry); walls.connect(conv); conv.connect(wet); for (const g of [dry, wet]) { g.connect(flat); g.connect(small); } setEnv(); setOut(true);
     paths = Array.from({ length: K }, () => { const c = ac.createConvolver(); c.normalize = false; return c; });
   }
-  await ac.resume();
+  await up();
   const carry = { ...sim.carry(), w: 0, thr: 0 }, opt = { cfg: S.cfg, ctl: { ...sim.ctl, ...S.ctl, ...S.mix, start: 0, ign: 0 }, carry };
   try {
     const url = URL.createObjectURL(new Blob([workletSource()], { type: 'text/javascript' }));
@@ -46,12 +50,13 @@ async function audioOn() {
 }
 /* starts the engine, with sound if there is any to be had */
 export async function ignite() {
-  try { if (live === 'page') await audioOn(); else { ac.resume(); send({ ctl: { ign: 1 }, crank: 1 }); } } catch (e) { live = 'page'; Object.assign(sim.ctl, S.ctl, S.mix); send({ ctl: { ign: 1 }, crank: 1 }); }
+  try { if (live === 'page') await audioOn(); else { up(); send({ ctl: { ign: 1 }, crank: 1 }); } } catch (e) { live = 'page'; Object.assign(sim.ctl, S.ctl, S.mix); send({ ctl: { ign: 1 }, crank: 1 }); }
 }
 export function setCfg() { const lim = S.cfg.redline / 9.5493; if (sim.w > lim) sim.w = lim; sim.configure(S.cfg); if (live === 'worklet') node.port.postMessage({ cfg: S.cfg }); setPath(); }
 /* one picture further: the engine in the page is moved on here, the one on the audio thread reports by itself */
-export function tick(dt, busy, trace) {
-  if (live !== 'worklet') { if (live === 'page' && (busy || sim.v > .01 || !S.snap)) { let n = Math.round(dt * 48000); while (n > 0) { sim.render(null, null, Math.min(n, 512)); n -= 512; } } take(sim.snap(trace)); }
+export function tick(dt, busy, trace, soon) {      // soon: the engine is about to be started
+  if (live === 'worklet') return rest(dt, busy || soon);
+  { if (live === 'page' && (busy || sim.v > .01 || !S.snap)) { let n = Math.round(dt * 48000); while (n > 0) { sim.render(null, null, Math.min(n, 512)); n -= 512; } } take(sim.snap(trace)); }
 }
 function take(s) { S.snap = s; if (s.bang > boom) boom = s.bang; if (s.trace) S.trace = s.trace; if (s.cgear !== S.ctl.gear && performance.now() > gearWait) { S.ctl.gear = s.cgear; emit('gear'); } }
 export const takeBang = () => { const b = boom; boom = 0; return b; };      // the strongest backfire since it was last asked for
@@ -70,15 +75,15 @@ function put() {
 const usual = () => S.view === 'listen' && S.road ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0, road: true } : S.seat !== 'in' ? null : S.cfg.mass >= 400 ? Core.SEAT : { x: -.1, y: 1.45, z: 0, rx: 0, rz: 1 }, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() + !!e.road + !!e.cabin + !!e.hand : '';
 /* metres between the road and whoever stands beside it */
 export const beside = () => spot?.road ? Math.abs(spot.z) : dist();
-export function listen(e) { spot = e; if (!gain || tPath) return; const ear = e || usual(); if (!filled.startsWith(bank(ear))) return dip(); const n = name(ear); if (n !== told) { told = n; send({ road: { ear } }); } }
+export function listen(e) { spot = e; if (!gain || tPath) return; const ear = e || usual(); if (!filled.startsWith(bank(ear))) return dip(); const n = name(ear); if (n !== told && !resting) { told = n; send({ road: { ear } }); } }
 /* the straight path or the one for a phone's own speaker */
 export const setOut = now => { if (!gain) return; for (const [g, v] of [[flat, S.spk ? 0 : 3.4], [small, S.spk ? 2.4 : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };
 /* the direct sound and what goes to the walls */
 const fade = (to, s) => { for (const g of [gain, walls]) g.gain.setTargetAtTime(to, ac.currentTime, s); };
 export const setMute = () => { if (gain) fade(S.muted ? 0 : 1, .03); emit('mute'); };
 /* no sound from a hidden tab, and wake up again after a phone call or a locked screen */
-document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { emit('sleep'); ac.suspend(); } else ac.resume(); });
-addEventListener('pointerdown', () => { if (ac && ac.state !== 'running' && !document.hidden) ac.resume(); }, true);
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { emit('sleep'); ac.suspend(); } else if (!resting) ac.resume(); });
+addEventListener('pointerdown', () => { if (ac && ac.state !== 'running' && !document.hidden && !resting) ac.resume(); }, true);
 /* the room one listens in; the figures are in the file of the place */
 export function setEnv() {
   if (!gain) return; const { dry: d, wet: w, tail: T, echo } = (S.places.find(p => p.id === S.env) || S.places[0]).sound, n = Math.round(ac.sampleRate * T), b = ac.createBuffer(2, n, ac.sampleRate);

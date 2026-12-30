@@ -1,15 +1,18 @@
 /* The director: cuts between the moves that go along, by what the driver does. It says where to cut and to what; how the camera then moves is the business of each move. */
 import { clamp } from '../../../../../util.js';
 import { mix } from '../../../../../view3d/math.js';
+import board from './board.js';
 import close from './close.js';
 import crane from './crane.js';
 import drone from './drone.js';
+import fpv from './fpv.js';
 import front from './front.js';
 import side from './side.js';
+import street from './street.js';
 import tail from './tail.js';
 
 /* a: roughly from where the vehicle is seen at first (degrees from the nose); near: 0 from afar, 1 the whole vehicle, 2 a part of it; fits: what it is good for: calm, fast, revs, brake, bang. The first one is where it begins, and what is seen when the vehicle has stopped during a close-up.  set: their own defaults, not what the user has set there */
-const CAST = [[crane, 40, 1, { calm: 3, brake: 1 }], [side, 90, 1, { calm: 2, fast: 3, revs: 1 }], [tail, 180, 1, { fast: 2, revs: 2, brake: 2, bang: 3 }], [front, 10, 1, { calm: 1, fast: 2, revs: 2, brake: 3 }], [drone, 180, 0, { calm: 3, fast: 2 }], [close, 150, 2, { fast: 1, revs: 1, bang: 4 }]]
+const CAST = [[crane, 40, 1, { calm: 3, brake: 1 }], [side, 90, 1, { calm: 2, fast: 3, revs: 1 }], [tail, 180, 1, { fast: 2, revs: 2, brake: 2, bang: 3 }], [front, 10, 1, { calm: 1, fast: 2, revs: 2, brake: 3 }], [drone, 180, 0, { calm: 3, fast: 2 }], [close, 150, 2, { fast: 1, revs: 1, bang: 4 }], [street, 38, 1, { calm: 3, fast: 1, revs: 1 }], [fpv, 146, 2, { fast: 3, revs: 1 }], [board, 180, 2, { fast: 2, revs: 4 }]]
   .map(([shot, a, near, fits]) => ({ shot, a, near, fits, set: Object.fromEntries(shot.settings.filter(q => typeof q.value === 'number').map(q => [q.id, q.value])) }));
 export default {
   id: 'auto', name: '自動導演', rig: 'car', part: true, edge: .55, cast: CAST.map(c => c.shot),      // part: now and then it is a close-up

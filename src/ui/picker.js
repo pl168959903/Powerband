@@ -3,7 +3,7 @@ import { loadCar } from '../edit.js';
 import { S, on } from '../state.js';
 import { $, enter, leave, seg } from './frame/dom.js';
 import { show } from './frame/menus.js';
-import { outlines } from './outline.js';
+import { drawAll, outlines } from './outline.js';
 import { find } from './find.js';
 import { nf } from '../util.js';
 
@@ -23,6 +23,7 @@ export default function () {
   }
   $('brandBar').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { brandTab = b.dataset.b; paintList(); } };
   $('pickFind').oninput = paintList; $('pickFind').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pickFind').blur(); } };
+  on('stock', l => { l.push({ id: 'list', name: '畫選車清單', late: true, run: tell => drawAll(S.cars.map(p => p.id), n => tell(n / S.cars.length, `${n}／${S.cars.length} 台`)) }); });
   on('back', () => { if ($('picker').open) $('picker').close(); });
   $('car').onclick = () => { show(); brandTab = $('pickFind').value = ''; kindTab = S.preset.kind; paintList(); $('picker').showModal(); paintKind(); paintList(); enter(); };
   $('pickClose').onclick = () => $('picker').close(); $('picker').addEventListener('close', leave); $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });

@@ -7,22 +7,26 @@ import { calm, copy, touch } from './util.js';
 export const S = {
   cars: [], places: [], cams: [], first: '',          // what there is to choose from
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
-  look: { fps: 0, show: false, blur: true, focus: true, light: true }, hz: 60,      // the picture: at most so many a second (0: as many as there can be), whether their number is shown, streaks of what moves, depth of field, reflections and shade in corners. hz: how many the browser gives at best, measured in app.js
+  look: { fps: 60, show: false, blur: true, focus: true, light: true }, hz: 60,      // the picture: at most so many a second (MOST: as many as there can be), whether their number is shown, streaks of what moves, depth of field, reflections and shade in corners. hz: how many the browser gives at best, measured in app.js
   latch: false,                                       // the throttle stays where it is let go
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
   env: 'open', cam: 'road', seat: 'out', spk: touch, road: true,   // where one listens: the view in use (cam) decides whether that is at the roadside, or else in which seat
   opt: {},                                            // the settings of the views and places that the user has changed, by their key (ui/pages/listen/views/index.js, places.js)
   ctl: { thr: 0, ign: 0, mode: 'free', target: 3000, loadT: 150, grade: 0, gear: 0, brake: 0, auto: 0 }, auto: 0,      // what the engine is told; auto: the gearbox that the driver has chosen (a run past the listener shifts by itself)
+  stir: 0, rest: 0,                                   // when something happened last; how often the picture is drawn: 0 always, 1 less often, 2 not at all, because nothing in it changes (ui/pages/listen/rest.js)
   snap: null, trace: null,                            // the last report of the engine, and the pressure in cylinder 1
   curve: [], pull: [],                                // the calculated curve, and the one just being driven
   dash: null, linePass: null,                         // a run past the listener, and how it crossed the line
   spd: 60, still: calm, visPhi: 0, whirl: false       // the drawn engine: slowed down so many times, frozen, its angle, too fast to read
 };
+export const MOST = 999;
 const ears = {};
 export const on = (name, f) => { (ears[name] ||= []).push(f); };
+/* these come by themselves, time and again; all others mean that something has happened (S.stir: when), and that the picture has to be drawn again: ui/pages/listen/rest.js */
+const BEAT = new Set(['frame', 'slow', 'scope', 'drew', 'tools']);
 /* listeners are called at once, in the order in which the panels are listed in app.js; the answer is false when one of them said no */
-export const emit = (name, ...a) => { let ok = true; for (const f of ears[name] || []) if (f(...a) === false) ok = false; return ok; };
+export const emit = (name, ...a) => { let ok = true; if (!BEAT.has(name)) S.stir = performance.now(); for (const f of ears[name] || []) if (f(...a) === false) ok = false; return ok; };
 
 export const byId = id => S.cars.find(p => p.id === id);
 export function begin(cars, first, places, cams) { Object.assign(S, { cars, first, places, cams }); S.preset = byId(first); S.cfg = copy(S.preset.cfg); }

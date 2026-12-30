@@ -16,17 +16,22 @@ function ink(g, D, M, [ex, ey, ez], W, H, bold = 1) {
   }
   g.globalCompositeOperation = 'lighter'; for (const [p, c, a, w] of [[far, CY, .09, 1], [near, CY, .10, 3], [near, CY, .62, .8]]) { g.strokeStyle = `rgba(${c},${a})`; g.lineWidth = w * bold; g.stroke(p); }
 }
-/* seen from ahead and a little above, as large as the canvas allows */
+/* seen from ahead and a little above. In a size of its own, about that of a card in the list, which stretches it to fit: so it can be drawn before the list is there */
+const W = 188, H = 106, kept = new Map();
 function paint(cv, D) {
-  const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(2, devicePixelRatio || 1), g = cv.getContext('2d'); if (!W || !H || !g) return; cv.width = W * k; cv.height = H * k; g.scale(k, k);
+  const k = Math.min(2, devicePixelRatio || 1), g = cv.getContext('2d', { willReadFrequently: true }); cv.width = W * k; cv.height = H * k; g.scale(k, k);
   const { lo, hi } = boxOf(D), L = hi[0] - lo[0], T = hi[1], C = camera({ eye: [1.15 * L, 1.15 * T, 1.15 * L], at: [0, .45 * T, 0], close: .96 }, { lo, hi }, { x: 0, y: 4, w: W, h: H - 6 }, W, H); ink(g, D, matrix(C), C.eye, W, H);
 }
-/* draws the canvases (data-id: the vehicle) inside box when they come into view, one with every picture, so that the list goes on sliding */
+/* the drawing of a vehicle, made once and kept */
+async function drawing(id) { if (!kept.has(id)) { const D = await lines(id), cv = document.createElement('canvas'); cv.dataset.id = id; cv.setAttribute('aria-hidden', 'true'); paint(cv, D); kept.set(id, cv); } return kept.get(id); }
+/* makes them all beforehand, while the start screen is up: a list that is swept shows them at once. A pause after every few milliseconds of work, so that the start screen goes on moving */
+export async function drawAll(ids, tell) { let n = 0, t = performance.now(); for (const id of ids) { try { await drawing(id); } catch (e) { } n++; if (performance.now() - t > 8) { tell(n); await new Promise(ok => setTimeout(ok, 8)); t = performance.now(); } } }
+/* puts the drawings in the place of the canvases (data-id: the vehicle) inside box. One that is missing, because its file was not to be had, is drawn when it comes into view */
 export function outlines(box) {
   const wait = new Set(); let on = false;
-  const step = async () => { for (const cv of wait) { wait.delete(cv); if (!cv.isConnected) continue; try { paint(cv, await lines(cv.dataset.id)); } catch (e) { } await new Promise(requestAnimationFrame); } on = false; };
+  const step = async () => { for (const cv of wait) { wait.delete(cv); if (!cv.isConnected) continue; try { const d = await drawing(cv.dataset.id); if (cv.isConnected) cv.replaceWith(d); } catch (e) { } await new Promise(requestAnimationFrame); } on = false; };
   const eye = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { eye.unobserve(e.target); wait.add(e.target); } if (wait.size && !on) { on = true; step(); } }, { root: box, rootMargin: '240px 0px' });
-  return () => { eye.disconnect(); wait.clear(); for (const cv of box.querySelectorAll('canvas')) eye.observe(cv); };
+  return () => { eye.disconnect(); wait.clear(); for (const cv of box.querySelectorAll('canvas')) { const d = kept.get(cv.dataset.id); if (d) cv.replaceWith(d); else eye.observe(cv); } };
 }
 
 /* ---------- the button of a shot ----------

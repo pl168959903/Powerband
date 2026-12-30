@@ -1,6 +1,6 @@
 /* Joins the parts: vehicles in, panels up, then one picture after another. What a part does is written in its own file. start.js, the way in, calls it behind the start screen */
 import { beginSound, tick } from './audio/host.js';
-import { runAfter, running, sweeping } from './drive.js';
+import { runAfter, running, sweeping, waiting } from './drive.js';
 import { firstPaint, loadCar, restore } from './edit.js';
 import { vehicles } from './io/cars.js';
 import { read, whenReady } from './io/store.js';
@@ -28,7 +28,7 @@ function measure(now) { const d = now - beat; beat = now; if (d > 2 && d < 60) g
 document.addEventListener('visibilitychange', () => { gaps.length = 0; S.hz = 60; });
 function loop(now) {
   requestAnimationFrame(loop); measure(now); const gap = S.look.fps && 1e3 / S.look.fps; if (gap) { if (now < due - 2) return; due = now - due > gap ? now + gap : due + gap; } const dt = Math.min(.05, (now - last) / 1e3); last = now;
-  tick(dt, running(), now - tScope > 200); const s = S.snap; if (!s) return;
+  tick(dt, running(), now - tScope > 200, waiting()); const s = S.snap; if (!s) return;
   runAfter(s); emit('frame', s, dt, now); sweeping(s);
   if (now - tSlow > 100) { tSlow = now; emit('slow', s); }
   if (now - tScope > 200) { tScope = now; emit('scope'); }

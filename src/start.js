@@ -14,10 +14,10 @@ const ui = begin({ version: VERSION, road: was.road, share: came?.share, stands:
 /* a line to smile at for each step, one of them each time */
 const FUN = {
   check: ['問一下原廠有沒有新料號', '翻一下保養手冊'], load: ['新零件到貨，正在簽收', '這次真的有改，不是只換貼紙'], swap: ['換裝中，扳手先借我'], code: ['找鑰匙中，剛剛明明在口袋', '暖機中，請勿直接拉轉'], first: ['第一台車正在下拖車', '交車中，鑰匙先給你'], read: ['把車從車庫倒出來', '掀開車罩，先擦一下灰塵'], sky: ['清空路面，請其他用路人先讓讓', '正在喬太陽的角度'], make: ['烤漆上第三層，不要摸', '打蠟中，師傅說要順時針'],
-  engine: ['把引擎切一半，裝得回去嗎？', '數一下汽缸有沒有少'], all: ['正在下雨，等等又要洗車', '隧道裡先不要按喇叭'], cars: [`${ids.length} 台車正在排隊進車庫`, '跟家人說這是最後一台'], files: ['停好了，下次不用再找車位']
+  engine: ['把引擎切一半，裝得回去嗎？', '數一下汽缸有沒有少'], all: ['正在下雨，等等又要洗車', '隧道裡先不要按喇叭'], list: ['幫每台車畫一張素描', '車太多，先貼號碼牌'], cars: [`${ids.length} 台車正在排隊進車庫`, '跟家人說這是最後一台'], files: ['停好了，下次不用再找車位']
 }, fun = id => { const l = FUN[id]; return Array.isArray(l) ? FUN[id] = any(l) : l; };
 /* how long each step takes: as long as the last time on this device. These are for the first one. The downloads depend on what is there already (own) */
-const USUAL = { check: 400, load: 3000, swap: 500, code: 700, read: 700, sky: 700, make: 4500, all: 5000, engine: 400 }, own = { files: was.kept === VERSION ? 0 : 2500, first: 0, cars: 0 }, plan = (...l) => ui.plan(l.filter(id => own[id] !== 0).map(id => [id, own[id] ?? Math.max(120, (was.times || {})[id] || USUAL[id])])), REST = ['code', 'first', 'read', 'sky', 'make', 'engine', 'all', 'cars', 'files'];
+const USUAL = { check: 400, load: 3000, swap: 500, code: 700, read: 700, sky: 700, make: 4500, all: 5000, engine: 400, list: 700 }, own = { files: was.kept === VERSION ? 0 : 2500, first: 0, cars: 0 }, plan = (...l) => ui.plan(l.filter(id => own[id] !== 0).map(id => [id, own[id] ?? Math.max(120, (was.times || {})[id] || USUAL[id])])), REST = ['code', 'first', 'read', 'sky', 'make', 'engine', 'all', 'cars', 'list', 'files'];
 const MB = n => (n / 1048576).toFixed(1);
 /* what a mesh of the vehicle is (its name is that of its material), as people call it */
 const PARTS = [[/^(paint|body|carbon|white)/, '車身烤漆'], [/^(glass|clear|tint|lens|screen)/, '玻璃'], [/^(led|stop|tail|amber|bulb|reflector|signal)/, '燈具'], [/^(rim|tyre|disc|caliper|well|rubber)/, '輪胎和煞車'], [/^(seat|leather|inside|cloth|dash)/, '座椅和內裝'], [/^(needle|mirror|plate)/, '儀表和後照鏡'], [/^(exh|titan|burnt|hot)/, '排氣管'], [/^(chrome|metal|alu|frame|spring|case|gold)/, '金屬件'], [/^(helmet|suit|glove|boot|skin|flesh)/, '騎士'], [/^film$/, '光暈和景深'], [/^place$/, '路面和景物']], partOf = m => (PARTS.find(([r]) => r.test(m)) || [0, '車身零件'])[1];
@@ -64,11 +64,11 @@ async function go() {
   /* the others come in while the shaders for this one are made */
   const { S, on } = run; let coming = null; const fetchOthers = () => { if (!coming && others.length) coming = bring(others, 'cars', '下載車輛', '以後不用再下載'); };
   const end = gpu => { if (at) took[at] = (took[at] || 0) + performance.now() - since; keepNote({ v: VERSION, times: { ...was.times, ...took }, last: { ms: Math.round(performance.now() - T0), took, gpu } }); };
-  /* the picture is there (or there is none): the rest. Whoever has something to get ready hands it in (the event stock) */
+  /* the picture is there (or there is none): the rest. Whoever has something to get ready hands it in (the event stock); late: it needs the files of all vehicles */
   async function rest(gpu) {
-    there = true; run.emit('curtain', true); const jobs = []; run.emit('stock', jobs); fetchOthers(); plan(...jobs.map(j => j.id), 'cars', 'files');
-    for (const j of jobs) { to(j.id); try { await j.run((part, count, say) => step(j.id, { name: j.name, part, count, say })); } catch (e) { console.warn(e); } }
+    there = true; run.emit('curtain', true); const jobs = []; run.emit('stock', jobs); const [soon, late] = [false, true].map(v => jobs.filter(j => !!j.late === v)), work = async l => { for (const j of l) { to(j.id); try { await j.run((part, count, say) => step(j.id, { name: j.name, part, count, say })); } catch (e) { console.warn(e); } } }; fetchOthers(); plan(...soon.map(j => j.id), 'cars', ...late.map(j => j.id), 'files'); await work(soon);
     if (coming) { to('cars'); coming.paint(); const n = await coming.end; if (n) ui.tell(`有 ${n} 台車這次沒有下載到，下次打開再繼續`); }
+    await work(late);
     if (own.files) { const tell = d => step('files', { name: '存到裝置', part: d.done / d.all, count: `${d.done}／${d.all} 個檔`, say: '以後沒有網路也打得開' }); tell({ done: 0, all: files }); if (await settle(tell)) keepNote({ kept: VERSION }); }
     end(gpu); sleep(); ui.ready();
   }

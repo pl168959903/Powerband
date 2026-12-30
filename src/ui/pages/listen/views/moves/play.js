@@ -3,14 +3,14 @@ import { clamp } from '../../../../../util.js';
 import { mix, smooth } from '../../../../../view3d/math.js';
 
 /* how much of all this there is at v metres a second. Between 22 and a standstill the camera finds its way back to the first place: any later and it would have to run */
-const going = v => smooth(.5, 22, v);
+export const going = v => smooth(.5, 22, v);
 export const soft = x => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 /* the unit in which these moves measure how far away they are, in metres: grows with the vehicle, but a motorcycle is not looked at from half as far */
 export const unit = V => .55 * V.meta.L + 1.9;
-/* a place around the vehicle: degrees from the nose (0) over the side (90) to the tail (180), on the right (side 1) or left (-1); d in units; y in metres. Towards the walls it goes slower and slower, and never through them; where they are near it stands further ahead or behind instead */
-export function around({ V, here, asp }, side, a, d, y) {
+/* a place around the vehicle: degrees from the nose (0) over the side (90) to the tail (180), on the right (side 1) or left (-1); d in units; y in metres. Towards the walls it goes slower and slower, and never through them; where they are near it stands further ahead or behind instead.  wide: for a camera that goes all the way round: how far to both sides of the middle the change from one wall to the other is spread, as the sine of the angle */
+export function around({ V, here, asp }, side, a, d, y, wide = 0) {
   if (asp < 1.256) d *= 1.18;      // an upright picture: further back, or the lens would have to be too wide
-  const r = a * Math.PI / 180, [lo, hi] = here.camera.lane, z = side * Math.sin(r) * d * unit(V), room = z > 0 ? hi : -lo; return { x: Math.cos(r) * d * unit(V) * clamp(4.4 / room, 1, 1.4), y, z: z / (1 + Math.abs(z / room) ** 6) ** (1 / 6) };
+  const r = a * Math.PI / 180, [lo, hi] = here.camera.lane, sin = side * Math.sin(r), z = sin * d * unit(V), room = z > 0 ? hi : -lo, off = room => clamp(4.4 / room, 1, 1.4); return { x: Math.cos(r) * d * unit(V) * (wide ? mix(off(-lo), off(hi), smooth(-wide, wide, sin)) : off(room)), y, z: z / (1 + Math.abs(z / room) ** 6) ** (1 / 6) };
 }
 /* the side with more room; to the right, the side of the sun, if both are wide enough */
 export const roomy = ({ here, set }) => { const [a, b] = here.camera.lane; return set.side || (b > 4.5 || b >= -a ? 1 : -1); };

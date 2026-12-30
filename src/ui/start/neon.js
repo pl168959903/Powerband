@@ -104,7 +104,7 @@ export function neon(me) {
     set(1, CY, .07 * one, 1); set(2, CY, .5 * one, 1); set(3, CY, .13 * one, 4); set(3, f ? WHITE : CY, .85 * one, 1.1 + f); if (f) { set(3, WHITE, .3 * f, 7); set(2, WHITE, .5 * f, 2); } set(5, WHITE, .95 * one, 1.4); for (let i = 0; i < 5; i++) set(10 + i, i < 2 ? WHITE : CY, .8 - i * .15, i < 1 ? 1.5 : 1.1);
   }
   function draw(t) {
-    if (!live) return; tick(draw); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g || !zone) return; p += (goal - p) * Math.min(1, dt * 6); turnOf(t);
+    if (!live) return; tick(draw); if (t - last < 12) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g || !zone) return; p += (goal - p) * Math.min(1, dt * 6); turnOf(t);
     if (to && !end && (state === 'whole' || state === 'none' || calm)) { end = t; swing = between(C, parts(to)); const at = (to.s % 50 + 50) % 50; s0 = s; s1 = Math.ceil((s + 12 - at) / 50) * 50 + at; }
     if (end) { const u = calm ? 1 : hold((t - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; way = to.road ? 1 : 1 - e; C = swing(e); day = hold(u / .4); [CY, PK, WHITE, AMBER, LAMP] = colours(day); }
     else { if (!calm) s += dt * (19 + 14 * p); for (const q in zone) zone[q] += (room[q] - zone[q]) * (calm ? 1 : Math.min(1, dt * 5)); C = look(t, dt); }
