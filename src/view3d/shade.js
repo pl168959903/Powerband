@@ -3,7 +3,7 @@
    rows: how much of the light of the lamps does, each lamp with a shadow of its own, as soft as the lamp is large. Drawn on a small picture, anew when the lamps have moved along (cast).
    How the ground takes them: under() and ground() in surface.js. Where the sun shines there is a true shadow map besides (scene.js) */
 import * as T from '../../three.js';
-import { Loop, clamp, dot, float, length, log2, max, min, mix, screenUV, smoothstep, vec3, vec4 } from '../../three.js';
+import { If, Loop, clamp, dot, float, length, log2, max, min, mix, screenUV, smoothstep, vec3, vec4 } from '../../three.js';
 import { shared, sheet, sq } from './nodes.js';
 import { U, nearest, toLamp } from './surface.js';
 
@@ -43,21 +43,22 @@ export function print(V) {
 }
 
 /* REACH: metres of ground beside the vehicle that the shadows of the lamps can reach. POINTS: a lamp is long, so it is taken as several points; those of the lamps before and after the nearest one count little.  DEEP: 1 would be exact; more, because a screen shows less contrast than the eye sees */
-const REACH = 2.7, WIDE = 192, DEEP = 1.7, POINTS = [2, 5, 2], STEPS = CUTS.slice(0, 8).flatMap((a, i) => i < 3 ? [[i, mid(i)]] : [[i, a + (Math.min(CUTS[i + 1], 1.4) - a) * .25], [i, a + (Math.min(CUTS[i + 1], 1.4) - a) * .75]]);
+const REACH = 2.7, WIDE = 128, HIGH = 96, DEEP = 1.7, POINTS = [1, 3, 1];
 export function shades(R) {
-  const out = new T.RenderTarget(WIDE, 144, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), slices = [0, 1].map(i => U.slices[i]), size = shared(new T.Vector2()); let held = '';
+  const out = new T.RenderTarget(WIDE, HIGH, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), slices = [0, 1].map(i => U.slices[i]), size = shared(new T.Vector2()); let held = '';
   const lamps = sheet(() => {
     const P = vec3(screenUV.x.div(U.castS.z).add(U.castS.x), 0, screenUV.y.div(U.castS.w).add(U.castS.y)).toVar(), { x: high, w: long } = U.lampA, k = nearest(P), got = float(0).toVar(), all = float(1e-6).toVar(), scale = max(U.footS.z, 1e-3).mul(NX).toVar();
     for (const r of [-1, 1]) for (const i of [-1, 0, 1]) { const n = POINTS[i + 1]; Loop(n, ({ i: j }) => {
-      const D = toLamp(P, k.add(i), r); D.x.addAssign(float(j).add(.5).div(n).sub(.5).mul(long)); const d2 = dot(D, D).toVar(), e = sq(D.y).div(d2).div(d2).div(n).toVar(), hid = float(0).toVar(), away = length(D.xz).div(high).toVar(); all.addAssign(e);
-      for (const [s, y] of STEPS) { const q = P.xz.add(D.xz.mul(y).div(high)).sub(U.footS.xy).mul(U.footS.zw), over = float(y).div(max(high.sub(y), .2)), soft = max(over.mul(max(long.div(2 * n), .06)), away.mul((CUTS[s + 1] - CUTS[s]) * .3)); hid.assign(max(hid, slices[s >> 2].sample(q).level(clamp(log2(soft.mul(2).mul(scale)), 0, 6))['xyzw'[s & 3]])); }
+      const D = toLamp(P, k.add(i), r); D.x.addAssign(float(j).add(.5).div(n).sub(.5).mul(long)); const d2 = dot(D, D).toVar(), e = sq(D.y).div(d2).div(d2).div(n).toVar(), hid = float(0).toVar(), away = length(D.xz).div(high).toVar(), end = P.xz.add(D.xz.mul(1.6).div(high)).toVar(); all.addAssign(e);
+      /* most of the ground lies in nobody's way */
+      const by = max(min(P.xz, end).sub(U.footS.xy.add(size)), U.footS.xy.add(EDGE - .15).sub(max(P.xz, end))).toVar(); If(max(by.x, by.y).lessThan(0), () => { for (let s = 0; s < 8; s++) { const y = mid(s); const q = P.xz.add(D.xz.mul(y).div(high)).sub(U.footS.xy).mul(U.footS.zw), over = float(y).div(max(high.sub(y), .2)), soft = max(over.mul(max(long.div(2 * n), .06)), away.mul((Math.min(CUTS[s + 1], 1.4) - CUTS[s]) * .5)); hid.assign(max(hid, slices[s >> 2].sample(q).level(clamp(log2(soft.mul(2).mul(scale)), 0, 6))['xyzw'[s & 3]])); } });
       got.addAssign(e.mul(hid.oneMinus()));
     }); }
     const edge = min(min(screenUV.x, screenUV.x.oneMinus()).div(U.castS.z), min(screenUV.y, screenUV.y.oneMinus()).div(U.castS.w)), v = mix(1, got.div(all).pow(DEEP), smoothstep(0, .8, edge)); return vec4(v, v, v, 1);
   });
   return {
     /* the vehicle in the picture is now v */
-    fit(v) { const f = v.print ||= print(v), [w, h] = f.size, m = 2 * (REACH - EDGE); U.foot.value = f.sky; U.footS.value.copy(f.at); f.slices.forEach((t, i) => { U.slices[i].value = t; }); U.castS.value.set(f.at.x - m / 2, f.at.y - m / 2, 1 / (w + m), 1 / (h + m)); held = ''; },
+    fit(v) { const f = v.print ||= print(v), [w, h] = f.size, m = 2 * (REACH - EDGE); U.foot.value = f.sky; U.footS.value.copy(f.at); f.slices.forEach((t, i) => { U.slices[i].value = t; }); U.castS.value.set(f.at.x - m / 2, f.at.y - m / 2, 1 / (w + m), 1 / (h + m)); size.value.set(w - EDGE + .15, h - EDGE + .15); held = ''; },
     /* key: something that changes when the lamps stand elsewhere or are others; without one it is always drawn */
     cast(on, key) { U.cast.value = on ? 1 : 0; if (!on || key && key === held) return; held = key; R.setRenderTarget(out); lamps.render(R); U.castT.value = out.texture; }
   };
