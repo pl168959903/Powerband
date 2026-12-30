@@ -2,7 +2,7 @@
 import * as T from '../../three.js';
 import { Fn, If, abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, dot, exp, float, floor, fract, frontFacing, inverseSqrt, length, log2, max, min, mix, mod, normalGeometry, normalize, positionGeometry, positionWorld, pow, reflect, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uv, varying, vec2, vec3, vec4 } from '../../three.js';
 import * as Veh from './veh.js';
-import { LOOP } from './math.js';
+import { LOOP, NEAR } from './math.js';
 import { band, chance, dither, drawn, own, shared, sq } from './nodes.js';
 import { ROAD, S, surface } from './screen.js';
 import { TREES } from './textures.js';
@@ -67,10 +67,10 @@ export const lit = (al, N, P, V, gl, occ) => { const o = float(occ).mul(S.occ(.8
 export const ground = (al, N, P, V, gl, u) => { const o = S.occ(.85).toVar(); return all(al, N, P, V, gl, min(u.x, o), u.y.mul(mix(1, o, .35))); };
 export const haze = (c, P) => { const d = P.sub(cameraPosition).toVar(); return mix(c, day ? skyAt(normalize(vec3(d.x, max(d.y, 0).mul(.3), d.z))).mul(.82) : U.hazeC, exp(length(d).mul(U.fogD).negate()).oneMinus()); };
 
-/* things that stand again and again along the road: iP place and turn, iS size and kind. They go round with the road, or face the camera (boards: trees). turnsAt: after how many metres a set comes again (LOOP, or less for small things that are only seen nearby); from: nearer than that they are left out, because something finer stands there */
-const turnsAt = own(LOOP, ({ object }) => object.userData.loop || LOOP), from = own(0, ({ object }) => object.userData.from || 0);
+/* things that stand again and again along the road: iP place and turn, iS size and kind. They go round with the road, or face the camera (boards: trees). turnsAt: after how many metres a set comes again (LOOP, or less for small things that are only seen nearby); from: nearer than that they are left out, because something finer stands there.  shut: 1 for doors that hang down: they are open where the vehicle is, where the camera is, and everywhere between the two */
+const turnsAt = own(LOOP, ({ object }) => object.userData.loop || LOOP), from = own(0, ({ object }) => object.userData.from || 0), shut = own(0, ({ object }) => object.userData.shut || 0);
 const iP = attribute('iP', 'vec4'), iS = attribute('iS', 'vec4'), base = vec3(mod(iP.x.sub(U.uS).add(turnsAt.mul(.5)), turnsAt).sub(turnsAt.mul(.5)), iP.yz), twist = q => { const c = cos(iP.w), s = sin(iP.w); return vec3(c.mul(q.x).add(s.mul(q.z)), q.y, c.mul(q.z).sub(s.mul(q.x))); };
-const facing = normalize(cameraPosition.xz.sub(base.xz)), size = positionGeometry.mul(iS.xyz).mul(step(from, abs(base.x)));
+const facing = normalize(cameraPosition.xz.sub(base.xz)), size = positionGeometry.mul(iS.xyz).mul(step(from, abs(base.x))).mul(vec3(1, mix(1, smoothstep(45, 100, max(base.x.sub(max(cameraPosition.x, 0)), min(cameraPosition.x, 0).sub(base.x))).mul(.985).add(.015), shut), 1));
 const SOLID = [null, varying(normalGeometry)], BLOCK = [twist(size).add(base), varying(twist(normalGeometry))], BOARD = [vec3(size.x.negate().mul(facing.y), size.y, size.x.mul(facing.x)).add(base), varying(normalize(vec3(facing.x, .6, facing.y)))], kind = varying(iS.w);
 /* a material. f gets { P place, N normal, V towards the camera, wx metres along the road, k kind, uv, front: seen from the front } and gives the colour.
    inst: for many(). tall: boards that face the camera. side, nohaze. cut: what is left out, as f. far: scenery behind everything: it hides nothing.  set: other properties of the material */
@@ -89,7 +89,7 @@ export function join(gs) {   // several simple shapes into one; colour index in 
 /* a cross-section (z, y) drawn out along the road */
 /* cut across every so often: one triangle a few centimetres high and hundreds of metres long gets a depth so rough that it shines through the vehicle */
 export function extrude(prof, x0, x1, closed) {
-  const xs = [x0, ...[-150, -70, -34, -16, -7, 0, 7, 16, 34, 70, 150].filter(x => x > x0 && x < x1), x1], P = [], N = [], Q = [], I = [], n = prof.length - (closed ? 0 : 1); for (let i = 0; i < n; i++) { const [z0, y0] = prof[i], [z1, y1] = prof[(i + 1) % prof.length], l = Math.hypot(z1 - z0, y1 - y0) || 1, nz = -(y1 - y0) / l, ny = (z1 - z0) / l, b = P.length / 3; xs.forEach((x, j) => { P.push(x, y0, z0, x, y1, z1); N.push(0, ny, nz, 0, ny, nz); Q.push(x, 0, x, 1); const k = b + 2 * j; if (j) I.push(k - 2, k - 1, k, k, k - 1, k + 1); }); }
+  const xs = [x0, ...[-900, -400, -150, -70, -34, -16, -7, 0, 7, 16, 34, 70, 150, 400, 900].filter(x => x > x0 && x < x1), x1], P = [], N = [], Q = [], I = [], n = prof.length - (closed ? 0 : 1); for (let i = 0; i < n; i++) { const [z0, y0] = prof[i], [z1, y1] = prof[(i + 1) % prof.length], l = Math.hypot(z1 - z0, y1 - y0) || 1, nz = -(y1 - y0) / l, ny = (z1 - z0) / l, b = P.length / 3; xs.forEach((x, j) => { P.push(x, y0, z0, x, y1, z1); N.push(0, ny, nz, 0, ny, nz); Q.push(x, 0, x, 1); const k = b + 2 * j; if (j) I.push(k - 2, k - 1, k, k, k - 1, k + 1); }); }
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new T.Float32BufferAttribute(Q, 2)); o.setIndex(I); return o;
 }
 /* pipes along the road: at z and y, r thick. And several at once, at(i) = [z, y, r] */
@@ -97,7 +97,8 @@ const ring = (z, y, r, n) => Array.from({ length: n + 1 }, (_, i) => { const a =
 export const rod = (z, y, r, X, n = 8) => extrude(ring(z, y, r, n), -X, X), rods = (n, at, X) => join(Array.from({ length: n }, (_, i) => rod(...at(i), X, 6)));
 /* list = [x, y, z, turn, sx, sy, sz, kind].  o: { loop, from }, see turnsAt */
 export function many(g, m, list, o_) { const o = new T.InstancedBufferGeometry(); o.index = g.index; for (const k of ['position', 'normal', 'uv']) o.setAttribute(k, g.attributes[k]); const a = new Float32Array(list.length * 4), b = new Float32Array(list.length * 4); list.forEach((q, i) => { a.set([q[0], q[1], q[2], q[3] || 0], i * 4); b.set([q[4] || 1, q[5] || 1, q[6] || 1, q[7] || 0], i * 4); }); o.setAttribute('iP', new T.InstancedBufferAttribute(a, 4)); o.setAttribute('iS', new T.InstancedBufferAttribute(b, 4)); o.instanceCount = list.length; const s = new T.Mesh(o, m); Object.assign(s.userData, o_); s.frustumCulled = false; return s; }
-export const every = (d, f, off = 0) => { const o = []; for (let i = 0; i < LOOP / d; i++) { const r = f(i, i * d + off); if (r) Array.isArray(r[0]) ? o.push(...r) : o.push(r); } return o; };
+/* every d metres, from off on, f(which one, where). near(): the same for a set that only stands nearby, to be drawn with { loop: NEAR } */
+export const near = (d, f, off = 0) => every(d, f, off, NEAR), every = (d, f, off = 0, loop = LOOP) => { const o = []; for (let i = 0; i < loop / d; i++) { const r = f(i, i * d + off); if (r) Array.isArray(r[0]) ? o.push(...r) : o.push(r); } return o; };
 export const solid = (g, m) => { const s = new T.Mesh(g, m); s.frustumCulled = false; return s; };
 /* the light of a place, handed to the surroundings and to the bodywork of the vehicle. The materials made after this are for that kind of light: open sky, or lamps under a roof */
 export function light(p) {
@@ -105,7 +106,7 @@ export function light(p) {
   E.lampW.value = !p.lamps ? 0 : l.street ? l.street * .8 : LAMP * l.share; E.lampX.value = U.lampX.value; { const [a, z] = p.clouds || NO_CLOUDS; U.cloud.value.set(...p.cloud || [0, 1, 0, 0]); U.cloud1.value.setRGB(...a); U.cloud2.value.setRGB(...z); }
   E.lampC.value.setRGB(...l.color); U.lampC.value.copy(E.lampC.value); U.lampA.value.set(l.high, l.side, l.every, l.long); U.lampO.value = l.middle; U.lampK.value = l.share;
   E.lamps.value = b.strong; E.lampH.value = b.high; E.lampZ.value = l.side; E.lampO.value = l.middle; E.lampP.value = l.every; E.lampL.value = b.long;
-  if (s) { U.uSun.value.set(...s.at).normalize(); U.brX.value = s.bridge === undefined ? 1e5 : s.bridge; [[U.sunC, s.light], [U.skyC, s.sky], [U.horC, s.horizon], [U.groC, s.ground], [U.sky1, s.above[0]], [U.sky2, s.above[1]], [U.sky3, s.above[2]], [U.glow1, s.glow[0]], [U.glow2, s.glow[1]]].forEach(([u, c]) => u.value.setRGB(...c)); }
+  if (s) { U.uSun.value.set(...s.at).normalize(); U.brX.value = s.bridge ? s.bridge[0] : 1e5; [[U.sunC, s.light], [U.skyC, s.sky], [U.horC, s.horizon], [U.groC, s.ground], [U.sky1, s.above[0]], [U.sky2, s.above[1]], [U.sky3, s.above[2]], [U.glow1, s.glow[0]], [U.glow2, s.glow[1]]].forEach(([u, c]) => u.value.setRGB(...c)); }
 }
 const NO_CLOUDS = [[0, 0, 0], [0, 0, 0]], NO_LAMPS = { color: [1, .96, .88], high: 2.6, side: 1.9, every: 5, long: 1.2, middle: 0, share: 1, street: 0, body: { strong: 0, high: 2.6, long: 1.2 } };
 
@@ -115,8 +116,8 @@ export function asphalt(w, lane, row = float(0)) {
   const al = vec3(.092, .089, .085).mul(a.r.mul(.62).add(s.r.mul(s.r).mul(.62)).add(.52)).mul(b.g.mul(.44).add(.78)).mul(c.b.mul(.28).add(.86)).toVar(), g = tr.mul(.16).add(.10).add(d.g.mul(.06)).toVar(); al.mulAssign(tr.mul(.16).add(oil.mul(.20).mul(b.b.mul(.5).add(.5))).oneMinus()); al.mulAssign(mix(1, .72, smoothstep(.62, .68, c.g).mul(.8)));
   /* a piece laid anew in every third stretch of 40 m: darker, finer, with tar around it */
   { const i = vec2(floor(w.x.div(40)), row).toVar(), r = chance(i).toVar(), e = chance(i.add(1.3)).toVar(), q = abs(vec2(mod(w.x, 40).sub(e.mul(20).add(10)), lane.sub(e.sub(.5).mul(.5)))).sub(vec2(r.mul(7).sub(1), 1.25)).toVar(), n = max(q.x, q.y).add(d.b.sub(.5).mul(.03)).toVar(), on = step(.66, r).toVar(), k = smoothstep(.02, -.02, n).mul(on); al.assign(mix(al, vec3(.058, .057, .056).mul(a.r.mul(.7).add(.65)), k.mul(.75))); const tar = band(n, 0, .07).mul(on); al.mulAssign(tar.mul(.62).oneMinus()); g.addAssign(tar.mul(.16)); }
-  /* cracks, across and along */
-  { const i = floor(w.x.div(25)), r = chance(vec2(i, 5.1)).toVar(), x = mod(w.x, 25).sub(r.mul(14).add(5)).sub(noise(vec2(i.mul(.37), w.y.mul(.045))).g.sub(.5).mul(2.6)).sub(noise(vec2(i.mul(.11), w.y.mul(.37))).b.sub(.5).mul(.28)), y = w.y.sub(row.mul(3.65)).sub(spots(vec2(w.x, .31), .023, 1).g.sub(.5).mul(3)).sub(spots(vec2(w.x, .77), .31, 1).b.sub(.5).mul(.16)), tar = band(x, 0, .05).mul(step(.42, r)).add(band(y, 0, .045).mul(smoothstep(.52, .60, spots(vec2(w.x, row.mul(.13)), .009, 1).b))).min(1); al.mulAssign(tar.mul(.58).oneMinus()); g.addAssign(tar.mul(.15)); }
+  /* cracks, across and along: only where one is close enough to see them */
+  If(length(vec3(w.x.sub(U.uS), 0, w.y).sub(cameraPosition)).lessThan(110), () => { const i = floor(w.x.div(25)), r = chance(vec2(i, 5.1)).toVar(), x = mod(w.x, 25).sub(r.mul(14).add(5)).sub(noise(vec2(i.mul(.37), w.y.mul(.045))).g.sub(.5).mul(2.6)).sub(noise(vec2(i.mul(.11), w.y.mul(.37))).b.sub(.5).mul(.28)), y = w.y.sub(row.mul(3.65)).sub(spots(vec2(w.x, .31), .023, 1).g.sub(.5).mul(3)).sub(spots(vec2(w.x, .77), .31, 1).b.sub(.5).mul(.16)), tar = band(x, 0, .05).mul(step(.42, r)).add(band(y, 0, .045).mul(smoothstep(.52, .60, spots(vec2(w.x, row.mul(.13)), .009, 1).b))).min(1); al.mulAssign(tar.mul(.58).oneMinus()); g.addAssign(tar.mul(.15)); });
   /* somebody braked: two black tracks that grow darker and end at once */
   { const i = vec2(floor(w.x.div(75)), row.add(9.2)), r = chance(i).toVar(), t = mod(w.x, 75).sub(r.mul(30).add(5)).div(r.mul(18).add(9)).toVar(), k = smoothstep(.13, .06, abs(side.sub(.74))).mul(smoothstep(0, .7, t)).mul(step(t, 1)).mul(step(.45, r)).mul(fract(lane.mul(26)).sub(.5).abs().mul(.7).add(.5)).mul(a.r.mul(.5).add(.6)); al.mulAssign(k.min(1).mul(.55).oneMinus()); }
   return { al, g };

@@ -1,8 +1,9 @@
 /* Road tunnel: a bored tube, enamelled panels up to 3.1 m, bare rings of concrete above. */
 import * as T from '../../../three.js';
 import { If, abs, atan, exp, float, floor, fract, length, max, min, mix, mod, normalize, select, smoothstep, step, vec2, vec3 } from '../../../three.js';
+import { NEAR } from '../math.js';
 import { band, chance, sq } from '../nodes.js';
-import { U, asphalt, boxG, every, extrude, ground, lit, many, mat, noise, paintLine, rod, rods, sign, solid, spots, under } from '../surface.js';
+import { U, asphalt, boxG, every, extrude, ground, lit, many, mat, near, noise, paintLine, rod, rods, sign, solid, spots, under } from '../surface.js';
 import { cell } from '../textures.js';
 
 export default {
@@ -16,7 +17,7 @@ export default {
 /* C: the middle, H: half as wide as the tube.  DOOR: where the ways out are (every so many metres, the first one), CALL: the same for the emergency telephones */
 const C = -1.65, H = 5.55, DOOR = [200, 60], CALL = [100, 32], c3 = (...a) => vec3(...a), away = (wx, [d, x]) => mod(wx.sub(x).add(d / 2), d).sub(d / 2);
 function build() {
-  const G = new T.Group(), X = 420, arch = [], both = (N, front) => select(front, N, N.negate()).toVar(); for (let i = 0; i <= 28; i++) { const a = Math.PI * (i / 28); arch.push([C + H * Math.cos(a), 3.1 + 3.75 * Math.sin(a)]); }
+  const G = new T.Group(), X = 1500, arch = [], both = (N, front) => select(front, N, N.negate()).toVar(); for (let i = 0; i <= 28; i++) { const a = Math.PI * (i / 28); arch.push([C + H * Math.cos(a), 3.1 + 3.75 * Math.sin(a)]); }
   const wall = mat(({ P, N, V, wx }) => {
     const w = vec2(wx, P.y).toVar(), a = spots(w, .021, .05).toVar(), al = vec3(0).toVar(), g = float(0).toVar(), oc = float(1).toVar(), shine = vec3(0).toVar();
     If(P.y.lessThan(3.1).and(abs(P.z.sub(C)).greaterThan(H - .1)), () => {
@@ -64,11 +65,11 @@ function build() {
     G.add(solid(extrude([[-.07, .06], [-.07, 0], [.07, 0], [.07, .06]].map(([a, b]) => [C + s * 2.7 + a, 5.52 + b]), -X, X), dull)); }
   const cube = boxG(1, 1, 1), iron = mat(({ P, N, V, wx, k }) => lit(select(k.lessThan(.5), c3(.26, .26, .25), select(k.lessThan(1.5), c3(.42, .42, .40), c3(.05, .05, .055))).mul(noise(vec2(wx.mul(.3), P.y)).g.mul(.4).add(.72)), N, P, V, .35, 1), { inst: 1 }), hold = [];
   /* kind 0 brackets and hangers, 1 the housings of the lamps, 2 black */
-  for (const s of [1, -1]) hold.push(...every(5, (i, x) => [x, 6.0, C + s * 2.7, 0, .03, .96, .03, 0], 2.5), ...every(2, (i, x) => [[x, 1.65, C + s * 5.5, 0, .03, .46, .09, 0], [x, 4.02, C + s * 5.27, 0, .035, .035, .62, 0], [x, 4.42, C + s * 5.08, 0, .035, .035, .66, 0]]), ...every(10, (i, x) => [[x, 5.45, C + s * 2.7, 0, 1.52, .10, .36, 1], [x - .62, 5.50, C + s * 2.7, 0, .05, .06, .40, 0], [x + .62, 5.50, C + s * 2.7, 0, .05, .06, .40, 0]], 5));
-  G.add(many(cube, iron, hold));
+  for (const s of [1, -1]) hold.push(...near(5, (i, x) => [x, 6.0, C + s * 2.7, 0, .03, .96, .03, 0], 2.5), ...near(10, (i, x) => [[x, 5.45, C + s * 2.7, 0, 1.52, .10, .36, 1], [x - .62, 5.50, C + s * 2.7, 0, .05, .06, .40, 0], [x + .62, 5.50, C + s * 2.7, 0, .05, .06, .40, 0]], 5));
+  G.add(many(cube, iron, hold, { loop: NEAR }), many(cube, iron, every(2, (i, x) => [1, -1].flatMap(s => [[x, 1.65, C + s * 5.5, 0, .03, .46, .09, 0], [x, 4.02, C + s * 5.27, 0, .035, .035, .62, 0], [x, 4.42, C + s * 5.08, 0, .035, .035, .66, 0]]), 0, 200), { loop: 200 }));      // the smallest ones are a pixel wide 100 m away
   /* lamps, 0, and cat's eyes, which send the light of the headlamps back (2 amber, 3 white) */
   const glow = mat(({ P, N, V, k }) => select(k.lessThan(.5), U.lampC.mul(26).mul(U.lampI).mul(step(N.y, -.5).add(step(abs(N.y), .5).mul(.10))).add(vec3(.02)), select(k.lessThan(2.5), c3(1.5, .72, .08), c3(1.4, 1.4, 1.3)).mul(step(N.x, -.5).mul(smoothstep(110, 10, P.x)).mul(U.head).mul(1.2).add(.22)).add(lit(c3(.3, .3, .3), N, P, V, .3, 1).mul(step(.5, N.y)))), { inst: 1 });
-  G.add(many(cube, glow, [...every(10, (i, x) => [[x, 5.385, C - 2.7, 0, 1.4, .05, .30, 0], [x, 5.385, C + 2.7, 0, 1.4, .05, .30, 0]], 5), ...every(10, (i, x) => [[x, .008, 2.15, 0, .10, .028, .10, 2], [x, .008, -5.78, 0, .10, .028, .10, 3], [x + 5, .60, 2.94, 0, .03, .09, .05, 2], [x + 5, .60, -6.34, 0, .03, .09, .05, 3]])]));
+  G.add(many(cube, glow, [...every(10, (i, x) => [[x, 5.385, C - 2.7, 0, 1.4, .05, .30, 0], [x, 5.385, C + 2.7, 0, 1.4, .05, .30, 0]], 5)]), many(cube, glow, near(10, (i, x) => [[x, .008, 2.15, 0, .10, .028, .10, 2], [x, .008, -5.78, 0, .10, .028, .10, 3], [x + 5, .60, 2.94, 0, .03, .09, .05, 2], [x + 5, .60, -6.34, 0, .03, .09, .05, 3]]), { loop: NEAR }));
   /* jet fans: a tube with grilles at its ends, and what holds it */
   const fan = new T.CylinderGeometry(.52, .52, 3.4, 24, 1, true).rotateZ(Math.PI / 2), fm = mat(({ P, N, V, wx, front }) => lit(c3(.36, .37, .37).mul(noise(vec2(wx.mul(.2), P.y)).g.mul(.4).add(.7)).mul(select(front, float(1), float(.2))).mul(band(abs(mod(wx, 150).sub(75)), 1.1, .04).add(band(abs(mod(wx, 150).sub(75)), 1.62, .05)).mul(.5).oneMinus()), both(N, front), P, V, .4, 1), { inst: 1, side: T.DoubleSide });
   const fans = [C - .72, C + .72], grille = mat(({ P, N, V, uv, front }) => { const q = uv.sub(.5).mul(2).toVar(), r = length(q).toVar(), a = atan(q.y, q.x), blade = smoothstep(.35, .65, abs(fract(a.mul(8 / 6.2832).add(r.mul(.55))).sub(.5)).mul(2)), hub = step(r, .30), al = mix(c3(.02, .02, .02), c3(.20, .205, .21), blade).toVar(); al.assign(mix(al, c3(.24, .24, .24), hub)); al.assign(mix(al, c3(.38, .38, .37), max(band(fract(r.mul(6)), .5, .14), band(abs(fract(a.mul(4 / 6.2832)).sub(.5)), .5, .03)).mul(.85))); return lit(al, both(N, front), P, V, .3, smoothstep(1, .7, r).mul(.4).add(.6)); }, { inst: 1, side: T.DoubleSide });
