@@ -103,6 +103,8 @@ export function screen(R) {
     },
     /* the scene drawn on the target A, put together with the pictures before it: gives a texture */
     after(A, cam) { S.ao.value = S.ssr.value = 0; cam.projectionMatrix.copy(plain); cam.projectionMatrixInverse.copy(plain).invert(); src.value = A.texture; k = 1 - k; draw(settle, past[k]); return past[k].texture; },
+    /* the same steps for nothing, so that ahead.js sees what they need */
+    rehearse(scene, cam) { R.setRenderTarget(first); R.setRenderObjectFunction(only); R.render(scene, cam); R.setRenderObjectFunction(null); draw(shade, rough); draw(even, occ); draw(bounce, refl); draw(settle, past[k]); },
     debug: { first, occ, refl, past }
   };
 }

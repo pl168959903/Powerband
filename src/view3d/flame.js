@@ -28,11 +28,11 @@ const burning = (() => {
 })();
 /* the flames of the vehicle shown in the scene S */
 export function flames(S) {
-  const list = [], tmp = new T.Vector3(), im = new T.Matrix4(); let bike = false;
+  const box = boxG(1, 1, 1, 0, 0, 0), sets = new WeakMap(), tmp = new T.Vector3(), im = new T.Matrix4(); let list = [], bike = false;
   /* one at every outlet of the vehicle described by m */
   function fit(m) {
-    bike = !!m.bike; for (const f of list) S.remove(f.mesh); list.length = 0;
-    for (const [i, e] of (m.exh || []).slice(0, 8).entries()) { const dir = new T.Vector3(...((m.exhd || [])[i] || m.exdir || [-1, 0, 0])); dir.x = -Math.abs(dir.x); dir.normalize(); const mesh = new T.Mesh(new T.BoxGeometry(1, 1, 1), burning); mesh.userData.fire = start(); mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false; const p = new T.Vector3(e[0], e[1], e[2]); mesh.position.copy(p); mesh.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), dir); S.add(mesh); list.push({ mesh, d: e[3] || .06, p, dir, t: 9, dur: .1, e: 0, len: .4 }); }
+    bike = !!m.bike; for (const f of list) S.remove(f.mesh); list = sets.get(m) || []; for (const f of list) S.add(f.mesh); if (sets.has(m)) return; sets.set(m, list);
+    for (const [i, e] of (m.exh || []).slice(0, 8).entries()) { const dir = new T.Vector3(...((m.exhd || [])[i] || m.exdir || [-1, 0, 0])); dir.x = -Math.abs(dir.x); dir.normalize(); const mesh = new T.Mesh(box, burning); mesh.userData.fire = start(); mesh.visible = false; mesh.renderOrder = 6; mesh.frustumCulled = false; const p = new T.Vector3(e[0], e[1], e[2]); mesh.position.copy(p); mesh.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), dir); S.add(mesh); list.push({ mesh, d: e[3] || .06, p, dir, t: 9, dur: .1, e: 0, len: .4 }); }
     list.sort((a, b) => a.p.z - b.p.z);
   }
   /* bang: energy 0..1.  The burning charge reaches every outlet, one a little more and a few milliseconds sooner than the other */
@@ -41,5 +41,5 @@ export function flames(S) {
     let F = 0; const E = Veh.env; for (const f of list) { f.t += dt; const u = f.t / f.dur, on = u >= 0 && u < 1.15; f.mesh.visible = on; if (!on) continue; const n = f.mesh.userData.fire, l = f.len * (1 + Math.min(.5, v / 90)), r = f.rad; n.t = u; n.e = f.e * smooth(1.15, .7, u); n.len = l; n.rad = r; f.mesh.geometry.dispose(); f.mesh.geometry = boxG(l * 1.15 + .6 * r, 9 * r, 8 * r, (l * 1.15 - .6 * r) / 2, .5 * r, 0); f.mesh.updateMatrixWorld(); { const w = f.mesh.matrixWorld.elements; n.up.set(w[1], w[5], w[9], w[13]); } n.eye.copy(cam.position).applyMatrix4(im.copy(f.mesh.matrixWorld).invert()); const w = f.e * smooth(1.1, .1, u) * (.4 + f.len); if (w > 0) { if (!F) E.flashP.value.set(0, 0, 0); E.flashP.value.addScaledVector(tmp.copy(f.p).addScaledVector(f.dir, l * .45), w); F += w; } }
     if (F) E.flashP.value.multiplyScalar(1 / F); E.flash.value = F * 2.6 / Math.max(1, list.length * .6);
   }
-  return { list, fit, bang, burn };
+  return { get list() { return list; }, fit, bang, burn };
 }

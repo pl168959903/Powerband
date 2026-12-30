@@ -107,7 +107,7 @@ kbd{font:600 var(--t1) var(--num);border:1px solid var(--line);border-radius:5px
 #sceneCv,#sceneGap,#sceneMsg{display:none}
 .scene #sceneCv{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}.scene.turns #sceneCv{cursor:grab}.scene.turns #sceneCv:active{cursor:grabbing}
 .scene #v-listen>:not(#sceneCv,#lineOut){position:relative}.scene #sceneGap{display:block;flex:1;min-height:0;pointer-events:none}
-.scene #v-listen #sceneMsg:not([hidden]){display:block;position:absolute;left:0;right:0;top:46%;text-align:center;pointer-events:none}
+.scene #v-listen #sceneMsg:not([hidden]){display:block;position:absolute;left:50%;top:calc(var(--bar) + 8px);transform:translateX(-50%);z-index:1;overflow:hidden;padding:6px 14px 8px;border-radius:var(--r);font-size:var(--t1);line-height:1.3;pointer-events:none;animation:fade var(--move)}#sceneMsg i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ff2e88;transform-origin:0 0;transform:scaleX(0)}
 #roadCv{flex:1;min-height:0;width:100%;height:0;border-radius:var(--r)}.scene:not(.dash) #roadCv{display:none}.scene #v-listen>#roadCv{position:absolute;left:var(--gut);bottom:10px;width:calc(100% - 2*var(--gut) - 92px);height:var(--h);pointer-events:none;animation:fade var(--move)}
 #v-listen #lineOut{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 

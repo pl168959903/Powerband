@@ -11,6 +11,7 @@ const POSTS = { every: 50, first: 20 };
 
 export default {
   id: 'open', name: '公路',
+  outline: { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } },      // the road as lines, for the start screen (ui/start/neon.js): z of the painted lines, z and height of the rails, the lamps
   sound: { dry: 1, wet: 0, tail: .3, echo: [] },
   settings: AIR, light: outdoors({ sun: { bridge: 150 }, lamps: { ...POSTS, color: [1, .86, .66], high: 12.5, side: 2.75, middle: -10.9, long: .3, body: { strong: 3, high: 12.5, long: .3 } } }),      // bridge: where a bridge throws its shadow across the road
   camera: { lane: [-8, 5.1], height: z => Math.max(1.35, z * .21), ground: z => up(z), top: 9 },

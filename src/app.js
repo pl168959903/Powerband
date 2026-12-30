@@ -1,10 +1,10 @@
-/* Joins the parts: vehicles in, panels up, then one picture after another. What a part does is written in its own file. */
+/* Joins the parts: vehicles in, panels up, then one picture after another. What a part does is written in its own file. start.js, the way in, calls it behind the start screen */
 import { beginSound, tick } from './audio/host.js';
 import { runAfter, running, sweeping } from './drive.js';
 import { firstPaint, restore } from './edit.js';
 import { vehicles } from './io/cars.js';
 import { read, whenReady } from './io/store.js';
-import { S, begin, byId, emit } from './state.js';
+import { S, begin, byId, emit, on } from './state.js';
 import { VERSION } from './version.js';
 
 import nodata from './ui/nodata.js';
@@ -29,11 +29,12 @@ function loop(now) {
   if (now - tSlow > 100) { tSlow = now; emit('slow', s); }
   if (now - tScope > 200) { tScope = now; emit('scope'); }
 }
-vehicles.then(({ cars, first }) => {
+/* resolves when everything stands, to the state and what is needed to listen to it; to null when there are no vehicles */
+export default () => vehicles.then(({ cars, first }) => new Promise(ok => {
   begin(cars, first, PLACES, SHOTS); beginSound(); for (const panel of PANELS) panel();
   whenReady(d => {
-    const kept = read(d, byId); if (kept) restore(kept); for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
-    firstPaint(); requestAnimationFrame(loop);
+    const kept = read(d, byId); if (kept) restore(kept); if (S.gfx !== 'off') { S.view = 'listen'; emit('view'); } for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
+    firstPaint(); last = performance.now(); requestAnimationFrame(loop); ok({ S, on, emit });
   });
   const ro = new ResizeObserver(() => { emit('resize'); emit('refresh'); }); for (const id of ['view', 'charts', 'scope', 'revTicks']) ro.observe(document.getElementById(id));
-}, nodata);
+}), () => { nodata(); return null; });

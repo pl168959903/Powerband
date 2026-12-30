@@ -1,27 +1,21 @@
 /* 3D vehicles: loads the finished models and gives them their materials. */
 import * as T from '../../three.js';
 import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, inverseSqrt, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
-import { isGlb } from '../io/glb.js';
-import { bytes } from '../io/models.js';
+import { model } from '../io/models.js';
 import { C, own, shared } from './nodes.js';
 import { LAMP, needles, unpack } from './packed.js';
 import { lowest, panels } from './panel.js';
 import { BODIES, S } from './screen.js';
 
 const cache = new Map();
-function parse(buf) {
-  const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let o = 4 + n;
-  for (const p of head.parts) {
-    const pos = new Float32Array(p.v * 3), nor = new Int16Array(p.v * 4), ao = new Float32Array(p.v), q = new Uint16Array(buf.slice(o, o += p.v * 6)), b = new Uint8Array(buf, o, p.v * 4), v = p.v; o += v * 4;
-    for (let k = 0; k < 3; k++) for (let i = 0; i < p.v; i++) { pos[i * 3 + k] = p.lo[k] + q[k * p.v + i] * p.sc[k]; if (!head.nf) nor[i * 4 + k] = (b[k * v + i] << 24 >> 24) * 258; }
-    if (head.nf) for (let i = 0; i < v; i++) { const l = b[2 * v + i]; let x = (b[i] << 4 | l >> 4) / 2047.5 - 1, y = (b[v + i] << 4 | l & 15) / 2047.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } const k = 32767 / Math.hypot(x, y, z); nor[i * 4] = x * k; nor[i * 4 + 1] = y * k; nor[i * 4 + 2] = z * k; }
-    for (let i = 0; i < p.v; i++) ao[i] = b[3 * v + i] > 127 ? 0 : b[3 * v + i] * 2 / 255;
-    const D = p.big ? Int32Array : Int16Array, d = new D(buf.slice(o, o += p.f * 3 * D.BYTES_PER_ELEMENT)), ix = p.big ? new Uint32Array(p.f * 3) : new Uint16Array(p.f * 3); let s = 0; for (let i = 0; i < d.length; i++) { s += d[i]; ix[i] = s; }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 4, true)); g.setAttribute('ao', new T.BufferAttribute(ao, 1)); g.setIndex(new T.BufferAttribute(ix, 1)); p.g = g;
-  }
-  return head;
+/* the figures of a part as three.js takes them */
+function shape({ pos, nor, ao, uv, ix, box, ball }) {
+  const g = new T.BufferGeometry(), put = (k, a, n, unit) => g.setAttribute(k, new T.BufferAttribute(a, n, unit)); put('position', pos, 3); put('normal', nor, 4, true); put('ao', ao, 1); if (uv) put('uv', uv, 2); g.setIndex(new T.BufferAttribute(ix, 1));
+  g.boundingBox = new T.Box3(new T.Vector3(...box[0]), new T.Vector3(...box[1])); g.boundingSphere = new T.Sphere(new T.Vector3(ball[0], ball[1], ball[2]), ball[3]); return g;
 }
-const load = url => { if (!cache.has(url)) { cache.set(url, bytes(url).then(b => isGlb(b) ? unpack(b) : parse(b))); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
+const ready = raw => { for (const p of raw.parts) { p.g = shape(p); for (const k of ['pos', 'nor', 'ao', 'uv', 'ix']) delete p[k]; } return raw.glb ? unpack(raw) : raw; };
+/* tell: how much of the file is here, see io/models.js. The last few are kept */
+const load = (url, tell) => { if (!cache.has(url)) { cache.set(url, model(url, tell).then(ready)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
 /* lampW: how much light the lamps overhead throw on the vehicle, as on the place around it (surface.js); lampX: where the first one stands; roof: 0 when seen from inside a car, whose roof keeps that light out. cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
@@ -134,7 +128,7 @@ function make(head, col) {
   for (const p of head.parts) {
     const w = p.n === 'wf' ? 0 : p.n === 'wr' ? 1 : -1, mt = own[p.own] || mats[w === 1 && p.m === 'tyre' ? 'tyre2' : p.m] || mats.black, twin = p.n !== 'full' && p.n !== 'needle' && !p.once, put = (g, flip) => { const m = new T.Mesh(p.g, mt); m.castShadow = !/glass|screen|gap/.test(p.m) && !(own[p.own] && mt.transparent); m.receiveShadow = true; m.name = p.m; if (flip) m.scale.z = -1; if (/glass|screen/.test(p.m)) m.renderOrder = 3; g.add(m); return m; };
     if (p.n === 'needle') put(hands.groups[p.needle]);
-    else if (w < 0) { const G = mv[p.n] || body, put2 = f => { const q = put(G, f); if (G !== body) q.position.set(-M0[p.n][0], -M0[p.n][1], 0); }; put2(); if (twin) put2(true); p.g.computeBoundingBox(); if (!/skin|helmet|cloth|flesh/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = twin ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb)$/.test(p.m) && q.max.x > 0) { c.setX(q.max.x); if (p.n === 'pop') { const s = Math.sin(mv.pop.userData.a), o = Math.cos(mv.pop.userData.a), X = c.x - M0.pop[0], Y = c.y - M0.pop[1]; c.set(M0.pop[0] + X * o - Y * s, M0.pop[1] + X * s + Y * o, cz); } lampB.f.push([p.m === 'bulb' ? 2 : 1, c]); } else if (/^(ledr|tail|stop)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'stop' ? 1 : 2, c.setX(q.min.x)]); }
+    else if (w < 0) { const G = mv[p.n] || body, put2 = f => { const q = put(G, f); if (G !== body) q.position.set(-M0[p.n][0], -M0[p.n][1], 0); }; put2(); if (twin) put2(true); if (!/skin|helmet|cloth|flesh/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = twin ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb)$/.test(p.m) && q.max.x > 0) { c.setX(q.max.x); if (p.n === 'pop') { const s = Math.sin(mv.pop.userData.a), o = Math.cos(mv.pop.userData.a), X = c.x - M0.pop[0], Y = c.y - M0.pop[1]; c.set(M0.pop[0] + X * o - Y * s, M0.pop[1] + X * s + Y * o, cz); } lampB.f.push([p.m === 'bulb' ? 2 : 1, c]); } else if (/^(ledr|tail|stop)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'stop' ? 1 : 2, c.setX(q.min.x)]); }
     else if (M0.z && M0.z[w]) for (const s of p.side ? [p.side] : [1, -1]) { let h = spin[w].find(q => q.userData.s === s); if (!h) { h = new T.Group(); h.userData.s = s; h.position.z = s * M0.z[w]; hub[w].add(h); spin[w].push(h); } put(h, s < 0 && !p.side); }
     else { let h = spin[w][0]; if (!h) { h = new T.Group(); hub[w].add(h); spin[w].push(h); } put(h); }
   }

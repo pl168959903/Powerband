@@ -11,6 +11,7 @@
 | `ui/` | 介面：一棵樹，見下一節 | 全部 |
 | `state.js` | 目前狀態 `S` 和事件 | |
 | `drive.js`、`edit.js` | 駕駛動作（發動、檔位、油門、煞車）；改設定（復原、還原、存檔） | |
+| `start.js` | **進入點**：先出現載入畫面、檢查新版，再載入 `app.js`，等 3D 畫面準備好才進去。見「開場和更新」 | 全部 |
 | `app.js` | 把上面接起來，加上每格畫面的迴圈 | 全部 |
 | `check/`（在 `src/` 外面） | 給模型師的預覽網頁和檢查，見「模型師的檔案」 | `src/`。`src/` 不能反過來用它 |
 
@@ -46,7 +47,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - `node dev/files.mjs` 會檢查：架構不能引用任何畫面，畫面之間不能互相引用，視角的東西不能被外面引用。
 
 ## 加一台車
-不用改程式。在私人存放庫 `powerband-cars` 新增 `cars/<車>/`，編譯後會產生 `data/cars.json` 和 `m/<車>.bin`（步驟見它的 `cars/README.md`），再把 `version.js` 的 `MODELS` 加 1。
+不用改程式。在私人存放庫 `powerband-cars` 新增 `cars/<車>/`，編譯後會產生 `data/cars.json` 和 `m/<車>.bin`（步驟見它的 `cars/README.md`），發版時 `dev/release.mjs` 會在 `version.js` 的 `MODELS` 記下這台車的版次：`all` 是全部的，另外寫了代號的車用自己的，所以手機只重新下載改過的車。
 
 ## 模型師的檔案（`check/`）
 `m/<車>.bin` 有兩種，檔名相同，`veh.js` 看檔頭分辨：
@@ -91,6 +92,27 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。用 `surface.js` 的 `mat`（材質，寫法見「3D 畫面怎麼畫」）、`extrude`（沿路拉長的斷面）、`many` 和 `every`（重複的東西）、`solid`。每 600 公尺重複一次，`every` 的間隔要能整除 600 |
 
 顏色都是線性的 `[紅, 綠, 藍]`，可以大於 1。
+
+## 開場和更新
+打開網頁時的順序：`index.html` 裡的載入畫面（樣式在 `start.css`）立刻出現 → `start.js` 檢查新版 → 載入 `app.js` → 讀車輛模型 → 準備 3D 畫面 → 線條對準真的鏡頭，切換到真的畫面。
+
+| 檔案 | 內容 |
+|---|---|
+| `start.js` | 每一步叫什麼名字、小行字寫什麼。總進度依上次在這台裝置上各步花的時間分配，不會往回走 |
+| `ui/start/index.js` | 載入畫面：LOGO 轉速表、兩條進度、更新內容的卡片。它不知道在做什麼，由 `start.js` 告訴它 |
+| `ui/start/neon.js` | 後面的霓虹線框，在 worker 裡畫，所以網頁忙的時候也會動。場景可以用 `outline` 說明路上的線在哪裡（見 `places/motorway.js`） |
+| `io/reader.js`、`unpack.js`、`lines.js` | 讀模型的 worker、拆開檔案、從模型找出銳利的邊當線框。線框存起來，下次打開立刻有 |
+| `io/pwa.js` | `renew`：打開時檢查新版，2 秒沒有回應就先用舊的；有新版就下載、換上、重新載入一次。`watchUpdates`：之後從背景回來時再檢查，引擎開著時改用按鈕 |
+| `sw.js` | 檔案存在裝置上，下載時回報進度。車輛模型另外存，只換改過的那一台 |
+| `ui/notes.js`、`data/notes.json` | 版本紀錄。資料由 `dev/files.mjs` 從 `README.md` 的表格產生，不要手改 |
+
+- 載入畫面裡會自己動的東西只能用 `transform` 和 `opacity`，或在 worker 裡畫。
+- 檢查：`node dev/update.mjs` 把更新的各種情況演一遍；`node dev/page.mjs` 最後會看載入畫面。
+
+## 先準備好才換畫面
+著色器在畫的時候才編譯，整頁會停住。所以換車、場景、時間天氣、視角時，`scene.js` 的 `prepare` 先把缺的找出來（`ahead.js` 的 `look`），每格做幾毫秒（`make`），全部好了才換；這段時間原來的畫面繼續動，上方出現小進度條。
+- `ahead.js` 用到 three.js 內部的名稱，換 three.js 版本後要跑 `node dev/turns.mjs smooth`：畫的時候才做的著色器（`debug().late`）必須是空的。
+- 量測和拍照的工具用 `fix()`，照舊當場編譯。
 
 ## 3D 畫面怎麼畫
 用 three.js r188 的 `WebGPURenderer`：瀏覽器有 WebGPU 就用 WebGPU，沒有就自動退回 WebGL2，兩邊用同一份程式。著色器用 TSL 寫（JavaScript 的函式，three.js 轉成兩邊各自的語言），**不能用 `ShaderMaterial`、`onBeforeCompile` 或 GLSL 字串**。
@@ -221,5 +243,6 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `maystart` | 發動前。任何一個面板回傳 `false` 就不發動 |
 | `hands`、`halt` | 駕駛碰了控制；熄火或換車。會自己跑的東西（例如衝線）聽到就停 |
 | `tools` | 按鈕那一排要重畫 |
+| `making`(還缺什麼)、`entered` | 3D 畫面準備到哪裡：`{ step, part, done, all, what }`，`step` 是 `wait`、`read`、`sky`、`make`，好了是 `there`；`false` 是沒有 3D。載入畫面離開了 |
 | `opencfg`(分區代號或 `false`)、`menu`(選單代號或空字串)、`back`、`sleep` | 開關設定；小選單開了或關了；返回鍵；頁面被切到背景 |
 | `issues`(清單) | 設計檢查有新的結果 |

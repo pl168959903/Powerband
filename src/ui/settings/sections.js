@@ -8,6 +8,7 @@
 import * as F from './fields.js';
 import checks from './checks.js';
 import crank from './crank.js';
+import version from './version.js';
 import gears from './gears.js';
 import * as help from './help.js';
 import { S } from '../../state.js';
@@ -32,6 +33,7 @@ export const SECTIONS = [
   { id: 'events', tab: 'sound', name: '發動與回火', now: () => `回火 ${pct(S.mix.popV)}`, rows: F.EVENTS, of: 'mix' },
   { id: 'display', tab: 'app', name: '顯示', now: () => named(F.DISPLAY, 'unit', S.unit), rows: F.DISPLAY, of: 'app', open: true },
   { id: 'install', tab: 'app', name: '安裝 App', html: '<p id="appHow"></p><button id="appGo" class="primary" type="button" hidden>安裝 Powerband</button>', hidden: true },
+  { id: 'notes', tab: 'app', name: '版本紀錄', part: version },
   { id: 'use', tab: 'app', name: '操作說明', html: help.USE },
   { id: 'model', tab: 'app', name: '模型怎麼算', html: help.MODEL },
   { id: 'credits', tab: 'app', name: '3D 車輛與授權', html: help.CREDITS }

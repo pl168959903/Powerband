@@ -1,7 +1,9 @@
 /* The page as an installed app (PWA). sw.js keeps the files on the device. */
+import { VERSION } from '../version.js';
+
 export const asPage = () => /^https?:$/.test(location.protocol) && top === self && !window.claude;
 export const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const KEY = 'powerband-app'; let ask = null;
+const KEY = 'powerband-app', CAME = 'powerband-from', sw = navigator.serviceWorker, later = (ms, v) => new Promise(ok => setTimeout(ok, ms, v)); let ask = null;
 export let seen = false; export const canAsk = () => !!ask;
 export function watchInstall(changed) {
   try { seen = !!localStorage.getItem(KEY); } catch (e) { }
@@ -9,14 +11,35 @@ export function watchInstall(changed) {
 }
 /* false when the browser gave us nothing to ask with */
 export async function install() { seen = true; try { localStorage.setItem(KEY, 1); } catch (e) { } if (!ask) return false; const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => { }); return true; }
+
+/* ---------- a new version ----------
+   take: it takes over, and the page is loaded again. share: how far the bar of the start screen was, which goes on from there */
+let asked = false;
+function take(w, share = 0) {
+  asked = true; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, share })); } catch (e) { }
+  sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } }); w.postMessage('go');
+}
+/* the page has just been loaded again for that: { from, share }, once */
+export function arrived() { try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+/* Before the start: is there a new version? If so it is fetched and taken, and this never returns.
+   tell(state): { step: check | load | swap, v, note: what is new, done, all, file }; it answers how far the bar is.  Returns why it goes on with this version: first (nothing kept yet), same, away (no answer), failed */
+export async function renew(tell) {
+  let r = null; try { r = asPage() && sw && await sw.getRegistration(); } catch (e) { } if (!r || !sw.controller) return 'first';
+  const ready = w => { const share = tell({ step: 'swap', v }); take(w, share); return later(6e3, 'failed'); }; let v = '', moved = 0; if (r.waiting) return ready(r.waiting);
+  tell({ step: 'check' }); const got = await Promise.race([r.update().then(() => 'same', () => 'away'), later(2e3, 'away')]), w = r.installing || r.waiting; if (!w) return got; if (w === r.waiting) return ready(w);
+  /* the new sw.js reports what it has fetched. Without a word from it for ten seconds the start goes on; it may still finish, and then a button offers it */
+  return new Promise(ok => {
+    moved = performance.now(); sw.addEventListener('message', ({ data: d }) => { if (!d?.all) return; moved = performance.now(); v = d.v; tell({ step: 'load', ...d }); }); sw.startMessages?.(); w.postMessage('how');
+    const t = setInterval(() => { if (performance.now() - moved > 1e4) { clearInterval(t); ok('failed'); } }, 500);
+    w.addEventListener('statechange', () => { if (w.state === 'installed') { clearInterval(t); ready(w).then(ok); } else if (w.state === 'redundant') { clearInterval(t); ok('failed'); } });
+  });
+}
+/* From then on: a new version is taken at once when the page comes back to the front, as long as nothing has been touched since and no engine runs; otherwise a button offers it */
 export function watchUpdates(idle, tell) {
-  const sw = navigator.serviceWorker; if (!sw) return;
-  /* a new version is taken at once while nothing has been touched yet; otherwise a button offers it, so a running engine is never cut off */
-  let busy = false, asked = false; addEventListener('pointerdown', () => busy = true, { once: true, capture: true });
-  const take = w => { asked = true; w.postMessage('go'); }, offer = w => { if (!sw.controller) return; if (!busy && idle() && performance.now() < 15e3) return take(w); tell(() => take(w)); };
-  sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } });
+  if (!sw) return; let busy = true, back = 0; addEventListener('pointerdown', () => { busy = true; }, { capture: true });
+  const offer = w => { if (!sw.controller) return; if (!busy && idle() && performance.now() - back < 2e4) return take(w); tell(() => take(w)); };
   sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
     const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); });
-    if (r.waiting) offer(r.waiting); watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); });
+    if (r.waiting) offer(r.waiting); watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); document.addEventListener('visibilitychange', () => { if (document.hidden) return; busy = false; back = performance.now(); if (r.waiting) offer(r.waiting); else r.update().catch(() => { }); });
   }).catch(() => { });
 }

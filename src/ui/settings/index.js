@@ -39,7 +39,7 @@ export default function () {
   const go = tabs('cfgTabs', TABS, body, TABS[0][0]); for (const s of all) s.part?.start();
 
   function open(on) { if ($('cfg').hidden === !on) return; $('cfg').hidden = !on; $('cfgOpen').setAttribute('aria-expanded', on); if (on) { show(); enter(); if (!wideMq.matches) $('cfgClose').focus(); } else { leave(); $('cfgOpen').focus(); } }
-  $('cfgOpen').onclick = () => open($('cfg').hidden); $('cfgClose').onclick = () => open(false); on('back', () => open(false));
+  $('cfgOpen').onclick = () => open($('cfg').hidden); $('cfgClose').onclick = () => open(false); on('back', () => { if (!document.querySelector('dialog[open]')) open(false); });      // what lies above it goes first
   /* another part asks for a section, by its id; false closes the page */
   on('opencfg', id => { open(id !== false); const s = all.find(s => s.id === id); if (s) { go(s.tab); s.fold(true); } });
 

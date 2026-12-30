@@ -15,23 +15,35 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" crossorigin="anonymous" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="start.css">
 <!-- modules: written by node dev/files.mjs -->
 <link rel="preload" href="data/cars.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="src/start.js">
+<link rel="modulepreload" href="src/io/pwa.js">
+<link rel="modulepreload" href="src/version.js">
+<link rel="modulepreload" href="src/io/models.js">
+<link rel="modulepreload" href="src/io/glb.js">
+<link rel="modulepreload" href="src/io/unpack.js">
+<link rel="modulepreload" href="src/io/reader.js">
+<link rel="modulepreload" href="src/io/lines.js">
+<link rel="modulepreload" href="src/io/store.js">
+<link rel="modulepreload" href="src/ui/notes.js">
+<link rel="modulepreload" href="src/io/notes.js">
+<link rel="modulepreload" href="src/state.js">
+<link rel="modulepreload" href="src/sim/core.js">
+<link rel="modulepreload" href="src/util.js">
+<link rel="modulepreload" href="src/ui/frame/dom.js">
+<link rel="modulepreload" href="src/ui/start/index.js">
+<link rel="modulepreload" href="src/ui/start/neon.js">
 <link rel="modulepreload" href="src/app.js">
 <link rel="modulepreload" href="src/audio/host.js">
 <link rel="modulepreload" href="src/audio/threads.js">
-<link rel="modulepreload" href="src/sim/core.js">
-<link rel="modulepreload" href="src/state.js">
-<link rel="modulepreload" href="src/util.js">
 <link rel="modulepreload" href="src/drive.js">
 <link rel="modulepreload" href="src/edit.js">
 <link rel="modulepreload" href="src/audio/curves.js">
-<link rel="modulepreload" href="src/io/store.js">
 <link rel="modulepreload" href="src/io/cars.js">
-<link rel="modulepreload" href="src/version.js">
 <link rel="modulepreload" href="src/ui/nodata.js">
 <link rel="modulepreload" href="src/ui/index.js">
-<link rel="modulepreload" href="src/ui/frame/dom.js">
 <link rel="modulepreload" href="src/ui/pages/engine/index.js">
 <link rel="modulepreload" href="src/view3d/stage.js">
 <link rel="modulepreload" href="three.js">
@@ -40,11 +52,10 @@
 <link rel="modulepreload" href="src/ui/pages/listen/picture.js">
 <link rel="modulepreload" href="src/view3d/scene.js">
 <link rel="modulepreload" href="src/view3d/veh.js">
-<link rel="modulepreload" href="src/io/glb.js">
-<link rel="modulepreload" href="src/io/models.js">
 <link rel="modulepreload" href="src/view3d/packed.js">
 <link rel="modulepreload" href="src/view3d/panel.js">
 <link rel="modulepreload" href="src/view3d/screen.js">
+<link rel="modulepreload" href="src/view3d/ahead.js">
 <link rel="modulepreload" href="src/view3d/camera.js">
 <link rel="modulepreload" href="src/view3d/math.js">
 <link rel="modulepreload" href="src/view3d/lens.js">
@@ -97,11 +108,11 @@
 <link rel="modulepreload" href="src/sim/checks.js">
 <link rel="modulepreload" href="src/sim/layout.js">
 <link rel="modulepreload" href="src/ui/settings/crank.js">
+<link rel="modulepreload" href="src/ui/settings/version.js">
 <link rel="modulepreload" href="src/ui/settings/gears.js">
 <link rel="modulepreload" href="src/ui/settings/help.js">
 <link rel="modulepreload" href="src/ui/picker.js">
 <link rel="modulepreload" href="src/ui/install.js">
-<link rel="modulepreload" href="src/io/pwa.js">
 </head>
 <body>
 <!-- the signs, each drawn once: <use href="#i-…"> here, icon('…') in the program -->
@@ -118,7 +129,7 @@
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 2.5L23 21.5H1zM12 9v6M12 17.2v2"/></symbol>
   <symbol id="i-fine" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.5 3.5L17 9"/></symbol>
 </defs></svg>
-<div id="app">
+<div id="app" inert>
   <header id="bar">
     <h1>Powerband <small class="ver"></small></h1>
     <button id="car" class="glass" type="button" aria-haspopup="dialog"><span><b id="carName"></b><small id="carEng"></small></span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -164,6 +175,20 @@
   <div id="pickList"></div>
 </dialog>
 
-<script type="module" src="src/app.js"></script>
+<!-- the start screen: here so that it is there at once, before any program. What it does: src/start.js and src/ui/start/ -->
+<section id="start" class="nocar" aria-label="載入畫面">
+  <div class="sky"></div><canvas aria-hidden="true"></canvas><div class="crt" aria-hidden="true"><i></i></div><div class="tag"><b></b><small></small></div>
+  <div class="page">
+    <header><span class="ver"></span><button class="glass notes" type="button">版本紀錄</button></header>
+    <div class="logo"><div class="dial" aria-hidden="true"><svg viewBox="0 0 132 132" class="lamp"><path d="M18.1 100.4A59 59 0 0 1 8.3 78.3L24.9 74.7A42 42 0 0 0 31.9 90.5Z"/><path d="M7.5 73.4A59 59 0 0 1 9.4 49.3L25.7 54.1A42 42 0 0 0 24.3 71.3Z"/><path d="M11.0 44.6A59 59 0 0 1 24.2 24.3L36.3 36.3A42 42 0 0 0 26.8 50.8Z"/><path d="M27.8 21.0A59 59 0 0 1 49.1 9.5L54.0 25.8A42 42 0 0 0 38.8 34.0Z"/><path d="M53.9 8.3A59 59 0 0 1 78.1 8.3L74.6 24.9A42 42 0 0 0 57.4 24.9Z"/><path d="M82.9 9.5A59 59 0 0 1 104.2 21.0L93.2 34.0A42 42 0 0 0 78.0 25.8Z"/></svg><svg viewBox="0 0 132 132" class="lamp hot"><path d="M107.8 24.3A59 59 0 0 1 121.0 44.6L105.1 50.8A42 42 0 0 0 95.7 36.3Z" class="red"/><path d="M122.6 49.3A59 59 0 0 1 124.5 73.4L107.7 71.3A42 42 0 0 0 106.3 54.1Z" class="red"/><path d="M123.7 78.2A59 59 0 0 1 113.9 100.4L100.1 90.5A42 42 0 0 0 107.1 74.7Z" class="red"/></svg><svg viewBox="0 0 132 132"><g class="needle"><path d="M66 59.5 119 63.8 120.4 66 119 68.2 66 72.5Z"/><circle cx="66" cy="66" r="10.5"/><circle class="hub" cx="66" cy="66" r="4"/></g></svg></div><h1>Powerband</h1></div>
+    <button class="glass news" type="button" hidden><b><span></span><small>看全部</small></b><ul></ul></button>
+    <div class="bars">
+      <div class="whole"><div class="line"><span>準備中</span><output>0%</output></div><div class="bar" role="progressbar" aria-label="總進度" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+      <div class="now wait"><div class="line"><span>讀取程式</span><output></output></div><div class="bar" role="progressbar" aria-label="目前這一步" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+      <small class="say"></small><button class="glass skip" type="button" hidden>先進去，畫面準備好再出現</button>
+    </div>
+  </div><div class="cut" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</section>
+<script type="module" src="src/start.js"></script>
 </body>
 </html>
