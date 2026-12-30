@@ -44,7 +44,7 @@ export function signTex() {
   const lamps = (l, ink) => { for (let y = 0; y < 128 / 8; y++) for (let x = 0; x < 512 / 8; x++) dot(x * 8 + 4, y * 8 + 4, 2.6, l(x, y) ? ink : '#0d0d0c'); };
   const paint = () => {
     on('down', GREEN, WHITE, () => { route(82, 40, 92, '7'); text('DOWNTOWN', 148, 112, 84, { most: 336 }); text('CITY CENTER', 148, 172, 52, { bold: 600, most: 336 }); arrow(150, 216, 58, 180); arrow(362, 216, 58, 180); });
-    on('bridge', GREEN, WHITE, () => { route(82, 40, 92, '21'); text('HARBOR', 148, 104, 74, { most: 210 }); text('BRIDGE', 148, 176, 74, { most: 210 }); arrow(410, 128, 58, 0); arrow(256, 216, 58, 180); });
+    on('bridge', GREEN, WHITE, () => { route(82, 40, 92, '21'); text('HARBOR', 148, 104, 74, { most: 330 }); text('BRIDGE', 148, 176, 74, { most: 330 }); arrow(256, 216, 58, 180); });
     on('air', GREEN, WHITE, () => { plane(84, 92, 48, .9); text('AIRPORT', 156, 116, 88, { most: 326 }); g.fillStyle = '#e9b63a'; g.fillRect(28, 156, 456, 74); text('EXIT 14', 50, 210, 54, { ink: '#14181a' }); text('1 km', 462, 210, 54, { at: 1, ink: '#14181a' }); });
     on('mid', GREEN, WHITE, () => { text('MIDTOWN', 40, 104, 76, { most: 320 }); text('RIVERSIDE', 40, 180, 76, { most: 320 }); arrow(430, 136, 128, 42); text('EXIT 15', 40, 230, 36, { bold: 600 }); });
     on('off', GREEN, WHITE, () => { text('EXIT', 44, 118, 92, { wide: .1 }); text('14', 44, 218, 104); arrow(372, 132, 176, 48); });

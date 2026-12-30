@@ -43,7 +43,7 @@ export function print(V) {
 }
 
 /* REACH: metres of ground beside the vehicle that the shadows of the lamps can reach. POINTS: a lamp is long, so it is taken as several points; those of the lamps before and after the nearest one count little.  DEEP: 1 would be exact; more, because a screen shows less contrast than the eye sees */
-const REACH = 2.7, WIDE = 128, HIGH = 96, DEEP = 1.7, POINTS = [1, 3, 1];
+const REACH = 2.7, WIDE = 128, HIGH = 96, DEEP = 2.4, POINTS = [1, 3, 1];
 export function shades(R) {
   const out = new T.RenderTarget(WIDE, HIGH, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), slices = [0, 1].map(i => U.slices[i]), size = shared(new T.Vector2()); let held = '';
   const lamps = sheet(() => {
