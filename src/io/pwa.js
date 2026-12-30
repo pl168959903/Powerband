@@ -13,19 +13,19 @@ export function watchInstall(changed) {
 export async function install() { seen = true; try { localStorage.setItem(KEY, 1); } catch (e) { } if (!ask) return false; const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => { }); return true; }
 
 /* ---------- a new version ----------
-   take: it takes over, and the page is loaded again. share: how far the bar of the start screen was, which goes on from there */
+   take: it takes over, and the page is loaded again. keep: what the start screen goes on with (arrived) */
 let asked = false;
-function take(w, share = 0) {
-  asked = true; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, share })); } catch (e) { }
+function take(w, keep) {
+  asked = true; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, ...keep })); } catch (e) { }
   sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } }); w.postMessage('go');
 }
-/* the page has just been loaded again for that: { from, share }, once */
+/* the page has just been loaded again for that: { from, and what tell() gave (renew) }, once */
 export function arrived() { try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 /* Before the start: is there a new version? If so it is fetched and taken, and this never returns.
-   tell(state): { step: check | load | swap, v, note: what is new, done, all, file }; it answers how far the bar is.  Returns why it goes on with this version: first (nothing kept yet), same, away (no answer), failed */
+   tell(state): { step: check | load | swap, v, note: what is new, done, all, file }; it answers what the page is to find again after it has been loaded anew.  Returns why it goes on with this version: first (nothing kept yet), same, away (no answer), failed */
 export async function renew(tell) {
   let r = null; try { r = asPage() && sw && await sw.getRegistration(); } catch (e) { } if (!r || !sw.controller) return 'first';
-  const ready = w => { const share = tell({ step: 'swap', v }); take(w, share); return later(6e3, 'failed'); }; let v = '', moved = 0; if (r.waiting) return ready(r.waiting);
+  const ready = w => { take(w, tell({ step: 'swap', v })); return later(6e3, 'failed'); }; let v = '', moved = 0; if (r.waiting) return ready(r.waiting);
   tell({ step: 'check' }); const got = await Promise.race([r.update().then(() => 'same', () => 'away'), later(2e3, 'away')]), w = r.installing || r.waiting; if (!w) return got; if (w === r.waiting) return ready(w);
   /* the new sw.js reports what it has fetched. Without a word from it for ten seconds the start goes on; it may still finish, and then a button offers it */
   return new Promise(ok => {

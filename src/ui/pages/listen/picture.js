@@ -6,7 +6,7 @@ import { Core } from '../../../sim/core.js';
 import { S, airOf, at, cam, chosen, emit, on } from '../../../state.js';
 import { $ } from '../../frame/dom.js';
 import { roadmap } from './roadmap.js';
-import { stock, work } from '../../frame/thumbs.js';
+import { every } from '../../frame/thumbs.js';
 import { calm, clamp } from '../../../util.js';
 
 export default function () {
@@ -23,10 +23,11 @@ export default function () {
     if (m === null) { if (told === null) return; emit('making', { step: 'there', road: at.place.outline, gpu: scene3.debug().gpu ? 'WebGPU' : 'WebGL' }); } else if (m || told !== m) emit('making', m);
     if (!m) { told = m; chip.hidden = true; return; } if (!told) since = now; told = m; if (chip.hidden) { if (now - since < 250) return; chip.hidden = false; } const [t, i] = chip.children, part = m.step === 'read' ? m.all ? m.done / m.all : 0 : m.part || 0, name = NAMES[m.step]; if (t.textContent !== name) t.textContent = name; i.style.transform = `scaleX(${part})`;
   }
-  /* Behind the start screen (start.js). stock: whoever has something to get ready adds it: { id, name, run(tell) }, tell(part, count, say) answers false when nobody waits any more. Here it is every view in every place and light, first the shaders, then the pictures for the menus.
-     curtain: true while nobody can see the picture, so none is drawn. enter: the way in begins; who can says where the camera stands (lens) and lets the picture come together (go) */
-  const all = () => S.places.flatMap(p => (p.settings || []).reduce((l, q) => q.options ? l.flatMap(a => q.options.map(o => ({ ...a, [q.id]: o[0] }))) : l, [{}]).flatMap(air => S.cams.map(c => ({ place: p.id, air, seat: c.id, shot: c.id })))), where = q => { const p = S.places.find(p => p.id === q.place); return [p.name, ...(p.settings || []).filter(s => s.options).map(s => s.options.find(o => o[0] === q.air[s.id])[1])].join('・'); }, up = () => scene3 && !noScene && scene3.ready() && app.classList.contains('scene');
-  on('stock', l => { if (!up()) return; l.push({ id: 'all', name: '編譯著色器', run: tell => scene3.stock(all(), q => tell(q.part, `${q.done}／${q.all} 組`, q.q ? where(q.q) : '其他車輛的材質')) }, { id: 'pics', name: '拍選單預覽圖', run: tell => stock(scene3, all(), (i, n, q) => tell(i / n, `${i}／${n} 張`, `${where(q)}・${S.cams.find(c => c.id === q.shot).shot.name}`)) }); });
+  /* Behind the start screen (start.js). stock: whoever has something to get ready adds it: { id, name, run(tell) }, tell(part, count, say) answers false when nobody waits any more. Here it is the shaders of every view in every place and light.
+     curtain: true while nobody can see the picture, so none is drawn. next: another vehicle may be the one to go in with; o.ready resolves when it could be shown at once, o.keep is to stay as ready as it is. enter: the way in begins; who can says where the camera stands (lens) and lets the picture come together (go) */
+  const where = q => { const p = S.places.find(p => p.id === q.place); return [p.name, ...(p.settings || []).filter(s => s.options).map(s => s.options.find(o => o[0] === q.air[s.id])[1])].join('・'); }, up = () => scene3 && !noScene && scene3.ready() && app.classList.contains('scene');
+  on('stock', l => { if (up()) l.push({ id: 'all', name: '編譯其他場景', run: tell => scene3.stock(every(S.places, S.cams), q => tell(q.part, `${q.done}／${q.all} 組`, q.q ? where(q.q) : '其他車輛的材質')) }); });
+  on('next', o => { if (up()) o.ready = scene3.spare(o.id, { place: S.env, air: airOf(), seat: S.cam }, o.keep); }); on('entered', () => { if (scene3) scene3.spare(); });
   on('curtain', v => { still = v; tBox = 0; }); on('enter', o => { still = false; tBox = 0; if (calm || !up() || S.view !== 'listen') return; scene3.arrive(); o.go = () => scene3.arrive(true); o.lens = () => { const b = sceneCv.getBoundingClientRect(); return { ...scene3.lens(), road: at.place.outline, box: { x: b.left, y: b.top, w: b.width, h: b.height }, W: innerWidth, H: innerHeight }; }; });
   function drawScene(s, dt, now) {
     if (S.view !== 'listen') { setScene(false); return false; } if (S.gfx === 'off' || noScene) { tell(false); setScene(false); return false; }
@@ -38,7 +39,7 @@ export default function () {
     /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
     rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = s.s; rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
     const boom = takeBang(), max = Math.ceil(S.cfg.redline * 1.06 / 1000) * 1000, f = boom ? clamp((boom - 1.4) / 7.5, 0, 1.2) : 0; if (!gap || gap.W < 20) return true;
-    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm }, dt, gap.W, gap.H, gap.F); work(scene3, now); tell(scene3.report(), now); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
+    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm }, dt, gap.W, gap.H, gap.F); tell(scene3.report(), now); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
     if (S.dash) drawStrip(s); return true;
   }
   /* one finger turns the view, two fingers or the wheel zoom, two taps bring it back */

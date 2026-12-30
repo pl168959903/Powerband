@@ -119,6 +119,7 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.32.0 | 2026-12-31 | 開場每次隨機一台車，往前開、鏡頭隨機切換，過一會換下一台，點下去看到哪台就進哪台；進度條變細，換上幽默的說明；每台車的設定各自保留；車輛檔案無損縮小三分之一，選單小圖先做好；字型放在自己的網站。這次會重新下載一次，約 77 MB |
 | 1.31.0 | 2026-12-30 | 第一次打開會把 94 台車、所有場景、著色器和預覽圖全部準備好，之後不靠網路；沒有更新時不用再下載；載入完點一下畫面進入，畫面由碎片拼回來 |
 | 1.30.0 | 2026-12-30 | 打開 App 會先檢查新版，有新版就直接換上；新的載入畫面，準備好才進去，一進去就是「觀賞」；換車、換場景、換視角時畫面不再停住；「設定 → 一般」可以看版本紀錄；更新時只重新下載改過的車 |
 | 1.29.1 | 2026-12-30 | Ninja H2 修三個問題：放炮的火對準單孔、前碟盤轉動時不再缺塊、車頭折線和圓角變順；車尾銀黑交界也修好；檔案 15 MB，第一次載入會比較久 |
@@ -187,8 +188,9 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 | `src/view3d/` | 3D 剖面引擎與轉子引擎；車輛材質；觀賞頁的鏡頭、火焰、熱浪和畫面後製。`places/` 是公路、隧道、車庫，一個場景一個檔；時間和天氣在 `skies.js`、`rain.js`；鏡頭共用的算法在 `lens.js` |
 | `src/ui/` | 介面，一層層往下：`frame/` 架構、`pages/` 每個畫面一個資料夾、`pages/listen/views/` 每個視角一個資料夾；另有設定頁、選車、駕駛控制 |
 | `src/io/` | 讀取車輛資料和模型、儲存設定、安裝與更新。只有這裡碰網路和儲存 |
-| `src/version.js` | 版號和模型版次 |
-| `m/` | 94 台車的模型 |
+| `src/version.js` | 版號 |
+| `m/`、`lines/`、`pics/` | 94 台車的模型、霓虹線條、選單小圖，一台車各一個檔 |
+| `fonts/` | 字型，只留網站用得到的字，由 `dev/fonts.py` 產生 |
 | `sw.js`、`manifest.webmanifest`、`icons/` | 安裝成 App 和離線使用。`sw.js` 的版號和檔案清單由 `node dev/files.mjs` 產生 |
 | `dev/files.mjs` | 產生離線與預先載入清單，檢查程式結構。部署前也會執行 |
 | `index.html`、`style.css` | 頁面與樣式 |
@@ -205,12 +207,13 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 | 部分 | 授權 |
 |---|---|
 | 程式碼與說明文件 | MIT，條文見 `LICENSE` |
-| `m/` 裡的車輛模型 | 不在 MIT 範圍內，各自的作者與授權見 `THIRD_PARTY_LICENSES`，其中標示 NC 的不得用於商業用途 |
-| three.js | MIT，條文見 `THIRD_PARTY_LICENSES` |
+| `m/` 裡的車輛模型，和由它做出的 `lines/`、`pics/` | 不在 MIT 範圍內，各自的作者與授權見 `THIRD_PARTY_LICENSES`，其中標示 NC 的不得用於商業用途 |
+| three.js、meshoptimizer | MIT，條文見 `THIRD_PARTY_LICENSES` |
+| `fonts/` 的字型 | SIL Open Font License 1.1，條文見 `THIRD_PARTY_LICENSES` |
 
 車名與廠牌屬於各原廠，本專案與原廠無關。
 
 ## 第三方程式
 
-3D 使用 [three.js](https://github.com/mrdoob/three.js)，MIT 授權。五台車的模型改作自 CC BY 4.0 的作品。條文和作者見 `THIRD_PARTY_LICENSES`。
-字型從 Google Fonts 載入，離線時會改用系統字型。
+3D 使用 [three.js](https://github.com/mrdoob/three.js)，MIT 授權；模型檔用 [meshoptimizer](https://github.com/zeux/meshoptimizer) 壓縮，MIT 授權。五台車的模型改作自 CC BY 4.0 的作品。條文和作者見 `THIRD_PARTY_LICENSES`。
+字型是 Noto Sans TC 和 Barlow Semi Condensed，放在自己的網站，離線也一樣。

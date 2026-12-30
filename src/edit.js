@@ -33,16 +33,21 @@ export function pushHist() { const s = JSON.stringify({ id: S.preset.id, cfg: S.
 export function undo() { clearTimeout(tHist); pushHist(); if (hist.length < 2) return; hist.pop(); const s = JSON.parse(hist[hist.length - 1]); S.preset = byId(s.id); S.cfg = s.cfg; setAround(s.on); if (S.ctl.gear > S.cfg.gears.length) shift(S.cfg.gears.length); changed({ all: 1, noHist: 1 }); emit('hist', hist.length > 1); }
 export function reset() { S.cfg = copy(S.preset.cfg); setAround(JSON.parse(FRESH)); if (S.ctl.gear > S.cfg.gears.length) shift(S.cfg.gears.length); changed({ all: 1 }); }
 export function adopt(c) { S.cfg = copy(c); if (S.ctl.gear > S.cfg.gears.length) shift(S.cfg.gears.length); changed({ all: 1 }); }
-export function loadCar(id) {
-  emit('halt'); for (const q of allSettings()) if (q.perCar) delete S.opt[q.key]; const was = running(); S.preset = byId(id) || S.cars[0]; S.cfg = copy(S.preset.cfg); send({ park: 1 });
-  setCtl({ gear: 0, mode: 'free', target: Math.round(S.cfg.redline * .45 / 100) * 100, loadT: Math.round(S.preset.ref[2] * .4), grade: 0, auto: S.auto = S.cfg.cvt ? 0 : S.auto }); emit('auto'); emit('mode'); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
+/* What was set for each vehicle is kept by itself, only where it differs from how the vehicle comes: { id: { cfg: some of its values, opt: the settings of views that go by vehicle } } */
+let own = {}; const byCar = () => allSettings().filter(q => q.perCar);
+function remember() { const { id, cfg } = S.preset, c = Object.fromEntries(Object.entries(S.cfg).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(cfg[k]))), o = Object.fromEntries(byCar().filter(q => q.key in S.opt).map(q => [q.key, S.opt[q.key]])), full = q => Object.keys(q).length; if (full(c) || full(o)) own[id] = { cfg: c, opt: o }; else delete own[id]; }
+function take(id) { S.preset = byId(id) || S.preset; const o = own[S.preset.id] || {}; S.cfg = Object.assign(copy(S.preset.cfg), copy(o.cfg || {})); for (const q of byCar()) { delete S.opt[q.key]; const v = o.opt?.[q.key]; if (typeof v === 'number') setOpt(q, v); } }
+/* first: the vehicle the start screen went in with; there is no way back to the one before */
+export function loadCar(id, first) {
+  emit('halt'); const was = running(); remember(); if (first) { clearTimeout(tHist); hist.length = 0; } take(id); send({ park: 1 });
+  setCtl({ gear: 0, mode: 'free', target: Math.round(S.cfg.redline * .45 / 100) * 100, loadT: Math.round(S.preset.ref[2] * .4), grade: 0, auto: S.cfg.cvt ? 0 : S.auto }); emit('auto'); emit('mode'); changed({ all: 1, now: 1 }); if (was) setTimeout(startUp, 40);   // the new engine is started afresh
 }
 /* what is kept for the next visit */
-const state = () => ({ v: 6, id: S.preset.id, gfx: S.gfx, cfg: same() ? null : S.cfg, unit: S.unit, spd: S.spd, mix: S.mix, env: S.env, seat: S.seat, spk: S.spk, road: S.road, cam: S.cam, opt: S.opt, auto: S.auto });
+const state = () => { remember(); const mine = byCar().map(q => q.key); return { v: 7, id: S.preset.id, own, gfx: S.gfx, unit: S.unit, spd: S.spd, mix: S.mix, env: S.env, seat: S.seat, spk: S.spk, road: S.road, cam: S.cam, opt: Object.fromEntries(Object.entries(S.opt).filter(([k]) => !mine.includes(k))), auto: S.auto }; };
 export const save = () => write(state);
-/* s: what io/store.js read, already brought up to date */
-export function restore(s) {
-  S.preset = byId(s.id); S.cfg = Object.assign(copy(S.preset.cfg), s.cfg); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (q.kind === 'pick' ? q.options.some(o => o[0] === v) : typeof v === 'number') setOpt(q, q.kind === 'pick' ? v : clamp(v, end(q.min), end(q.max))); } S.auto = S.ctl.auto = S.cfg.cvt ? 0 : +s.auto || 0;
+/* s: what io/store.js read, already brought up to date, or nothing at the first visit; id: the vehicle to begin with */
+export function restore(s, id) {
+  own = s?.own || {}; if (!s) return take(id); S.unit = s.unit || S.unit; if (SPDS.includes(s.spd)) S.spd = s.spd; Object.assign(S.mix, s.mix); S.env = s.env || S.env; S.seat = s.seat === 'in' ? 'in' : 'out'; if (typeof s.spk === 'boolean') S.spk = s.spk; if (['save', 'off'].includes(s.gfx)) S.gfx = s.gfx; useCam(s.cam || (s.road !== false ? 'road' : S.seat)); for (const q of allSettings()) { const v = s.opt[q.key], end = x => typeof x === 'number' ? x : v; if (q.kind === 'pick' ? q.options.some(o => o[0] === v) : typeof v === 'number') setOpt(q, q.kind === 'pick' ? v : clamp(v, end(q.min), end(q.max))); } take(id); S.auto = +s.auto || 0; S.ctl.auto = S.cfg.cvt ? 0 : S.auto;
 }
 /* the first pass over everything, once all panels are there */
 export function firstPaint() {

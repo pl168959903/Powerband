@@ -1,61 +1,94 @@
-/* The lines of the start screen: the vehicle, from the sharp edges of its own model (io/lines.js), on a road. In the end the camera swings to where that of the page 觀賞 stands, so that they lie exactly on the picture that follows.
+/* The lines of the start screen: a vehicle, from the sharp edges of its own model (dev/lines.mjs), driving along a road, seen by one camera after another (shots.js). Every now and then its lines fly apart and those of another vehicle come together. In the end the camera swings to where that of the page 觀賞 stands, so that they lie exactly on the picture that follows.
    Runs as a worker, away from the page, which stands still now and then while the 3D view is made ready; without workers index.js calls it.
-   It is told: { cv, calm }; { size: [w, h, pixels per point] }; { M, eye }: the camera (16 numbers from metres to the middle of the screen, -1 to 1, and where it stands); { lines, car }; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener; the lines turn dark, because all around them turns white.  Answers { locked } when the lines have come to rest there */
+   It is told: { cv, calm }; { size: [w, h, pixels per point] }; { zone: { x, y, w, h } }: the part of the screen where the vehicle belongs; { car }: the lines of the vehicle that comes next (as soon as this one has been shown for long enough; at once if there is none); { stay }: no other one from now on; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener; the lines turn dark, because all around them turns white.
+   Answers { out } when the vehicle begins to come apart, { in } when the lines of the next one set out, { whole } when it stands, { stays } once the one that is to stay stands, { locked } when all has come to rest at the true camera */
+import { SHOTS, between, camera, matrix, parts } from './shots.js';
 /* the colours by night, and on white: 0 cyan, 1 pink, 2 white, 3 amber, 4 lamps */
 const NIGHT = [[25, 227, 255], [255, 46, 136], [234, 252, 255], [255, 214, 74], [255, 240, 214]], DAY = [[10, 112, 150], [120, 160, 184], [90, 130, 150], [120, 160, 184], [90, 130, 150]], colours = e => NIGHT.map((c, i) => c.map((x, j) => Math.round(x + (DAY[i][j] - x) * e)).join());
 const ROAD = { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } };
-const START = { M: [.488803, .181863, .949388, .94935, 0, .981678, -.169189, -.169182, 1.752532, -.050724, -.264796, -.264786, .04888, -.47027, 5.209517, 5.329306], eye: [-4.973, 1.47, 1.359] };
+const LAST = 640, SHOT = 4600, EACH = 2, OUT = 620, IN = 980, FLASH = 200;      // ms: from the tap to the picture, a shot, (shots for each vehicle), coming apart, coming together, the light when it stands
+const NONE = { L: 4.4, T: 1.3, axle: 1.25, R: .33, box: { lo: [-2.2, 0, -.9], hi: [2.2, 1.3, .9] } };
+const ease = v => v < 1 ? .55 * v * v * (3 - 2 * v) + .45 * v : 1 + .45 * (v - 1), hold = x => x < 0 ? 0 : x > 1 ? 1 : x;
 
-const LAST = 640;      // ms from full bars to the picture
+/* A vehicle as it comes from the file: whole numbers, nine for each line (two points in tenths of a millimetre, the direction in which that spot faces, ten thousand long). The first nine say: how many lines the body, the front and the rear wheel have; x of the axle and radius of both wheels.
+   For the flight every line gets a way of its own (way), a direction to tumble in (tum) and its turn (when) */
+function vehicle(D) {
+  const n = D[0] + D[1] + D[2], E = D.subarray(9, 9 + n * 9), A = new Float32Array(n * 4), B = new Uint8Array(n), way = new Float32Array(n * 3), tum = new Float32Array(n * 3), when = new Float32Array(n), lo = [9, 0, 9], hi = [-9, 0, -9];
+  for (let i = 0; i < n; i++) {
+    const j = i * 9, a = Math.random() * 6.283, h = Math.random() * 2 - 1, q = Math.sqrt(1 - h * h), v = [E[j + 3] - E[j], E[j + 4] - E[j + 1], E[j + 5] - E[j + 2]].map(x => x / 2e4), l = Math.hypot(...v), t = [Math.cos(a) * q, h, Math.sin(a) * q], m = [0, 1, 2].map(k => (E[j + k] + E[j + 3 + k]) / 2e4), far = Math.hypot(m[0], m[1] - .6, m[2]) || 1;
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], E[j + k] / 1e4); hi[k] = Math.max(hi[k], E[j + k] / 1e4); way[j / 3 + k] = (m[k] - (k === 1 ? .6 : 0)) / far * 1.5 + t[k]; tum[j / 3 + k] = t[(k + 1) % 3] * l; } way[j / 3 + 1] = Math.abs(way[j / 3 + 1]) * .8; when[i] = (i >= D[0] ? 0 : l > .12 ? .16 : .42) + Math.random() * .26;
+  }
+  return { E, n, A, B, way, tum, when, wheels: [[D[0], D[0] + D[1], D[3] / 1e4, D[4] / 1e4], [D[0] + D[1], n, D[5] / 1e4, D[6] / 1e4]], L: hi[0] - lo[0], T: hi[1], box: { lo, hi } };
+}
 
 export function neon(me) {
-  let [CY, PK, WHITE, AMBER, LAMP] = colours(0), day = 0;
-  let cv, g, W = 1, H = 1, k = 1, M = START.M, aim = M, eye = START.eye, road = ROAD, E = null, goal = 0, p = 0, car = 0, want = 0, calm = false, s = 0, end = 0, from = null, to = null, swing = null, s0 = 0, s1 = 0, y0 = 0, yaw = 0, last = 0, tear = 900, live = true, way = 1;
-  const next = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0];
+  let [CY, PK, WHITE, AMBER, LAMP] = colours(0), day = 0, cv, g, W = 1, H = 1, k = 1, zone = null, room = null, road = ROAD, calm = false, live = true, p = 0, goal = 0, s = 0, last = 0, tear = 900, way = 1, halo = null;
+  let fit = null, car = null, next = null, stay = false, state = 'none', since = 0, shot = null, count = 0, glow1 = 0;      // state of the vehicle: none, out, in, whole
+  let to = null, end = 0, swing = null, s0 = 0, s1 = 0, C = null, M = Array(16).fill(0), eye = [0, 0, 0];
+  const say = m => me.postMessage(m), tick = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0], size = car => car ? { ...car, axle: car.wheels[shot?.rear ? 1 : 0][2], R: car.wheels[0][3] } : NONE;
   me.onmessage = ({ data: d }) => {
-    if (d.cv) { cv = d.cv; g = cv.getContext('2d'); calm = d.calm; next(draw); } if (d.size) { [W, H, k] = d.size; cv.width = W * k; cv.height = H * k; }
-    if (d.M && !end) { aim = d.M; eye = d.eye; if (!last) M = aim; } if (d.road) road = d.road; if (d.lines) E = d.lines; if (d.car !== undefined) want = d.car ? 1 : 0; if (d.p !== undefined) goal = d.p;
-    if (d.end && !end) { end = performance.now(); from = parts({ M, eye }); to = d.end; swing = between(from, parts(to)); const at = (to.s % 50 + 50) % 50; s0 = s; s1 = Math.ceil((s + 12 - at) / 50) * 50 + at; y0 = yaw; } if (d.stop) live = false;
+    if (d.cv) { cv = d.cv; g = cv.getContext('2d'); calm = d.calm; tick(draw); } if (d.size) { [W, H, k] = d.size; cv.width = W * k; cv.height = H * k; halo = null; } if (d.zone) { room = d.zone; zone ||= { ...room }; }
+    if (d.road) road = d.road; if (d.p !== undefined) goal = d.p; if (d.car && !stay) next = vehicle(d.car); if (d.stay && !stay) { stay = true; if (state === 'whole') next = null; if (state === 'whole' || state === 'none' && !next) say({ stays: true }); } if (d.end) to ||= d.end; if (d.stop) live = false;
   };
+  function cut(t) { const l = Object.keys(SHOTS).filter(n => n !== shot?.name); shot = { name: calm ? 'nose' : car ? l[Math.random() * l.length | 0] : 'chase', side: Math.random() < .5 ? 1 : -1, rear: Math.random() < .5, at: t }; fit = null; count++; if (car && count > 1) tear = t; }
+  /* what the camera has to fit in: goes over from one vehicle to the next */
+  function sized(dt) { for (const q in zone) zone[q] += (room[q] - zone[q]) * (calm ? 1 : Math.min(1, dt * 5)); const { L, T, axle, R, box } = size(car), l = [L, T, axle, R, ...box.lo, ...box.hi]; fit = fit ? fit.map((x, i) => x + (l[i] - x) * Math.min(1, dt * 5)) : l; return { L: fit[0], T: fit[1], axle: fit[2], R: fit[3], box: { lo: fit.slice(4, 7), hi: fit.slice(7) } }; }
+  /* the vehicle: whole, coming apart, coming together */
+  function turnOf(t) {
+    const been = t - since, go = (n, m) => { state = n; since = t; if (m) say({ [m]: true }); }, fast = stay ? 2 : 1;
+    if (state === 'none') { if (next) { car = next; next = null; shot = null; go('in', 'in'); } }
+    else if (state === 'in') { if (been * fast > IN) { glow1 = t; count = 0; go('whole', 'whole'); if (stay) say({ stays: true }); else cut(t); } }
+    else if (state === 'out') { if (been * fast > OUT) { car = next; next = null; go('in', 'in'); } }
+    else if (next && !stay && count >= EACH && t - shot.at > SHOT) { if (calm) { car = next; next = null; say({ out: true }); go('in', 'in'); } else go('out', 'out'); }
+    if (!shot || !stay && t - shot.at > SHOT && (state === 'none' || state === 'whole' && (!next || count < EACH))) cut(t);
+  }
+
   const clip = (x, y, z) => { for (let i = 0; i < 4; i++) P[i] = M[i] * x + M[4 + i] * y + M[8 + i] * z + M[12 + i]; return P; }, X = (x, w) => (x / w * .5 + .5) * W, Y = (y, w) => (.5 - y / w * .5) * H, NEAR = .25;
   function seg(x, y, z, u, v, w) { let [a, b, , c] = clip(x, y, z), [d, e, , f] = clip(u, v, w); if (c < NEAR && f < NEAR) return; if (c < NEAR) { const t = (NEAR - c) / (f - c); a += (d - a) * t; b += (e - b) * t; c = NEAR; } else if (f < NEAR) { const t = (NEAR - f) / (c - f); d += (a - d) * t; e += (b - e) * t; f = NEAR; } g.moveTo(X(a, c), Y(b, c)); g.lineTo(X(d, f), Y(e, f)); }
   const ink = (c, a, w, f) => { g.beginPath(); f(); g.strokeStyle = `rgba(${c},${a})`; g.lineWidth = w; g.stroke(); }, glow = (c, a, w, f) => { ink(c, a * .16, w * 6, f); ink(c, a, w, f); };
+  /* the light over the horizon: painted once, then laid where the horizon is */
+  function dawn() {
+    if (day > 0) return; if (!halo) { halo = self.OffscreenCanvas ? new OffscreenCanvas(256, 128) : document.createElement('canvas'); halo.width = 256; halo.height = 128; const c = halo.getContext('2d'); for (const [w, h, col, a] of [[128, 60, '31,92,255', .34], [92, 30, '255,46,136', .5]]) { c.save(); c.translate(128, 64); c.scale(w, h); const r = c.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, `rgba(${col},${a})`); r.addColorStop(1, `rgba(${col},0)`); c.fillStyle = r; c.fillRect(-1, -1, 2, 2); c.restore(); } }
+    const f = C.f, l = Math.hypot(f[0], f[2]); if (l < .3) return; const d = [f[0] / l, 0, f[2] / l], w = d[0] * f[0] + d[2] * f[2], y = (.5 - (C.n[1] * (d[0] * C.u[0] + d[2] * C.u[2]) / w + C.n[3]) * .5) * H; if (y > -H * .3 && y < H * 1.3) g.drawImage(halo, -W * .35, y - H * .26, W * 1.7, H * .52);
+  }
   function ground() {
     const at = (step, first) => ((first - s) % step + step) % step, B = -30, q = way;
     /* the land, fading into the distance */
     for (const [a, b, o] of [[-30, 24, .3], [24, 60, .16], [60, 130, .08]]) ink(CY, o * q, 1, () => { for (let x = at(5, 0) - 35; x < b; x += 5) if (x >= a) seg(x, 0, -9, x, 0, 5.6); }), ink(PK, o * .9 * q, 1, () => { for (let x = at(5, 0) - 35; x < b; x += 5) if (x >= a) { seg(x, 0, 5.6, x, 0, 40); seg(x, 0, -13, x, 0, -46); } for (const z of [9, 14, 20, 28, 40, -16, -22, -30, -46]) seg(a, 0, z, b, 0, z); });
     glow(WHITE, .85 * q, 1.6, () => { for (const z of road.solid) seg(B, 0, z, 260, 0, z); }); glow(CY, .8 * q, 1.5, () => { for (let x = at(10, 3) - 40; x < 160; x += 10) for (const z of road.dashed) seg(x, 0, z, x + 4, 0, z); }); glow(AMBER, .75 * q, 1.5, () => { for (const z of road.centre) seg(B, 0, z, 260, 0, z); });
     glow(PK, .8 * q, 1.4, () => { for (const [z, y] of road.rails) seg(B, y, z, 260, y, z); }); ink(PK, .35 * q, 1, () => { for (let x = at(4, 0) - 32; x < 90; x += 4) for (const [z, y] of road.rails) seg(x, 0, z, x, y, z); });
+    /* glints lying on the road, left behind as it goes */
+    for (const [a, b, o] of [[-5, 9, .42], [-16, -5, .2], [9, 30, .2]]) ink(CY, o * q, 1.2, () => { for (let i = Math.ceil((s + a) / .7); i * .7 < s + b; i++) { const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), x = i * .7 - s; seg(x, 0, r * 13.6 - 8.4, x + .7 + r * 1.6, 0, r * 13.6 - 8.4); } });
     const L = road.lamps; if (L) for (let x = at(L.every, L.first) - L.every + 7 * L.every; x > B; x -= L.every) { const o = q * Math.max(.12, 1 - Math.abs(x) / 330); glow(CY, o * .7, 1.3, () => { seg(x, .9, L.at, x, L.high, L.at); for (const i of [-1, 1]) seg(x, L.high, L.at, x, L.high + .2, L.at + i * L.arm); }); glow(LAMP, o, 2.6, () => { for (const i of [-1, 1]) seg(x, L.high + .2, L.at + i * (L.arm - .35), x, L.high + .2, L.at + i * (L.arm + .35)); }); }
   }
-  let A = null, B = null;
+  /* the vehicle. Classes: 1 looks away, 2 far, 3 near, 5 under the gleam that runs along it, 10 to 14 on the wing, ever fainter */
   function body(t) {
-    if (!E || car < .01) return; const n = E.length / 9, c = Math.cos(yaw), q = Math.sin(yaw), close = Math.hypot(...eye) + .8; if (!A || B.length !== n) { A = new Float32Array(n * 4); B = new Uint8Array(n); }
-    /* up to the plane at x the vehicle is there, beyond it only a hint; a second, faster gleam runs along it */
-    const at = -2.25 + p * 4.5, run = 2.6 - (t / 1000 % 2.4) / 1.5 * 5.2;
-    for (let i = 0; i < n; i++) {
-      const j = i * 9, x = E[j] / 1e4, z = E[j + 2] / 1e4, u = E[j + 3] / 1e4, w = E[j + 5] / 1e4, m = (x + u) / 2; let r = clip(c * x + q * z, E[j + 1] / 1e4, c * z - q * x); const d = r[3]; A[i * 4] = X(r[0], d); A[i * 4 + 1] = Y(r[1], d); r = clip(c * u + q * w, E[j + 4] / 1e4, c * w - q * u); A[i * 4 + 2] = X(r[0], r[3]); A[i * 4 + 3] = Y(r[1], r[3]);
-      const e = E[j + 6], f = E[j + 8], away = (c * e + q * f) * (eye[0] - c * x - q * z) + E[j + 7] * (eye[1] - E[j + 1] / 1e4) + (c * f - q * e) * (eye[2] - c * z + q * x) < 0;
-      B[i] = d < NEAR || r[3] < NEAR ? 9 : p < .995 && Math.abs(m - at) < .06 ? 4 : m > at ? 0 : away ? 1 : Math.abs(m - run) < .09 ? 5 : d < close ? 3 : 2;
+    if (!car) return; const { E, n, A, B, way: go, tum, when, wheels } = car, close = Math.hypot(...eye) + .3, run = car.L * (.62 - (t / 1000 % 2.6) / 1.5 * 1.3), out = state === 'out' ? (t - since) * (stay ? 2 : 1) / OUT : 0, come = state === 'in' && !calm ? (t - since) * (stay ? 2 : 1) / IN : 1, fly = out > 0 || come < 1;
+    for (let w = 0, i = 0; w < 3; w++) {
+      const [, stop, ax, R] = w ? wheels[w - 1] : [0, wheels[0][0]], a = w ? s / R * .16 : 0, c = Math.cos(a), q = Math.sin(a);
+      for (; i < stop; i++) {
+        const j = i * 9; let x = E[j] / 1e4, y = E[j + 1] / 1e4, z = E[j + 2] / 1e4, u = E[j + 3] / 1e4, v = E[j + 4] / 1e4, o = E[j + 5] / 1e4;
+        if (w) { let m = x - ax, h = y - R; x = ax + m * c + h * q; y = R - m * q + h * c; m = u - ax; h = v - R; u = ax + m * c + h * q; v = R - m * q + h * c; } let k = 0;
+        if (fly) {
+          const e = out > 0 ? hold((out - when[i] * .5) / .62) : 1 - hold((come - when[i]) / .32); if (e >= 1) { B[i] = 0; continue; }
+          if (e > 0) { const f = out > 0 ? e * e * 4.2 : e * e * 3.2, b = i * 3, r = e * 5, cr = Math.cos(r), sr = Math.sin(r), mx = (x + u) / 2 + go[b] * f, my = (y + v) / 2 + go[b + 1] * f, mz = (z + o) / 2 + go[b + 2] * f, dx = (u - x) / 2 * cr + tum[b] * sr, dy = (v - y) / 2 * cr + tum[b + 1] * sr, dz = (o - z) / 2 * cr + tum[b + 2] * sr; x = mx - dx; y = my - dy; z = mz - dz; u = mx + dx; v = my + dy; o = mz + dz; k = 10 + Math.min(4, e * 5 | 0); }
+        }
+        let r = clip(x, y, z); const d = r[3]; if (d < NEAR) { B[i] = 0; continue; } A[i * 4] = X(r[0], d); A[i * 4 + 1] = Y(r[1], d); r = clip(u, v, o); if (r[3] < NEAR) { B[i] = 0; continue; } A[i * 4 + 2] = X(r[0], r[3]); A[i * 4 + 3] = Y(r[1], r[3]);
+        B[i] = k || (E[j + 6] * (eye[0] - x) + E[j + 7] * (eye[1] - y) + E[j + 8] * (eye[2] - z) < 0 && !w || w && z * eye[2] < 0 && Math.abs(z) > .3 ? 1 : Math.abs((x + u) / 2 - run) < .1 ? 5 : d < close ? 3 : 2);
+      }
     }
-    const set = (v, col, a, w) => { g.beginPath(); for (let i = 0; i < n; i++) if (B[i] === v) { g.moveTo(A[i * 4], A[i * 4 + 1]); g.lineTo(A[i * 4 + 2], A[i * 4 + 3]); } g.strokeStyle = `rgba(${col},${a * car})`; g.lineWidth = w; g.stroke(); };
-    set(0, CY, .09, 1); set(1, CY, .07, 1); set(2, CY, .55, 1); set(3, CY, .13, 4); set(3, CY, .85, 1.1); set(5, WHITE, .95, 1.4); set(4, PK, .3, 6); set(4, PK, 1, 1.6);
+    const set = (v, col, a, w) => { g.beginPath(); let any = 0; for (let i = 0; i < n; i++) if (B[i] === v) { g.moveTo(A[i * 4], A[i * 4 + 1]); g.lineTo(A[i * 4 + 2], A[i * 4 + 3]); any = 1; } if (!any) return; g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = w; g.stroke(); }, f = hold(1 - (t - glow1) / FLASH) * (day ? 0 : 1), one = calm && state === 'in' ? hold((t - since) / 400) : 1;
+    set(1, CY, .07 * one, 1); set(2, CY, .5 * one, 1); set(3, CY, .13 * one, 4); set(3, f ? WHITE : CY, .85 * one, 1.1 + f); if (f) { set(3, WHITE, .3 * f, 7); set(2, WHITE, .5 * f, 2); } set(5, WHITE, .95 * one, 1.4); for (let i = 0; i < 5; i++) set(10 + i, i < 2 ? WHITE : CY, .8 - i * .15, i < 1 ? 1.5 : 1.1);
   }
   function draw(t) {
-    if (!live) return; next(draw); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g) return; p += (goal - p) * Math.min(1, dt * 6); car += (want - car) * Math.min(1, dt * 5);
-    if (end) { const u = calm ? 1 : Math.min(1, (performance.now() - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; yaw = y0 * (1 - e); p = goal; way = to.road ? 1 : 1 - e; ({ M, eye } = swing(e)); day = Math.min(1, u / .4); [CY, PK, WHITE, AMBER, LAMP] = colours(day); } else if (!calm) { s += dt * (16 + 34 * p); yaw = .62 * Math.sin(t / 1000 * .85); } if (!end && M !== aim) M = calm ? aim : M.map((x, i) => x + (aim[i] - x) * Math.min(1, dt * 7));
-    g.setTransform(k, 0, 0, k, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = day > .3 ? 'source-over' : 'lighter'; g.lineCap = 'round'; ground(); body(t);
-    /* now and then the picture tears: strips of it once more, out of place */
-    if (!calm && (t > tear || end && day < .5)) { if (t > tear + 130) tear = t + 900 + Math.random() * 1900; g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 5; i++) { const y = Math.random() * H * k | 0, h = (3 + Math.random() * 26) * k | 0; g.drawImage(cv, 0, y, W * k, h, (Math.random() - .5) * 60 * k, y, W * k, h); } }
-    if (end && performance.now() - end > (calm ? 0 : LAST + 20)) { me.postMessage({ locked: true }); live = false; }
+    if (!live) return; tick(draw); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g || !zone) return; p += (goal - p) * Math.min(1, dt * 6); turnOf(t);
+    if (to && !end && (state === 'whole' || state === 'none' || calm)) { end = t; swing = between(C, parts(to)); const at = (to.s % 50 + 50) % 50; s0 = s; s1 = Math.ceil((s + 12 - at) / 50) * 50 + at; }
+    if (end) { const u = calm ? 1 : hold((t - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; way = to.road ? 1 : 1 - e; C = swing(e); day = hold(u / .4); [CY, PK, WHITE, AMBER, LAMP] = colours(day); }
+    else { if (!calm) s += dt * (19 + 14 * p); const q = sized(dt); C = camera(SHOTS[shot.name](calm ? .6 : ease((t - shot.at) / SHOT), { ...q, s: shot.side, wide: W > H }), q.box, zone, W, H); }
+    M = matrix(C); eye = C.eye; g.setTransform(k, 0, 0, k, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = day > .3 ? 'source-over' : 'lighter'; g.lineCap = 'round'; dawn(); ground(); body(t);
+    /* where one shot follows another, and now and then, the picture tears: strips of it once more, out of place */
+    if (!calm && (t > tear || end && day < .5)) { if (t > tear + 130) tear = t + 2200 + Math.random() * 3000; g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 5; i++) { const y = Math.random() * H * k | 0, h = (3 + Math.random() * 26) * k | 0; g.drawImage(cv, 0, y, W * k, h, (Math.random() - .5) * 60 * k, y, W * k, h); } }
+    if (end && t - end > (calm ? 0 : LAST + 20)) { say({ locked: true }); live = false; }
   }
 }
-/* a camera taken apart: where it looks (f), its right and up, the scale of the lens (x, y) and how far the middle of the picture is off its axis; and the way from one to another, around the vehicle */
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k) => a.map((x, i) => x + b[i] * k), len = a => Math.hypot(...a), unit = a => a.map(x => x / len(a)), turn = ([x, y, z], q) => [x * Math.cos(q) + z * Math.sin(q), y, z * Math.cos(q) - x * Math.sin(q)];
-function parts({ M, eye }) { const row = i => [M[i], M[4 + i], M[8 + i]], w = len(row(3)), f = unit(row(3)), a = row(0).map(v => v / w), b = row(1).map(v => v / w), cx = dot(a, f), cy = dot(b, f), r = add(a, f, -cx), u = add(b, f, -cy); return { eye, f, r: unit(r), u: unit(u), n: [len(r), len(u), cx, cy] }; }
-function between(A, B) {
-  const way = p => Math.atan2(-p.eye[2], p.eye[0]); let q = way(B) - way(A); q -= Math.round(q / 2 / Math.PI) * 2 * Math.PI; const mix = (a, b, e) => a.map((x, i) => x + (b[i] - x) * e);
-  return e => { const v = k => mix(turn(A[k], q * e), turn(B[k], q * (e - 1)), e), eye = v('eye'), f = unit(v('f')), u0 = v('u'), u = unit(add(u0, f, -dot(u0, f))), r = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]], n = mix(A.n, B.n, e), x = add(r.map(t => t * n[0]), f, n[2]), y = add(u.map(t => t * n[1]), f, n[3]), M = Array(16).fill(0); [x, y, f, f].forEach((l, i) => { for (let c = 0; c < 3; c++) M[c * 4 + i] = l[c]; M[12 + i] = -dot(l, eye); }); return { M, eye }; };
-}
-export { START };
 if (typeof document === 'undefined') neon(self);

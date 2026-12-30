@@ -2,7 +2,7 @@
 
 const KEY = 'powerband';
 export function write(state) { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) { } window.claude?.hot?.snapshot(state); }
-/* byId finds a vehicle. d: state kept across a republish. Settings saved by older versions are brought up to date; null when there is nothing of use */
+/* byId finds a vehicle. d: state kept across a republish. Settings saved by older versions are brought up to date; null when there is nothing of use. own: what was set for each vehicle, { id: { cfg, opt } } */
 export function read(d, byId) {
   let s = d && d.v === 2 ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   if (s && s.v === 2) { s.v = 3; if (s.mix) delete s.mix.vAir; }   // the old airflow slider was a constant hiss
@@ -12,15 +12,14 @@ export function read(d, byId) {
   }
   if (s && s.v === 5) { s.v = 6; if (s.mix && s.mix.vol === .7) s.mix.vol = 1; }      // the old starting volume
   if (s && s.v === 6 && !s.opt) s.opt = s.d ? { 'flyby.d': +s.d } : {};                // before 1.18 the distance from the road was the only setting of a view that was kept
-  return s && s.v === 6 && byId(s.id) && (!s.cfg || s.cfg.cyl) ? s : null;
+  if (s && s.v === 6) { s.v = 7; s.own = s.cfg?.cyl ? { [s.id]: { cfg: s.cfg } } : {}; delete s.cfg; }      // before 1.32 only the settings of the last vehicle were kept
+  if (s?.v !== 7) return null; for (const id in s.own) if (!byId(id)) delete s.own[id]; return s;
 }
 /* calls f with that state, as soon as it is there */
 export function whenReady(f) { const hot = window.claude?.hot; if (hot?.ready) hot.ready(f); else f(hot?.data); }
 
-/* For the start screen, which has to be there before anything else is: { v: the version last seen, times: how many ms each step took, look: the vehicle last shown (id, name, eng) and the road it was on, as lines; last: the last start in numbers }; and a vehicle, by its id, as lines (lines.js) */
-const START = 'powerband-start', LINES = 'powerband-lines';
-export const known = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
+/* For the start screen, which has to be there before anything else is. known: what was kept as it is, or null at the first visit. note: { v: the version last seen, times: how many ms each step took, road: what lay along the road, last: the last start in numbers } */
+const START = 'powerband-start';
+export const known = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
 export function note() { try { return JSON.parse(localStorage.getItem(START)) || {}; } catch (e) { return {}; } }
-export function keepNote(o) { try { localStorage.setItem(START, JSON.stringify({ ...note(), ...o })); } catch (e) { } }
-export function keptLines(id) { try { const [of, s] = localStorage.getItem(LINES).split(' '); return of === id ? new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer) : null; } catch (e) { return null; } }
-export function keepLines(id, a) { try { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); localStorage.setItem(LINES, id + ' ' + btoa(s)); } catch (e) { } }
+export function keepNote(o) { try { localStorage.removeItem('powerband-lines'); localStorage.setItem(START, JSON.stringify({ ...note(), ...o })); } catch (e) { } }      // powerband-lines: from before 1.32

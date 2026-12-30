@@ -14,9 +14,9 @@ function begin() {
     S.dash = { go: false }; S.linePass = null; emit('ear'); jump(() => { if (!S.dash) return; S.dash.go = true; S.dash.t = performance.now(); const o = { mode: 'road', gear: g, auto: 1, grade: 0, brake: 0, thr: 1 }; setCtl(o, { run: [-clamp(v * 4.6, 60, 230), v, g] }); emit('thr', 1); emit('gear'); emit('mode'); emit('auto'); });
   });
 }
-function end(now) { if (!S.dash) return; S.dash = null; S.ctl.auto = S.auto; emit('ear'); const f = () => { const thr = throttle(); setCtl({ auto: S.auto, gear: 0, mode: 'free', thr }); send({ park: 1 }); emit('thr', thr); emit('gear'); emit('mode'); emit('auto'); }; if (now) { clearTimeout(tHold); f(); send({ road: { hold: false } }); } else jump(f); }
+function end(now) { if (!S.dash) return; S.dash = null; S.ctl.auto = S.cfg.cvt ? 0 : S.auto; emit('ear'); const f = () => { const thr = throttle(); setCtl({ auto: S.cfg.cvt ? 0 : S.auto, gear: 0, mode: 'free', thr }); send({ park: 1 }); emit('thr', thr); emit('gear'); emit('mode'); emit('auto'); }; if (now) { clearTimeout(tHold); f(); send({ road: { hold: false } }); } else jump(f); }
 /* the driver touches a pedal: the car is theirs from here on */
-function hand() { if (!S.dash) return; if (!S.dash.go) return end(1); S.dash = null; setCtl({ auto: S.auto }); emit('auto'); emit('ear'); }
+function hand() { if (!S.dash) return; if (!S.dash.go) return end(1); S.dash = null; setCtl({ auto: S.cfg.cvt ? 0 : S.auto }); emit('auto'); emit('ear'); }
 
 export const dash = { id: 'dash', name: '衝線', stop: '停止', main: true, on: () => !!S.dash, run: () => S.dash ? end() : begin() };
 const here = () => S.view === 'listen' && !!cam().shot.actions?.includes(dash);

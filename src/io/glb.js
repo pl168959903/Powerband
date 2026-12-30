@@ -1,4 +1,6 @@
-/* Reads .glb files (glTF 2.0). It only works on bytes: no network, no drawing, so the page, the checker (check/) and its command line share it. */
+/* Reads .glb files (glTF 2.0), also with views packed as KHR_meshopt_compression says. It only works on bytes: no network, no drawing, so the page, the checker (check/) and its command line share it. */
+import { decodeIndices, decodeVertices } from './meshopt.js';
+
 const KIND = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, FULL = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 
 export const isGlb = buf => buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67;
@@ -7,7 +9,11 @@ export function open(buf) {
   const d = new DataView(buf), text = new TextDecoder(); let o = 12, G = null, B = new Uint8Array(0);
   while (o + 8 <= buf.byteLength) { const n = d.getUint32(o, true), t = d.getUint32(o + 4, true); if (o + 8 + n > buf.byteLength) throw Error('檔案不完整，後面有一段不見了，請重新輸出或重新下載'); if (t === 0x4e4f534a) G = JSON.parse(text.decode(new Uint8Array(buf, o + 8, n))); else if (t === 0x004e4942) B = new Uint8Array(buf, o + 8, n); o += 8 + n; }
   if (!G) throw Error('檔案裡沒有模型的說明，不是完整的 .glb');
-  const part = v => { const q = G.bufferViews[v]; if (q.byteOffset + q.byteLength > B.length) throw Error('檔案不完整，後面有一段不見了，請重新輸出或重新下載'); return B.subarray(q.byteOffset || 0, (q.byteOffset || 0) + q.byteLength); };
+  const packed = new Map(), slice = (at = 0, n) => { if (at + n > B.length) throw Error('檔案不完整，後面有一段不見了，請重新輸出或重新下載'); return B.subarray(at, at + n); };
+  const part = v => {
+    const q = G.bufferViews[v], e = q.extensions?.KHR_meshopt_compression; if (!e) return slice(q.byteOffset, q.byteLength); if (packed.has(v)) return packed.get(v);
+    if (e.filter && e.filter !== 'NONE' || !/^(ATTRIBUTES|TRIANGLES)$/.test(e.mode)) throw Error('模型用了不支援的壓縮方式，請輸出成沒有壓縮的 .glb'); const out = new Uint8Array(e.count * e.byteStride); (e.mode === 'TRIANGLES' ? decodeIndices : decodeVertices)(out, e.count, e.byteStride, slice(e.byteOffset, e.byteLength)); packed.set(v, out); return out;
+  };
   /* n rows of k figures of kind T, out of a view that may hold other things in between */
   const rows = (v, at, T, k, n) => { const b = part(v), size = T.BYTES_PER_ELEMENT * k, step = G.bufferViews[v].byteStride || size, out = new Uint8Array(size * n); if (step === size) out.set(b.subarray(at, at + size * n)); else for (let i = 0; i < n; i++) out.set(b.subarray(at + i * step, at + i * step + size), i * size); return new T(out.buffer); };
   const get = i => {

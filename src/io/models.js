@@ -1,13 +1,16 @@
 /* Fetches the 3D models. A model file is one of two kinds, told apart by how it begins, not by its name: packed by the tools of the vehicle repository, or a .glb made by check/pack.js from what a modeller handed in. */
-import { MODELS } from '../version.js';
 import { isGlb, open } from './glb.js';
+import { MADE } from './made.js';
 import { layout } from './unpack.js';
 
-/* ?v= is the edition of this one file: when it changes, only this one is fetched again (sw.js) */
-export const modelUrl = id => 'm/' + id + '.bin?v=' + (MODELS[id] || MODELS.all);
+/* What there is for each vehicle, made before the page is put online: its 3D model, itself as lines (lines.js), and the pictures on the buttons of the menus (ui/frame/thumbs.js). ?v= is the edition of this one file, taken from its content: when that changes, only this one is fetched again (sw.js) */
+const url = kind => id => `${kind}/${id}.bin?v=${MADE[kind][id]?.[1]}`; export const modelUrl = url('m'), linesUrl = url('lines'), picturesUrl = url('pics');
+/* the vehicles there are files for, and all files of one: [{ url, size }], the small ones that are shown first at the beginning. STORE: where they are kept on the device (keep.js, sw.js) */
+export const ids = Object.keys(MADE.m), goods = id => ['lines', 'm', 'pics'].filter(k => MADE[k][id]).map(k => ({ url: url(k)(id), size: MADE[k][id][0] })), STORE = 'powerband-models-10';
+const kept = async url => { try { return await self.caches?.match(url, { cacheName: STORE }); } catch (e) { } };
 /* tell: (so many bytes, of how many, or 0 when nobody knows) */
 export async function bytes(url, tell) {
-  const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); let b;
+  const r = await kept(url) || await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); let b;
   if (tell && r.body) { const all = +r.headers.get('content-length') || 0, l = [], from = r.body.getReader(); let n = 0; for (; ;) { const { done, value } = await from.read(); if (done) break; l.push(value); tell(n += value.length, Math.max(all, all && n)); } b = await new Blob(l).arrayBuffer(); } else b = await r.arrayBuffer();
   const u = new Uint8Array(b); if (u[0] !== 31 || u[1] !== 139) return b;                                     // some servers unpack it on the way
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -16,15 +19,13 @@ export async function bytes(url, tell) {
 export const about = b => { if (isGlb(b)) return open(b).G.scenes[0].extras.powerband; const { meta, look } = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, new DataView(b).getUint32(0, true)))); return { meta, look }; };
 
 /* A model, laid out as unpack.js says. A worker does it; where there is none, the page does */
-let worker, count = 0; const jobs = new Map(), traced = new Map();
+let worker, count = 0; const jobs = new Map();
 function help() {
   if (worker !== undefined) return worker; worker = null;
   try {
-    const w = new Worker(new URL('./reader.js', import.meta.url), { type: 'module' }), fail = () => { worker = null; w.terminate(); for (const [k, j] of jobs) { jobs.delete(k); if (!j.got) here(j); } };
-    w.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.done) return j.tell?.(d.done, d.all); if (d.raw) { j.got = true; j.ok(d.raw); } if (d.lines) { jobs.delete(d.id); traced.set(j.url, d.lines); if (traced.size > 12) traced.delete(traced.keys().next().value); } if (d.error) { jobs.delete(d.id); if (!j.got) j.no(Error(d.error)); } }; w.onerror = e => { e.preventDefault?.(); fail(); }; worker = w;
+    const w = new Worker(new URL('./reader.js', import.meta.url), { type: 'module' }), fail = () => { worker = null; w.terminate(); for (const [k, j] of jobs) { jobs.delete(k); here(j); } };
+    w.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.done) return j.tell?.(d.done, d.all); jobs.delete(d.id); if (d.raw) j.ok(d.raw); else j.no(Error(d.error)); }; w.onerror = e => { e.preventDefault?.(); fail(); }; worker = w;
   } catch (e) { } return worker;
 }
 const here = j => bytes(j.url, j.tell).then(layout).then(j.ok, j.no);
 export const model = (url, tell) => new Promise((ok, no) => { const j = { url, tell, ok, no }, w = help(); if (!w) return here(j); jobs.set(++count, j); w.postMessage({ id: count, url: new URL(url, document.baseURI).href }); });
-/* the vehicle as lines (lines.js), a moment after its model has been read; without a worker there are none */
-export const linesOf = url => traced.get(url);

@@ -1,3 +1,7 @@
+/* The letters: only the signs that the page uses, made by dev/fonts.py */
+@font-face{font-family:"Noto Sans TC";src:url(fonts/tc.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";src:url(fonts/num500.woff2) format("woff2");font-weight:500;font-display:swap}@font-face{font-family:"Barlow Semi Condensed";src:url(fonts/num600.woff2) format("woff2");font-weight:600;font-display:swap}@font-face{font-family:"Barlow Semi Condensed";src:url(fonts/num700.woff2) format("woff2");font-weight:700;font-display:swap}
+
 /* ---------- the design: every size, colour and movement comes from this list ----------
    t1-t6: sizes of type (notes, text and buttons, main actions and values, headings, readouts, the big gauge).  h: height of whatever can be pressed.  r1, r, r2: corners of small things, of buttons, of menus and pages
    quick: something answers a touch.  move: something opens, closes or slides.  White means chosen or the main thing to do; green and red belong to the engine and the pedals */

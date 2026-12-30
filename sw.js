@@ -1,16 +1,17 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.31.0', SHELL = 'powerband-' + VERSION, FONTS = 'powerband-fonts', CARS = 'powerband-models-10', PICS = 'powerband-pics-' + VERSION, DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.32.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
-  './', 'style.css', 'start.css', 'src/start.js', 'src/io/keep.js', 'src/io/models.js', 'src/version.js', 'src/io/glb.js', 'src/io/unpack.js',
-  'src/io/reader.js', 'src/io/lines.js', 'src/io/pwa.js', 'src/io/store.js', 'src/ui/notes.js', 'src/io/notes.js', 'src/state.js', 'src/sim/core.js',
-  'src/util.js', 'src/ui/frame/dom.js', 'src/ui/start/index.js', 'src/ui/start/neon.js', 'src/app.js', 'src/audio/host.js', 'src/audio/threads.js',
-  'src/drive.js', 'src/edit.js', 'src/audio/curves.js', 'src/io/cars.js', 'src/ui/nodata.js', 'src/ui/index.js', 'src/ui/pages/engine/index.js',
-  'src/view3d/stage.js', 'three.js', 'src/view3d/nodes.js', 'src/ui/pages/listen/index.js', 'src/ui/pages/listen/picture.js', 'src/view3d/scene.js',
-  'src/view3d/veh.js', 'src/view3d/packed.js', 'src/view3d/panel.js', 'src/view3d/screen.js', 'src/view3d/ahead.js', 'src/view3d/arrive.js',
-  'src/view3d/camera.js', 'src/view3d/math.js', 'src/view3d/lens.js', 'src/view3d/flame.js', 'src/view3d/surface.js', 'src/view3d/places/index.js',
-  'src/view3d/places/motorway.js', 'src/view3d/skies.js', 'src/view3d/places/garage.js', 'src/view3d/places/tunnel.js', 'src/view3d/post.js',
-  'src/view3d/rain.js', 'src/view3d/textures.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/frame/thumbs.js', 'src/ui/pages/listen/places.js',
+  './', 'style.css', 'start.css', 'src/start.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js', 'src/io/meshopt.js',
+  'src/io/made.js', 'src/io/unpack.js', 'src/io/reader.js', 'src/io/pwa.js', 'src/version.js', 'src/io/lines.js', 'src/io/store.js', 'src/ui/notes.js',
+  'src/io/notes.js', 'src/state.js', 'src/sim/core.js', 'src/util.js', 'src/ui/frame/dom.js', 'src/ui/start/index.js', 'src/ui/start/neon.js',
+  'src/ui/start/shots.js', 'src/app.js', 'src/audio/host.js', 'src/audio/threads.js', 'src/drive.js', 'src/edit.js', 'src/audio/curves.js',
+  'src/ui/nodata.js', 'src/ui/index.js', 'src/ui/pages/engine/index.js', 'src/view3d/stage.js', 'three.js', 'src/view3d/nodes.js',
+  'src/ui/pages/listen/index.js', 'src/ui/pages/listen/picture.js', 'src/view3d/scene.js', 'src/view3d/veh.js', 'src/view3d/packed.js',
+  'src/view3d/panel.js', 'src/view3d/screen.js', 'src/view3d/ahead.js', 'src/view3d/arrive.js', 'src/view3d/camera.js', 'src/view3d/math.js',
+  'src/view3d/lens.js', 'src/view3d/flame.js', 'src/view3d/surface.js', 'src/view3d/places/index.js', 'src/view3d/places/motorway.js',
+  'src/view3d/skies.js', 'src/view3d/places/garage.js', 'src/view3d/places/tunnel.js', 'src/view3d/post.js', 'src/view3d/rain.js',
+  'src/view3d/textures.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/frame/thumbs.js', 'src/io/pictures.js', 'src/ui/pages/listen/places.js',
   'src/ui/pages/listen/views/index.js', 'src/ui/pages/listen/views/moves/index.js', 'src/ui/pages/listen/views/moves/close.js',
   'src/ui/pages/listen/views/moves/mount.js', 'src/ui/pages/listen/views/moves/settings.js', 'src/ui/pages/listen/views/moves/drone.js',
   'src/ui/pages/listen/views/moves/flyby.js', 'src/ui/pages/listen/views/moves/run.js', 'src/ui/pages/listen/views/moves/stand.js',
@@ -21,10 +22,11 @@ const FILES = /* files */ [
   'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js', 'src/ui/settings/index.js',
   'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js',
   'src/ui/settings/crank.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/install.js',
-  'data/cars.json', 'data/notes.json', 'data/keep.json', 'manifest.webmanifest', 'icons/icon-192.png'
+  'data/cars.json', 'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2',
+  'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '第一次打開會把 94 台車、所有場景、著色器和預覽圖全部準備好，之後不靠網路；沒有更新時不用再下載；載入完點一下畫面進入，畫面由碎片拼回來';
+const NOTE = /* note */ '開場每次隨機一台車，往前開、鏡頭隨機切換，過一會換下一台，點下去看到哪台就進哪台；進度條變細，換上幽默的說明；每台車的設定各自保留；車輛檔案無損縮小三分之一，選單小圖先做好；字型放在自己的網站。這次會重新下載一次，約 77 MB';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
@@ -34,7 +36,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL); await Promise.all(got.map(([f, r]) => c.put(f, r)));
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('powerband-') && ![SHELL, FONTS, CARS, PICS].includes(k)) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('powerband-') && ![SHELL, CARS].includes(k)) await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); else say(); });      // the page decides when a new version takes over
@@ -44,15 +46,11 @@ const shell = async r => {
   if (DEV) try { return await fetch(r); } catch (e) { if (hit) return hit; throw e; }
   return hit || fetch(r);
 };
-const font = async r => {
-  const c = await caches.open(FONTS), hit = await c.match(r, { ignoreVary: true }), net = () => fetch(r).then(a => { if (a.ok) c.put(r, a.clone()); return a; });
-  if (!hit) return net(); if (new URL(r.url).hostname === 'fonts.googleapis.com') net().catch(() => { }); return hit;
-};
-/* the 3D model of a vehicle is kept from the first time it is shown; ?v= is the edition of this one model, and an older one goes when the new one is here. (The name of the store is from when all models had one number, then 10: what was kept under it is still good) */
-const model = async (r, u) => {
+/* what belongs to a vehicle (its 3D model, itself as lines, the pictures of the menus) is kept from the first time it is asked for; ?v= is the edition of this one file, and an older one goes when the new one is here. (The name of the store is from when all models had one number, then 10: what was kept under it is still good) */
+const goods = async r => {
   const c = await caches.open(CARS), hit = await c.match(r); if (hit) return hit; const a = await fetch(r); if (a.ok) c.put(r, a.clone()).then(async () => { for (const k of await c.keys(r, { ignoreSearch: true })) if (k.url !== r.url) c.delete(k); }).catch(() => { }); return a;
 };
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || r.cache === 'no-store') return;      // src/io/keep.js fetches and keeps by itself
-  if (u.origin === location.origin) e.respondWith(/\/m\/[a-z0-9]+\.bin$/.test(u.pathname) ? model(r, u) : shell(r)); else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(font(r));
+  if (u.origin === location.origin) e.respondWith(/\/(m|lines|pics)\/[a-z0-9]+\.bin$/.test(u.pathname) ? goods(r) : shell(r));
 });

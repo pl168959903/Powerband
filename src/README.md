@@ -47,7 +47,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - `node dev/files.mjs` 會檢查：架構不能引用任何畫面，畫面之間不能互相引用，視角的東西不能被外面引用。
 
 ## 加一台車
-不用改程式。在私人存放庫 `powerband-cars` 新增 `cars/<車>/`，編譯後會產生 `data/cars.json` 和 `m/<車>.bin`（步驟見它的 `cars/README.md`），發版時 `dev/release.mjs` 會在 `version.js` 的 `MODELS` 記下這台車的版次：`all` 是全部的，另外寫了代號的車用自己的，所以手機只重新下載改過的車。
+不用改程式。在私人存放庫 `powerband-cars` 新增 `cars/<車>/`，編譯後會產生 `data/cars.json` 和 `m/<車>.bin`（步驟見它的 `cars/README.md`），再執行 `node dev/lines.mjs` 和 `node dev/pics.mjs` 做出這台車的線條和選單小圖（`./one <車> save` 會自己做；只做改過的車）。`dev/files.mjs` 把每個檔的大小和版次記在 `io/made.js`，版次由內容算出來，所以手機只重新下載改過的檔。
 
 ## 模型師的檔案（`check/`）
 `m/<車>.bin` 有兩種，檔名相同，`veh.js` 看檔頭分辨：
@@ -94,27 +94,33 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 顏色都是線性的 `[紅, 綠, 藍]`，可以大於 1。
 
 ## 開場和更新
-打開網頁時的順序：`index.html` 裡的載入畫面（樣式在 `start.css`）立刻出現 → `start.js` 檢查新版 → 載入 `app.js` → 讀車輛模型 → 準備 3D 畫面 → **把之後會用到的全部備好** → 狀態條消失，閃爍「點擊畫面進入」→ 點下去：白光從車子散開，線條轉到真的鏡頭，畫面由碎片拼回來。
+打開網頁時的順序：`index.html` 裡的載入畫面（樣式在 `start.css`）立刻出現 → `start.js` 檢查新版 → 抽一台車、載入 `app.js` → 讀車輛模型 → 準備 3D 畫面 → **把之後會用到的全部備好** → 狀態條消失，閃爍「點擊畫面進入」→ 點下去：白光從車子散開，線條轉到真的鏡頭，畫面由碎片拼回來。
 
-全部備好的意思：所有場景、天氣、視角的著色器（包含別台車才用到的），選單的預覽圖，引擎頁，94 台車的模型，網頁檔案和字型。下載的東西只有第一次和更新後才要抓；著色器瀏覽器不讓網頁存，每次打開都要重做一次。
+全部備好的意思：所有場景、天氣、視角的著色器（包含別台車才用到的），引擎頁，94 台車的模型、線條和選單小圖，網頁檔案和字型。下載的東西只有第一次和更新後才要抓；著色器瀏覽器不讓網頁存，每次打開都要重做一次。
+
+中間的車每次打開都隨機（只從裝置上已經有的抽），看完兩個運鏡就換下一台；下一台的 3D 先在背後準備好（`next`），線條才換過去，所以點下去看到哪台就進哪台。運鏡也是隨機，車往前開、路面往後流。第一次打開先下載抽到的那一台，其餘的在做著色器時一起下載。
 
 | 檔案 | 內容 |
 |---|---|
-| `start.js` | 每一步叫什麼名字、小行字寫什麼。總進度依上次在這台裝置上各步花的時間分配，不會往回走。`rest` 是「全部備好」那一段 |
-| `io/keep.js`、`data/keep.json` | 把模型、字型抓到裝置上，已經有的不再抓；預覽圖也存在這裡。清單由 `dev/files.mjs` 產生 |
+| `start.js` | 每一步叫什麼名字、小行字和逗趣的那一句（`FUN`）寫什麼，抽哪台車、什麼時候換。真的用到網路才寫「下載」。總進度依上次在這台裝置上各步花的時間分配，不會往回走。`rest` 是「全部備好」那一段 |
+| `io/models.js`、`io/made.js` | 每台車三個檔的網址和版次。`made.js` 由 `dev/files.mjs` 產生，不要手改 |
+| `io/keep.js` | 把每台車的檔案抓到裝置上，已經有的不再抓 |
+| `io/lines.js`、`io/pictures.js` | 讀一台車的霓虹線條、選單小圖 |
 | `ui/start/index.js` | 載入畫面：LOGO 轉速表、兩條進度、更新內容的卡片、等人點一下、進入的轉場。它不知道在做什麼，由 `start.js` 告訴它 |
 | `ui/start/neon.js` | 後面的霓虹線框，在 worker 裡畫，所以網頁忙的時候也會動。場景可以用 `outline` 說明路上的線在哪裡（見 `places/motorway.js`） |
 | `view3d/arrive.js` | 轉場的後半：把畫好的畫面切成三角碎片，車先拼好，再來是路、路邊、天空 |
-| `io/reader.js`、`unpack.js`、`lines.js` | 讀模型的 worker、拆開檔案、從模型找出銳利的邊當線框。線框存起來，下次打開立刻有 |
+| `io/reader.js`、`unpack.js`、`meshopt.js` | 讀模型的 worker、拆開檔案、解壓縮。模型是無損壓縮（`dev/small.mjs`），解開後每個數字都和原本相同 |
 | `io/pwa.js` | `renew`：打開時檢查新版，2 秒沒有回應就先用舊的；有新版就下載、換上、重新載入一次。`watchUpdates`：之後從背景回來時再檢查，引擎開著時改用按鈕 |
-| `sw.js` | 檔案存在裝置上，下載時回報進度。車輛模型另外存，只換改過的那一台 |
+| `sw.js` | 檔案存在裝置上，下載時回報進度。車輛的檔案另外存，只換改過的那幾個 |
 | `ui/notes.js`、`data/notes.json` | 版本紀錄。資料由 `dev/files.mjs` 從 `README.md` 的表格產生，不要手改 |
 
 - 載入畫面裡會自己動的東西只能用 `transform` 和 `opacity`，或在 worker 裡畫。
 - **畫面或頁面要先準備東西時**，聽 `stock` 這個事件，放進 `{ id, name, run(tell) }`（例子在 `ui/pages/listen/picture.js` 和 `engine/index.js`）；`start.js` 不必改，只有要讓總進度更準時在 `USUAL` 加上時間。`tell` 回答 `false` 表示使用者先進去了，要停下來。`curtain` 是在等人點、不必畫；`enter` 是要進去了。
 - 別台車才用到的材質寫在 `view3d/veh.js` 的 `scraps`。多了一種材質或頂點資料，就要加進去。
+- 換了場景、光線或視角，選單小圖就要重拍：`node dev/pics.mjs check` 會比對（發版也會），不同時把它的 `SCENE` 加 1 再執行 `node dev/pics.mjs`（約 6 分鐘），所有人會重新下載 37 MB。
+- 網站出現字型檔裡沒有的字時，`dev/files.mjs` 會請你執行 `python3 dev/fonts.py`（約 5 秒）。不要改回 Google Fonts：它的字分成上百段，換版時還在抓就會卡住新版。
 - 超過 8 秒會出現「先進去」的按鈕，沒備好的照舊在用到時才準備。有車沒下載到時會說明，下次打開再繼續。
-- 檢查：`node dev/start.mjs` 把第一次、只改一台車、沒有網路三種開場走一遍；`node dev/turns.mjs all` 看有沒有哪台車還缺著色器；`node dev/update.mjs` 把更新的各種情況演一遍；`node dev/page.mjs` 最後會試「先進去」。
+- 檢查：`node dev/start.mjs` 把第一次、只改一台車、沒有網路三種開場走一遍，也看中間的車會不會換、點下去是不是那一台；`node dev/turns.mjs all` 看有沒有哪台車還缺著色器；`node dev/update.mjs` 把更新的各種情況演一遍；`node dev/page.mjs` 最後會試「先進去」。
 
 ## 先準備好才換畫面
 著色器在畫的時候才編譯，整頁會停住。所以換車、場景、時間天氣、視角時，`scene.js` 的 `prepare` 先把缺的找出來（`ahead.js` 的 `look`），每格做幾毫秒（`make`），全部好了才換；這段時間原來的畫面繼續動，上方出現小進度條。
@@ -185,7 +191,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `min`、`max`、`step`、`unit`、`value` | 滑桿的範圍、間隔、單位、預設值。`max`、`min`、`value` 可以寫成函式 `(car, at)`：`car` 有 `top` 極速、`brisk` 適合進場的車速（km/h，在 `drive.js`）；`at.place` 是場景，`at.of('d')` 是另一個設定的值。**`value` 是函式時只給畫面顯示**：使用者沒調過，`k.set` 裡就沒有它，由運鏡自己決定（例如 Flyby 的高度跟著場景和距離走） |
 | `brief` | `true`：這個值直接寫在設定的按鈕上 |
 | `key` | 存檔用的名稱，不寫就是「視角或運鏡的代號.設定的代號」。幾個運鏡共用一個設定時才寫，例如 `flyby.v0` |
-| `perCar` | `true`：換車就回到預設值 |
+| `perCar` | `true`：每台車各記一個值，換車時換成那台車自己的，沒改過就是預設值 |
 | `get()`、`set(v)`、`when()` | 值不是存在視角的設定裡時自己讀寫；什麼時候出現 |
 
 設定的值由外面傳進鏡頭（`k.set`），鏡頭自己不讀狀態。
@@ -234,7 +240,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 
 ## 樣式和動畫
 - `style.css` 最上面是一張表：六種字級、三種圓角、顏色、按鈕高度、兩種動畫時間。其他地方只用這些變數，不寫新的數字。
-- 共用元件在 `ui/frame/dom.js`：`seg` 一排選項（白色底會滑過去，太長可以左右滑）、`tabs`、`slider`、`choice`、`icon`（圖形畫在 `index.html` 最上面）。`ui/frame/thumbs.js` 的 `strip` 是有預覽小圖的選項，圖由 3D 場景拍：開場時把目前這台車的全部拍好、存在裝置上；換車後在背後一張一張補。
+- 共用元件在 `ui/frame/dom.js`：`seg` 一排選項（白色底會滑過去，太長可以左右滑）、`tabs`、`slider`、`choice`、`icon`（圖形畫在 `index.html` 最上面）。`ui/frame/thumbs.js` 的 `strip` 是有預覽小圖的選項，圖是發版前用 3D 場景拍好的（`dev/pics.mjs`），跟著車子一起下載。
 - 開關的動畫寫在樣式表（`@starting-style`、`allow-discrete`），程式只管 `hidden`。舊瀏覽器沒有動畫，功能一樣。使用者的裝置設定「減少動態效果」時全部關掉。
 
 ## 事件
