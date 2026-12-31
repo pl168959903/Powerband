@@ -1,6 +1,7 @@
 /* All places, in the order in which the page offers them. A new one is a file in this folder and a line here; what goes into the file is in src/README.md. */
 import motorway from './motorway.js';
 import garage from './garage.js';
+import sea from './sea.js';
 import tunnel from './tunnel.js';
 import viaduct from './viaduct.js';
-export const PLACES = [motorway, viaduct, garage, tunnel];
+export const PLACES = [motorway, viaduct, sea, garage, tunnel];
