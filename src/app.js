@@ -5,6 +5,7 @@ import { firstPaint, loadCar, restore } from './edit.js';
 import { vehicles } from './io/cars.js';
 import { read, whenReady } from './io/store.js';
 import { S, begin, byId, emit, on } from './state.js';
+import { calm, moves } from './util.js';
 import { VERSION } from './version.js';
 
 import nodata from './ui/nodata.js';
@@ -22,6 +23,7 @@ import { PLACES } from './view3d/places/index.js';
 /* What stands on every page. They hear of an event in this order: the frame with all its pages first, because the page 引擎 turns the crank that the settings show; settings before install, whose button it holds. A new page or view does not come here: see ui/frame/tree.js */
 const PANELS = [frame(tree), deck, menus, settings, picker, install, meter];
 
+const motion = was => { moves(S.look.move); if (calm !== was) S.still = calm; }; on('look', () => motion(calm));      // still: the drawn engine stands as well
 let last = performance.now(), tSlow = 0, tScope = 0, due = 0, beat = 0; const gaps = [];
 /* how many pictures a second the browser gives at best: from the shorter ones of the last gaps between two of them. It only goes up, until the page has been away */
 function measure(now) { const d = now - beat; beat = now; if (d > 2 && d < 60) gaps.push(d); if (gaps.length < 60) return; gaps.sort((a, b) => a - b); const hz = 1e3 / (gaps.slice(6, 30).reduce((a, b) => a + b) / 24); gaps.length = 0; if (hz > S.hz || S.hz === 60) S.hz = hz; }
@@ -37,7 +39,7 @@ function loop(now) {
 export default id => vehicles.then(({ cars, first }) => new Promise(ok => {
   begin(cars, first, PLACES, SHOTS); beginSound(); for (const panel of PANELS) panel();
   whenReady(d => {
-    restore(read(d, byId), id); if (S.gfx !== 'off') { S.view = 'listen'; emit('view'); } for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
+    restore(read(d, byId), id); motion(); if (S.gfx !== 'off') { S.view = 'listen'; emit('view'); } for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
     firstPaint(); last = performance.now(); requestAnimationFrame(loop); ok({ S, on, emit, loadCar });
   });
   const ro = new ResizeObserver(() => { emit('resize'); emit('refresh'); }); for (const id of ['view', 'charts', 'scope', 'revTicks']) ro.observe(document.getElementById(id));

@@ -22,6 +22,7 @@ export const TABS = [['game', '遊戲'], ['look', '畫面'], ['sound', '聲音',
 export const SECTIONS = [
   { id: 'drive', tab: 'game', name: '駕駛', now: c => `${c.cvt ? '無段' : named(F.DRIVE, 'auto', S.auto)}，${named(F.DRIVE, 'latch', S.latch)}`, rows: F.DRIVE, of: 'app', open: true },
   { id: 'units', tab: 'game', name: '顯示', now: () => named(F.UNITS, 'unit', S.unit), rows: F.UNITS, of: 'app', open: true },
+  { id: 'motion', tab: 'look', name: '動畫', now: () => named(F.MOTION, 'move', S.look.move), rows: F.MOTION, of: 'look', open: true },      // only there where the device asks for less movement
   { id: 'quality', tab: 'look', name: '畫質', now: () => named(F.QUALITY, 'gfx', S.gfx), rows: F.QUALITY, of: 'app', open: true },
   { id: 'rate', tab: 'look', name: '幀率', part: rate, rows: F.RATE, of: 'look', open: true },
   { id: 'effects', tab: 'look', name: '特效', now: () => S.gfx === 'off' ? '3D 已關閉' : `${F.EFFECTS.filter(q => S.look[q.key]).length}／${F.EFFECTS.length} 開啟`, rows: F.EFFECTS, of: 'look', open: true },

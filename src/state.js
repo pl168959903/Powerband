@@ -2,12 +2,12 @@
    Any part may read S. Only the layers below ui/ and the one panel that owns a setting write to it, and whoever does says so with an event.
    No part changes a variable of another part. The events are listed in README.md beside this file. */
 import { Core } from './sim/core.js';
-import { calm, copy, touch } from './util.js';
+import { copy, touch } from './util.js';
 
 export const S = {
   cars: [], places: [], cams: [], first: '',          // what there is to choose from
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
-  look: { fps: 60, show: false, blur: true, focus: true, light: true }, hz: 60,      // the picture: at most so many a second (MOST: as many as there can be), whether their number is shown, streaks of what moves, depth of field, reflections and shade in corners. hz: how many the browser gives at best, measured in app.js
+  look: { fps: 60, show: false, blur: true, focus: true, light: true, move: false }, hz: 60,      // the picture: at most so many a second (MOST: as many as there can be), whether their number is shown, streaks of what moves, depth of field, reflections and shade in corners, and whether all moves even though the device asks for less of it (util.js). hz: how many the browser gives at best, measured in app.js
   latch: false,                                       // the throttle stays where it is let go
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },
@@ -18,7 +18,7 @@ export const S = {
   snap: null, trace: null,                            // the last report of the engine, and the pressure in cylinder 1
   curve: [], pull: [],                                // the calculated curve, and the one just being driven
   dash: null, linePass: null,                         // a run past the listener, and how it crossed the line
-  spd: 60, still: calm, visPhi: 0, whirl: false       // the drawn engine: slowed down so many times, frozen, its angle, too fast to read
+  spd: 60, still: false, visPhi: 0, whirl: false       // the drawn engine: slowed down so many times, frozen, its angle, too fast to read
 };
 export const MOST = 999;
 const ears = {};

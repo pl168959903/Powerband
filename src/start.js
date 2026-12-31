@@ -7,10 +7,11 @@ import { arrived, renew, settle } from './io/pwa.js';
 import { keepNote, known, note } from './io/store.js';
 import { latest } from './ui/notes.js';
 import { begin } from './ui/start/index.js';
+import { moves } from './util.js';
 import { VERSION } from './version.js';
 
 const came = arrived(), was = note(), kept = known(), first = !kept, flat = kept?.gfx === 'off', took = {}, T0 = performance.now(), any = l => l[Math.random() * l.length | 0], wait = ms => new Promise(ok => setTimeout(ok, ms)); let run = null, over = false, there = false;
-const ui = begin({ version: VERSION, road: was.road, share: came?.share, quiet, stands: id => { calmed(); another(id); }, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
+moves(kept?.look?.move); const ui = begin({ version: VERSION, road: was.road, share: came?.share, quiet, stands: id => { calmed(); another(id); }, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
 /* a line to smile at for each step, one of them each time */
 const FUN = {
   check: ['問一下原廠有沒有新料號', '翻一下保養手冊'], load: ['新零件到貨，正在簽收', '這次真的有改，不是只換貼紙'], swap: ['換裝中，扳手先借我'], code: ['找鑰匙中，剛剛明明在口袋', '暖機中，請勿直接拉轉'], first: ['第一台車正在下拖車', '交車中，鑰匙先給你'], read: ['把車從車庫倒出來', '掀開車罩，先擦一下灰塵'], sky: ['清空路面，請其他用路人先讓讓', '正在喬太陽的角度'], make: ['烤漆上第三層，不要摸', '打蠟中，師傅說要順時針'],

@@ -234,6 +234,6 @@ dialog{margin:auto;width:min(620px,92vw);height:min(760px,88vh);border:1px solid
 @media(max-width:380px),(orientation:landscape) and (max-height:500px) and (max-width:780px){.kit{gap:6px}.kit>.glass:first-of-type{padding:0 12px}.kit>.glass:first-of-type .turn{display:none}.acts .primary{min-width:72px}}
 @media(orientation:landscape) and (max-height:500px) and (max-width:700px){.kit{gap:4px}.kit>.glass.glass:first-of-type{width:var(--h);padding:0}.kit>.glass:first-of-type span{display:none}.acts .primary{min-width:60px;padding:0 8px}}
 @media(max-width:380px){#real td{font-size:var(--t1)}#laySeg button{padding:0 3px;font-size:var(--t1)}.row{column-gap:10px}}
-/* whoever has asked the device for less movement gets none */
-@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
+/* whoever has asked the device for less movement gets none, unless the settings say otherwise (util.js: moves) */
+@media(prefers-reduced-motion:reduce){:root:not(.moves),:root:not(.moves) *,:root:not(.moves) ::before,:root:not(.moves) ::after,:root:not(.moves) ::backdrop{transition:none!important;animation:none!important}}
 #noData{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:14px;margin:0;padding:20px;background:#000;text-align:center}
