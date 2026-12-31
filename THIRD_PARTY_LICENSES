@@ -48,6 +48,17 @@ carry no maker's name or mark.
 
 ------------------------------------------------------------------------
 
+Nissan GT-R R35 (m/gtr.bin)
+
+Made for this project. The outer shape was first generated with Tripo
+(https://www.tripo3d.ai/) after four photographs, and then cut, fitted to the
+real dimensions and coloured here. Wheels, brakes, lamps, grilles, exhausts and
+the whole cabin were made here. It carries no maker's name or mark. Nissan and
+GT-R are trade marks of their owner, who has no part in this project.
+
+
+------------------------------------------------------------------------
+
 Fonts (fonts/)
 
 The files are cut down by dev/fonts.py to the signs that this site uses.
