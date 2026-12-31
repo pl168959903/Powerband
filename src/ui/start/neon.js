@@ -6,6 +6,7 @@ import { SHOTS, between, camera, matrix, parts } from './shots.js';
 /* the colours by night, and on white: 0 cyan, 1 pink, 2 white, 3 amber, 4 lamps */
 const NIGHT = [[25, 227, 255], [255, 46, 136], [234, 252, 255], [255, 214, 74], [255, 240, 214]], DAY = [[10, 112, 150], [120, 160, 184], [90, 130, 150], [120, 160, 184], [90, 130, 150]], colours = e => NIGHT.map((c, i) => c.map((x, j) => Math.round(x + (DAY[i][j] - x) * e)).join());
 const ROAD = { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } };
+const BARE = { solid: [], dashed: [], centre: [], rails: [] };      // a road need not have all of these; and what the device has kept from an older version may lack some
 const LAST = 640, OUT = 620, IN = 980, FLASH = 200, WHIP = 140, OFF = 300;      // ms: from the tap to the picture, coming apart, coming together, the light when it stands, half of a whip pan, how long a camera that has waited needs to get going
 const SLOW = 90, ACTS = ['calm', 'move', 'punch'], TURN = 30;      // SLOW: ms between two pictures from which on they are few. The kinds of shots that each vehicle is seen in, one after the other; a cut that turns less than so many degrees around it looks like a mistake
 const NONE = { L: 4.4, T: 1.3, axle: 1.25, R: .33, box: { lo: [-2.2, 0, -.9], hi: [2.2, 1.3, .9] } };
@@ -29,7 +30,7 @@ export function neon(me) {
   const say = m => me.postMessage(m), tick = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0], rail = () => road.rails?.find(([z]) => z > 4 && z < 9)?.[0], scene = (name, rear) => { const q = car ? { ...car, axle: car.wheels[rear ? 1 : 0][2], R: car.wheels[0][3] } : NONE; return { ...q, B: q.box.hi[2], s: SHOTS[name].side || side, wide: zone.w > zone.h, rail: rail() }; };
   me.onmessage = ({ data: d }) => {
     if (d.cv) { cv = d.cv; g = cv.getContext('2d'); calm = d.calm; tick(draw); } if (d.size) { [W, H, k] = d.size; cv.width = W * k; cv.height = H * k; halo = null; } if (d.zone) { room = d.zone; zone ||= { ...room }; }
-    if (d.road) road = d.road; if (d.p !== undefined) goal = d.p; if (d.car && !stay) next = vehicle(d.car); if (d.free && leave) leave = 2; if (d.stay && !stay) { stay = true; if (state === 'whole') next = null; if (state === 'whole' || state === 'none' && !next) say({ stays: true }); } if (d.end) to ||= d.end; if (d.stop) live = false;
+    if (d.road) road = { ...BARE, ...d.road }; if (d.p !== undefined) goal = d.p; if (d.car && !stay) next = vehicle(d.car); if (d.free && leave) leave = 2; if (d.stay && !stay) { stay = true; if (state === 'whole') next = null; if (state === 'whole' || state === 'none' && !next) say({ stays: true }); } if (d.end) to ||= d.end; if (d.stop) live = false;
   };
   /* the next shot. Those of a kind come in turn, shuffled like cards, and none that would look nearly the same way as the one before. After a move the camera is flung over to it */
   const cards = {}, bearing = eye => Math.hypot(eye[0], eye[2]) < eye[1] * .2 ? null : Math.atan2(eye[2], eye[0]) * 180 / Math.PI, apart = (a, b) => a === null || b === null || Math.abs(((a - b) % 360 + 540) % 360 - 180) >= TURN;
