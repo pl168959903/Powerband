@@ -27,6 +27,13 @@ export function ahead(R) {
     },
     /* when all that was made so far is ready to be used */
     settled: () => Promise.all(wait.splice(0)),
+    /* all that f draws, bit by bit, so that nothing has to wait when it draws in earnest. What only shows once something else is there is found by looking again. good(): whether it is still wanted */
+    async all(f, good = () => true) {
+      for (let round = 0; round < 5 && good(); round++) {
+        const was = fresh, todo = this.look(f); while (todo.length) { const until = performance.now() + 8; do this.make(todo.shift()); while (todo.length && performance.now() < until); await new Promise(ok => setTimeout(ok)); if (!good()) return; }
+        await this.settled(); if (fresh === was) return;
+      }
+    },
     /* how many shaders have been made since the start */
     get made() { return fresh; },
     /* those that were missing when a picture was drawn: what the look ahead did not find */

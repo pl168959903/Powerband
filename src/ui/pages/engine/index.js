@@ -18,7 +18,7 @@ export default {
   boot() {
     on('built', () => { if (stage) stage.build(S.cfg); dirty = true; }); for (const e of ['view', 'resize']) on(e, () => dirty = true);
     on('boot', async () => { stage = await (made = createStage($('gl'), $('cylLabels'))); $('noGl').hidden = !!stage; if (stage && S.cfg) stage.build(S.cfg); dirty = true; });
-    on('stock', l => { l.push({ id: 'engine', name: '準備引擎剖視圖', run: async tell => { await tell(0, '', S.preset.name); if (!await made) return; await new Promise(ok => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 2500); }); /* first the start screen has to show that */ stage.warm(S.visPhi, sim); dirty = true; } }); });
+    on('stock', l => { l.push({ id: 'engine', name: '準備引擎剖視圖', run: async tell => { await tell(0, '', S.preset.name); if (!await made) return; await new Promise(ok => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 2500); }); /* first the start screen has to show that */ await stage.warm(S.visPhi, sim); dirty = true; } }); });
     let shown = '';
     on('frame', (s, dt) => {
       const turns = !S.still && s.rpm > 20, rate = turns ? s.rpm * 6 / S.spd * sim.q : 0; S.whirl = rate > QUIET;      // whirl: too fast for the angle read-outs to be of use

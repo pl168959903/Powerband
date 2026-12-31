@@ -127,6 +127,8 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `ui/notes.js`、`data/notes.json` | 版本紀錄。資料由 `dev/files.mjs` 從 `README.md` 的表格產生，不要手改 |
 
 - 載入畫面裡會自己動的東西只能用 `transform` 和 `opacity`，或在 worker 裡畫。
+- **就算這樣，顯示卡被佔住時，畫面上所有會動的東西還是一起停**（使用者 2026-12-31 回報電腦跑進度條時很卡）。最會佔住的是「畫的時候才做的著色器」，所以開場時：先用 `ahead.js` 把要用的做好再畫（`look`、`make`、`settled`；一次做完一段用 `all`）；選單的預覽圖等「編譯其他場景」做完才拍（`picture.js` 的 `made`、`portraits`）。`dev/start.mjs` 會數有幾個是畫的時候才做的。
+- 霓虹線條的畫布最多約 210 萬點（`neon.js` 的 `DOTS`）：大視窗、細緻的螢幕照原尺寸畫，一張要三倍時間，看起來幾乎一樣。
 - 進度條和指針用 `ui/start/glide.js`：像有重量的指針一樣加速、減速，不跳、不倒退；沒有新進度時照剛才的速度慢慢走，最多領先一步。整段移動一次交給瀏覽器，網頁忙著編譯時也不會停。
 - **畫面或頁面要先準備東西時**，聽 `stock` 這個事件，放進 `{ id, name, run(tell) }`（例子在 `ui/pages/listen/picture.js` 和 `engine/index.js`）；`start.js` 不必改，只有要讓總進度更準時在 `USUAL` 加上時間。`curtain` 是在等人點、不必畫；`enter` 是要進去了。
 - 別台車才用到的材質寫在 `view3d/veh.js` 的 `scraps`。多了一種材質或頂點資料，就要加進去。

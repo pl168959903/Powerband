@@ -43,8 +43,14 @@ export default function () {
      curtain: true while nobody can see the picture, so none is drawn. next: another vehicle may be the one to go in with; o.ready resolves when it could be shown at once, o.keep is to stay as ready as it is. enter: the way in begins; who can says where the camera stands (lens) and lets the picture come together (go) */
   const where = q => { const p = S.places.find(p => p.id === q.place); return [p.name, ...(p.settings || []).filter(s => s.options).map(s => s.options.find(o => o[0] === q.air[s.id])[1])].join('・'); }, up = () => scene3 && !noScene && scene3.ready() && app.classList.contains('scene');
   const at3 = () => ({ place: S.env, air: airOf(), seat: S.cam });
-  on('stock', l => { if (up()) l.push({ id: 'all', name: '編譯其他場景', run: tell => scene3.stock(every(S.places, S.cams), q => tell(q.part, `${q.done}／${q.all} 組`, q.q ? where(q.q) : '其他車輛的材質')) }, { id: 'pics', name: '渲染預覽圖', run: tell => pre.ahead(scene3, S.preset.id, (n, all) => all && tell(n / all, `${n}／${all} 張`, S.preset.name)) }); });
-  on('next', o => { if (up()) o.ready = scene3.spare(o.id, at3(), o.keep).then(async ok => { if (ok) await pre.ahead(scene3, o.id); return ok; }); }); on('entered', () => { if (scene3) scene3.spare(); });
+  on('stock', l => { if (up()) l.push({ id: 'all', name: '編譯其他場景', run: tell => scene3.stock(every(S.places, S.cams), q => tell(q.part, `${q.done}／${q.all} 組`, q.q ? where(q.q) : '其他車輛的材質')).finally(() => made = true) }, { id: 'pics', name: '渲染預覽圖', run: portraits }); });
+  /* No picture for a button before all shaders are there (made): what it lacks would have to be made at once, and that holds up the graphics chip for everything on the screen, for seconds on a computer (reported 2026-12-31). came: the vehicles that were shown until then; theirs are taken together with those of the one in use */
+  let made = false, came = []; on('next', o => { if (!up()) return; came = made ? came.filter(id => id === o.keep) : [o.keep, o.id]; o.ready = scene3.spare(o.id, at3(), o.keep).then(async ok => { if (ok && made) await pre.ahead(scene3, o.id); return ok; }); });
+  async function portraits(tell) {
+    const did = new Set(), l = () => [...new Set([S.preset.id, ...came.filter(Boolean)])];
+    for (let id; id = l().find(id => !did.has(id));) { const n0 = did.size, of = n0 + l().filter(id => !did.has(id)).length, { name } = S.cars.find(c => c.id === id); did.add(id); await pre.ahead(scene3, id, (n, all) => all && tell((n0 + n / all) / of, `${n}／${all} 張`, name)); }
+  }
+  on('entered', () => { if (scene3) scene3.spare(); });
   on('curtain', v => { still = v; tBox = 0; }); on('enter', o => { still = false; tBox = 0; if (calm || !up() || S.view !== 'listen') return; scene3.arrive(); o.go = () => scene3.arrive(true); o.lens = () => { const b = sceneCv.getBoundingClientRect(); return { ...scene3.lens(), road: at.place.outline, box: { x: b.left, y: b.top, w: b.width, h: b.height }, W: innerWidth, H: innerHeight }; }; });
   /* the pictures of all vehicles, for whoever asks (ui/settings/previews.js). No picture of the scene is drawn meanwhile */
   on('prerender', o => {

@@ -3,6 +3,7 @@
 import * as T from '../../three.js';
 import { Fn, output, screenUV, uniform, vec4 } from '../../three.js';
 import { Core } from '../sim/core.js';
+import { ahead } from './ahead.js';
 import { drawn, film as curve, sheet, shown } from './nodes.js';
 
 export const QUIET = 2160;      // degrees a second: above this every cylinder fires more than three times a second, too fast to read stroke by stroke
@@ -10,13 +11,13 @@ export const QUIET = 2160;      // degrees a second: above this every cylinder f
 export async function createStage(canvas, labelBox, o = {}) {
   let renderer; try { renderer = new T.WebGPURenderer({ canvas, antialias: false, alpha: true, forceWebGL: !!o.webgl }); await renderer.init(); } catch (e) { return null; }
   renderer.autoClear = false; renderer.setClearColor(0, 0); renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.toneMapping = T.NoToneMapping;
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .1, 200), D = Math.PI / 180;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .1, 200), D = Math.PI / 180, early = ahead(renderer);
 
   /* studio light: a pale blue room with a few bright panels, baked into a reflection map */
   { const env = new T.Scene(); env.background = new T.Color(.548, .622, .786);
     const panel = (x, y, z, w, h, c) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicNodeMaterial({ color: c, side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
     panel(1, 9, 2, 9, 4, 0xffffff); panel(9, 3, 4, 2, 9, 0xfffaf2); panel(-9, 2, 5, 1.6, 9, 0xe9ecef); panel(0, -8, 0, 14, 14, 0x121417); panel(0, 3, -10, 14, 2, 0xb8bcc2); panel(3, 1, 10, 1.4, 7, 0xaeb2b8);
-    const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .03).texture; pm.dispose(); }
+    const pm = new T.PMREMGenerator(renderer), bake = () => pm.fromScene(env, .03); await early.all(() => bake().dispose()); scene.environment = bake().texture; pm.dispose(); }
   const sun = new T.DirectionalLight(0xffffff, 1.4 * Math.PI); sun.position.set(5, 9, 7); scene.add(sun);
 
   /* every material gives its colour as the screen wants it, so what is see-through mixes as it always has */
@@ -233,5 +234,5 @@ export async function createStage(canvas, labelBox, o = {}) {
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => drag = null);
   return { build, frame, moving: () => !!drag, positions: () => budget,
     /* behind the start screen, while the canvas has no size yet: small pictures at rest and in fast motion, so that every shader is there when the page is opened */
-    warm(phi, core) { if (canvas.clientWidth) return; for (const [span, rate] of [[0, 0], [90, 5400], [90, 5400]]) frame(phi, core, 0, span, rate, 64); } };
+    async warm(phi, core) { if (canvas.clientWidth) return; const mine = root, all = () => { for (const [span, rate] of [[0, 0], [90, 5400], [90, 5400]]) frame(phi, core, 0, span, rate, 64); }; await early.all(all, () => root === mine && !canvas.clientWidth); if (!canvas.clientWidth) all(); } };
 }
