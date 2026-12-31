@@ -10,8 +10,8 @@ export function show(id = '', by) {
   for (const p of document.querySelectorAll('.pop')) p.hidden = p.id !== id; if (from) from.setAttribute('aria-expanded', false); if (!id) { leave(); if (inside && from) from.focus({ preventScroll: true }); from = null; return; }
   from = by; from.setAttribute('aria-expanded', true); enter(); place();
 }
-/* the open menu, right at its button: also when it has become smaller or larger (fold.js) */
-export function place() {
+/* the open menu, right at its button */
+function place() {
   if (!open) return; const p = $(open), box = p.offsetParent.getBoundingClientRect(), b = from.getBoundingClientRect(), w = p.offsetWidth, left = clamp((b.left + b.right > innerWidth ? b.right - w : b.left) - box.left, 0, Math.max(0, box.width - w));      // in line with the outer side of its button
   p.style.left = left + 'px'; p.style.setProperty('--from', b.left - box.left + b.width / 2 - left + 'px');      // --from: it grows out of the middle of its button
 }
