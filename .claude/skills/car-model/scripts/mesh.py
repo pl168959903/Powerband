@@ -56,8 +56,9 @@ def pic(w,view,box,px,out,lab=None,col=None,sel=None,grid=50,mode='shape',ss=1):
     if flip and view!='下': im=im.transpose(Image.FLIP_LEFT_RIGHT)
     D=ImageDraw.Draw(im)
     if grid:
-        for g in range(int(np.ceil(box[0]/100))*100,int(box[1])+1,100): x=(g-box[0])/px; x=WW-x if flip and view!='下' else x; D.text((x+2,1),str(g),fill=(200,60,0),font=f)
-        for g in range(int(np.ceil(box[2]/100))*100,int(box[3])+1,100): D.text((1,(box[3]-g)/px+1),str(g),fill=(0,60,200),font=f)
+        step=100 if grid>=50 or min(box[1]-box[0],box[3]-box[2])>400 else 50 if min(box[1]-box[0],box[3]-box[2])>200 else 20
+        for g in range(int(np.ceil(box[0]/step))*step,int(box[1])+1,step): x=(g-box[0])/px; x=WW-x if flip and view!='下' else x; D.text((x+2,1),str(g),fill=(200,60,0),font=f)
+        for g in range(int(np.ceil(box[2]/step))*step,int(box[3])+1,step): D.text((1,(box[3]-g)/px+1),str(g),fill=(0,60,200),font=f)
     if out: im.save(out)
     return im,I
 def tile(ims,out,cols=2):
@@ -71,6 +72,55 @@ def whole(src,length,out='whole.npz',front='+z'):
     for p in M.parts: P.append(p['P']); F.append(p['F']+o); o+=len(p['P']); S.append(np.full(len(p['F']),p['i'],np.int16)); C.append(M.colours(p).astype(np.uint8))
     P,F,S,C=map(np.concatenate,(P,F,S,C)); _,i,w=np.unique(np.round(P/1e-2).astype(np.int64),axis=0,return_index=True,return_inverse=True); F=w.ravel()[F]; k=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]); np.savez(out,V=P[i],F=F[k],S=S[k],C=C[k],part=np.array([str(p['name']) for p in M.parts]))
 from scipy.sparse.csgraph import dijkstra
+def turned(w,az,el=0):
+    """從斜的方向看：az 0＝車頭、90＝右、180＝車尾、-90＝左，el 往上抬幾度。回傳轉過的車，用「右」去看：橫＝畫面右、直＝畫面上"""
+    a,e=np.radians(az),np.radians(el); d=np.array([np.cos(a)*np.cos(e),np.sin(e),np.sin(a)*np.cos(e)]); r=np.cross([0,1.,0],d); r/=np.linalg.norm(r); R=np.stack([r,np.cross(d,r),d],1); q=object.__new__(W); q.V,q.X,q.N,q.NS=w.V@R,w.X@R,w.N@R,w.NS@R; q.F,q.S,q.C,q.part=w.F,w.S,w.C,w.part; return q
+def spline(P,closed=True,step=1.,corner=35):
+    """經過這些點的線，每 step 公釐一點；轉角超過 corner 度的點保持尖角"""
+    P=np.array(P,float); n=len(P); D=np.roll(P,-1,0)-P; l=np.linalg.norm(D,axis=1)+1e-9; u=D/l[:,None]; b=np.roll(u,1,0); sharp=np.degrees(np.arccos(np.clip((u*b).sum(1),-1,1)))>corner
+    if not closed: sharp[[0,-1]]=True
+    m=(np.roll(D,1,0)+D)/(np.roll(l,1)+l)[:,None]; q=[]
+    for i in range(n if closed else n-1):
+        j=(i+1)%n; a=u[i] if sharp[i] else m[i]; c=u[i] if sharp[j] else m[j]; k=max(1,int(np.ceil(l[i]/step))); t=np.arange(k)[:,None]/k; q.append((2*t**3-3*t**2+1)*P[i]+(t**3-2*t**2+t)*l[i]*a+(3*t**2-2*t**3)*P[j]+(t**3-t**2)*l[i]*c)
+    if not closed: q.append(P[-1:])
+    return np.concatenate(q)
+def snap(w,view,P,reach,closed=True,px=1.,ds=3.):
+    """把線吸到旁邊 reach 公釐內的折線或板縫（法線變化最大的地方），線本身保持順"""
+    from scipy import ndimage as nd
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[P,P[:1]] if closed else P,axis=0),axis=1))]; n=max(8,int(s[-1]/ds)); Q=np.r_[P,P[:1]] if closed else P; g=np.arange(n)*s[-1]/n if closed else np.linspace(0,s[-1],n); q=np.stack([np.interp(g,s,Q[:,c]) for c in (0,1)],1); m='wrap' if closed else 'nearest'; T=nd.gaussian_filter1d(q,1.2,axis=0,mode=m); T=(np.roll(T,-1,0)-np.roll(T,1,0)) if closed else np.gradient(T,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]+1e-9; N=np.c_[-T[:,1],T[:,0]]
+    e=reach+6; b=(q[:,0].min()-e,q[:,0].max()+e,q[:,1].min()-e,q[:,1].max()+e); I,Z=cast(w,view,b,px); A=np.where((I>=0)[...,None],w.NS[np.maximum(I,0)],0.); G=np.zeros(I.shape)
+    for c in range(3): a=nd.gaussian_filter(A[...,c],1.); G+=nd.sobel(a,0)**2+nd.sobel(a,1)**2
+    G=np.minimum(np.sqrt(G)/8/.12,1); o=np.arange(-reach,reach+.1); x=(q[:,None]+o[None,:,None]*N[:,None]); E=nd.map_coordinates(G,[((b[3]-x[...,1])/px-.5).ravel(),((x[...,0]-b[0])/px-.5).ravel()],order=1,mode='nearest').reshape(n,-1); U=1-E+.12*(o/reach)**2
+    if closed: U=np.r_[U,U]
+    C=U[0]; back=[]; sh=np.arange(-2,3); K=len(o)
+    for i in range(1,len(U)): M=np.stack([np.where((np.arange(K)-j>=0)&(np.arange(K)-j<K),np.roll(C,j)+.07*j*j,1e9) for j in sh]); k=M.argmin(0); back.append(np.arange(K)-sh[k]); C=M.min(0)+U[i]
+    k=int(C.argmin()); r=[k]
+    for a in back[::-1]: k=int(a[k]); r.append(k)
+    r=o[np.array(r[::-1])]; r=np.r_[r[n:n+n//2],r[n//2:n]] if closed else r; r=nd.gaussian_filter1d(r,1.,mode=m); hit=float(np.mean(nd.map_coordinates(G,[((b[3]-(q+r[:,None]*N)[:,1])/px-.5),(((q+r[:,None]*N)[:,0]-b[0])/px-.5)],order=1,mode='nearest')>.35)); return q+r[:,None]*N,hit
+def nearline(q,P):
+    """點到封閉折線的距離，裡面是負的"""
+    from scipy.spatial import cKDTree; from matplotlib.path import Path as MP
+    A,B=P,np.roll(P,-1,0); k=max(1,int(np.ceil(np.linalg.norm(B-A,axis=1).max()/2))); M=np.concatenate([A+(B-A)*i/k for i in range(k)]); _,i=cKDTree(M).query(q); i%=len(P); d=np.full(len(q),1e9)
+    for j in (i-1,i,(i+1)%len(P)): a,b=A[j],B[j]; v=b-a; t=np.clip(((q-a)*v).sum(1)/((v*v).sum(1)+1e-12),0,1); d=np.minimum(d,np.linalg.norm(a+t[:,None]*v-q,axis=1))
+    return np.where(MP(P).contains_points(q),-d,d)
+def split(F,c,ab,new):
+    """把這些邊（ab 兩端的點，中間的新點編號 new）切開，c 是可能用到這些邊的面。直接改 F，回傳 新增的面、各來自哪一面、動到的面"""
+    n=int(max(F[c].max(),ab.max()))+1; ab=np.sort(ab,1); k=ab[:,0].astype(np.int64)*n+ab[:,1]; o=np.argsort(k); k=k[o]; new=new[o]; f=F[c].copy(); m=np.full((len(c),3),-1)
+    for e in range(3): a,b=f[:,e],f[:,(e+1)%3]; q=np.minimum(a,b).astype(np.int64)*n+np.maximum(a,b); j=np.minimum(np.searchsorted(k,q),len(k)-1); m[:,e]=np.where(k[j]==q,new[j],-1)
+    add=[]; par=[]; cnt=(m>=0).sum(1); st=lambda *x:np.stack(x,1)
+    def out(i,*tr):
+        F[c[i]]=tr[0]
+        for x in tr[1:]: add.append(x); par.append(c[i])
+    for e in range(3):
+        a,b,d=e,(e+1)%3,(e+2)%3; i=np.nonzero((cnt==1)&(m[:,a]>=0))[0]; A,B,D,M=f[i,a],f[i,b],f[i,d],m[i,a]; out(i,st(A,M,D),st(M,B,D)); i=np.nonzero((cnt==2)&(m[:,d]<0))[0]; A,B,D,M,Q=f[i,a],f[i,b],f[i,d],m[i,a],m[i,b]; out(i,st(M,B,Q),st(A,M,Q),st(A,Q,D))
+    i=np.nonzero(cnt==3)[0]; A,B,D=f[i].T; M,Q,R=m[i].T; out(i,st(M,Q,R),st(A,M,R),st(M,B,Q),st(R,Q,D)); return np.concatenate(add),np.concatenate(par),c[cnt>0]
+class Grow:
+    """會一直變長的陣列，先留好空位"""
+    def __init__(s,x,more): s.d=np.empty((len(x)+more,*x.shape[1:]),x.dtype); s.d[:len(x)]=x; s.n=len(x)
+    def add(s,x):
+        if s.n+len(x)>len(s.d): s.d=np.concatenate([s.d[:s.n],np.empty((len(x)+len(s.d)//4,*s.d.shape[1:]),s.d.dtype)])
+        s.d[s.n:s.n+len(x)]=x; s.n+=len(x)
+    a=property(lambda s:s.d[:s.n])
 LAB=['?']
 def lid(n):
     if n not in LAB: LAB.append(n)
@@ -124,8 +174,89 @@ class Cut:
     選面：parts(原零件編號…)、named(原零件名稱裡的字…)、has(名稱…)、area(方向,多邊形)、around(x,y) 回傳離軸心多遠、along(點,方向) 回傳沿管子的位置和離中心多遠
     分面：grow 種子長到板縫；two 照亮度或顏色分成兩種；tube 沿中心線找管子；bolts 自己找螺絲；tidy 併碎塊；put 直接指定"""
     def __init__(s,w):
-        s.w=w; s.X,s.NS,s.N,s.S,s.A=w.X,w.NS,w.N,w.S,w.A; s.L=np.zeros(len(w.F),int); LAB[:]=['?']; C=w.C.astype(float); s.C=C; s.lum=C.mean(1); s.gr=C[:,1]-np.maximum(C[:,0],C[:,2]); s.rd=C[:,0]-np.maximum(C[:,1],C[:,2]); s.warm=C[:,0]-C[:,2]; s.az=np.abs(s.X[:,2]); s.side=np.where(s.X[:,2]>0,1,-1); s.out=s.NS[:,2]*s.side
+        s.w=w; s.L=np.zeros(len(w.F),int); LAB[:]=['?']; s.fresh()
     parts=lambda s,*i:np.isin(s.S,i)
+    def aim(s,view):
+        """方向：右左上下前後，或 (az,el) 斜看（見 turned）"""
+        if isinstance(view,str): return s.w,view
+        c=s.__dict__.setdefault('_turn',{}); c.get(view) or c.__setitem__(view,turned(s.w,*view)); return c[view],'右'
+    flip=staticmethod(lambda view,P:(({'左':'右','右':'左'}.get(view,view) if isinstance(view,str) else (-view[0],view[1])),[((-h if view in ('前','後') or not isinstance(view,str) else h),(-v if view in ('上','下') else v)) for h,v in P]))
+    def carve(s,regs,fine=6.):
+        """沿著畫好的線把三角形切開，交界就是那條線，沒有鋸齒。regs=[(代號, 方向, [(橫,直)…], dict(…))]，回傳 {代號: 線裡面的面}，同一代號會合在一起
+        選項：snap 吸到幾公釐內的板縫；both 另一側照做；parts 只切這些原零件；face 面要多朝向你（預設 .05）；depth=(近遠範圍)；corner 尖角的角度。切完面會變多，之前選好的面要重選"""
+        w=s.w; V=Grow(w.V.astype(float),900000); F=Grow(w.F,1500000); S,C,L,X,N=[Grow(x,1500000) for x in (w.S,w.C,s.L,w.X,w.N)]; par=Grow(np.arange(len(w.F)),1500000); step=[]; got=[]; todo=[]; s.lines={}
+        for k,view,P,*o in regs:
+            o=dict(o[0]) if o else {}; todo.append((k,view,P,o))
+            if o.get('both'):
+                o2=dict(o)
+                if 'depth' in o and view in ('左','右'): o2['depth']=(-o['depth'][1],-o['depth'][0])
+                todo.append((k,*s.flip(view,P),o2))
+        for k,view,P,o in todo:
+            q,v=s.aim(view); P=spline(P,corner=o.get('corner',35))
+            if o.get('snap'): P,hit=snap(q,v,P,o['snap']); print(f'{k} {view}：{hit:.0%} 在折線上')
+            s.lines.setdefault(k,[]).append((view,P)); (i,j,d),sg,_=VIEW[v]; R=np.eye(3)
+            if q is not w: a,e=np.radians(view[0]),np.radians(view[1]); dd=np.array([np.cos(a)*np.cos(e),np.sin(e),np.sin(a)*np.cos(e)]); r=np.cross([0,1.,0],dd); r/=np.linalg.norm(r); R=np.stack([r,np.cross(dd,r),dd],1)
+            H,Y,D=R[:,i],R[:,j],R[:,d]*sg; lo,hi=P.min(0),P.max(0); h,y=X.a@H,X.a@Y; zone=np.nonzero((h>lo[0]-60)&(h<hi[0]+60)&(y>lo[1]-60)&(y<hi[1]+60))[0]
+            def pick():
+                x=X.d[zone]; h,y=x@H,x@Y; m=(h>lo[0]-12)&(h<hi[0]+12)&(y>lo[1]-12)&(y<hi[1]+12)&(N.d[zone]@D>o.get('face',.05))
+                if 'parts' in o: m&=np.isin(S.d[zone],o['parts'])
+                if 'depth' in o: z=x@R[:,d]; m&=(z>o['depth'][0])&(z<o['depth'][1])
+                return zone[m]
+            def part(ab,t):
+                nonlocal zone
+                n0=V.n; V.add(V.d[ab[:,0]]*(1-t[:,None])+V.d[ab[:,1]]*t[:,None]); fl=np.zeros(V.n,bool); fl[ab.ravel()]=True; c=zone[fl[F.d[zone]].sum(1)>1]; new,p,ch=split(F.a,c,ab,np.arange(n0,V.n)); f0=F.n; F.add(new); step.append((f0,F.n)); [x.add(x.d[p]) for x in (S,C,L,X,N)]; par.add(p); ch=np.r_[ch,np.arange(f0,F.n)]; zone=np.r_[zone,np.arange(f0,F.n)]; T=V.d[F.d[ch]]; c=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); a=np.linalg.norm(c,axis=1); N.d[ch]=np.where((a>1e-9)[:,None],c/(a[:,None]+1e-12),N.d[ch]); X.d[ch]=T.mean(1)
+            def dist(f): u=np.unique(F.d[f]); z=np.full(V.n,np.nan); z[u]=nearline(np.stack([V.d[u]@H,V.d[u]@Y],1),P); return z
+            edges=lambda f:np.unique(np.sort(np.concatenate([F.d[f][:,[0,1]],F.d[f][:,[1,2]],F.d[f][:,[2,0]]]),1),axis=0)
+            for _ in range(4):      # 線旁邊的大三角形先切小，彎的地方才會順
+                f=pick()
+                if not len(f): break
+                z=dist(f); e=edges(f); l=np.linalg.norm(V.d[e[:,0]]-V.d[e[:,1]],axis=1); m=(l>fine)&(np.minimum(abs(z[e[:,0]]),abs(z[e[:,1]]))<l)
+                if not m.any(): break
+                part(e[m],np.full(m.sum(),.5))
+            f=pick()
+            if not len(f): print('找不到面',k,view); continue
+            z=dist(f); e0=edges(f); e=e0; a,b=z[e[:,0]],z[e[:,1]]; m=a*b<0; e,t=e[m],(a/(a-b+1e-30))[m]
+            near=np.r_[e,e[:,::-1]]; tt=np.r_[t,1-t]; o_=np.argsort(tt); near,tt=near[o_],tt[o_]; g=tt<.12; u,i0=np.unique(near[g][:,0],return_index=True); mv=near[g][i0]; ts=tt[g][i0]; V.d[u]=V.d[mv[:,0]]*(1-ts[:,None])+V.d[mv[:,1]]*ts[:,None]; z[u]=0      # 很靠近線的點直接移到線上，不切出細長的三角形
+            a,b=z[e0[:,0]],z[e0[:,1]]; m=a*b<0; e,t=e0[m],(a/(a-b+1e-30))[m]
+            if len(e): part(e,t); z=np.r_[z,np.zeros(V.n-len(z))]
+            h=pick(); q_=z[F.d[h]]; ok=~np.isnan(q_).any(1)&(np.nansum(q_,1)<0); got.append((k,h[ok],F.n))
+        r={}; P_=par.a
+        for k,i,n in got:
+            m=np.zeros(F.n,bool); m[i]=True
+            for f0,f1 in step:
+                if f0>=n: m[f0:f1]=m[P_[f0:f1]]
+            r[k]=r[k]|m if k in r else m
+        w.V,w.F,w.S,w.C=V.a.copy(),F.a.copy(),S.a.copy(),C.a.copy(); s.L=L.a.copy(); w.geo(); w.cut=True; s.fresh(); print(f'切開：{len(w.F):,} 面'); return r
+    def settle(s,a,b,reach=10,lam=6,a0=12):
+        """兩個名稱的交界（例如原檔分件的邊）在 reach 公釐內自己貼到折線上"""
+        from scipy.spatial import cKDTree
+        w=s.w; A,B=s.has(a),s.has(b); k=(A[w.a]&B[w.b])|(B[w.a]&A[w.b])
+        if not k.any(): print('沒有交界',a,b); return
+        sel=A|B; i=np.nonzero(sel)[0]; d=np.full(len(s.L),1e9); d[i]=cKDTree(w.V[w.e[k]].mean(1)).query(s.X[i],distance_upper_bound=reach+12)[0]; k=d<reach+10; p=np.where(d<reach,.5,np.where(A,1.,0.)); o=s.bi(k,p,lam,a0); s.L[k&o]=lid(a); s.L[k&~o]=lid(b)
+    def raised(s,sel,view,width,px=2.):
+        """每個面比底下的曲面凸出多少（公釐）：先把比 width 窄的東西抹掉當底"""
+        from scipy import ndimage as nd
+        q,v=s.aim(view); (i,j,_),sg,_=VIEW[v]; X=q.X[sel]; e=width; b=(X[:,i].min()-e,X[:,i].max()+e,X[:,j].min()-e,X[:,j].max()+e); I,Z=cast(q,v,b,px,sel); Z=Z.copy(); Z[I<0]=np.nan; bad=np.isnan(Z); Z[bad]=Z[tuple(nd.distance_transform_edt(bad,return_distances=False,return_indices=True)[:,bad])]; n=int(width/px)|1; B=nd.gaussian_filter(nd.grey_opening(Z,(n,n)),2); d=np.zeros(len(s.L)); y=((b[3]-X[:,j])/px).astype(int); x=((X[:,i]-b[0])/px).astype(int); d[sel]=q.X[sel][:,_]*sg-B[y,x]; return d
+    def circle(s,sel,view,at,r,tol=8):
+        """圓管或圓孔的圓心和半徑：at 大概位置、r 大概半徑。只用朝向和圓一致的面"""
+        q,v=s.aim(view); (i,j,_),_,_=VIEW[v]; k=np.nonzero(sel&(abs(np.hypot(q.X[:,i]-at[0],q.X[:,j]-at[1])-r)<tol))[0]; x=q.X[k][:,[i,j]]; n=q.N[k][:,[i,j]]; g=np.linalg.norm(n,axis=1); W_=s.A[k]*(g>.8); c=np.array(at,float); R=r
+        for _ in range(8): M=np.c_[2*x,np.ones(len(x))]; f=(x*x).sum(1); d=x-c; e=np.hypot(*d.T)-R; ww=np.sqrt(W_/(1+(e/1.5)**2)); u=np.linalg.lstsq(M*ww[:,None],f*ww,rcond=None)[0]; c=u[:2]; R=np.sqrt(max(u[2]+c@c,1))
+        print(f'圓心 {c.round(1)} 半徑 {R:.1f}'); return c,float(R)
+    def level(s,view,pts,ring=25,**o):
+        """抹平一塊凸起（車標、文字）：pts 是比凸起大一點的框，裡面照外面 ring 公釐一圈的曲面補平。skip=(x0,x1,y0,y1) 旁邊這一塊不拿來當參考（鏡頭、凹槽的壁）"""
+        from scipy.interpolate import RBFInterpolator
+        q,v=s.aim(view); (i,j,d),sg,_=VIEW[v]; V=q.V; P=spline(pts); lo,hi=P.min(0)-ring,P.max(0)+ring; X=q.X; m=(X[:,i]>lo[0])&(X[:,i]<hi[0])&(X[:,j]>lo[1])&(X[:,j]<hi[1])
+        if 'parts' in o: m&=np.isin(s.S,o['parts'])
+        if 'depth' in o: m&=(X[:,d]>o['depth'][0])&(X[:,d]<o['depth'][1])
+        u=np.unique(q.F[m]); z=nearline(V[u][:,[i,j]],P); b=o.get('skip',(0,0,0,0)); h_,v_=V[u][:,i],V[u][:,j]; out=u[(z>0)&(z<ring)&~((h_>b[0])&(h_<b[1])&(v_>b[2])&(v_<b[3]))]; inn=u[z<=0]; pick=out[np.random.default_rng(0).permutation(len(out))[:900]]; f=RBFInterpolator(V[pick][:,[i,j]],V[pick][:,d],smoothing=30,kernel='thin_plate_spline',degree=2); k=np.clip(-z[z<=0]/4,0,1)
+        g=np.searchsorted(u,q.F[m]); e=np.r_[g[:,[0,1]],g[:,[1,2]],g[:,[2,0]]]; e=np.r_[e,e[:,::-1]]; deg=np.maximum(np.bincount(e[:,0],minlength=len(u)),1); Y=V[u][:,[i,j]].copy(); c=np.nonzero(z<=0)[0]      # 直立的邊壓平後會疊成一條縫：先把裡面的點在平面上攤勻
+        for _ in range(60): Y[c]+=.6*k[:,None]*(np.stack([np.bincount(e[:,0],Y[e[:,1],x],len(u)) for x in (0,1)],1)[c]/deg[c,None]-Y[c])
+        go=Y[c]-V[inn][:,[i,j]]; dz=f(Y[c])-V[inn][:,d]; ax=np.eye(3)
+        if q is not s.w: a=s.w.V[u[:200]]; b=V[u[:200]]; R=np.linalg.lstsq(a-a.mean(0),b-b.mean(0),rcond=None)[0]; ax=R.T
+        s.w.V=s.w.V.copy(); s.w.V[inn]+=(dz*k)[:,None]*ax[d]+go[:,:1]*ax[i]+go[:,1:]*ax[j]; print(f'抹平 {len(inn)} 點，最多移 {abs(dz).max():.1f} 公釐'); s.w.cut=True
+    def fresh(s):
+        """網格改過以後，重新讀位置、方向、顏色"""
+        w=s.w; s._turn={}; s.X,s.NS,s.N,s.S,s.A=w.X,w.NS,w.N,w.S,w.A; C=w.C.astype(float); s.C=C; s.lum=C.mean(1); s.gr=C[:,1]-np.maximum(C[:,0],C[:,2]); s.rd=C[:,0]-np.maximum(C[:,1],C[:,2]); s.warm=C[:,0]-C[:,2]; s.az=np.abs(s.X[:,2]); s.side=np.where(s.X[:,2]>0,1,-1); s.out=s.NS[:,2]*s.side
     def named(s,*words): return np.isin(s.S,[i for i,n in enumerate(s.w.part) if any(w in n for w in words)])   # 原檔的零件名稱含有這些字
     has=lambda s,*n:np.isin(s.L,[LAB.index(i) for i in n if i in LAB])
     light=lambda s,at,soft=12:sig(s.lum,at,soft)          # 比 at 亮的程度 0–1；green、red、warmth 同樣是「多像」

@@ -15,6 +15,15 @@ class Fit:
         f,r,A,B=(np.array(q,float) for q in (front,rear,*axles)); k=(A[0]-B[0])/(f[0]-r[0]); s.P*=k; s.P[:,0]+=(A[0]+B[0])/2-k*(f[0]+r[0])/2; s.P[:,1]+=(A[1]+B[1])/2-k*(f[1]+r[1])/2; s.k=k; print(f'軸距 → {A[0]-B[0]:.0f}，放大 {k:.4f}，前後軸高差 {k*(f[1]-r[1]):.0f}（實車 {A[1]-B[1]:.0f}）'); return s
     def place(s,scale,dx=0,dy=0): s.P[:,0]=(s.P[:,0]+dx)*scale; s.P[:,1]=s.P[:,1]*scale+dy; s.P[:,2]*=scale; return s
     def height(s,pairs): s.up=lambda y:curve(np.asarray(y,float),pairs); s.P[:,1]=s.up(s.P[:,1]); return s
+    def along(s,pairs): s.P[:,0]=curve(s.P[:,0],pairs); return s      # 前後方向照對照表改：輪拱那段斜率保持 1 才會是圓的
+    def flare(s,axle,by,near,far,z=(650,850),skip=None):
+        """輪拱往外撐 by 公釐：離輪軸 near 以內全撐，到 far 慢慢歸零；|z| 小於 z[0] 不動。skip 這些點不動"""
+        a=abs(s.P[:,2]); d=np.hypot(s.P[:,0]-axle[0],s.P[:,1]-axle[1]); u=ss((far-d)/(far-near))*ss((a-z[0])/(z[1]-z[0]))
+        if skip is not None: u=np.where(skip,0,u)
+        s.P[:,2]+=np.sign(s.P[:,2])*by*u; return s
+    def wheel(s,sel,at,to,k=1,dz=0):
+        """輪子上的零件整組移到輪軸 to，直徑乘 k，往外移 dz；at 是現在的輪軸。k 不改寬度，不會變橢圓"""
+        s.P[sel,:2]=(s.P[sel,:2]-np.array(at,float))*k+np.array(to[:2],float); s.P[sel,2]+=np.sign(s.P[sel,2])*dz; return s
     def pull(s,sel,to,start,length,above=None):
         """sel 的最後面（或最前面）移到 x=to，從 start 開始慢慢過渡 length 公釐；above=(高度,過渡)：這個高度以下不動"""
         d=np.sign(to); x=s.P[sel][:,0]; end=x.min() if d<0 else x.max(); u=ss((s.P[:,0]*d-abs(start))/length); u*=ss((s.P[:,1]-above[0])/above[1]) if above else 1; s.P[sel,0]+=((to-end)*u)[sel]; print(f'一端 {end:.0f} → {to}'); return s
