@@ -51,6 +51,8 @@ const version = text('src/version.js').match(/VERSION = '([^']+)'/)[1], write = 
 { const rows = (text('README.md').split('| 版本 | 日期 | 內容 |\n|---|---|---|\n')[1] || '').split('\n\n')[0].split('\n').map(l => l.match(/^\| ([\d.]+) \| ([\d-]+) \| (.*) \|$/)?.slice(1).map(s => s.replace(/`/g, ''))).filter(Boolean); if (!rows.length) bad.push('README.md 找不到版本紀錄的表格');
   write('data/notes.json', () => '[\n' + rows.map(r => JSON.stringify(r)).join(',\n') + '\n]\n'); note = rows[0]?.[0] === version ? rows[0][2] : ''; }
 /* the letters: the fonts hold only the signs the page can write */
+/* what the deployment copies (.github/workflows/pages.yml) must be there, or it fails after the push */
+for (const f of (text('.github/workflows/pages.yml').match(/cp -r (.*) _site/)?.[1] || '').split(' ')) if (!f.includes('*') && !fs.existsSync(f)) bad.push(`部署設定 pages.yml 要複製「${f}」，但沒有這個檔案或資料夾`);
 { const signs = [...new Set(['index.html', 'data/cars.json', 'data/notes.json', ...all, ...beside.filter(f => f.startsWith(CHECK))].map(f => f.endsWith('.js') ? code(f) : text(f)).join(''))].filter(c => c.codePointAt(0) > 126).sort().join(''); if (process.argv.includes('--signs')) { process.stdout.write(signs); process.exit(); }
   const has = new Set(text('dev/signs.txt')), lost = [...signs].filter(c => !has.has(c)); if (lost.length) bad.push(`字型檔裡沒有這些字：${lost.slice(0, 30).join('')}，請執行 python3 dev/fonts.py`); }
 write('sw.js', t => t.replace(/VERSION = '[^']*'/, `VERSION = '${version}'`).replace(/(\/\* note \*\/ )'[^']*'/, (_, a) => a + `'${note.replace(/['\\]/g, '')}'`).replace(/(\/\* files \*\/ )\[[\s\S]*?\](?=;)/, (_, a) => a + '[\n  ' + wrap(["'./'", ...found.map(f => `'${f}'`)]) + '\n]'));
