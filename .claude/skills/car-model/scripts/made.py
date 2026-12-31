@@ -3,6 +3,7 @@
   size('200/55R17') → 半徑、寬、輪圈寬…      tyre 輪胎（花紋 PATTERN 或自己給）  rim＋rimlathe 輪圈外環
   disc 碟盤   sprocket 齒盤   nut 螺帽   lathe 任意剖面轉一圈   extr 任意外形擠出
   放到車上：turn 旋轉件  post 板子或柱子  plane＋panel 貼在一個平面上  drape 貼在表面的細線
+  貼著曲面：outline 一塊面的外框  surface 平滑曲面  onto 平面座標→車上的點  sheet 任意平面外形貼上去、有厚度  wall 直壁  cells 菱形或蜂巢的網  well 把一塊面換成凹進去的井
   整組：gauge 指針錶  screen 螢幕  reservoir 油壺  damper 轉向阻尼  mirror 鏡面  lamp 圓燈  plate 車牌"""
 import numpy as np, trimesh; from shapely.geometry import Polygon, Point, LineString, box as _box; from shapely.ops import unary_union; from shapely import affinity
 from scipy.interpolate import PchipInterpolator as PC
@@ -139,3 +140,71 @@ def lamp(add,node,pl,r,ring=8,role='頭燈面 #頭燈',down=0.):
 def plate(add,node,w,sel,W=182,H=96,frame=True):
     """車牌：貼在車牌架的平面上，字由網站畫。機車 182×96（大型重機 260×140 之類照實車改），汽車 380×160"""
     c,n,u,h=plane(w,sel); z=np.percentile((w.X[sel]-c)@n,99.5); add(node,'site:plate',*panel(rr(W,H,8),c,n,u,h,z+.8)); frame and add(node,'平黑',*panel(rr(W+2,H+2,9),c,n,u,h,z+.5,3))
+
+# ---- 貼著曲面的零件：水箱罩網、燈的內部、導光條、車標、格柵。view 是看的方向（前後左右上下），平面座標是那個方向的（橫, 直）；外形一律用 shapely
+def loops(w,sel):
+    """一塊面的邊：只屬於一個面的邊，方向和原本的面相同"""
+    F=w.F[np.nonzero(sel)[0]]; e=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]; k=np.sort(e,1); _,i,n=np.unique(k,axis=0,return_index=True,return_counts=True); return e[i[n==1]]
+def outline(w,sel,view,grow=0.,smooth_=0.,least=40.):
+    """這塊面從某個方向看的外框；view 也可以是 (橫軸, 直軸) 兩個向量。grow 往外放大、smooth_ 磨掉多大的毛邊（公釐）、least 丟掉小於幾平方公釐的碎塊"""
+    from shapely.ops import polygonize
+    M=np.eye(3)[list(__import__("mesh").VIEW[view][0][:2])] if isinstance(view,str) else np.asarray(view,float); e=loops(w,sel); g=unary_union(list(polygonize(unary_union([LineString(x) for x in w.V[e]@M.T])))); r=smooth_; g=g.buffer(r).buffer(-2*r).buffer(r+grow) if r else g.buffer(grow)
+    q=[x for x in getattr(g,'geoms',[g]) if x.area>least]; return unary_union([Polygon(x.exterior) for x in q])
+def surface(w,sel,view,order=3):
+    """照這塊面擬合一片平滑的曲面：f(橫, 直) → 深度座標。原本糊掉的起伏會不見"""
+    (i,j,k),_q,_=__import__("mesh").VIEW[view]; X=w.X[sel]; A=w.A[sel]; c=np.average(X,0,A); s_=np.maximum(X.std(0),1.); T=lambda h,v:np.stack([((np.asarray(h,float)-c[i])/s_[i])**a*((np.asarray(v,float)-c[j])/s_[j])**b for a in range(order+1) for b in range(order+1-a)],-1); M=T(X[:,i],X[:,j]); W_=A.copy()
+    for _ in range(6): co=np.linalg.lstsq(M*np.sqrt(W_)[:,None],X[:,k]*np.sqrt(W_),rcond=None)[0]; r=np.abs(M@co-X[:,k]); W_=A/(1+(r/(np.median(r)*2+.1))**2)
+    return lambda h,v:T(h,v)@co
+def onto(view,f):
+    """view 方向的平面 → 車上的點。f(橫, 直) 是深度座標（函式或一個數）；回傳 at(橫直, 浮起幾公釐)，浮起是朝看的人"""
+    (i,j,k),q,_=__import__("mesh").VIEW[view]
+    def at(P,o=0.): P=np.asarray(P,float).reshape(-1,2); V=np.zeros((len(P),3)); V[:,i]=P[:,0]; V[:,j]=P[:,1]; V[:,k]=(f(P[:,0],P[:,1]) if callable(f) else f)+q*np.asarray(o,float); return V
+    return at
+def tiles(poly,step=None):
+    """平面外形切成三角形。step 有給就在裡面每 step 公釐加點，貼到曲面上才會順"""
+    P,F=[],[]; n=0
+    for g in getattr(poly,'geoms',[poly]):
+        if g.is_empty or g.geom_type!='Polygon' or g.area<.05: continue
+        if step:
+            from scipy.spatial import Delaunay; import shapely
+            b=shapely.segmentize(g,step*.6); p=np.concatenate([np.array(r.coords)[:-1] for r in (b.exterior,*b.interiors)]); lo,hi=p.min(0),p.max(0); a,c=np.meshgrid(np.arange(lo[0],hi[0],step),np.arange(lo[1],hi[1],step*.866)); a=a+np.where(np.arange(len(a))%2,step/2,0)[:,None]; q=np.c_[a.ravel(),c.ravel()]; q=q[shapely.contains_xy(g.buffer(-step*.45),q[:,0],q[:,1])]; v=np.r_[p,q]; f=Delaunay(v).simplices; m=v[f].mean(1); f=f[shapely.contains_xy(g,m[:,0],m[:,1])]
+        else: v,f=triangulate_polygon(g,engine='earcut'); v,f=np.asarray(v),np.asarray(f)
+        T=v[f]; o=(T[:,1,0]-T[:,0,0])*(T[:,2,1]-T[:,0,1])-(T[:,1,1]-T[:,0,1])*(T[:,2,0]-T[:,0,0]); f=f[np.abs(o)>1e-6]; o=o[np.abs(o)>1e-6]; f=np.where((o<0)[:,None],f[:,::-1],f); P.append(v); F.append(f+n); n+=len(v)
+    return (np.concatenate(P),np.concatenate(F)) if P else (np.zeros((0,2)),np.zeros((0,3),int))
+def sheet(poly,at,top=0.,t=None,step=None,edge=0.):
+    """平面外形貼到曲面上：上表面浮起 top，t 厚度（沒給就是一片，只有正面）；top 也可以是函式 top(橫, 直)。edge 上緣倒角幾公釐。回傳 (點, 面)"""
+    v,f=tiles(poly,step)
+    if not len(f): return np.zeros((0,3)),np.zeros((0,3),int)
+    up=lambda p:(np.asarray(top(p[:,0],p[:,1]),float) if callable(top) else np.full(len(p),float(top))); A=at(v,up(v)); T=A[f]; n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]).sum(0); d=(at(v,up(v)+1)-A).mean(0); s_=1 if n@d>0 else -1; g=f[:,::s_]
+    if t is None: return A,g
+    e=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]; k=np.sort(e,1); _,i,c=np.unique(k,axis=0,return_index=True,return_counts=True); e=e[i[c==1]]; V=[A]; F=[g]; n=len(v); B=at(v,up(v)-t); lay=[A,B]
+    if edge:      # 倒角：上表面縮一點，邊上多一圈
+        E=v[e]; q=E[:,1]-E[:,0]; q/=np.linalg.norm(q,axis=1)[:,None]+1e-9; nn=np.stack([-q[:,1],q[:,0]],1); m=np.zeros_like(v); [np.add.at(m,e[:,c],nn) for c in (0,1)]; b=np.linalg.norm(m,axis=1); m[b>0]/=b[b>0][:,None]; vi=v+m*edge; A=at(vi,up(v)); lay=[A,at(v,up(v)-edge),B]; V=[A]
+    V+=lay[1:]; F.append((f+n*(len(lay)-1))[:,::-s_])
+    for a in range(len(lay)-1): F.append(np.r_[np.c_[e[:,0]+a*n,e[:,1]+(a+1)*n,e[:,1]+a*n],np.c_[e[:,0]+a*n,e[:,0]+(a+1)*n,e[:,1]+(a+1)*n]][:,::s_])
+    return np.concatenate(V),np.concatenate(F)
+def wall(poly,at,a,b,inside=True,step=4.):
+    """沿著外形的邊，從浮起 a 到浮起 b 的直壁；inside 面朝裡（井、燈座的內壁）"""
+    import shapely; V,F=[],[]; n=0
+    for g in getattr(poly,'geoms',[poly]):
+        for r in (g.exterior,*g.interiors):
+            p=np.array(shapely.segmentize(r,step).coords)[:-1]; m=len(p); A,B=at(p,a),at(p,b); i=np.arange(m); j=(i+1)%m; f=np.r_[np.c_[i,j,j+m],np.c_[i,j+m,i+m]]; q=p[j]-p[i]; q/=np.linalg.norm(q,axis=1)[:,None]+1e-9; c=(p+p[j])/2; h=np.stack([-q[:,1],q[:,0]],1); import shapely as sh; ins=sh.contains_xy(g,*(c+h*.05).T); h=np.where(ins[:,None],h,-h)*(1 if inside else -1); d=at(c+h*.5,a)-at(c,a); W=np.r_[A,B]; T=W[f[:m]]; o=(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])*d).sum()
+            V.append(W); F.append((f if o>0 else f[:,::-1])+n); n+=2*m
+    return np.concatenate(V),np.concatenate(F)
+def cells(region,w,h,bar,kind='菱形',at=(0,0),rim=0.):
+    """網：在 region 裡挖一格一格的洞，每格寬 w 高 h（中心到中心），桿子粗 bar；kind 菱形（左右尖、上下短平）或 蜂巢；rim 邊上留一圈多寬的框。回傳外形，再用 sheet 貼上去"""
+    a,b=w/2,h/2; c=.16 if kind=='菱形' else .5; hexa=Polygon([(-a,0),(-a*c,b),(a*c,b),(a,0),(a*c,-b),(-a*c,-b)]).buffer(-bar/2,join_style=2) if kind=='菱形' else Polygon([(-a*2/3,0),(-a/3,b),(a/3,b),(a*2/3,0),(a/3,-b),(-a/3,-b)]).buffer(-bar/2,join_style=2); x0,y0,x1,y1=region.bounds; px=w*(1+c)/2 if kind=='菱形' else w/2; inner=region.buffer(-rim) if rim else region; H=[]
+    from shapely.prepared import prep; pi_=prep(inner); pr=prep(inner)
+    for i in range(int((x0-at[0])/px)-2,int((x1-at[0])/px)+3):
+        for j in range(int((y0-at[1])/h)-2,int((y1-at[1])/h)+3):
+            g=affinity.translate(hexa,at[0]+i*px,at[1]+j*h+(b if i%2 else 0))
+            if pi_.contains(g): H.append(g)
+            elif pr.intersects(g): g=g.intersection(inner); H+=[x for x in getattr(g,'geoms',[g]) if x.geom_type=='Polygon' and x.area>2]
+    return region.difference(unary_union(H))
+def well(w,sel,view,to,floor=True):
+    """把一塊面換成凹進去的井：從它的邊直直往裡到深度座標 to，底是平的。回傳 (壁的點, 面), (底的點, 面)；原本的面另外丟掉"""
+    (i,j,k),q,_=__import__("mesh").VIEW[view]; e=loops(w,sel); u,x=np.unique(e,return_inverse=True); x=x.reshape(-1,2); A=w.V[u]; B=A.copy(); B[:,k]=to; n=len(u); W_=(np.r_[A,B],np.r_[np.c_[x[:,0],x[:,1],x[:,1]+n],np.c_[x[:,0],x[:,1]+n,x[:,0]+n]]); return W_,(sheet(outline(w,sel,view,grow=1.),onto(view,to)) if floor else None)
+def cone(at,axis,prof,n=64):
+    """繞軸轉的薄殼或杯子：prof [(沿軸, 半徑)…]，外側在走的方向左手邊（和 lathe 相同），不會自己翻面，杯子裡面也能做"""
+    a=np.array(axis,float); a/=np.linalg.norm(a); e=np.array([0,1,0.]) if abs(a[1])<.9 else np.array([1,0,0.]); b=np.cross(e,a); b/=np.linalg.norm(b); v,f=lathe(np.array(prof,float),n); return np.array(at,float)+v@np.c_[b,np.cross(a,b),a].T,f
+flip=lambda q,ax=2:(q[0]*np.where(np.arange(3)==ax,-1,1),q[1][:,::-1])      # 照到左邊
