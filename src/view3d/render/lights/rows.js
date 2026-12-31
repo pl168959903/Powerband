@@ -2,6 +2,7 @@
 import {
   Fn,
   If,
+  Loop,
   abs,
   cross,
   dot,
@@ -12,10 +13,12 @@ import {
   max,
   min,
   mix,
+  mod,
   normalize,
   reflect,
   smoothstep,
   sqrt,
+  step,
   vec2,
   vec3
 } from '../../../../three.js';
@@ -60,18 +63,22 @@ const lampsOnVehicle = Fn(
       got = float(0).toVar(),
       all = float(1e-5).toVar(),
       light = float(0).toVar();
-    for (const r of SIDES)
-      for (const i of [0, 1]) {
-        const n = k.add(i).toVar(),
-          D = toLamp(P, n, r),
-          near = smoothstep(1, 0.8, abs(D.x).div(EVERY)).toVar(),
-          e = from(D, N).mul(near).mul(bridge(P, D)).toVar(),
-          weigh = near.div(sq(D.x).add(1)).toVar();
-        const past = lampOnVehicle(P, N, D, n, float(r)).toVar();
-        light.addAssign(e.mul(past));
+    /* a loop over the four of them, and no shadow is looked up where a lamp does not shine: shorter shaders, and faster ones */
+    Loop(4, ({ i }) => {
+      const r = step(2, float(i)).mul(2).sub(1),
+        n = k.add(mod(float(i), 2)).toVar(),
+        D = toLamp(P, n, r),
+        near = smoothstep(1, 0.8, abs(D.x).div(EVERY)).toVar(),
+        weigh = near.div(sq(D.x).add(1)).toVar(),
+        e = from(D, N).mul(near).toVar();
+      weigh.mulAssign(smoothstep(0, 0.15, dot(D, N)));
+      If(e.greaterThan(0), () => {
+        const past = lampOnVehicle(P, N, D, n, r).toVar();
+        light.addAssign(e.mul(bridge(P, D)).mul(past));
         got.addAssign(weigh.mul(past));
-        all.addAssign(weigh);
-      }
+      });
+      all.addAssign(weigh);
+    });
     return vec2(light.mul(U.lampE), got.div(all));
   },
   { P: 'vec3', N: 'vec3', return: 'vec2' }

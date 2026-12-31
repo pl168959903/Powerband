@@ -7,7 +7,7 @@ import { U } from '../../kit/state.js';
 import { shadeAt } from '../../kit/bridge.js';
 import { LOOP, round } from '../../math.js';
 import { drawn, shared, sheet } from '../../nodes.js';
-import { ShadowMap } from './map.js';
+import { ShadowMap, soften } from './map.js';
 
 /* long: metres of road to either side, wide, high: how far to the side and up things are that take a shadow, step: metres until it is drawn anew; points; lift: metres a point is moved off its surface */
 const LEVELS = [
@@ -18,13 +18,7 @@ const levels = LEVELS.map(l => ({ ...l, map: new ShadowMap(...l.size), moved: sh
   on = shared(0),
   ring = round(LOOP);
 
-const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(vec3(l.moved, 0, 0)), 1)).xyz,
-  SPREAD = [
-    [-0.7, -0.3],
-    [0.3, -0.7],
-    [0.7, 0.3],
-    [-0.3, 0.7]
-  ];
+const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(vec3(l.moved, 0, 0)), 1)).xyz;
 /* how much of the sun arrives at P. A place that has no maps yet says where its bridge is (table.js) */
 export const sunOnWorld = Fn(
   ([P, N]) => {
@@ -34,10 +28,9 @@ export const sunOnWorld = Fn(
         p = look(a, P, N).toVar(),
         q = look(b, P, N).toVar(),
         [w, h] = a.size,
-        near = float(0).toVar(),
         edge = m => max(abs(m.x.sub(0.5)), abs(m.y.sub(0.5)));
-      for (const [x, y] of SPREAD) near.addAssign(a.map.at(vec3(p.xy.add(vec2(x / w, y / h).mul(1.3)), p.z)).mul(0.25));
-      const far = select(edge(q).lessThan(0.499), b.map.at(q), float(1));
+      const near = soften(d => a.map.at(vec3(p.xy.add(d.mul(vec2(1.3 / w, 1.3 / h))), p.z))),
+        far = select(edge(q).lessThan(0.499), b.map.at(q), float(1));
       o.assign(mix(near, far, smoothstep(0.45, 0.495, edge(p))));
     });
     return o;

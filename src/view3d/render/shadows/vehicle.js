@@ -4,12 +4,13 @@ import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, mod, select, step, uniformArray, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { shared } from '../../nodes.js';
-import { ShadowMap, thrower } from './map.js';
+import { ShadowMap, soften, thrower } from './map.js';
 import { gather } from './slim.js';
 
-/* LIFT: metres a point is moved off its surface before it is looked up: about as much as the simple shape differs from the true one.  STEP: how far a lamp has to have moved before its map is drawn again, in parts of its height */
+/* LIFT: metres a point is moved off its surface before it is looked up: about as much as the simple shape differs from the true one.  STEP: how many metres a lamp has to have moved before its map is drawn again, OFTEN: and at speed no more than so many times a second: nobody sees the difference, and a phone stays cooler */
 const LIFT = 0.022,
-  STEP = 0.12,
+  STEP = 0.25,
+  OFTEN = 30,
   SUN = 1024,
   TILE = 256,
   NEAREST = [-1, 0, 1];
@@ -24,43 +25,29 @@ const sunMap = new ShadowMap(SUN, SUN),
 const material = thrower();
 
 /* how much of the sun gets past the vehicle to P */
-const FOUR = [
-  [-0.6, -0.25],
-  [0.25, -0.6],
-  [0.6, 0.25],
-  [-0.25, 0.6]
-];
 export const sunOnVehicle = Fn(
   ([P, N]) => {
     const o = float(1).toVar(),
       q = sunMap.matrix.mul(vec4(P.add(N.mul(LIFT)).add(U.uSun.mul(LIFT)), 1)).xyz.toVar();
     If(on.greaterThan(0).and(max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))).lessThan(0.5)), () => {
-      const e = float(0).toVar();
-      for (const [x, y] of FOUR) e.addAssign(sunMap.at(vec3(q.x.add(soft.mul(x)), q.y.add(soft.mul(y)), q.z)));
-      o.assign(e.div(4));
+      o.assign(soften(d => sunMap.at(vec3(q.xy.add(d.mul(soft)), q.z))));
     });
     return o;
   },
   { P: 'vec3', N: 'vec3', return: 'float' }
 );
 
-/* how much of a lamp gets past it. D: the way to it, one metre long; k, r: which one, as in lights/rows.js. A lamp is long and its shadow soft along the road: four points beside P stand for that */
-const AROUND = [
-  [-0.1, 0.02],
-  [-0.035, -0.03],
-  [0.035, 0.03],
-  [0.1, -0.02]
-];
+/* how much of a lamp gets past it. D: the way to it, one metre long; k, r: which one, as in lights/rows.js. A lamp is long and its shadow soft along the road (WIDE, metres to either side): points beside P stand for that */
+const WIDE = [0.13, 0.04];
 export const lampOnVehicle = Fn(
   ([P, N, D, k, r]) => {
     const m = tiles.element(mod(k, 3).add(step(0, r).mul(3)).add(0.5).toInt()).toVar(),
-      Q = P.add(N.add(D).mul(LIFT * 1.4)).toVar(),
-      e = float(0).toVar();
-    for (const [x, z] of AROUND) {
-      const q = m.mul(vec4(Q.add(vec3(x, 0, z)), 1)).toVar();
-      e.addAssign(lampMap.at(q.xyz.div(q.w)));
-    }
-    return select(on.greaterThan(0), e.div(4), float(1));
+      Q = P.add(N.add(D).mul(LIFT * 1.4)).toVar();
+    const past = soften(d => {
+      const q = m.mul(vec4(Q.add(vec3(d.x.mul(WIDE[0]), 0, d.y.mul(WIDE[1]))), 1)).toVar();
+      return lampMap.at(q.xyz.div(q.w));
+    });
+    return select(on.greaterThan(0), past, float(1));
   },
   { P: 'vec3', N: 'vec3', D: 'vec3', k: 'float', r: 'float', return: 'float' }
 );
@@ -114,7 +101,7 @@ export function vehicleShadows(R) {
     Object.assign(c, { left: x0 - e, right: x1 + e, bottom: y0 - e, top: y1 + e, near: z0 - e, far: z1 + 24 });
     c.updateProjectionMatrix();
     ShadowMap.toMap(c, sunMap.matrix.value);
-    soft.value = 2.2 / SUN;
+    soft.value = 1.9 / SUN;
   }
   function aimLamp({ cam, at }, tile) {
     const b = V.box;
@@ -175,6 +162,7 @@ export function vehicleShadows(R) {
         const { x: high, y: side, z: every } = U.lampA.value,
           first = U.lampX.value - U.uS.value,
           n = Math.round(-first / every),
+          far = Math.max(STEP, U.uV.value / OFTEN),
           views = [];
         let any = false;
         for (const r of [0, 1])
@@ -184,7 +172,7 @@ export function vehicleShadows(R) {
               tile = [(j % 3) / 3, r / 2, 1 / 3, 1 / 2];
             p.set((n + i) * every + first, high, U.lampO.value + side * (r ? 1 : -1));
             if (Math.abs(p.x) > every + V.box.max.x) continue;
-            if (fresh || p.distanceTo(e.at) > STEP * high) any = true;
+            if (fresh || p.distanceTo(e.at) > far) any = true;
             views.push([e, tile, p.clone()]);
           }
         /* all of them at once: a map is wiped as a whole. Lamps further away than to the next one do not shine on it (rows.js) */
