@@ -32,11 +32,11 @@ async function slow() {
   }
   /* every place gives the lines of its road the way the start screen wants them, and it also goes on when some of them are missing, as in what the device has kept from an older version (高架 in v1.33.0: from the second visit on there was no vehicle) */
   const odd = await p.evaluate(async () => { const { neon } = await import('/src/ui/start/neon.js'), { PLACES } = await import('/src/view3d/places/index.js'), out = []; for (const q of PLACES.flatMap(({ id, outline: o }) => o ? [{ id, outline: o }, ...Object.keys(o).map(k => ({ id: `${id}（少了 ${k}）`, outline: Object.fromEntries(Object.entries(o).filter(([x]) => x !== k)) }))] : [])) { const me = { postMessage() { } }; let ask = null; window.requestAnimationFrame = f => { ask = f; return 1; }; neon(me); try { me.onmessage({ data: { cv: document.createElement('canvas'), size: [368, 694, 1], zone: { x: 18, y: 110, w: 332, h: 420 } } }); me.onmessage({ data: { road: q.outline } }); for (let t = 1000; t < 2000; t += 50) ask(t); } catch (e) { out.push(q.id + ' ' + e.message); } } return out; });
-  /* a device that asks for less movement: all stands still, unless the settings say otherwise */
-  for (const move of [false, true]) {
-    const c2 = await b.newContext({ reducedMotion: 'reduce', viewport: { width: 412, height: 700 } }), q = await c2.newPage(); await q.addInitScript(m => localStorage.setItem('powerband', JSON.stringify({ v: 7, own: {}, opt: {}, mix: {}, look: { move: m } })), move); await q.goto(url, { waitUntil: 'commit' }); await q.waitForFunction(() => document.querySelector('.ver')?.textContent.startsWith('v')); const [calm, css] = await q.evaluate(async () => [(await import('/src/util.js')).calm, getComputedStyle(document.querySelector('#start .crt i')).animationName !== 'none' && getComputedStyle(document.querySelector('#start .crt i')).display !== 'none']);
-    if (calm === move || css !== move) bad.push(`裝置設定減少動畫，${move ? '使用者選照樣播放，畫面還是不動' : '畫面還是在動'}（程式 ${!calm}、樣式 ${css}）`); await c2.close();
-  }
+  /* a device that asks for less movement: all moves the same, on the first visit and with what 1.34.0 trial 3 kept (move), unless the settings say that the page is to follow it (play: false) */
+  await Promise.all([[null, true], [{ move: false }, true], [{ play: true }, true], [{ play: false }, false]].map(async ([look, move]) => {
+    const c2 = await b.newContext({ reducedMotion: 'reduce', viewport: { width: 412, height: 700 } }), q = await c2.newPage(); await q.addInitScript(look => { if (look) localStorage.setItem('powerband', JSON.stringify({ v: 7, own: {}, opt: {}, mix: {}, look })); }, look); await q.goto(url, { waitUntil: 'commit' }); await q.waitForFunction(() => document.querySelector('.ver')?.textContent.startsWith('v')); const [calm, css] = await q.evaluate(async () => [(await import('/src/util.js')).calm, getComputedStyle(document.querySelector('#start .crt i')).animationName !== 'none' && getComputedStyle(document.querySelector('#start .crt i')).display !== 'none']);
+    if (calm === move || css !== move) bad.push(`裝置設定減少動畫、紀錄是 ${JSON.stringify(look)}：${move ? '畫面不動' : '畫面還是在動'}（程式 ${!calm}、樣式 ${css}）`); await c2.close();
+  }));
   for (const q of odd) bad.push('這個場景的路會讓開場畫面停住：' + q); await p.close(); did.push('畫面慢的時候車也一直在、每個場景的路都畫得出來');
 }
 try {

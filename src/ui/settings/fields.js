@@ -32,5 +32,5 @@ export const DRIVE = [pick('auto', '換檔', [[0, '手排'], [1, '自排']], { o
 export const UNITS = [pick('unit', '單位', [['ps', 'PS、N·m'], ['hp', 'hp、lb-ft'], ['kw', 'kW、N·m'], ['kg', 'PS、kg-m']], { wide: true })];
 export const QUALITY = [pick('gfx', '3D 畫質', [['auto', '自動'], ['high', '高'], ['mid', '中'], ['save', '低'], ['off', '關閉']], { wide: true })];
 export const RATE = [pick('fps', '幀率上限', [[30, '30'], [60, '60'], [120, '120'], [MOST, '不限']], { of: 'look', wide: true }), pick('show', '顯示幀率', ON, { of: 'look' })];
-export const MOTION = [pick('move', '系統關閉時', [[true, '照樣播放'], [false, '跟著關閉']], { of: 'look', wide: true, only: () => asked })];
+export const MOTION = [pick('play', '系統關閉時', [[true, '照樣播放'], [false, '跟著關閉']], { of: 'look', wide: true, only: () => asked })];
 export const EFFECTS = [pick('blur', '動態模糊', ON, in3D), pick('focus', '景深', ON, in3D), pick('light', '反射與角落陰影', ON, in3D)];

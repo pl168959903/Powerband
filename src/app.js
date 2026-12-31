@@ -23,7 +23,7 @@ import { PLACES } from './view3d/places/index.js';
 /* What stands on every page. They hear of an event in this order: the frame with all its pages first, because the page 引擎 turns the crank that the settings show; settings before install, whose button it holds. A new page or view does not come here: see ui/frame/tree.js */
 const PANELS = [frame(tree), deck, menus, settings, picker, install, meter];
 
-const motion = was => { moves(S.look.move); if (calm !== was) S.still = calm; }; on('look', () => motion(calm));      // still: the drawn engine stands as well
+const motion = was => { moves(S.look.play); if (calm !== was) S.still = calm; }; on('look', () => motion(calm));      // still: the drawn engine stands as well
 let last = performance.now(), tSlow = 0, tScope = 0, due = 0, beat = 0; const gaps = [];
 /* how many pictures a second the browser gives at best: from the shorter ones of the last gaps between two of them. It only goes up, until the page has been away */
 function measure(now) { const d = now - beat; beat = now; if (d > 2 && d < 60) gaps.push(d); if (gaps.length < 60) return; gaps.sort((a, b) => a - b); const hz = 1e3 / (gaps.slice(6, 30).reduce((a, b) => a + b) / 24); gaps.length = 0; if (hz > S.hz || S.hz === 60) S.hz = hz; }
