@@ -80,7 +80,7 @@ const lampsOnVehicle = Fn(
 /* What a surface mirrors of the lamps, in one go for all of them. The mirrored ray meets the ceiling somewhere: how much of a lamp is there, seen through a lobe that gets wider with the roughness of the surface and the way. Looking along the road the lobe is stretched, and so are the reflections */
 const share = x => x.div(sqrt(x.mul(x).add(1))).mul(0.5),
   between = (x, half, wide) => share(x.add(half).div(wide)).sub(share(x.sub(half).div(wide)));
-export const glint = Fn(
+const glint = Fn(
   ([P, N, V, rough]) => {
     const R = reflect(V.negate(), N).toVar(),
       up = max(R.y, 0.03).toVar(),

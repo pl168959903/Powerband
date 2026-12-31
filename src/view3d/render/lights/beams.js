@@ -3,7 +3,7 @@ import { Fn, If, atan, dot, exp, float, max, smoothstep, sqrt, step, vec3 } from
 import { U } from '../../kit/state.js';
 import { lamp } from './lamp.js';
 
-export const COLOUR = vec3(1, 0.97, 0.9);
+const COLOUR = vec3(1, 0.97, 0.9);
 /* from one of the lamps to P: how far that is, squared, and how much of the fan goes there */
 const fan = (P, side) => {
   const D = P.sub(vec3(U.headP.xy, U.headP.z.mul(side))).toVar(),

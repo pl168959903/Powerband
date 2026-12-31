@@ -10,7 +10,7 @@ import { ahead } from './ahead.js';
 import { TIME, arrival } from './arrive.js';
 import { camera } from './camera.js';
 import { chassis } from './chassis.js';
-import { rolling, steady, wander } from './lens.js';
+import { rolling, steady } from './lens.js';
 import { flames } from './flame.js';
 import { U } from './kit/state.js';
 import { RING, far, mix, smooth } from './math.js';
