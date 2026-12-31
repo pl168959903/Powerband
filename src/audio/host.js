@@ -69,7 +69,7 @@ export function setPath() {
 const dip = () => { clearTimeout(tPath); fade(0, .008); tPath = setTimeout(put, 45); }, bank = e => e && e.cabin ? 'in' : 'out';
 function put() {
   if (spot === undefined && wait-- > 0) { tPath = setTimeout(put, 30); return; } tPath = 0; const ear = spot || usual(), by = bank(ear), sound = by + JSON.stringify(S.cfg); if (sound !== filled) Core.acoustics(S.cfg, by, ac.sampleRate).forEach((h, i) => fill(paths[i], [h]));
-  filled = sound; told = name(ear); send({ road: { ear, hold: false, key: Math.random() } }); setMute();
+  filled = sound; told = name(ear); send({ road: { ear, hold: false, key: Math.random(), sides: heard().sides || null } }); setMute();
 }
 /* Where the ear is, picture by picture: where the camera is (view3d/camera.js, ear). Everything else follows from that in core.js, Ears. Without a picture: beside the road, on board, or null, the usual place behind the vehicle */
 const usual = () => S.view === 'listen' && S.road ? { x: 0, y: 1.6, z: dist(), rx: 1, rz: 0, road: true } : S.seat !== 'in' ? null : S.cfg.mass >= 400 ? Core.SEAT : { x: -.1, y: 1.45, z: 0, rx: 0, rz: 1 }, name = e => e ? ['x', 'y', 'z', 'rx', 'rz'].map(k => e[k].toFixed(3)).join() + !!e.road + !!e.cabin + !!e.hand : '';
@@ -85,9 +85,10 @@ export const setMute = () => { if (gain) fade(S.muted ? 0 : 1, .03); emit('mute'
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { emit('sleep'); ac.suspend(); } else if (!resting) ac.resume(); });
 addEventListener('pointerdown', () => { if (ac && ac.state !== 'running' && !document.hidden && !resting) ac.resume(); }, true);
 /* the room one listens in; the figures are in the file of the place */
+const heard = () => (S.places.find(p => p.id === S.env) || S.places[0]).sound;
 export function setEnv() {
-  if (!gain) return; const { dry: d, wet: w, tail: T, echo } = (S.places.find(p => p.id === S.env) || S.places[0]).sound, n = Math.round(ac.sampleRate * T), b = ac.createBuffer(2, n, ac.sampleRate);
+  if (!gain) return; const { dry: d, wet: w, tail: T, echo, sides = null } = heard(), n = Math.round(ac.sampleRate * T), b = ac.createBuffer(2, n, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const x = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const k = i / n; y += (.55 - .42 * k) * ((Math.random() * 2 - 1) - y); x[i] = y * Math.pow(1 - k, 2.2) * Math.exp(-3.5 * k); }
     for (const [ms, a] of echo) x[Math.round((ms + c * 1.7) * ac.sampleRate / 1e3)] += a * 3; }
-  conv.buffer = b; dry.gain.value = d; wet.gain.value = w;
+  conv.buffer = b; dry.gain.value = d; wet.gain.value = w; send({ road: { sides } });
 }

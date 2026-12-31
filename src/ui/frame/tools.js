@@ -3,6 +3,7 @@ import { car } from '../../drive.js';
 import { adjust } from '../../edit.js';
 import { at as here, emit, on, valueOf } from '../../state.js';
 import { choice, icon, make, seg, slider } from './dom.js';
+import { fold } from './fold.js';
 import { show } from './menus.js';
 import { strip } from './thumbs.js';
 import { all, chosen, inUse, text } from './tree.js';
@@ -26,6 +27,7 @@ export function tools(page, section) {
     const [e, menu, name] = opener(key, b.icon); box.append(menu); menu.append(row); menu.classList.add(b.show); menu.setAttribute('aria-label', b.name);
     if (b.settled) for (const n of b.of) homes.set(n, menu);
     const f = b.show === 'pictures' ? strip(row, () => b.of.map(n => ({ v: n.id, name: text(n.name), ...b.picture(n) })), get, set) : plain();
+    if (b.show === 'pictures') fold(menu, () => text(chosen(b).name), d => { const i = b.of.findIndex(n => n.id === get()); set(b.of[(i + d + b.of.length) % b.of.length].id); });
     part(box, e, () => { f(); name.textContent = text(chosen(b).name); e.setAttribute('aria-label', `${b.name}：${name.textContent}`); }, used);
   }
   const nodes = [...new Set(all(page))], rows = nodes.flatMap(n => (n.settings || []).map(q => [q, n])), counts = ([q, n]) => use.has(n) && (!q.when || q.when());

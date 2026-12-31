@@ -38,8 +38,9 @@ export function useCam(id) { const c = S.cams.find(c => c.id === id) || S.cams[0
 export const setting = id => cam().settings.find(q => q.id === id), allSettings = () => [...new Map([...S.cams, ...S.places].flatMap(c => c.settings || []).map(q => [q.key, q])).values()];
 export const at = { get place() { return S.places.find(p => p.id === S.env) || S.places[0]; }, of: id => valueOf(setting(id)) };
 export const valueOf = (q, car) => S.opt[q.key] ?? (typeof q.value === 'function' ? q.value(car, at) : q.value);
-/* what the camera is told: a default that is a function is only shown to the user, and the move does by itself what is right for each vehicle and place */
-export const chosen = () => Object.fromEntries(cam().settings.filter(q => q.key in S.opt || 'value' in q && typeof q.value !== 'function').map(q => [q.id, valueOf(q)]));
+/* what the camera is told: a default that is a function is only shown to the user, and the move does by itself what is right for each vehicle and place. cast: the same of every other move that this one cuts to, by name */
+const told = c => Object.fromEntries(c.settings.filter(q => q.key in S.opt || 'value' in q && typeof q.value !== 'function').map(q => [q.id, valueOf(q)]));
+export const chosen = () => { const c = cam(), { cast } = c.shot; return cast ? { ...told(c), cast: Object.fromEntries(cast.map(s => [s.id, told(S.cams.find(q => q.id === s.id))])) } : told(c); };
 /* the settings of a place, by name: the one in use, or another */
 export const airOf = (p = at.place) => Object.fromEntries((p.settings || []).map(q => [q.id, valueOf(q)]));
 export function setOpt(q, v) { if (v === q.value) delete S.opt[q.key]; else S.opt[q.key] = v; }

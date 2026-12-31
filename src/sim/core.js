@@ -713,6 +713,8 @@ export default function EngineCore() {
   const LEVEL = .75;
   /* the walls of a tunnel or garage: they are equally loud wherever the ear is around the vehicle (WALLS, up to HALL metres away). ROOM: with the distance their echo falls only to this power, as the vehicle fills the whole tube, however far it has gone */
   const WALLS = 1.1, HALL = 8, ROOM = .25;
+  /* In the open there is no such room, only things that stand along the road and throw the sound back: the fronts of houses, a grandstand (sides, from the file of the place: [metres to the right of the road, how much comes back, how uneven it is along the road]). Each is a mirror: the vehicle is heard once more, as if it drove as far behind that wall as it is in front of it, so the echo is late by the detour, comes from that side, and fades as the vehicle gets away. DULL: a front with windows and balconies throws back little above so many Hz. SIDES: at most so many */
+  const DULL = 2600, SIDES = 3, WAYS = 4 + SIDES, uneven = x => (Math.cos(x * PI * 37 / LOOP) + Math.cos(x * PI * 23 / LOOP + 1)) / 2;
   /* the ground throws back less, and duller, what comes down on it steeply (STEEP) than what skims over it; and the steeper, the more the body stands in the way: LOW, as if the ear were that much lower. From higher up a full reflection would hollow out the sound */
   const STEEP = [.1, .3], LOW = .42, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   /* The usual place: behind the vehicle, where the view that goes around it starts, three metres behind the tail and 17 degrees to its right. The filters of acoustics() are tuned there: the sounds are as loud as they should be against each other, and equally late. Everywhere else they are changed by as much as the way differs from this one.
@@ -721,11 +723,11 @@ export default function EngineCore() {
   const lap = d => d - 2 * LOOP * Math.round(d / 2 / LOOP);      // the road is a circle: the shorter way round
   const LAG = .02;     // everything is heard so many seconds late. That leaves room for sounds that have a shorter way than from the usual place
   /* From the outside of the vehicle to the ears. This is the only place where it is worked out how something sounds from somewhere: whoever wants to listen only says where the ear is (ear: see EAR).
-     In: the sounds of render(), as the filters of acoustics() give them out. Out: left and right ear, W, what is to be scattered (scatter()), and V (may be left out), what goes to the walls of a tunnel or garage and comes back as its echo.
+     In: the sounds of render(), as the filters of acoustics() give them out. Out: left and right ear, W, what is to be scattered (scatter()), and V (may be left out), what goes to the walls of a tunnel or garage, or between the houses, and comes back as their echo.
      For each sound: the distance, the treble lost in the air, where its opening points, the reflection off the asphalt, two ears; and the time it takes. Every sound is heard as it left the vehicle r / 343 seconds ago, so for an ear beside the road the pitch rises on the way in and drops on the way out by itself (Doppler), and for one that goes along it stays.
      The same holds for a camera that moves by itself. When the user moves it (hand), loudness, treble and the difference between the ears follow at once, but the travel time does not: flung about like that it would bend the pitch. It stays as it was until the ear has come to rest, and is then brought up to date by fading over, slowly enough not to be noticed */
   class Ears {
-    constructor(fs, N = fs > 50000 ? 1 << 18 : 1 << 17) { this.fs = fs; this.N = N; this.q = Array.from({ length: SOUNDS }, () => new Float32Array(N)); this.i = 0; this.s = null; this.v = 0; this.g = 0; this.out = 0; this.hold = false; this.key = 0; this.was = null; this.ear = null; this.cfg = null; this.src = []; this.sets = []; this.at = null; this.near = null; this.busy = 0; this.level = [0, 0, 1]; this.mute = this.q.map(() => 0); }
+    constructor(fs, N = fs > 50000 ? 1 << 18 : 1 << 17) { this.fs = fs; this.N = N; this.q = Array.from({ length: SOUNDS }, () => new Float32Array(N)); this.i = 0; this.s = null; this.v = 0; this.g = 0; this.out = 0; this.hold = false; this.key = 0; this.was = null; this.ear = null; this.cfg = null; this.src = []; this.sets = []; this.at = null; this.near = null; this.busy = 0; this.sides = null; this.level = [0, 0, 1]; this.mute = this.q.map(() => 0); }
     /* how source S reaches an ear w metres to the right of the point p (its mirror image below the ground: down = -1), p counted from the vehicle's middle, which drives at v: seconds, metres, how squarely the source points at it (on) and how much of its high notes goes there (high), how far to the right it is heard (-1 to 1) */
     static way(S, p, w, down, v) {
       const X = S.x - p.x - w * p.rx, Z = (S.wide ? clamp(p.z, -S.wide, S.wide) : S.z) - p.z - w * p.rz, H = p.y - down * S.y, D = Z * Z + H * H, z = C0 * C0 - v * v, t = (-X * v + Math.sqrt(X * X * v * v + z * (D + X * X))) / z, r = C0 * t, left = X - v * t;      // left: where it was when the sound left it
@@ -736,11 +738,15 @@ export default function EngineCore() {
     static from(cfg) { const p = EAR(cfg); return sources(cfg).map(S => { const w = Ears.way(S, p, 0, 1, 0), l = loud(S, w.r, w.on); return { ...S, g0: 1 / l, h0: 1 / sharp(w), late: LAG - Ears.way({ ...S, z: 0 }, p, 0, 1, 0).t }; }); }
     static total(src, p) { let e = 0; for (const S of src) { const w = Ears.way(S, p, 0, 1, 0); e += (S.share * S.g0 * loud(S, w.r, w.on)) ** 2; } return Math.sqrt(e); }
     static record(src, cfg, p) { let now = 0; if (p.road) for (let x = -24; x <= 24; x += 2) now = Math.max(now, Ears.total(src, { ...p, x })); else now = Ears.total(src, p); return Math.pow(Ears.total(src, EAR(cfg)) / now, LEVEL); }
-    /* one source S on its way to the left ear (e 0), the right ear (1), by way of the ground (2), or to the walls and all that scatters (3). Sets where that is by the end of this block: t samples late, a loud, h loud above SPLIT, k open to the treble.  c: the way to the middle of the head, base: how late that is, G: the recording level */
-    tap(t, S, p, e, c, base, G, v, edge, slow) {
+    /* one source S on its way to the left ear (e 0), the right ear (1), by way of the ground (2), or to the walls and all that scatters (3), or by way of what stands along the road (4 and up; mirror: that thing). Sets where that is by the end of this block: t samples late, a loud, h loud above SPLIT, k open to the treble.  c: the way to the middle of the head, base: how late that is, G: the recording level */
+    tap(t, S, p, e, c, base, G, v, edge, slow, mirror) {
       const fs = this.fs, cabin = p.cabin, max = .4 * fs; t.t = t.t1; t.a = t.a1; t.h = t.h1; t.k = t.k1;
-      if (e === 3) { const u = ease(HALL, 25, c.r); t.t1 = base * fs; t.a1 = edge * S.w * (cabin ? 1 : G * S.g0 * loud(S, c.r, c.on)); t.h1 = edge * WALLS * (cabin ? 1 : Math.pow(HALL / Math.max(HALL, c.r), ROOM) * (1 - u * .4 * (1 - c.on))); t.k1 = 1 - Math.exp(-2 * PI * Math.min(420000 / c.r, max) / fs); }
-      else {
+      if (e === 3) { const u = ease(HALL, 25, c.r); t.t1 = base * fs; t.a1 = edge * S.w * (cabin ? 1 : G * S.g0 * loud(S, c.r, c.on)); t.h1 = this.sides ? 0 : edge * WALLS * (cabin ? 1 : Math.pow(HALL / Math.max(HALL, c.r), ROOM) * (1 - u * .4 * (1 - c.on))); t.k1 = 1 - Math.exp(-2 * PI * Math.min(420000 / c.r, max) / fs); }
+      else if (e > 3) {
+        const [z, much, rough = 0] = mirror, w = Ears.way({ ...S, z: 2 * z - S.z, to: S.to.map(d => [d[0], d[1], -d[2]]) }, p, 0, 1, v), f2 = 420000 / w.r, there = Math.abs(p.z) < Math.abs(z) || p.z * z < 0 ? 1 : 0;
+        t.t1 = (base + w.t - c.t) * fs; t.a1 = edge * there * much * (1 + rough * uneven(this.along + (S.x + p.x) / 2)) * G * S.g0 * loud(S, w.r, w.on); t.h1 = S.pipe ? t.a1 * sharp(w) * S.h0 : t.a1; t.k1 = 1 - Math.exp(-2 * PI / Math.sqrt(1 / (DULL * DULL) + 1 / (f2 * f2)) / fs); t.p = t.p1 ?? w.side; t.p1 = w.side; if (t.new) t.a = t.h = 0, t.t = t.t1, t.k = t.k1, t.p = t.p1;
+        if (t.new) { t.new = false; return; }
+      } else {
         const w = e === 2 ? c : Ears.way(S, p, e ? .09 : -.09, 1, v), steep = cabin ? 1 : ease(...STEEP, (p.y + S.y) / c.r); let more = w.t - c.t, a = cabin ? 1 : G * S.g0 * loud(S, w.r, w.on), h = cabin || !S.pipe ? a : a * sharp(w) * S.h0;
         const front = 1 - (1 - w.on) / 2 * wrap(w.r), f1 = S.pipe ? 5000 * Math.pow(4.4, front) : 8000 * Math.pow(3, front), f2 = 420000 / w.r; let f = cabin ? 1e5 : 1 / Math.sqrt(1 / (f1 * f1) + 1 / (f2 * f2)), ear;
         if (e === 2) { const low = { ...p, y: p.y * (1 + (LOW - 1) * steep) }; more = Ears.way(S, low, 0, -1, v).t - Ears.way(S, low, 0, 1, v).t; ear = .7 - .5 * steep; f = f * .5 + (Math.min(f, 1500) - f * .5) * steep; } else ear = Math.sqrt(1 + (e ? 1 : -1) * (cabin ? .4 : .78) * w.side);
@@ -750,7 +756,7 @@ export default function EngineCore() {
     }
     /* s = metres past the line, v = m/s. hold = fade out and stay silent while the vehicle is moved elsewhere; a new key: a new listener */
     run(I, L, R, W, n, s, v, cfg, V) {
-      const fs = this.fs, E = this.ear || EAR(cfg), road = !!E.road, q = this.q, M = this.N - 1, B = 64, ways = 4, ks = 1 - Math.exp(-2 * PI * SPLIT / fs); if (!road) s = 0;
+      const fs = this.fs, E = this.ear || EAR(cfg), road = !!E.road, q = this.q, M = this.N - 1, B = 64, here = E.cabin ? 0 : Math.min(SIDES, this.sides?.length || 0), ks = 1 - Math.exp(-2 * PI * SPLIT / fs); this.along = s; if (!road) s = 0;
       if (this.key !== this.was || cfg !== this.cfg) {
         if (this.key !== this.was) { this.was = this.key; this.s = this.at = null; this.g = 0; this.sets = []; this.mute.fill(1e9); for (const b of q) b.fill(0); }      // a new listener hears nothing of the past
         this.cfg = cfg; this.src = Ears.from(cfg); this.level = [NaN, NaN, 1];
@@ -763,9 +769,10 @@ export default function EngineCore() {
         const a = this.at ||= { ...E }, b = this.near ||= { ...E }, gone = [0, 0, 0]; if (a.road !== E.road || a.cabin !== E.cabin) { Object.assign(a, E); Object.assign(b, E); } if (E.hand || Math.abs(E.x - a.x) + Math.abs(E.y - a.y) + Math.abs(E.z - a.z) > 2) this.busy = .2; else this.busy -= m / fs;
         for (const k of ['x', 'y', 'z', 'rx', 'rz']) { b[k] += u * (E[k] - b[k]); const d = u * (b[k] - a[k]); a[k] += d; if (k === 'x') gone[0] = d; else if (k === 'y') gone[1] = d; else if (k === 'z') gone[2] = d; }
         const p = { ...a, x: lap(a.x - x) }, edge = road ? clamp((LOOP - Math.abs(p.x)) / 45, 0, 1) : 1, hand = this.busy > 0, time = (S, d) => p.cabin ? LAG : Math.max(.001, S.late + Ears.way({ ...S, z: 0 }, { ...p, x: p.x - d[0], y: p.y - d[1], z: p.z - d[2] }, 0, 1, vv).t);
+        if (this.sides !== this.beside) { this.beside = this.sides; for (const c of sets) c.taps.forEach((t, i) => { if (i % WAYS > 3) t.new = true; }); }      // another place
         /* off: by how much the ear has been moved by hand since its travel times were last brought up to date */
         if (hand) for (const c of sets) c.d = c.d.map((e, i) => e + gone[i]); const last = sets[sets.length - 1];
-        if (!last || sets.length < 2 && !hand && Math.hypot(...last.d) > .003) sets.push({ d: [0, 0, 0], off: last ? Math.max(...this.src.map(S => Math.abs(time(S, last.d) - time(S, [0, 0, 0])))) : 0, g: last ? 0 : 1, taps: this.src.flatMap(() => [0, 1, 2, 3].map(() => ({ y: 0, u: 0, new: true }))) });
+        if (!last || sets.length < 2 && !hand && Math.hypot(...last.d) > .003) sets.push({ d: [0, 0, 0], off: last ? Math.max(...this.src.map(S => Math.abs(time(S, last.d) - time(S, [0, 0, 0])))) : 0, g: last ? 0 : 1, taps: this.src.flatMap(() => Array.from({ length: WAYS }, () => ({ y: 0, u: 0, new: true }))) });
         /* the recording level. Beside the road it only depends on how far away and how high the ear is */
         const l = this.level; if (p.cabin) l[2] = 1; else if (!road) l[2] = Ears.record(this.src, cfg, p); else if (!(Math.abs(l[0] - p.y) + Math.abs(l[1] - p.z) < .01)) { l[0] = p.y; l[1] = p.z; l[2] = Ears.record(this.src, cfg, p); }
         const mid = this.src.map(S => Ears.way(S, p, 0, 1, vv));
@@ -776,12 +783,12 @@ export default function EngineCore() {
         const like = sets.length > 1 ? Math.exp(-sets[1].off / .0015) : 1, full = u => 1 / Math.sqrt(1 - 2 * u * (1 - u) * (1 - like)), f0 = full(sets.length > 1 ? sets[1].g : 1), f1 = full(g1);
         sets.forEach((c, n) => {
           const from = c.g * f0, to = (sets.length < 2 ? 1 : n ? g1 : 1 - g1) * f1; c.g = to / f1;
-          this.src.forEach((S, k) => { if (idle[k]) { for (let e = 0; e < ways; e++) c.taps[k * 4 + e].new = true; return; } const b = q[k], base = time(S, c.d); for (let e = 0; e < ways; e++) { if (e === 2 && S.down) continue;
-            const t = c.taps[k * 4 + e]; this.tap(t, S, p, e, mid[k], base, l[2], vv, edge, hand ? .0015 * m : 0);
+          this.src.forEach((S, k) => { for (let e = idle[k] ? 0 : 4 + here; e < WAYS; e++) c.taps[k * WAYS + e].new = true; if (idle[k]) return; const b = q[k], base = time(S, c.d); for (let e = 0; e < 4 + (k < 4 ? here : 0); e++) { if (e === 2 && S.down) continue;
+            const t = c.taps[k * WAYS + e]; this.tap(t, S, p, e, mid[k], base, l[2], vv, edge, hand ? .0015 * m : 0, e > 3 ? this.sides[e - 4] : null); const side = e > 3 ? t.p : 0, dp = e > 3 ? (t.p1 - t.p) / m : 0;
             const dt = (t.t1 - t.t) / m, da = (t.a1 * to - t.a * from) / m, dh = (t.h1 * to - t.h * from) / m, dk = (t.k1 - t.k) / m; let y = t.y, u = t.u, D = t.t, a = t.a * from, g = t.h * from, f = t.k;
             for (let j = 0; j < m; j++) {
               D += dt; a += da; g += dh; f += dk; const w = this.i + 1 + j, h = Math.max(2, D), i = h | 0, z = h - i, y0 = b[(w - i + 1) & M], y1 = b[(w - i) & M], y2 = b[(w - i - 1) & M], y3 = b[(w - i - 2) & M], c1 = .5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - .5 * y3, c3 = .5 * (y3 - y0) + 1.5 * (y1 - y2);
-              y += f * (((c3 * z + c2) * z + c1) * z + y1 - y); if (e === 3) { W[o + j] += a * y; if (V) V[o + j] += g * y; continue; } u += ks * (y - u); const r = u * a + (y - u) * g; if (e !== 1) L[o + j] += r; if (e) R[o + j] += r;
+              y += f * (((c3 * z + c2) * z + c1) * z + y1 - y); if (e === 3) { W[o + j] += a * y; if (V) V[o + j] += g * y; continue; } u += ks * (y - u); const r = u * a + (y - u) * g; if (e > 3) { const q = .78 * (side + dp * j); L[o + j] += r * Math.sqrt(1 - q); R[o + j] += r * Math.sqrt(1 + q); if (V) V[o + j] += r; continue; } if (e !== 1) L[o + j] += r; if (e) R[o + j] += r;
             }
             t.y = y; t.u = u;
           } });

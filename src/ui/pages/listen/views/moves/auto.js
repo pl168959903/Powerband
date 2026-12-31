@@ -11,7 +11,7 @@ import side from './side.js';
 import street from './street.js';
 import tail from './tail.js';
 
-/* a: roughly from where the vehicle is seen at first (degrees from the nose); near: 0 from afar, 1 the whole vehicle, 2 a part of it; fits: what it is good for: calm, fast, revs, brake, bang. The first one is where it begins, and what is seen when the vehicle has stopped during a close-up.  set: their own defaults, not what the user has set there */
+/* a: roughly from where the vehicle is seen at first (degrees from the nose); near: 0 from afar, 1 the whole vehicle, 2 a part of it; fits: what it is good for: calm, fast, revs, brake, bang. The first one is where it begins, and what is seen when the vehicle has stopped during a close-up.  set: their own defaults; what the user has set there goes before them (k.set.cast, from state.js) */
 const CAST = [[crane, 40, 1, { calm: 3, brake: 1 }], [side, 90, 1, { calm: 2, fast: 3, revs: 1 }], [tail, 180, 1, { fast: 2, revs: 2, brake: 2, bang: 3 }], [front, 10, 1, { calm: 1, fast: 2, revs: 2, brake: 3 }], [drone, 180, 0, { calm: 3, fast: 2 }], [close, 150, 2, { fast: 1, revs: 1, bang: 4 }], [street, 38, 1, { calm: 3, fast: 1, revs: 1 }], [fpv, 146, 2, { fast: 3, revs: 1 }], [board, 180, 2, { fast: 2, revs: 4 }]]
   .map(([shot, a, near, fits]) => ({ shot, a, near, fits, set: Object.fromEntries(shot.settings.filter(q => typeof q.value === 'number').map(q => [q.id, q.value])) }));
 export default {
@@ -29,6 +29,6 @@ export default {
       if (hit) Q.bang = 0; const l = CAST.filter(c => c !== old && c !== Q.was && !(slow && c.near === 2) && (Math.abs(c.a - old.a) >= 30 || c.near !== old.near)), w = l.map(c => c.fits[mood] || .15); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (i < l.length - 1 && (r -= w[i]) > 0) i++;
       const c = stands ? CAST[0] : l[i]; take(c, { start: stands ? 0 : .01 + .98 * Math.random(), len: mix(6.2, 2.6, heat) * pace * (.85 + .35 * Math.random()) * (c.near === 2 ? .7 : 1) }); C.cut = 1;
     }
-    C.own = Q.own; Q.now.shot.aim(C, { ...k, fresh: k.fresh || Q.first, set: Q.now.set, start: Q.start }); C.own = Q; Q.first = 0;
+    C.own = Q.own; Q.now.shot.aim(C, { ...k, fresh: k.fresh || Q.first, set: { ...Q.now.set, ...set.cast?.[Q.now.shot.id] }, start: Q.start }); C.own = Q; Q.first = 0;
   }
 };

@@ -2,9 +2,11 @@
 import * as T from '../../three.js';
 import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, inverseSqrt, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
 import { model } from '../io/models.js';
+import { rider } from '../io/rider.js';
 import { C, own, shared } from './nodes.js';
 import { LAMP, needles, unpack } from './packed.js';
 import { lowest, panels } from './panel.js';
+import { sit } from './rider.js';
 import { BODIES, S } from './screen.js';
 
 const cache = new Map();
@@ -14,8 +16,10 @@ function shape({ pos, nor, ao, uv, ix, box, ball }) {
   g.boundingBox = new T.Box3(new T.Vector3(...box[0]), new T.Vector3(...box[1])); g.boundingSphere = new T.Sphere(new T.Vector3(ball[0], ball[1], ball[2]), ball[3]); return g;
 }
 const ready = raw => { for (const p of raw.parts) { p.g = shape(p); for (const k of ['pos', 'nor', 'ao', 'uv', 'ix']) delete p[k]; } return raw.glb ? unpack(raw) : raw; };
+/* one that says where to sit gets the rider that all share, in place of the one that is part of its own model */
+const seated = async h => { if (h.meta.sit) { h.figure = await rider(); h.parts = h.parts.filter(p => !p.rider); } return h; };
 /* tell: how much of the file is here, see io/models.js. The last few are kept */
-const load = (url, tell) => { if (!cache.has(url)) { cache.set(url, model(url, tell).then(ready)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
+const load = (url, tell) => { if (!cache.has(url)) { cache.set(url, model(url, tell).then(ready).then(seated)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
 /* lampW: how much light the lamps overhead throw on the vehicle, as on the place around it (surface.js); lampX: where the first one stands; roof: 0 when seen from inside a car, whose roof keeps that light out. cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
@@ -61,7 +65,7 @@ function materials(col = {}) {
     paint: paint(col), paint2: paint({ hex: col.hex2 || '#111214', finish: col.finish2 || 'solid' }), paint3: paint({ hex: col.hex3 || '#c9cbcc', finish: col.finish3 || 'solid' }), paint4: paint({ hex: col.hex4 || '#b01018', finish: 'solid' }),
     glass: P({ color: 0x0a0d0f, roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .01, transparent: true, opacity: .62, side: T.DoubleSide }), tint: P({ color: 0x040506, roughness: .05, clearcoat: 1, clearcoatRoughness: .01 }), screen: P({ color: 0x20262a, roughness: .04, clearcoat: 1, clearcoatRoughness: .01, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false }),
     gloss: P({ color: 0x060607, roughness: .25, clearcoat: 1, clearcoatRoughness: .04 }), black: M({ color: 0x0d0d0e, roughness: .62 }), rubber: M({ color: 0x0a0a0a, roughness: .85 }), gap: M({ color: 0x010101, roughness: 1 }), well: M({ color: 0x050505, roughness: 1, side: T.DoubleSide }), grey: M({ color: 0x3b3d40, roughness: .5, metalness: .3 }),
-    grille: M({ color: 0x0a0a0a, roughness: .6 }, HEX), carbon: P({ color: 0x1a1b1d, roughness: .35, metalness: .3, clearcoat: 1, clearcoatRoughness: .04 }, CARBON), seat: M({ color: 0x111113, roughness: .78 }), leather: M({ color: C(col.seat || '#1a1614'), roughness: .62 }), inside: M({ color: 0x141416, roughness: .9 }), skin: M({ color: C(col.suit || '#16171a'), roughness: .68 }), skin2: M({ color: C(col.suit2 || '#d8d9da'), roughness: .62 }), cloth: M({ color: C('#1c2433'), roughness: .86 }), flesh: M({ color: C('#a57a60'), roughness: .6 }),
+    grille: M({ color: 0x0a0a0a, roughness: .6 }, HEX), carbon: P({ color: 0x1a1b1d, roughness: .35, metalness: .3, clearcoat: 1, clearcoatRoughness: .04 }, CARBON), seat: M({ color: 0x111113, roughness: .78 }), leather: M({ color: C(col.seat || '#1a1614'), roughness: .62 }), inside: M({ color: 0x141416, roughness: .9 }), skin: M({ color: C(col.suit || '#16171a'), roughness: .68 }), skin2: M({ color: C(col.suit2 || '#d8d9da'), roughness: .62 }), shell: P({ color: C(col.helmet || '#e4e5e6'), roughness: .3, clearcoat: 1, clearcoatRoughness: .02 }), cloth: M({ color: C('#1c2433'), roughness: .86 }), flesh: M({ color: C('#a57a60'), roughness: .6 }),
     tyre: M({ color: 0x0b0b0c, roughness: .82 }, TREAD, col.R || .33), rim: M({ color: C(col.rim || '#b9bcc0'), roughness: col.rimR || .28, metalness: col.rimM === undefined ? .85 : col.rimM }), rim2: M({ color: C(col.rim2 || '#17181a'), roughness: .35, metalness: .5 }),
     chrome: M({ color: 0xd8dadd, roughness: .06, metalness: 1 }), metal: M({ color: 0x9a9da1, roughness: .32, metalness: 1 }), alu: M({ color: 0x8d9094, roughness: .42, metalness: .9 }), dark: M({ color: 0x26282b, roughness: .4, metalness: .8 }), titan: M({ color: 0x8c8078, roughness: .28, metalness: 1 }, BURNT), burnt: M({ color: 0x3a2c26, roughness: .45, metalness: .9 }), gold: M({ color: C(col.gold || '#b8862e'), roughness: .3, metalness: .95 }), frame: M({ color: C(col.frame || '#121315'), roughness: .4, metalness: col.frameM === undefined ? .3 : col.frameM }), case: M({ color: C(col.case || '#2a2c2f'), roughness: .5, metalness: .55 }), spring: M({ color: C(col.spring || '#c8a21e'), roughness: .4, metalness: .3 }),
     disc: M({ color: 0xb4b7ba, roughness: .38, metalness: .8 }, DISC), caliper: P({ color: C(col.caliper || '#8f1016'), roughness: .4, clearcoat: .6 }), exh: M({ color: 0x0c0a09, roughness: .95, side: T.DoubleSide }), mirror: M({ color: 0xffffff, roughness: .02, metalness: 1 }),
@@ -120,7 +124,7 @@ function clocks(body, list) {
 /* returns the vehicle with +x ahead, +y up, +z to the right: body (moves on its springs) and wheels are separate */
 function make(head, col) {
   const own = (head.own || []).map(d => { if (!d) return null; const m = M(d.o), t = m.userData.traits; m.name = d.name; t.x = m.clearcoat ? .012 : .03 + d.soft * .25; if (!m.clearcoat) t.z = 1.05 - d.soft; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
-  const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }, rider = []; own.forEach((m, i) => { if (m) mats['own' + i] = m; }); mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
+  const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }; own.forEach((m, i) => { if (m) mats['own' + i] = m; }); mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
   const spin = [[], []];
   /* parts that move on the body: pop-up headlamps (up with the lights) and a wing that rises with speed.  meta = [pivot x, pivot y, degrees, lift, from m/s] */
   const mv = {}; for (const k of ['pop', 'wing']) if (M0[k]) { const g = new T.Group(); g.name = k; g.position.set(M0[k][0], M0[k][1], 0); g.userData = { u: 0, a: M0[k][2] * Math.PI / 180, dy: M0[k][3] || 0, v: M0[k][4] || 0, y: M0[k][1] }; body.add(g); mv[k] = g; }
@@ -148,10 +152,13 @@ function make(head, col) {
   const heads = []; if (M0.bike && M0.eye) for (const q of body.children) { const g = q.geometry; if (!g) continue; const ud = g.userData || (g.userData = {}); if (!ud.all) { const ix = g.index.array, P = g.attributes.position.array, E = M0.eye, keep = []; for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, x = (P[a] + P[b] + P[c]) / 3 - E[0] + .07, y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3 - E[1], z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3 - E[2]; if (x * x + y * y + z * z > .0441 && ((x - .17) / .19) ** 4 + (y / .18) ** 4 + (z / .155) ** 4 > 1 && (P[a] - eye[0]) ** 2 + (P[a + 1] - eye[1]) ** 2 + (P[a + 2] - eye[2]) ** 2 > .04) keep.push(ix[i], ix[i + 1], ix[i + 2]); } ud.all = g.index; ud.own = keep.length === ix.length ? g.index : new T.BufferAttribute(new ix.constructor(keep), 1); } g.setIndex(ud.all); if (ud.own !== ud.all) heads.push(g); }
   /* the space it takes up, wheels and both sides included (bb knows only one side) */
   const wide = Math.max(-bb.min.z, bb.max.z), box = new T.Box3(new T.Vector3(Math.min(bb.min.x, ...hub.map((p, i) => p.position.x - R[i])), 0, -wide), new T.Vector3(Math.max(bb.max.x, ...hub.map((p, i) => p.position.x + R[i])), Math.max(bb.max.y, M0.top || 0), wide));
+  const man = head.figure ? sit(head.figure, M0, mats) : null; if (man) { body.add(man.group); man.pose({ v: 0, on: false }, 0, 0); }
   const drawn = M0.panels ? panels(body, M0.panels, M) : M0.clk ? clocks(body, M0.clk) : null, glow = Object.fromEntries(Object.keys(LAMP).map(k => [k, role(k)])), panes = [mats.glass, ...role('glass')].map(m => ({ m, opacity: m.opacity, mirrors: m.envMapIntensity, side: m.side }));
   return { root, body, hub, spin, eye, meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : wide * .93), top: M0.top || bb.max.y, box, lamp: M0.lamp ? new T.Vector3(...M0.lamp) : pick(lampB.f), rearLamp: M0.lampR ? new T.Vector3(...M0.lampR) : pick(lampB.r),
     /* blurs: the wheel turns so fast that the picture before is of no use for smoothing this one */
     turn(a) { for (const k of [0, 1]) for (const h of spin[k]) { const z = -a / R[k]; h.userData.blurs = Math.abs(z - h.rotation.z) > .1; h.rotation.z = z; } },
+    /* the rider, if the vehicle has one that moves: see rider.js */
+    rider: man,
     /* to be called when a picture has been taken: remembers where everything was */
     moved() { root.traverse(o => { if (o.isMesh) (o.userData.was ||= new T.Matrix4()).copy(o.matrixWorld); }); },
     /* on: headlamps and tail lamps, brake: on the brakes, key: ignition on (daytime running lights) */
