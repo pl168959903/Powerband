@@ -169,6 +169,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `shade.js` | 車在地上的影子：每台車拍一次離地高度（`print`），算出天光的接觸陰影，和每盞燈各自的軟影（`cast`） |
 | `city.js` | 樓房：`fronts` 路邊的（窗戶裡有房間）、`balconies` 陽台、`neons` 沒有字的燈箱、`towers` 遠一點的大樓、`beacons` 屋頂的紅燈、`mast` 鐵塔、`skyline` 遠方的天際線 |
 | `dome.js` | 天空、雲和地平線上的東西（山或一整圈城市） |
+| `circuit.js` | 賽道旁的東西：看台的階梯 `steps`、觀眾（`rows` 一排排坐著的、`folks` 單獨站著的）、看板和螢幕（自己的一張圖，`SAY`）、鐵絲網 `wire`、旗子、維修大樓 `pits`。光線用場景交給它的 `shine` 算 |
 | `signs.js` | 路牌和電子看板的材質、面向來車的牌子 |
 | `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
 | `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
@@ -202,6 +203,11 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 3D 連續三格畫不出來，就改用平面圖（`picture.js`），引擎和按鈕不會跟著停。
 - 雨天沒有雨聲：那就是沙沙聲，和「聲音要乾淨」衝突。
 - 改完用 `node dev/look.mjs 'a80:open:out:{"air":{"time":"night","weather":"rain"},"v":28}'` 拍圖，加 `GPU=1` 看 WebGPU 的。欄位有沒有寫齊由 `node dev/cams.mjs` 檢查，存檔由 `node dev/page.mjs` 檢查。
+
+**賽車場**（`places/race.js`）
+- 屋頂會擋住陽光、天光，下面另外有燈：範圍都在 `ROOFS`，搬動或加看台時要一起改。黃昏的太陽放在直線盡頭，看台的影子才不會蓋到路和車（車身不會算這種影子）。
+- 觀眾是一張圖：畫成純洋紅的地方換成衣服的顏色，純青換成座椅的顏色。起跑燈看車速 `U.uV`：停著是紅燈，一動就熄。
+- 泛光燈又高又遠，`strong` 比路燈大得多，濕路面的倒影另外壓低，不然整片發白。
 
 ### 開場換車時，畫面不能是空的
 使用者 2026-12-31 回報「載入的時候車模線圖不見了」：舊車的線條剛飛散、新車的還沒聚起來，手機正好在編譯著色器，空的那一格就停了一兩秒。

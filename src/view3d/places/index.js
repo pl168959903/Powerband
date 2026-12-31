@@ -3,4 +3,5 @@ import motorway from './motorway.js';
 import garage from './garage.js';
 import tunnel from './tunnel.js';
 import viaduct from './viaduct.js';
-export const PLACES = [motorway, viaduct, garage, tunnel];
+import race from './race.js';
+export const PLACES = [motorway, viaduct, garage, tunnel, race];
