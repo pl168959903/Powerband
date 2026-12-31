@@ -189,7 +189,8 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 | `src/ui/` | 介面，一層層往下：`frame/` 架構、`pages/` 每個畫面一個資料夾、`pages/listen/views/` 每個視角一個資料夾；另有設定頁、選車、駕駛控制 |
 | `src/io/` | 讀取車輛資料和模型、儲存設定、安裝與更新。只有這裡碰網路和儲存 |
 | `src/version.js` | 版號 |
-| `m/`、`lines/`、`pics/` | 94 台車的模型、霓虹線條、選單小圖，一台車各一個檔 |
+| `m/`、`lines/` | 94 台車的模型、霓虹線條，一台車各一個檔 |
+| `data/cards.bin` | 選車清單的照片，94 台車放在同一個檔 |
 | `fonts/` | 字型，只留網站用得到的字，由 `dev/fonts.py` 產生 |
 | `sw.js`、`manifest.webmanifest`、`icons/` | 安裝成 App 和離線使用。`sw.js` 的版號和檔案清單由 `node dev/files.mjs` 產生 |
 | `dev/files.mjs` | 產生離線與預先載入清單，檢查程式結構。部署前也會執行 |
@@ -207,7 +208,7 @@ RX-7 和 RX-8 只找到歐規車型的加速與極速，那兩款馬力較低（
 | 部分 | 授權 |
 |---|---|
 | 程式碼與說明文件 | MIT，條文見 `LICENSE` |
-| `m/` 裡的車輛模型，和由它做出的 `lines/`、`pics/` | 不在 MIT 範圍內，各自的作者與授權見 `THIRD_PARTY_LICENSES`，其中標示 NC 的不得用於商業用途 |
+| `m/` 裡的車輛模型，和由它做出的 `lines/`、`data/cards.bin` | 不在 MIT 範圍內，各自的作者與授權見 `THIRD_PARTY_LICENSES`，其中標示 NC 的不得用於商業用途 |
 | three.js、meshoptimizer | MIT，條文見 `THIRD_PARTY_LICENSES` |
 | `fonts/` 的字型 | SIL Open Font License 1.1，條文見 `THIRD_PARTY_LICENSES` |
 

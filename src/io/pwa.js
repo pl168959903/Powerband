@@ -13,16 +13,15 @@ export function watchInstall(changed) {
 export async function install() { seen = true; try { localStorage.setItem(KEY, 1); } catch (e) { } if (!ask) return false; const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => { }); return true; }
 
 /* ---------- a new version ----------
-   take: it takes over, and the page is loaded again. keep: what the start screen goes on with (arrived) */
+   take: it takes over, and the page is loaded again. keep(): what the start screen goes on with (arrived), asked for at the last moment */
 let asked = false;
 function take(w, keep) {
-  asked = true; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, ...keep })); } catch (e) { }
-  sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } }); w.postMessage('go');
+  asked = true; sw.addEventListener('controllerchange', () => { if (!asked) return; asked = false; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, ...keep?.() })); } catch (e) { } location.reload(); }); w.postMessage('go');
 }
 /* the page has just been loaded again for that: { from, and what tell() gave (renew) }, once */
 export function arrived() { try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 /* Before the start: is there a new version? If so it is fetched and taken, and this never returns.
-   tell(state): { step: check | load | swap, v, note: what is new, done, all, file }; it answers what the page is to find again after it has been loaded anew.  Returns why it goes on with this version: first (nothing kept yet), same, away (no answer), failed */
+   tell(state): { step: check | load | swap, v, note: what is new, done, all, file }; it answers a function that says what the page is to find again after it has been loaded anew.  Returns why it goes on with this version: first (nothing kept yet), same, away (no answer), failed */
 export async function renew(tell) {
   let r = null; try { r = asPage() && sw && await sw.getRegistration(); } catch (e) { } if (!r || !sw.controller) return 'first';
   const ready = w => { take(w, tell({ step: 'swap', v })); return later(6e3, 'failed'); }; let v = '', moved = 0; if (r.waiting) return ready(r.waiting);

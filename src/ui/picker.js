@@ -3,15 +3,21 @@ import { loadCar } from '../edit.js';
 import { S, on } from '../state.js';
 import { $, enter, leave, seg } from './frame/dom.js';
 import { show } from './frame/menus.js';
-import { drawAll, outlines } from './outline.js';
+import { cards } from '../io/pictures.js';
 import { find } from './find.js';
 import { nf } from '../util.js';
+
+/* the photographs of the vehicles, made ready behind the start screen, or a list that is swept would show them too late. draw: puts them in the place of the canvases (data-id: the vehicle) */
+const kept = new Map(); let coming = null;
+async function photos(tell = () => { }) { const l = await cards(); let n = 0; for (const [id, b] of l) { const p = await createImageBitmap(b), c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.dataset.id = id; c.setAttribute('aria-hidden', 'true'); c.getContext('2d').drawImage(p, 0, 0); p.close(); kept.set(id, c); tell(++n / l.size, `${n}／${l.size} 台`); } }
+const load = tell => coming ||= photos(tell).catch(e => { coming = null; console.warn(e); });
+function draw() { for (const c of $('pickList').querySelectorAll('canvas')) { const d = kept.get(c.dataset.id); if (d) c.replaceWith(d); } if (kept.size < S.cars.length && !coming) load().then(() => { if (kept.size) draw(); }); }
 
 export default function () {
   let kindTab = 'car', brandTab = '';
   const paintKind = seg('kindSeg', [['moto', '機車'], ['bike', '重機'], ['car', '汽車']], () => kindTab, v => { kindTab = v; brandTab = ''; paintList(); });
   const FROM = { 台灣: 'KYMCO SYM', 印度: 'Royal', 美國: 'Harley-Davidson Indian Chevrolet Ford', 歐洲: 'BMW Ducati KTM Triumph Aprilia MV Moto Vespa Audi VW Porsche Ferrari Lamborghini' }, home = p => Object.keys(FROM).find(k => FROM[k].split(' ').includes(p.name.split(' ')[0])) || '日本';
-  const brand = p => p.brand, draw = outlines($('pickList'));
+  const brand = p => p.brand;
   const card = p => `<button type="button" data-id="${p.id}" aria-pressed="${p.id === S.preset.id}"><canvas data-id="${p.id}" aria-hidden="true"></canvas><b>${p.name}</b><span>${p.ref[0]} PS</span><small>${p.eng}</small><small>${p.ref[2]} N·m，${nf(p.cfg.mass)} kg</small></button>`;
   /* what is typed looks through all vehicles; otherwise by country, weakest first, one make at a time if wanted */
   function paintList() {
@@ -23,7 +29,7 @@ export default function () {
   }
   $('brandBar').onclick = e => { const b = e.target.closest('[data-b]'); if (b) { brandTab = b.dataset.b; paintList(); } };
   $('pickFind').oninput = paintList; $('pickFind').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pickFind').blur(); } };
-  on('stock', l => { l.push({ id: 'list', name: '畫選車清單', late: true, run: tell => drawAll(S.cars.map(p => p.id), n => tell(n / S.cars.length, `${n}／${S.cars.length} 台`)) }); });
+  on('stock', l => { l.push({ id: 'list', name: '準備選車清單', run: load }); });
   on('back', () => { if ($('picker').open) $('picker').close(); });
   $('car').onclick = () => { show(); brandTab = $('pickFind').value = ''; kindTab = S.preset.kind; paintList(); $('picker').showModal(); paintKind(); paintList(); enter(); };
   $('pickClose').onclick = () => $('picker').close(); $('picker').addEventListener('close', leave); $('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close(); });

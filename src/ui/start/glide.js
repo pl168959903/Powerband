@@ -19,6 +19,8 @@ export function glide(parts, told = () => { }, from = 0) {
     get x() { return where(way); },
     /* the figure is x now; e: where it will be when the present piece of work is over. swift: it is the last one */
     to(x, e = x, swift) { x = Math.max(goal, x); e = Math.max(x, e); if (x === goal && e === end) return; if (x > goal) { const n = performance.now(), d = x - goal, dt = Math.max(.05, (n - since) / 1e3), k = 1 - Math.exp(-dt / 1.5); rate += (d / dt - rate) * k; leap += (d - leap) * Math.max(.3, k); since = n; } goal = x; end = e; if (swift) stiff = 9; if (!timer) timer = setTimeout(lay, swift ? 0 : Math.max(0, OFTEN - (performance.now() - t0))); },
-    stop() { clearTimeout(timer); cancelAnimationFrame(frame); }
+    stop() { clearTimeout(timer); cancelAnimationFrame(frame); },
+    /* stays where it is now, and says where that is */
+    hold() { const x = where(way); this.stop(); this.to = () => { }; way = [x]; pace = [0]; for (const [e, draw] of parts) e.style.transform = draw(x); for (const a of last) a.cancel(); told(x); return x; }
   };
 }

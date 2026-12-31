@@ -203,16 +203,17 @@ export async function create(cv, shots, o = {}) {
     if (tr) { V.root.visible = !gone; try { between(o, F, h, dt, inside); } finally { V.root.visible = true; } } else develop(mine, entry ? mine.last : null, eye.C, cam, F, h, o, dt, fresh); if (entry) { if (entry.go) entry.t += Math.min(dt, 1 / 24) / TIME; way.move(cam); way.draw(R, mine.last.texture, mine.A, entry.t, null); if (entry.t > .36) entry.stands?.(); if (entry.t >= 1) entry = null; } fresh = 0; drawn++; go();
     if (queue) { const busy = given++; queue.onSubmittedWorkDone().catch(() => { }).then(() => { given--; pace(performance.now(), busy, o.easy); }); } else pace(t0, false, o.easy); return true;
   }
-  /* a still of w by h pixels: the vehicle parked in a place, by one of the shots with its default settings. dev/pics.mjs takes the pictures for the buttons with it; here everything is made ready with it (whole). The picture in use does not notice.  Gives the pixels, or nothing when it cannot be done now. It is drawn twice as large: that smooths the edges */
-  const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2, shots); let busy = false;
+  /* a still of w by h pixels: the vehicle parked in a place, by one of the shots with its default settings: for the buttons of the menus (ui/pages/listen/previews.js) and the list of vehicles (dev/pics.mjs); here everything is made ready with it (whole). The picture in use does not notice.  Gives the pixels, or nothing when it cannot be done now. It is drawn twice as large: that smooths the edges.
+     of: another vehicle that is at hand (spare). Nothing is made ready for it beforehand: behind the start screen the shaders of every place and view have been made (stock), and what is left takes a few thousandths of a second */
+  const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2, shots);
   function still(seat, t, out, w, h, all) {
     const o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, all: !!all, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, B = V.body, tilt = B.rotation.z, up = B.position.y; B.rotation.z = B.position.y = 0; V.turn(0); steady(true); eye2.pick(seat);
     try { const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); if (!t) return; eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); if (all) all(); develop(t, out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally { B.rotation.z = tilt; B.position.y = up; }
   }
-  async function snap(shot, place, w, h, set) {
-    if (dead || busy || tr || state !== 'ready' || !V || !here) return null; const p = placeOf(place), k = needs(p, set, shot); if (!frame.fixed && !V.known.has(k)) { if (!job && !next) prepare({ v: V, p, set, seat: shot, k }); return null; }
-    if (!sheet || sheet.w !== w || sheet.h !== h) sheet = { w, h, t: targets(2 * w, 2 * h), out: new T.RenderTarget(w, h, { depthBuffer: false }) }; aside({ v: V, p, set }, () => still(shot, sheet.t, sheet.out, w, h));
-    busy = true; try { return pixels(await R.readRenderTargetPixelsAsync(sheet.out, 0, 0, w, h), w, h, gpu); } catch (e) { return null; } finally { busy = false; }
+  async function snap(shot, place, w, h, set, of = V?.id) {
+    const v = V?.id === of ? V : spares.get(of); if (dead || tr || state !== 'ready' || !V || !v || !here) return null; const p = placeOf(place);
+    if (sheet?.w !== w || sheet.h !== h) sheet = { w, h, t: targets(2 * w, 2 * h), outs: [1, 2, 3].map(() => new T.RenderTarget(w, h, { depthBuffer: false })) }; const { t, outs } = sheet, out = outs.pop(); if (!out) return null;      // reading one takes a while; the next can be drawn meanwhile, up to three of them
+    try { aside({ v, p, set }, () => still(shot, t, out, w, h)); return pixels(await R.readRenderTargetPixelsAsync(out, 0, 0, w, h), w, h, gpu); } finally { outs.push(out); }
   }
 
   /* ---------- getting ready ----------

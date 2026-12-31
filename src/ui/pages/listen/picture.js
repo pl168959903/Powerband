@@ -7,13 +7,14 @@ import { MOST, S, airOf, at, cam, chosen, emit, on } from '../../../state.js';
 import { $ } from '../../frame/dom.js';
 import { pause } from './rest.js';
 import { roadmap } from './roadmap.js';
+import { previews } from './previews.js';
 import { every } from '../../frame/thumbs.js';
 import { calm, clamp } from '../../../util.js';
 
 export default function () {
   /* view3d/scene.js draws the picture, the map steps in when that is not possible */
   const { drawRoad, drawStrip } = roadmap();
-  let scene3 = null, making = false, noScene = false, badId = '', retry = 0, failed = 0, tBox = 0, gap = null, rs = { s: 0, v: 0 }, told, since = 0, still = false, covered = false, spare = 0, drew = 0;
+  let scene3 = null, making = false, noScene = false, badId = '', retry = 0, failed = 0, tBox = 0, gap = null, rs = { s: 0, v: 0 }, told, since = 0, until = 0, still = false, held = false, covered = false, spare = 0, drew = 0;
   /* Another vehicle (src/edit.js, loadCar): the engine is started when it stands there, all of it, or at once where there is no picture. The road rolls on to a stop meanwhile. off: so many metres the picture is then ahead of what the engine reports; whoever stands beside the road sees the vehicle glide back to them, for all others it makes no difference */
   let gate = null, coast = 0, off = 0, back = null; const STOP = .6, BACK = .7, through = () => { gate?.ok(); gate = null; };
   on('swap', o => { through(); if (o.first || S.view !== 'listen' || S.gfx === 'off' || noScene || !app.classList.contains('scene')) return; if (!calm && rs.v > .5) coast = rs.v / STOP; o.ready = new Promise(ok => { gate = { id: S.preset.id, ok }; }); });
@@ -32,17 +33,24 @@ export default function () {
   /* during a run past the listener the pitch stands where the shots are chosen */
   const room = () => { app.classList.toggle('dash', !!S.dash && S.view === 'listen'); tBox = 0; }; for (const e of ['ear', 'view', 'resize']) on(e, room);
   /* what the picture still lacks, for whoever waits for it (the start screen, the chip here): { step: wait | read | sky | make, part, done, all, what, place }; { step: 'there' } with the camera and the road as lines once it is complete; false when there is none */
-  const chip = $('sceneMsg'), NAMES = { wait: '準備畫面', read: '載入車輛', sky: '佈置場景', make: '準備畫面' };
+  const pre = previews(), chip = $('sceneMsg'), NAMES = { wait: '準備畫面', read: '載入車輛', sky: '佈置場景', make: '準備畫面' };
   function tell(m, now) {
-    if (m === null) { if (told === null) return; emit('making', { step: 'there', road: at.place.outline, gpu: scene3.debug().gpu ? 'WebGPU' : 'WebGL' }); } else if (m || told !== m) emit('making', m);
-    if (!m) { told = m; chip.hidden = true; return; } if (!told) since = now; told = m; if (m.quiet && now - since < 3000) { chip.hidden = true; return; } if (chip.hidden) { if (now - since < 900) return; chip.hidden = false; } const [t, i] = chip.children, part = m.step === 'read' ? m.all ? m.done / m.all : 0 : m.part || 0, name = NAMES[m.step]; if (t.textContent !== name) t.textContent = name; i.style.transform = `scaleX(${part})`;
+    if (m === null) { if (told !== null) emit('making', { step: 'there', road: at.place.outline, gpu: scene3.debug().gpu ? 'WebGPU' : 'WebGL' }); } else if (m || told !== m) emit('making', m);
+    if (!m) { told = m; const p = m === null && !S.dash ? pre.part() : null; if (p !== null) { until = now + 500; write(`正在渲染預覽圖 ${Math.floor(p * 100)}%`, p); } else if (now > until) chip.hidden = true; else if (!chip.hidden) write('正在渲染預覽圖 100%', 1); return; } if (!told) since = now; told = m; if (m.quiet && now - since < 3000) { chip.hidden = true; return; } if (chip.hidden && now - since < 900) return; until = 0; write(NAMES[m.step], m.step === 'read' ? m.all ? m.done / m.all : 0 : m.part || 0);
   }
+  function write(name, part) { chip.hidden = false; const [t, i] = chip.children; if (t.textContent !== name) t.textContent = name; i.style.transform = `scaleX(${part})`; }
   /* Behind the start screen (start.js). stock: whoever has something to get ready adds it: { id, name, run(tell) }, tell(part, count, say): how far it is. Here it is the shaders of every view in every place and light.
      curtain: true while nobody can see the picture, so none is drawn. next: another vehicle may be the one to go in with; o.ready resolves when it could be shown at once, o.keep is to stay as ready as it is. enter: the way in begins; who can says where the camera stands (lens) and lets the picture come together (go) */
   const where = q => { const p = S.places.find(p => p.id === q.place); return [p.name, ...(p.settings || []).filter(s => s.options).map(s => s.options.find(o => o[0] === q.air[s.id])[1])].join('・'); }, up = () => scene3 && !noScene && scene3.ready() && app.classList.contains('scene');
-  on('stock', l => { if (up()) l.push({ id: 'all', name: '編譯其他場景', run: tell => scene3.stock(every(S.places, S.cams), q => tell(q.part, `${q.done}／${q.all} 組`, q.q ? where(q.q) : '其他車輛的材質')) }); });
-  on('next', o => { if (up()) o.ready = scene3.spare(o.id, { place: S.env, air: airOf(), seat: S.cam }, o.keep); }); on('entered', () => { if (scene3) scene3.spare(); });
+  const at3 = () => ({ place: S.env, air: airOf(), seat: S.cam });
+  on('stock', l => { if (up()) l.push({ id: 'all', name: '編譯其他場景', run: tell => scene3.stock(every(S.places, S.cams), q => tell(q.part, `${q.done}／${q.all} 組`, q.q ? where(q.q) : '其他車輛的材質')) }, { id: 'pics', name: '渲染預覽圖', run: tell => pre.ahead(scene3, S.preset.id, (n, all) => all && tell(n / all, `${n}／${all} 張`, S.preset.name)) }); });
+  on('next', o => { if (up()) o.ready = scene3.spare(o.id, at3(), o.keep).then(async ok => { if (ok) await pre.ahead(scene3, o.id); return ok; }); }); on('entered', () => { if (scene3) scene3.spare(); });
   on('curtain', v => { still = v; tBox = 0; }); on('enter', o => { still = false; tBox = 0; if (calm || !up() || S.view !== 'listen') return; scene3.arrive(); o.go = () => scene3.arrive(true); o.lens = () => { const b = sceneCv.getBoundingClientRect(); return { ...scene3.lens(), road: at.place.outline, box: { x: b.left, y: b.top, w: b.width, h: b.height }, W: innerWidth, H: innerHeight }; }; });
+  /* the pictures of all vehicles, for whoever asks (ui/settings/previews.js). No picture of the scene is drawn meanwhile */
+  on('prerender', o => {
+    if (!scene3 || noScene || !scene3.ready()) return;
+    o.done = (async () => { held = true; try { while (scene3.busy() && app.classList.contains('scene')) await new Promise(ok => setTimeout(ok, 50)); still = true; return await pre.everything(scene3, at3(), o.tell); } finally { held = still = false; tBox = 0; } })();      // held: what is changing at the moment is brought to its end first, though nobody sees it
+  });
   function drawScene(s, dt, now) {
     if (S.view !== 'listen') { setScene(false); return false; } if (S.gfx === 'off' || noScene) { tell(false); setScene(false); return false; }
     /* getting hold of the graphics chip takes a moment */
@@ -50,9 +58,9 @@ export default function () {
     const id = S.preset.id; if (scene3.wants() !== id && (badId !== id || now > retry)) { badId = ''; scene3.load(id).then(ok => { if (!ok && S.preset.id === id) { badId = id; retry = performance.now() + 2e4; } }); }
     if (badId === id || scene3.state() === 'none') { tell(false); setScene(false); return false; } setScene(true); if (still && told === null) return true;
     if (now > tBox || covered) { tBox = now + 250; const a = sceneCv.getBoundingClientRect(), d = document.querySelector('dialog[open]')?.getBoundingClientRect(); covered = !!d && d.left < a.left + 1 && d.top < a.top + 1 && d.right > a.right - 1 && d.bottom > a.bottom - 1; const b = $('sceneGap').getBoundingClientRect(); gap = { W: a.width, H: a.height, F: { x: b.left - a.left, y: b.top - a.top, w: b.width, h: Math.max(44, b.height) } }; }
-    roll(s, dt); spare += dt; { const on = running(), wait = pause(now, { on, moves: s.v > .01 || !!(coast || back || gate || S.dash), busy: scene3.busy(), alive: scene3.alive(), covered }); S.rest = wait ? isFinite(wait) ? 1 : 2 : 0; if (wait && now - drew < wait - 5) return true; drew = now; }
+    roll(s, dt); spare += dt; { const on = running(), wait = pause(now, { on, moves: s.v > .01 || !!(coast || back || gate || S.dash), busy: scene3.busy() || pre.busy(), alive: scene3.alive(), covered: covered && !held }); S.rest = wait ? isFinite(wait) ? 1 : 2 : 0; if (wait && now - drew < wait - 5) return true; drew = now; }
     const boom = takeBang(), max = Math.ceil(S.cfg.redline * 1.06 / 1000) * 1000, f = boom ? clamp((boom - 1.4) / 7.5, 0, 1.2) : 0; if (!gap || gap.W < 20) return true;
-    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm, easy: S.rest > 0 }, spare, gap.W, gap.H, gap.F); spare = 0; if (scene3.drawn !== seen) { seen = scene3.drawn; emit('drew', scene3.gpu ? 'WebGPU' : 'WebGL'); } tell(scene3.report(), now); if (gate && scene3.stands(gate.id)) through(); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
+    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm, easy: S.rest > 0 }, spare, gap.W, gap.H, gap.F); spare = 0; if (scene3.drawn !== seen) { seen = scene3.drawn; emit('drew', scene3.gpu ? 'WebGPU' : 'WebGL'); pre.work(scene3, now, !scene3.busy() && scene3.stands(id) && !S.dash, s.v > .5); } tell(scene3.report(), now); if (gate && scene3.stands(gate.id)) through(); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
     if (S.dash) drawStrip(s); return true;
   }
   /* one finger turns the view, two fingers or the wheel zoom, two taps bring it back */

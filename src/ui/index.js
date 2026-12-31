@@ -2,8 +2,6 @@
 import { setMute, setPath } from '../audio/host.js';
 import { S, emit, on } from '../state.js';
 import { $ } from './frame/dom.js';
-import { without } from './frame/thumbs.js';
-import { sketch } from './outline.js';
 import engine from './pages/engine/index.js';
 import listen from './pages/listen/index.js';
 import load from './pages/load/index.js';
@@ -14,5 +12,5 @@ export default {
   id: 'app', name: 'Powerband',
   below: [{ id: 'page', name: '頁面', show: 'list', of: [engine, listen, load, curve, data], now: () => S.view, go(id) { S.view = id; setPath(); emit('view'); emit('refresh'); } }],
   actions: [{ id: 'sound', name: '聲音', on: () => !S.muted, run() { S.muted = !S.muted; setMute(); } }],
-  boot() { without(sketch); on('mute', () => $('hush').toggleAttribute('hidden', !S.muted)); }
+  boot() { on('mute', () => $('hush').toggleAttribute('hidden', !S.muted)); }
 };

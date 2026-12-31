@@ -6,29 +6,29 @@ const FILES = /* files */ [
   'src/io/made.js', 'src/io/unpack.js', 'src/io/reader.js', 'src/io/pwa.js', 'src/version.js', 'src/io/lines.js', 'src/io/store.js', 'src/ui/notes.js',
   'src/io/notes.js', 'src/state.js', 'src/sim/core.js', 'src/util.js', 'src/ui/frame/dom.js', 'src/ui/start/index.js', 'src/ui/start/glide.js',
   'src/ui/start/neon.js', 'src/ui/start/shots.js', 'src/app.js', 'src/audio/host.js', 'src/audio/threads.js', 'src/drive.js', 'src/edit.js',
-  'src/audio/curves.js', 'src/ui/nodata.js', 'src/ui/index.js', 'src/ui/frame/thumbs.js', 'src/io/pictures.js', 'src/ui/outline.js', 'three.js',
-  'src/view3d/camera.js', 'src/view3d/math.js', 'src/ui/pages/engine/index.js', 'src/view3d/stage.js', 'src/view3d/nodes.js',
+  'src/audio/curves.js', 'src/ui/nodata.js', 'src/ui/index.js', 'src/ui/pages/engine/index.js', 'src/view3d/stage.js', 'three.js', 'src/view3d/nodes.js',
   'src/ui/pages/listen/index.js', 'src/ui/pages/listen/picture.js', 'src/view3d/scene.js', 'src/view3d/veh.js', 'src/view3d/packed.js',
-  'src/view3d/panel.js', 'src/view3d/screen.js', 'src/view3d/ahead.js', 'src/view3d/arrive.js', 'src/view3d/lens.js', 'src/view3d/flame.js',
-  'src/view3d/surface.js', 'src/view3d/textures.js', 'src/view3d/places/index.js', 'src/view3d/places/motorway.js', 'src/view3d/city.js',
-  'src/view3d/dome.js', 'src/view3d/signs.js', 'src/view3d/skies.js', 'src/view3d/places/garage.js', 'src/view3d/places/tunnel.js',
-  'src/view3d/places/viaduct.js', 'src/view3d/post.js', 'src/view3d/rain.js', 'src/view3d/shade.js', 'src/view3d/turnover.js',
-  'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js',
-  'src/ui/pages/listen/views/moves/index.js', 'src/ui/pages/listen/views/moves/auto.js', 'src/ui/pages/listen/views/moves/board.js',
-  'src/ui/pages/listen/views/moves/mount.js', 'src/ui/pages/listen/views/moves/play.js', 'src/ui/pages/listen/views/moves/settings.js',
-  'src/ui/pages/listen/views/moves/close.js', 'src/ui/pages/listen/views/moves/crane.js', 'src/ui/pages/listen/views/moves/drone.js',
-  'src/ui/pages/listen/views/moves/fpv.js', 'src/ui/pages/listen/views/moves/front.js', 'src/ui/pages/listen/views/moves/side.js',
-  'src/ui/pages/listen/views/moves/street.js', 'src/ui/pages/listen/views/moves/tail.js', 'src/ui/pages/listen/views/moves/flyby.js',
-  'src/ui/pages/listen/views/moves/run.js', 'src/ui/pages/listen/views/moves/stand.js', 'src/ui/pages/listen/views/moves/low.js',
-  'src/ui/pages/listen/views/moves/reel.js', 'src/ui/pages/listen/views/chase/index.js', 'src/ui/pages/listen/views/chase/orbit.js',
-  'src/ui/pages/listen/views/driver/index.js', 'src/ui/pages/listen/views/driver/seat.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js',
-  'src/ui/pages/curve/chart.js', 'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js',
-  'src/ui/pages/data/table.js', 'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js',
-  'src/ui/meter.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js',
-  'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js', 'src/ui/settings/rate.js', 'src/ui/settings/version.js',
-  'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/notes.json',
-  'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2',
-  'fonts/num700.woff2', 'fonts/tc.woff2'
+  'src/view3d/panel.js', 'src/view3d/screen.js', 'src/view3d/ahead.js', 'src/view3d/arrive.js', 'src/view3d/camera.js', 'src/view3d/math.js',
+  'src/view3d/lens.js', 'src/view3d/flame.js', 'src/view3d/surface.js', 'src/view3d/textures.js', 'src/view3d/places/index.js',
+  'src/view3d/places/motorway.js', 'src/view3d/city.js', 'src/view3d/dome.js', 'src/view3d/signs.js', 'src/view3d/skies.js', 'src/view3d/places/garage.js',
+  'src/view3d/places/tunnel.js', 'src/view3d/places/viaduct.js', 'src/view3d/post.js', 'src/view3d/rain.js', 'src/view3d/shade.js',
+  'src/view3d/turnover.js', 'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/pages/listen/previews.js', 'src/io/pictures.js',
+  'src/ui/frame/thumbs.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js', 'src/ui/pages/listen/views/moves/index.js',
+  'src/ui/pages/listen/views/moves/auto.js', 'src/ui/pages/listen/views/moves/board.js', 'src/ui/pages/listen/views/moves/mount.js',
+  'src/ui/pages/listen/views/moves/play.js', 'src/ui/pages/listen/views/moves/settings.js', 'src/ui/pages/listen/views/moves/close.js',
+  'src/ui/pages/listen/views/moves/crane.js', 'src/ui/pages/listen/views/moves/drone.js', 'src/ui/pages/listen/views/moves/fpv.js',
+  'src/ui/pages/listen/views/moves/front.js', 'src/ui/pages/listen/views/moves/side.js', 'src/ui/pages/listen/views/moves/street.js',
+  'src/ui/pages/listen/views/moves/tail.js', 'src/ui/pages/listen/views/moves/flyby.js', 'src/ui/pages/listen/views/moves/run.js',
+  'src/ui/pages/listen/views/moves/stand.js', 'src/ui/pages/listen/views/moves/low.js', 'src/ui/pages/listen/views/moves/reel.js',
+  'src/ui/pages/listen/views/chase/index.js', 'src/ui/pages/listen/views/chase/orbit.js', 'src/ui/pages/listen/views/driver/index.js',
+  'src/ui/pages/listen/views/driver/seat.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js', 'src/ui/pages/curve/chart.js',
+  'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js', 'src/ui/pages/data/table.js',
+  'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js', 'src/ui/meter.js',
+  'src/ui/settings/index.js', 'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js',
+  'src/sim/layout.js', 'src/ui/settings/crank.js', 'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/version.js',
+  'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin',
+  'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2',
+  'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
 const NOTE = /* note */ '開場每次隨機一台車，往前開、鏡頭隨機切換，過一會換下一台，點下去看到哪台就進哪台；進度條變細，換上幽默的說明；每台車的設定各自保留；車輛檔案無損縮小三分之一，選單小圖先做好；字型放在自己的網站。這次會重新下載一次，約 77 MB';
@@ -51,11 +51,11 @@ const shell = async r => {
   if (DEV) try { return await fetch(r); } catch (e) { if (hit) return hit; throw e; }
   return hit || fetch(r);
 };
-/* what belongs to a vehicle (its 3D model, itself as lines, the pictures of the menus) is kept from the first time it is asked for; ?v= is the edition of this one file, and an older one goes when the new one is here. (The name of the store is from when all models had one number, then 10: what was kept under it is still good) */
+/* what belongs to a vehicle (its 3D model, itself as lines) is kept from the first time it is asked for; ?v= is the edition of this one file, and an older one goes when the new one is here. (The name of the store is from when all models had one number, then 10: what was kept under it is still good) */
 const goods = async r => {
   const c = await caches.open(CARS), hit = await c.match(r); if (hit) return hit; const a = await fetch(r); if (a.ok) c.put(r, a.clone()).then(async () => { for (const k of await c.keys(r, { ignoreSearch: true })) if (k.url !== r.url) c.delete(k); }).catch(() => { }); return a;
 };
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || r.cache === 'no-store') return;      // src/io/keep.js fetches and keeps by itself
-  if (u.origin === location.origin) e.respondWith(/\/(m|lines|pics)\/[a-z0-9]+\.bin$/.test(u.pathname) ? goods(r) : shell(r));
+  if (u.origin === location.origin) e.respondWith(/\/(m|lines)\/[a-z0-9]+\.bin$/.test(u.pathname) ? goods(r) : shell(r));
 });

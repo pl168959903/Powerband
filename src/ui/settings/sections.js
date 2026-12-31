@@ -9,6 +9,7 @@
 import * as F from './fields.js';
 import checks from './checks.js';
 import crank from './crank.js';
+import previews from './previews.js';
 import rate from './rate.js';
 import version from './version.js';
 import gears from './gears.js';
@@ -24,6 +25,7 @@ export const SECTIONS = [
   { id: 'quality', tab: 'look', name: '畫質', now: () => named(F.QUALITY, 'gfx', S.gfx), rows: F.QUALITY, of: 'app', open: true },
   { id: 'rate', tab: 'look', name: '幀率', part: rate, rows: F.RATE, of: 'look', open: true },
   { id: 'effects', tab: 'look', name: '特效', now: () => S.gfx === 'off' ? '3D 已關閉' : `${F.EFFECTS.filter(q => S.look[q.key]).length}／${F.EFFECTS.length} 開啟`, rows: F.EFFECTS, of: 'look', open: true },
+  { id: 'previews', tab: 'look', name: '預覽圖', part: previews, open: true },
   { id: 'check', tab: 'tune', head: '引擎', name: '設計檢查', part: checks },
   { id: 'crank', tab: 'tune', name: c => c.rotors ? '轉子' : '汽缸與曲軸', part: crank },
   { id: 'block', tab: 'tune', name: c => c.rotors ? '缸體尺寸' : '缸徑與行程', now: c => (c.rotors ? `寬 ${c.wid} mm` : `${c.bore} × ${c.stroke} mm`) + `，壓縮比 ${c.cr}`, rows: F.BLOCK, of: 'car' },

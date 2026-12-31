@@ -3,10 +3,10 @@ import { isGlb, open } from './glb.js';
 import { MADE } from './made.js';
 import { layout } from './unpack.js';
 
-/* What there is for each vehicle, made before the page is put online: its 3D model, itself as lines (lines.js), and the pictures on the buttons of the menus (ui/frame/thumbs.js). ?v= is the edition of this one file, taken from its content: when that changes, only this one is fetched again (sw.js) */
-const url = kind => id => `${kind}/${id}.bin?v=${MADE[kind][id]?.[1]}`; export const modelUrl = url('m'), linesUrl = url('lines'), picturesUrl = url('pics');
+/* What there is for each vehicle, made before the page is put online: its 3D model, and itself as lines (lines.js). ?v= is the edition of this one file, taken from its content: when that changes, only this one is fetched again (sw.js) */
+const url = kind => id => `${kind}/${id}.bin?v=${MADE[kind][id]?.[1]}`; export const modelUrl = url('m'), linesUrl = url('lines');
 /* the vehicles there are files for, and all files of one: [{ url, size }], the small ones that are shown first at the beginning. STORE: where they are kept on the device (keep.js, sw.js) */
-export const ids = Object.keys(MADE.m), goods = id => ['lines', 'm', 'pics'].filter(k => MADE[k][id]).map(k => ({ url: url(k)(id), size: MADE[k][id][0] })), STORE = 'powerband-models-10';
+export const ids = Object.keys(MADE.m), goods = id => ['lines', 'm'].filter(k => MADE[k][id]).map(k => ({ url: url(k)(id), size: MADE[k][id][0] })), STORE = 'powerband-models-10';
 const kept = async url => { try { return await self.caches?.match(url, { cacheName: STORE }); } catch (e) { } };
 /* tell: (so many bytes, of how many, or 0 when nobody knows) */
 export async function bytes(url, tell) {

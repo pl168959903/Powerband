@@ -55,7 +55,7 @@ export function begin({ version, road, share = 0, stands, open, shut }) {
     if (to.lens && shown && !calm) { send({ end: { ...across(to.lens), s: to.lens.s, road: to.road } }); setTimeout(() => land(), 2000); } else { box.classList.add('bare'); await wait(calm ? 0 : Math.max(0, 520 - (performance.now() - t))); land(); }
   }
   return {
-    entered, get whole() { return main.x; }, get id() { return (shown || coming)?.id; },
+    entered, /* the page is about to be loaded again: how far the whole is; it goes no further here */ leave: () => main.hold(), get id() { return (shown || coming)?.id; },
     /* what there is to do from here on: [name, weight] */
     plan(l) { const sum = l.reduce((a, x) => a + x[1], 0); let a = 0; const w0 = whole; plan = l.map(([id, w]) => { const r = [id, w0 + (1 - w0) * a / sum, (1 - w0) * w / sum]; a += w; return r; }); },
     /* the present step. fun: a line to smile at; name, say: what is really done, and to what; part: how far (0 to 1; nothing: it cannot be counted), count: the same as a figure */

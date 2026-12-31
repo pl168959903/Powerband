@@ -1,4 +1,4 @@
-/* Brings onto the device what belongs to each vehicle: its 3D model, itself as lines, the pictures of the menus (models.js, goods). The files of the page itself are the business of sw.js. What is there already is not fetched again, so this takes long only the first time, and after an update only for what has changed */
+/* Brings onto the device what belongs to each vehicle: its 3D model, and itself as lines (models.js, goods). The files of the page itself are the business of sw.js. What is there already is not fetched again, so this takes long only the first time, and after an update only for what has changed */
 import { STORE, goods, ids } from './models.js';
 import { asPage } from './pwa.js';
 
@@ -14,7 +14,7 @@ async function each(l, n, f) { const q = [...l]; await Promise.all(Array(Math.mi
 /* which vehicles are not all here yet: [{ id, size, files: what is missing of it }], the largest first, or so the last one would keep everybody waiting; null where nothing can be kept */
 export async function missing() {
   const c = store(); if (!c) return null;
-  try { const have = new Set((await (await c.open(STORE)).keys()).map(r => r.url)); return ids.map(id => ({ id, files: goods(id).filter(q => !have.has(full(q.url))) })).filter(q => q.files.length).map(q => ({ ...q, size: q.files.reduce((a, f) => a + f.size, 0) })).sort((a, b) => b.size - a.size); } catch (e) { return null; }
+  try { const box = await c.open(STORE), keys = await box.keys(), have = new Set(keys.map(r => r.url)); for (const r of keys) if (/\/pics\//.test(r.url)) box.delete(r); /* the pictures of the menus, from before 1.33 */ return ids.map(id => ({ id, files: goods(id).filter(q => !have.has(full(q.url))) })).filter(q => q.files.length).map(q => ({ ...q, size: q.files.reduce((a, f) => a + f.size, 0) })).sort((a, b) => b.size - a.size); } catch (e) { return null; }
 }
 /* fetches them. tell({ done, all: bytes, n, of: vehicles, id: the one that has just been completed }).  Gives how many could not be had; they are tried again at the next start */
 export async function fetchCars(l, tell) {
