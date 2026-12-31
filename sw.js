@@ -24,12 +24,12 @@ const FILES = /* files */ [
   'src/ui/pages/listen/views/chase/index.js', 'src/ui/pages/listen/views/chase/orbit.js', 'src/ui/pages/listen/views/driver/index.js',
   'src/ui/pages/listen/views/driver/seat.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js', 'src/ui/pages/curve/chart.js',
   'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js', 'src/ui/pages/data/table.js',
-  'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/fold.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js',
-  'src/ui/meter.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js',
-  'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js', 'src/ui/settings/previews.js', 'src/ui/settings/rate.js',
-  'src/ui/settings/version.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js',
-  'data/cars.json', 'data/cards.bin', 'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2',
-  'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
+  'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js', 'src/ui/meter.js',
+  'src/ui/settings/index.js', 'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js',
+  'src/sim/layout.js', 'src/ui/settings/crank.js', 'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/version.js',
+  'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin',
+  'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2',
+  'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
 const NOTE = /* note */ '整套介面換成霓虹風格；選車清單改用實景照片，可以搜尋；選單的預覽圖改由你的裝置渲染，第一次下載從約 102 MB 降到約 44 MB；新場景「高架」；七個新運鏡，包括自動導演、街頭美拍和穿越機；換車、換場景有轉場；退檔補油也會放炮；設定頁重新整理；沒事做時不再重畫畫面';

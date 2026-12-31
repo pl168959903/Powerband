@@ -18,7 +18,7 @@ function draw(cv, q) { const key = full(q); cv.dataset.key = key; createImageBit
 /* box: the element, in its menu. items() lists { v, name, shot, place, air }: the value, the name, and what the picture shows. get, set: as for seg() in dom.js. Returns what brings the row up to date */
 export function strip(box, items, get, set) {
   const menu = box.closest('.pop').id; let here = false, shown = null;
-  box.replaceChildren(...items().map(q => { const b = make('button', '', '<canvas></canvas>'); b.dataset.v = q.v; b.append(q.name); b.onclick = () => { set(q.v); paint(); }; return b; }));
+  box.replaceChildren(...items().map(q => { const b = make('button', '', '<canvas></canvas>'); b.dataset.v = q.v; b.append(make('span', '', q.name)); b.onclick = () => { set(q.v); paint(); }; return b; }));
   function paint() {
     const now = String(get()); items().forEach((q, i) => {
       const b = box.children[i], cv = b.firstChild; b.setAttribute('aria-pressed', String(q.v) === now); if (!here || cv.dataset.key === full(q)) return;
