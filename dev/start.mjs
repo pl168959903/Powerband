@@ -29,7 +29,10 @@ async function slow() {
       history.replaceState(null, '', '/'); const { lines } = await import('/src/io/lines.js'), { neon } = await import('/src/ui/start/neon.js'), two = await Promise.all(['rs66', 'gtr'].map(lines)), me = { postMessage: m => { if (m.asks) me.free = true; if (m.whole) { turns++; me.next = true; } } }; let ask, turns = 0, none = 0, most = 0; window.requestAnimationFrame = f => { ask = f; return 1; }; neon(me);
       me.onmessage({ data: { cv: document.createElement('canvas'), size: [368, 694, 1], zone: { x: 18, y: 110, w: 332, h: 420 }, car: two[0] } }); for (let t = 1000; turns < 3 && t < 9e4; t += step) { ask(t); if (me.free) { me.free = false; me.onmessage({ data: { free: true } }); } if (me.next) { me.next = false; me.onmessage({ data: { car: two[turns % 2] } }); } none = self.LINES >= 0 && self.LINES < 60 ? none + step : 0; most = Math.max(most, none); } return [turns, most];
     }, step); if (turns < 3) bad.push(`每 ${step} 毫秒一張時，開場的車沒有換`); if (none > 150) bad.push(`每 ${step} 毫秒一張時，開場有 ${none} 毫秒看不到車`);
-  } await p.close(); did.push('畫面慢的時候車也一直在');
+  }
+  /* every place gives the lines of its road the way the start screen wants them (高架 did not until v1.33.0, and the picture stopped) */
+  const odd = await p.evaluate(async () => { const { neon } = await import('/src/ui/start/neon.js'), { PLACES } = await import('/src/view3d/places/index.js'), out = []; for (const q of PLACES) { const me = { postMessage() { } }; let ask = null; window.requestAnimationFrame = f => { ask = f; return 1; }; neon(me); try { me.onmessage({ data: { cv: document.createElement('canvas'), size: [368, 694, 1], zone: { x: 18, y: 110, w: 332, h: 420 } } }); me.onmessage({ data: { road: q.outline } }); for (let t = 1000; t < 2000; t += 50) ask(t); } catch (e) { out.push(q.id + ' ' + e.message); } } return out; });
+  for (const q of odd) bad.push('這個場景的路會讓開場畫面停住：' + q); await p.close(); did.push('畫面慢的時候車也一直在、每個場景的路都畫得出來');
 }
 try {
   await slow(); const a = await open('第一次開啟'), said = a.seen.map(l => l[1].split('・')[0]); for (const w of ['下載車輛', '編譯著色器', '編譯其他場景', '準備引擎剖視圖', '渲染預覽圖', '存到裝置']) if (!said.includes(w)) a.at(`沒有「${w}」這一步`); if (a.models > cars.length * 2 + 1) a.at(`車輛的檔下載了 ${a.models} 次`); did.push(`第一次把 ${a.kept.m / 2} 台車的檔案存到裝置`); await enter(a, true); did.push('中間的車會換，點下去是哪台就進哪台'); await a.p.close();
