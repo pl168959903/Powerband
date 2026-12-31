@@ -24,6 +24,7 @@ import {
 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { sq } from '../../nodes.js';
+import { Q } from '../quality.js';
 import { bridge } from '../shadows/world.js';
 import { lampOnVehicle } from '../shadows/vehicle.js';
 import { lamp } from './lamp.js';
@@ -123,16 +124,18 @@ export const rows = lamp('Rows', s => {
   If(U.lampE.greaterThan(0), () => {
     const e = (s.vehicle ? lampsOnVehicle(P, N) : vec2(lampsAt(P, N), 1)).toVar();
     s.diffuse(U.lampC.mul(e.x).mul(s.seen));
-    for (const m of s.mirrors) {
-      const add = () =>
+    /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */
+    const [top, ...below] = [...s.mirrors].reverse(),
+      add = m => () =>
         m.add(
           U.lampC
             .mul(min(glint(P, m.N, V, m.rough).mul(U.lampL), U.lampM))
             .mul(e.y)
             .mul(s.seen)
         );
-      if (m.when) If(m.when, add);
-      else add();
-    }
+    const some = Q.glint.greaterThan(0),
+      more = Q.glint.greaterThan(1);
+    If(top.when ? some.and(top.when) : some, add(top));
+    for (const m of below) If(top.when ? more.or(some.and(top.when.not())) : more, add(m));
   });
 });

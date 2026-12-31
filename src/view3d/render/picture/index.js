@@ -1,0 +1,75 @@
+/* From the finished scene to the picture on the page. Each effect is a file that knows nothing of the others, of places or of vehicles; this one says in which order they come:
+     heat     hot air bends the view
+     gather   streaks of what moves (streaks), and depth of field (focus)
+     rain     is drawn by itself (rain.js) and laid over all that
+     glow     around what is very bright
+     film     exposure, the curve of film, grain
+   All of it is one shader (last), because a phone pays for every picture that is drawn in between. Some effects need smaller pictures of their own before that.
+   An effect is made of: set(shot) or draw(on, run, shot), before each picture, for its figures and its own small pictures; and a part of the shader, under any name.
+   shot, from scene.js: what the picture shows, in plain figures. Its list stands above finish() */
+import * as T from '../../../../three.js';
+import { If, screenCoordinate, screenUV, uniform, vec4 } from '../../../../three.js';
+import { dither, drawn, sheet } from '../../nodes.js';
+import { film } from './film.js';
+import { focus } from './focus.js';
+import { gather } from './gather.js';
+import { glow } from './glow.js';
+import { heat } from './heat.js';
+import { streaks } from './streaks.js';
+import { see, turned, view } from './view.js';
+
+export { Frames } from './frames.js';
+
+export function picture(R) {
+  const seen = view(R.coordinateSystem === T.WebGPUCoordinateSystem),
+    air = heat(seen),
+    moves = streaks(seen),
+    lens = focus(seen),
+    shine = glow(),
+    print = film(),
+    rain = drawn(),
+    rains = uniform(0);
+
+  const last = sheet(() => {
+    const u = turned(screenUV).toVar(),
+      j = dither(screenCoordinate.xy).toVar(),
+      p = seen.look(air.bend(u));
+    const c = gather(seen, moves, p, moves.at(p), lens.at(p), j);
+    If(rains.greaterThan(0), () => {
+      const r = see(rain, u).toVar();
+      c.assign(c.mul(r.a.oneMinus()).add(r.rgb));
+    });
+    shine.over(c, u);
+    return vec4(print.print(c, u), 1);
+  });
+
+  const run = (pass, to) => {
+    R.setRenderTarget(to);
+    pass.render(R);
+  };
+  return {
+    /* on: what the scene was drawn on (Frames). to: where the picture goes, null: the page.
+       shot: scene, depth, width, height   the finished scene (its alpha 1 where the vehicle is)
+             now, back, was                from the world to the picture, back again, and the first as it was in the picture before
+             cam, lens                     the camera, and what it is set to: soft, blur, clear, fade (focus.js), edge: how dark the corners are
+             tall                          how much of the height of the picture is not covered by the page
+             dt, time, first               seconds since the picture before, and altogether; first: there was none before
+             speed, vehicle                metres a second; wheels: [front, rear], each { x, r }, between: how far to the side they begin and end
+             pipes, warm                   where the exhaust comes out, each { p, dir }, and how hot it is, 0 to 1
+             hot, exposure, rain           whether the air above the road is hot, how long to expose, and the picture of the rain, if it rains
+             inside, calm                  seen from inside the vehicle; nothing is to move by itself */
+    finish(on, to, shot) {
+      seen.set(shot);
+      air.set(shot);
+      moves.set(shot);
+      print.set(shot);
+      lens.draw(on, run, shot);
+      shine.draw(on, run, shot);
+      rains.value = shot.rain ? 1 : 0;
+      if (shot.rain) rain.value = shot.rain;
+      run(last, to);
+    },
+    /* the last step once more, straight onto the page, so that ahead.js sees what that needs */
+    rehearse: () => run(last, null)
+  };
+}

@@ -80,7 +80,7 @@ export class Matter extends T.MeshSSSNodeMaterial {
       });
     if (dark) this.lights = false;
     else this.lightsNode = ON_PLACE;
-    this.outputNode = vec4(o.nohaze ? output.rgb : haze(output.rgb, positionWorld), 0); // the alpha stays 0: post.js and screen.js keep figures of their own there
+    this.outputNode = vec4(o.nohaze ? output.rgb : haze(output.rgb, positionWorld), 0); // the alpha stays 0: picture/ and screen.js keep figures of their own there
     Object.assign(this, o.set);
   }
   /* two materials with other looks are never the same shader, though they have the same nodes */

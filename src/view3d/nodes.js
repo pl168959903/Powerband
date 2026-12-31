@@ -1,7 +1,7 @@
 /* Small helpers for shaders written in TSL, the shading language of three.js: JavaScript that becomes WGSL (WebGPU) or GLSL (WebGL 2).
    In TSL a picture coordinate runs from the top left corner, as screenUV does. */
 import * as T from '../../three.js';
-import { Fn, abs, clamp, dot, float, fract, fwidth, max, min, mix, normalize, pow, renderGroup, select, sin, step, texture, uniform, vec2, vec3, vec4 } from '../../three.js';
+import { Fn, abs, clamp, dot, float, fract, fwidth, max, min, normalize, renderGroup, select, sin, texture, uniform, vec2, vec3, vec4 } from '../../three.js';
 
 T.ColorManagement.enabled = false;      // a colour given in figures is meant as it stands: linear. C() is for what is written as on the web
 export const C = h => new T.Color(h).convertSRGBToLinear();
@@ -24,6 +24,3 @@ export const fold = Fn(([n]) => { const p = n.xy.div(abs(n.x).add(abs(n.y)).add(
 export const unfold = Fn(([p]) => { const z = abs(p.x).add(abs(p.y)).oneMinus().toVar(), q = select(z.lessThan(0), abs(p.yx).oneMinus().mul(sign1(p)), p); return normalize(vec3(q, z)); }, { p: 'vec2', return: 'vec3' });
 /* a pass over the whole picture. f() gives the colour of a pixel */
 export function sheet(f, o = {}) { const m = new T.NodeMaterial(); Object.assign(m, { depthTest: false, depthWrite: false }, o); m.fragmentNode = Fn(() => vec4(f()))(); return new T.QuadMesh(m); }
-/* the curve of film (ACES), and the figures a screen expects */
-export const film = Fn(([c]) => { const x = rows(c.mul(.6), [[.59719, .35458, .04823], [.07600, .90834, .01566], [.02840, .13383, .83777]]).toVar(); x.assign(x.mul(x.add(.0245786)).sub(.000090537).div(x.mul(x.mul(.983729).add(.4329510)).add(.238081))); return clamp(rows(x, [[1.60475, -.53108, -.07367], [-.10208, 1.10813, -.00605], [-.00327, -.07276, 1.07602]]), 0, 1); }, { c: 'vec3', return: 'vec3' });
-export const shown = Fn(([o]) => mix(o.mul(12.92), pow(max(o, vec3(1e-5)), vec3(1 / 2.4)).mul(1.055).sub(.055), step(.0031308, o)), { o: 'vec3', return: 'vec3' });

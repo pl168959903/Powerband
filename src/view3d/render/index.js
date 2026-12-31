@@ -4,6 +4,8 @@
      shadows/     what stands in its way: place on vehicle, vehicle on place, both on themselves
      matter/      what surfaces are made of
      cabin.js     light inside a closed car.  air.js  haze
+     picture/     what the camera and the film make of the finished scene
+     quality.js   how much of all this the device is given to do
    None of these files knows a certain place or vehicle. */
 import { U } from '../kit/state.js';
 import { cabinMeter } from './cabin.js';
@@ -11,6 +13,9 @@ import { shades } from './shadows/ground.js';
 import { vehicleShadows } from './shadows/vehicle.js';
 import { worldShadows } from './shadows/world.js';
 import { lightTable } from './table.js';
+
+export { Frames, picture } from './picture/index.js';
+export { Q, quality } from './quality.js';
 
 export function lighting(R) {
   const world = worldShadows(R),

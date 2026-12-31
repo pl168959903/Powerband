@@ -25,9 +25,13 @@ export default function () {
     /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
     rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s + off - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = near(s.s + off); rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
   }
-  /* the settings of the picture. most: share of the pixels, at best. less: 1 no reflections, 2 no shade in corners either. free: it may take away and give back by itself, to reach goal pictures a second; more than the browser gives is no use trying */
-  const LEVEL = { auto: [1, 0, true], high: [1, 0, false], mid: [.8, 1, true], save: [.6, 2, true] }; let seen = 0;
-  function tune() { if (!scene3 || S.gfx === 'off') return; const [most, less, free] = LEVEL[S.gfx] || LEVEL.auto, { fps, blur, focus, light } = S.look; scene3.tune({ most, less: light ? less : 2, free, blur, focus, goal: () => Math.min(fps < MOST ? fps : 60, S.hz) }); }
+  /* The settings of the picture: the level, and what the user does not want, by the names in view3d/render/quality.js. goal: so many pictures a second; more than the browser gives is no use trying */
+  const EFFECTS = { blur: ['streaks'], focus: ['focus'], light: ['mirrors', 'corners'] }; let seen = 0;
+  function tune() {
+    if (!scene3 || S.gfx === 'off') return;
+    const without = Object.keys(EFFECTS).filter(k => !S.look[k]).flatMap(k => EFFECTS[k]), { fps } = S.look;
+    scene3.tune({ level: S.gfx, without, goal: () => Math.min(fps < MOST ? fps : 60, S.hz) });
+  }
   const sceneCv = $('sceneCv'), app = $('app'), LOOP2 = Core.LOOP * 2, near = x => ((x + Core.LOOP) % LOOP2 + LOOP2) % LOOP2 - Core.LOOP;
   function setScene(on) { if (!on) through(); if (app.classList.contains('scene') !== on) { app.classList.toggle('scene', on); tBox = 0; if (!on && scene3) scene3.pause(); } app.classList.toggle('turns', !!cam().shot.turn); }
   /* during a run past the listener the pitch stands where the shots are chosen */

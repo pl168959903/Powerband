@@ -4,13 +4,13 @@ import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, mod, select, step, uniformArray, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { shared } from '../../nodes.js';
+import { Q } from '../quality.js';
 import { ShadowMap, soften, thrower } from './map.js';
 import { gather } from './slim.js';
 
-/* LIFT: metres a point is moved off its surface before it is looked up: about as much as the simple shape differs from the true one.  STEP: how many metres a lamp has to have moved before its map is drawn again, OFTEN: and at speed no more than so many times a second: nobody sees the difference, and a phone stays cooler */
+/* LIFT: metres a point is moved off its surface before it is looked up: about as much as the simple shape differs from the true one.  STEP: how many metres a lamp has to have moved before its map is drawn again, and at speed no more than Q.shadows times a second: nobody sees the difference, and a phone stays cooler */
 const LIFT = 0.022,
   STEP = 0.25,
-  OFTEN = 30,
   SUN = 1024,
   TILE = 256,
   NEAREST = [-1, 0, 1];
@@ -162,7 +162,7 @@ export function vehicleShadows(R) {
         const { x: high, y: side, z: every } = U.lampA.value,
           first = U.lampX.value - U.uS.value,
           n = Math.round(-first / every),
-          far = Math.max(STEP, U.uV.value / OFTEN),
+          far = Math.max(STEP, U.uV.value / Q.shadows.value),
           views = [];
         let any = false;
         for (const r of [0, 1])

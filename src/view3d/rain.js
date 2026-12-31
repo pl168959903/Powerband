@@ -1,5 +1,5 @@
 /* What is in the air when it rains: falling drops, their splashes on the road, and the spray that the wheels throw up. (The wet road itself is in surface.js: water, soaked.)
-   It is drawn by itself onto a picture of its own and laid over the finished scene in post.js, because the smoothing of edges (screen.js) would wipe out things that small and fast. Drops and splashes keep their place on the road while the vehicle drives through them. */
+   It is drawn by itself onto a picture of its own and laid over the finished scene in render/picture/, because the smoothing of edges (screen.js) would wipe out things that small and fast. Drops and splashes keep their place on the road while the vehicle drives through them. */
 import * as T from '../../three.js';
 import { Fn, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, float, floor, fract, length, max, min, mix, mod, normalize, positionGeometry, screenUV, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../three.js';
 import { hash } from './math.js';
