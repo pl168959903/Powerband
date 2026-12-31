@@ -18,7 +18,7 @@ const GLOW = { sky: [.052, .049, .056], horizon: [.125, .098, .082], ground: [.0
 
 export default {
   id: 'high', name: '高架',
-  outline: { solid: [1.75, -5], dashed: [-1.625], rails: [[L, .9], [R, .9]], lamps: { every: LAMP.every, first: LAMP.first, at: -6.3, high: LAMP.high, arm: 2.1 } },
+  outline: { solid: [1.75, -5], dashed: [-1.625], centre: [], rails: [[L, .9], [R, .9]], lamps: { every: LAMP.every, first: LAMP.first, at: -6.3, high: LAMP.high, arm: 2.1 } },
   sound: { dry: .92, wet: .32, tail: 1.1, echo: [[11, .45], [23, .35], [41, .25], [78, .15]] },
   settings: airs({ time: 'night' }), light: outdoors({ first: { time: 'night' }, sun: { bridge: CROSS.map(q => q[0]) }, lamps: { every: LAMP.every, first: LAMP.first, color: [1, .80, .54], high: LAMP.high, side: 0, middle: LAMP.at, long: .5, strong: .78, body: { strong: 3, high: LAMP.high, long: .5 } }, more: MORE }),
   camera: { lane: [-5.75, 2.75], far: 4.9, height: () => 1.55, ground: () => 0, top: 6.2 },
