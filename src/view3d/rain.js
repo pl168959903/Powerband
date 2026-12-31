@@ -4,7 +4,10 @@ import * as T from '../../three.js';
 import { Fn, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, float, floor, fract, length, max, min, mix, mod, normalize, positionGeometry, screenUV, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../three.js';
 import { hash } from './math.js';
 import { shared } from './nodes.js';
-import { U, inAir, noise, shadeAt } from './surface.js';
+import { shadeAt } from './kit/bridge.js';
+import { noise } from './kit/patterns.js';
+import { U } from './kit/state.js';
+import { inAir } from './render/air.js';
 
 /* DROPS, SPLASH, PUFFS: how many. BOX: the drops fill a box around the camera, metres; its length goes into the 600 m after which the world repeats. After AGAIN seconds all of it repeats, so that the clock never gets large. OPEN: how long the shutter is open, seconds */
 const DROPS = 2600, SPLASH = 900, PUFFS = 460, BOX = [24, 10, 18], AGAIN = 40, OPEN = 1 / 60;

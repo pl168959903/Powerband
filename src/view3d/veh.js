@@ -1,13 +1,15 @@
 /* 3D vehicles: loads the finished models and gives them their materials. */
 import * as T from '../../three.js';
-import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, inverseSqrt, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
+import { Fn, abs, atan, cos, dot, float, floor, fract, length, materialColor, max, mix, mod, normalView, normalize, positionGeometry, select, sin, smoothstep, texture, varying, vec2, vec3 } from '../../three.js';
 import { model } from '../io/models.js';
 import { rider } from '../io/rider.js';
 import { clamp } from '../util.js';
-import { C, own, shared } from './nodes.js';
+import { C, own } from './nodes.js';
 import { LAMP, needles, unpack } from './packed.js';
 import { lowest, panels } from './panel.js';
 import { sit } from './rider.js';
+import { Skin } from './render/matter/skin.js';
+import { ready as slimmer, slim } from './render/shadows/slim.js';
 import { BODIES, S } from './screen.js';
 
 const cache = new Map();
@@ -16,43 +18,18 @@ function shape({ pos, nor, ao, uv, ix, box, ball }) {
   const g = new T.BufferGeometry(), put = (k, a, n, unit) => g.setAttribute(k, new T.BufferAttribute(a, n, unit)); put('position', pos, 3); put('normal', nor, 4, true); put('ao', ao, 1); if (uv) put('uv', uv, 2); g.setIndex(new T.BufferAttribute(ix, 1));
   g.boundingBox = new T.Box3(new T.Vector3(...box[0]), new T.Vector3(...box[1])); g.boundingSphere = new T.Sphere(new T.Vector3(ball[0], ball[1], ball[2]), ball[3]); return g;
 }
-const ready = raw => { for (const p of raw.parts) { p.g = shape(p); for (const k of ['pos', 'nor', 'ao', 'uv', 'ix']) delete p[k]; } return raw.glb ? unpack(raw) : raw; };
+const ready = async raw => { await slimmer(); for (const p of raw.parts) { p.g = shape(p); p.g.userData.slim = slim(p.g); for (const k of ['pos', 'nor', 'ao', 'uv', 'ix']) delete p[k]; } return raw.glb ? unpack(raw) : raw; };
 /* one that says where to sit gets the rider that all share, in place of the one that is part of its own model */
 const seated = async h => { if (h.meta.sit) { h.figure = await rider(); h.parts = h.parts.filter(p => !p.rider); } return h; };
 /* tell: how much of the file is here, see io/models.js. The last few are kept */
 const load = (url, tell) => { if (!cache.has(url)) { cache.set(url, model(url, tell).then(ready).then(seated)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
-/* lampW: how much light the lamps overhead throw on the vehicle, as on the place around it (surface.js); lampX: where the first one stands; roof: 0 when seen from inside a car, whose roof keeps that light out. cab: light in the driver's view, on everything. trim: a car's interior gets that much more, cloth and plastic only: paint, glass and bare metal live from what they mirror */
-const env = { lampW: shared(0), lampX: shared(4.5), roof: shared(1), cab: shared(0), trim: shared(0), lamps: shared(0), roll: shared(0), lampC: shared(new T.Color(1, .78, .5)), lampH: shared(5.2), lampZ: shared(2.6), lampO: shared(0), lampP: shared(9), lampL: shared(1.3), flash: shared(0), flashP: shared(new T.Vector3()), flashC: shared(new T.Color(1, .55, .22)) };
-/* what a material has for itself. x: how fast a reflected lamp gets soft with the distance, y: 1 bare metal, which colours what it mirrors, z: how strongly it mirrors lamps, w: 1 cloth and plastic, see trim */
-const traits = own(new T.Vector4(), ({ material }) => material.userData.traits), mirrors = own(1, ({ material }) => material.envMapIntensity), radius = own(.33, ({ material }) => material.userData.R ?? .33), vAo = varying(attribute('ao', 'float')), vOb = varying(positionGeometry), open = S.occ(.55);      // open: the vehicle has occlusion baked in already, so less of the one from the picture
-class Light extends T.PhysicalLightingModel {
-  constructor(m) { super(m.useClearcoat); this.solid = !m.transparent; }
-  start(b) { this.more = vec3(0).toVar(); super.start(b); }
-  /* what the picture itself shows goes before what the place in general looks like, in the paint as well as in the clear coat */
-  indirect(b) {
-    const c = b.context, layers = [c.radiance, ...this.clearcoat ? [this.clearcoatRadiance] : []]; c.irradiance.mulAssign(mirrors); const r = this.solid && S.refl().toVar(); for (const l of layers) { l.mulAssign(mirrors); if (r) l.assign(l.mul(r.a.oneMinus()).add(r.rgb)); } super.indirect(b);
-  }
-  ambientOcclusion(b) {
-    super.ambientOcclusion(b); const L = b.context.reflectedLight, low = smoothstep(.2, .85, normalWorld.y.negate()).mul(smoothstep(.6, .25, positionWorld.y)).mul(-.8).add(1).toVar(), so = smoothstep(0, .75, vAo).mul(low).toVar(), up = normalView.y, { x: k, y: bare, z: gain, w: soft } = { x: traits.x, y: traits.y, z: traits.z, w: traits.w }, al = diffuseColor.rgb, P = positionWorld, N = normalWorld, E = env;
-    L.indirectDiffuse.assign(L.indirectDiffuse.mul(mix(vAo.mul(vAo), vAo, .5)).mul(low).add(al.mul(E.cab.mul(up.mul(.5).add(.5)).add(E.trim.mul(up.mul(.29).add(.71)).mul(soft))))); L.indirectSpecular.mulAssign(so); L.directDiffuse.mulAssign(mix(.35, 1, so)); L.directSpecular.mulAssign(so); if (this.clearcoat) { this.clearcoatSpecularIndirect.mulAssign(so); this.clearcoatSpecularDirect.mulAssign(so); }
-    const V = normalize(P.sub(cameraPosition)).toVar(), R = reflect(V, N).toVar(), fr = pow(max(0, dot(V.negate(), N)).oneMinus(), 5).mul(.96).add(.04).toVar();
-    If(E.lamps.greaterThan(0), () => {                                             // rows of tunnel lamps sliding over the body
-      const t = E.lampH.sub(P.y).div(max(.02, R.y)).toVar(), ed = t.mul(k).add(.05).toVar(), wx = P.x.add(E.roll).toVar(), px = abs(fract(wx.add(R.x.mul(t)).div(E.lampP)).sub(.5)).mul(E.lampP), half = E.lampL.mul(.5), on = smoothstep(half.add(ed), half.sub(ed), px).mul(smoothstep(ed.add(.13), float(.13).sub(ed.mul(.6)), abs(abs(P.z.add(R.z.mul(t)).sub(E.lampO)).sub(E.lampZ))));
-      this.more.addAssign(E.lampC.mul(E.lamps).mul(step(.02, R.y)).mul(on).mul(so).mul(mix(vec3(fr), specularColorBlended, bare)).mul(gain).div(k.mul(6).add(1)));
-      const dl = N.y.mul(-.0003).add(.0008).toVar(), at = floor(wx.div(E.lampP)).toVar(), side = E.lampO.add(select(P.z.greaterThan(E.lampO), E.lampZ, E.lampZ.negate())).toVar(); for (const i of [-1, 0, 1]) { const D = vec3(at.add(i + .5).mul(E.lampP).sub(wx), E.lampH.sub(P.y), side.sub(P.z)).toVar(); const d2 = dot(D, D).add(.7).toVar(); D.mulAssign(inverseSqrt(d2)); dl.addAssign(max(0, dot(D, N).mul(.78).add(.22)).mul(max(0, D.y).mul(.75).add(.25)).div(d2)); }
-      L.directDiffuse.addAssign(E.lampC.mul(E.lampW).mul(E.roof).mul(dl).mul(so.mul(.85).add(.15)).mul(al));
-    });
-    If(E.flash.greaterThan(0), () => { const D = E.flashP.sub(P).toVar(), d2 = dot(D, D).add(.02).toVar(), d = normalize(D).toVar(), f = E.flashC.mul(E.flash).div(d2).toVar(); L.directDiffuse.addAssign(f.mul(max(0, dot(d, N).mul(.7).add(.3))).mul(.10).mul(al)); this.more.addAssign(f.mul(fr).mul(pow(max(0, dot(R, d)), 24)).mul(.3)); });
-  }
-  finish(b) { super.finish(b); b.context.outgoingLight.addAssign(this.more); }
-}
-class Skin extends T.MeshPhysicalNodeMaterial { setupLightingModel() { return new Light(this); } }
+const radius = own(.33, ({ material }) => material.userData.R ?? .33), vOb = varying(positionGeometry), open = S.occ(.55);      // open: the vehicle has occlusion baked in already, so less of the one from the picture
 /* a material of the vehicle.  tint: a pattern, one of those below. All vehicles use the same few shaders; what differs are figures. That is why nothing may be exactly 0 which is above 0 elsewhere: three.js makes another shader for that */
 const M = (o, tint, R) => {
   const m = new Skin({ ...o, metalness: o.metalness || 1e-6, emissiveIntensity: o.emissiveIntensity || 1e-6 }), { clearcoat: coat, metalness: metal, roughness: rough } = m; if (tint) m.colorNode = tint; if (!m.transparent) m.aoNode = open;
-  Object.assign(m.userData, { R, traits: new T.Vector4(coat ? .012 : .03 + rough * .25, metal > .7 ? 1 : 0, coat ? 1 : 1.05 - rough, coat || metal > .45 ? 0 : 1), shine: !m.transparent && (coat > .5 || metal > .7 && rough < .36) ? 1 : 0 }); return m;      // shine: whether reflections are looked for in the picture; only worth it where the surface is smooth
+  Object.assign(m.userData, { R, shine: !m.transparent && (coat > .5 || metal > .7 && rough < .36) ? 1 : 0 }); return m;      // shine: whether reflections are looked for in the picture; only worth it where the surface is smooth
 }, P = M;
 const tinted = f => Fn(() => f(materialColor.rgb.toVar()))();
 const HEX = tinted(() => { const q = vec2(vOb.z, vOb.y).mul(52), r = vec2(1, 1.732), h = r.mul(.5), a = mod(q, r).sub(h).toVar(), b = mod(q.sub(h), r).sub(h).toVar(), g = abs(select(dot(a, a).lessThan(dot(b, b)), a, b)).toVar(); return mix(vec3(.045), vec3(.002), smoothstep(.07, .12, float(.5).sub(max(dot(g, normalize(r)), g.x)))); });
@@ -124,7 +101,7 @@ function clocks(body, list) {
 }
 /* returns the vehicle with +x ahead, +y up, +z to the right: body (moves on its springs) and wheels are separate */
 function make(head, col) {
-  const own = (head.own || []).map(d => { if (!d) return null; const m = M(d.o), t = m.userData.traits; m.name = d.name; t.x = m.clearcoat ? .012 : .03 + d.soft * .25; if (!m.clearcoat) t.z = 1.05 - d.soft; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
+  const own = (head.own || []).map(d => { if (!d) return null; const m = M(d.o); m.name = d.name; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
   const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }; own.forEach((m, i) => { if (m) mats['own' + i] = m; }); mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
   /* what goes up and down with a wheel but does not turn: the lower half of the fork, mudguard, brake calipers; the swing arm (parts with arm: 0 front, 1 rear) */
   const arms = head.parts.some(p => p.arm !== undefined) ? [0, 1].map(() => { const g = new T.Group(); root.add(g); return g; }) : null;
@@ -165,6 +142,7 @@ function make(head, col) {
     put(body, a, px, py); hub[0].position.set(px + c * fx - s * fy, py + s * fx + c * fy, 0);
     if (arms) { put(arms[0], a, px + (c * fork[0] - s * fork[1]) * front, py + (s * fork[0] + c * fork[1]) * front); if (P0) { const C = Math.cos(a + turn), S = Math.sin(a + turn); put(arms[1], a + turn, px + c * P0[0] - s * P0[1] - (C * P0[0] - S * P0[1]), py + s * P0[0] + c * P0[1] - (S * P0[0] + C * P0[1])); } else put(arms[1], a, px, py + rear); }
   }
+  let steps = 0;
   return { root, body, hub, spin, eye, arms, ride, stand: set,
     /* where a point of the body is now */
     at(p, out) { const c = Math.cos(body.rotation.z), s = Math.sin(body.rotation.z); return out.set(body.position.x + c * p.x - s * p.y, body.position.y + s * p.x + c * p.y, p.z); },
@@ -182,8 +160,10 @@ function make(head, col) {
     low: M0.panels && eye ? lowest(M0.panels[0], eye) : M0.low || 0,
     clocks: drawn && hands.move ? (o, dt) => { drawn(o, dt); hands.move(o, dt); } : drawn || hands.move,
     driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; for (const g of heads) g.setIndex(inside ? g.userData.own : g.userData.all); for (const { m: g, opacity, mirrors, side } of panes) { g.opacity = inside ? Math.min(.10, opacity) : opacity; g.envMapIntensity = inside ? .35 : mirrors; g.side = inside ? T.FrontSide : side; g.needsUpdate = true; g.userData.surface = inside ? null : BODIES[2]; } },
+    /* how it stands on its springs, roughly: its shadows are drawn anew when this changes */
+    stands() { const { position: p, rotation: r } = body, k = (x, n) => Math.round(x * n); return [k(p.x, 300), k(p.y, 300), k(r.z, 600), ...Object.values(mv).map(g => k(g.rotation.z, 60)), man?.moves ? ++steps >> 1 : 0].join(); },
     /* gives back what the graphics chip holds for it */
-    free() { for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); this.print?.free(); },
+    free() { for (const m of this.throwers || []) if (m.geometry.userData.own) m.geometry.dispose(); for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); this.print?.free(); },
     mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()), l = (arms || []).map(q => q.clone()); g.add(b, ...h, ...l); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h, l }; return g; },
     reflect(g) { const like = (q, o) => { q.rotation.z = o.rotation.z; q.position.copy(o.position); }; like(g.userData.b, body); arms?.forEach((q, i) => like(g.userData.l[i], q)); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => g.userData.h[i].position.copy(q.position) && q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
 }
@@ -197,4 +177,4 @@ export function scraps() {
     return make({ meta, parts: parts.map(p => ({ ...p, g: shape(p) })) }, { plate: ['A', '#fff', '#000'], finish: 'metal' });      // metal: the one paint with a pattern of its own
   });
 }
-export { load, make, env, materials };
+export { load, make, materials };

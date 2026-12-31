@@ -17,14 +17,14 @@ export function towers(list, { street = 0, ...o } = {}) {
     /* a window is what lies inside the frame; far away, where one takes less than a pixel, its share */
     const m = select(kind.lessThan(1), vec2(.02, .30), select(kind.lessThan(2), vec2(.20, .24), vec2(.08, .16))).toVar(), soft = blur.mul(.7).add(.01).toVar(), e = min(f, f.oneMinus()).toVar(), pane = smoothstep(m.x.sub(soft), m.x.add(soft), e.x).mul(smoothstep(m.y.sub(soft), m.y.add(soft), e.y)).toVar(); pane.assign(mix(pane, m.x.mul(-2).add(1).mul(m.y.mul(-2).add(1)), smoothstep(.35, .9, blur)));
     const a = noise(vec2(across.mul(.013), high.mul(.021))), wall = mix(mix(c3(.34, .33, .31), c3(.20, .21, .23), step(.4, r)), c3(.42, .36, .30), step(.8, r)).mul(a.g.mul(.35).add(.75)).toVar(); wall.mulAssign(smoothstep(.04, .0, e.y).mul(.35).mul(smoothstep(.5, .1, blur)).oneMinus()); wall.assign(mix(wall, c3(.12, .12, .12), top));
-    const low = smoothstep(0, 14, high).mul(.45).add(.55), glass = pane.mul(top.oneMinus()).toVar(), R = normalize(vec3(V.x.negate(), abs(V.y).add(.08), V.z.negate()).add(N.mul(1.2))), c = mix(lit(wall, N, P, V, .05, low), skyAt(R).mul(.34).add(.004), glass).toVar();
+    const low = smoothstep(0, 14, high).mul(.45).add(.55), glass = pane.mul(top.oneMinus()).toVar(), R = normalize(vec3(V.x.negate(), abs(V.y).add(.08), V.z.negate()).add(N.mul(1.2))), c = skyAt(R).mul(.34).add(.004).mul(glass).toVar();
     const some = evening().toVar(), much = r.mul(.25).add(.22).mul(smoothstep(0, .6, some)), on = inside(i, much); c.addAssign(mix(on, c3(.86, .76, .62).mul(much.mul(.75)), smoothstep(.35, .9, blur)).mul(glass).mul(some).mul(.85));
     /* shops at the foot, and the lamps on the roof: slowly on and off */
-    c.addAssign(mix(c3(.9, .55, .3), c3(.4, .6, .9), step(.5, fract(r.mul(9)))).mul(smoothstep(5, 3.5, high)).mul(some).mul(.32).mul(chance(vec2(floor(across.div(6)), k)).mul(.8).add(.2)).mul(top.oneMinus())); return c;
+    c.addAssign(mix(c3(.9, .55, .3), c3(.4, .6, .9), step(.5, fract(r.mul(9)))).mul(smoothstep(5, 3.5, high)).mul(some).mul(.32).mul(chance(vec2(floor(across.div(6)), k)).mul(.8).add(.2)).mul(top.oneMinus())); return { color: wall.mul(glass.oneMinus()), gloss: .05, open: low, glow: c };
   }, { inst: 1 }), list, o);
 }
 /* the red lamps on the roofs of the high ones */
-export const beacons = (list, o) => many(boxG(1, 1, 1), mat(({ k }) => c3(2.6, .10, .05).mul(smoothstep(.2, .9, abs(fract(U.uTime.mul(.33).add(k.mul(.17))).sub(.5)).mul(2))).mul(evening().mul(2.2)).add(c3(.05, .01, .01)), { inst: 1 }), list.filter(q => q[5] > 48).flatMap(([x, y, z, , a, h, b, k]) => [[x - a * .42, y + h + .8, z - b * .42, 0, .7, .7, .7, k], [x + a * .42, y + h + .8, z + b * .42, 0, .7, .7, .7, k]]), o);
+export const beacons = (list, o) => many(boxG(1, 1, 1), mat(({ k }) => ({ glow: c3(2.6, .10, .05).mul(smoothstep(.2, .9, abs(fract(U.uTime.mul(.33).add(k.mul(.17))).sub(.5)).mul(2))).mul(evening().mul(2.2)).add(c3(.05, .01, .01)) }), { inst: 1, kind: 'light' }), list.filter(q => q[5] > 48).flatMap(([x, y, z, , a, h, b, k]) => [[x - a * .42, y + h + .8, z - b * .42, 0, .7, .7, .7, k], [x + a * .42, y + h + .8, z + b * .42, 0, .7, .7, .7, k]]), o);
 /* What the city throws up at night on everything that stands in it: strongest down in the streets. al: colour, street: how high they lie */
 export const aglow = (al, P, street) => al.mul(c3(.150, .108, .078)).mul(evening()).mul(exp(max(0, P.y.sub(street)).mul(-.045)).add(.10));
 

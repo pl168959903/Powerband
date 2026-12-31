@@ -1,0 +1,124 @@
+/* The material of vehicles: the physical one of three.js, with what a finished model brings along (shade baked into its corners, the attribute ao), what the picture itself shows of its surroundings (screen.js), and light in the cabin (cabin.js). It takes the same lights as the place around it. */
+import * as T from '../../../../three.js';
+import {
+  F_Schlick,
+  attribute,
+  cameraViewMatrix,
+  cameraWorldMatrix,
+  clearcoatNormalView,
+  clearcoatRoughness,
+  diffuseContribution,
+  float,
+  metalness,
+  mix,
+  normalView,
+  normalWorld,
+  positionViewDirection,
+  positionWorld,
+  reflect,
+  roughness,
+  smoothstep,
+  specularColorBlended,
+  specularF90,
+  varying,
+  vec3
+} from '../../../../three.js';
+import { U } from '../../kit/state.js';
+import { own } from '../../nodes.js';
+import { S } from '../../screen.js';
+import { cabin } from '../cabin.js';
+import { ON_VEHICLE } from '../lights/index.js';
+import { upwards } from '../lights/sky.js';
+import { skyOver } from '../shadows/world.js';
+
+/* FLAKES: the metal in a paint lies in flakes that do not all face the same way */
+const FLAKES = 0.6,
+  SEEN = float(1),
+  mirrors = own(1, ({ material }) => material.envMapIntensity),
+  baked = varying(attribute('ao', 'float'));
+
+class SkinLight extends T.PhysicalLightingModel {
+  constructor(m) {
+    super(m.useClearcoat);
+    this.solid = !m.transparent;
+  }
+  start(b) {
+    this.lamps = vec3(0).toVar();
+    if (this.clearcoat) clearcoatNormalView.toVar(); // taken here, before any If (lights/lamp.js)
+    super.start(b);
+  }
+  /* What the picture itself shows goes before what the place in general looks like, in the paint as well as in the clear coat. That general look was taken in the open: under a bridge there is less of it from above */
+  indirect(b) {
+    const c = b.context,
+      open = skyOver(positionWorld).toVar(),
+      away = (this.away = reflect(positionViewDirection.negate(), normalView).transformDirection(cameraWorldMatrix).toVar()),
+      up = upwards(open, away).mul(mirrors).toVar(),
+      shown = this.solid && S.refl().toVar();
+    c.irradiance.mulAssign(upwards(open, normalWorld).mul(mirrors));
+    for (const layer of [c.radiance, ...(this.clearcoat ? [this.clearcoatRadiance] : [])]) {
+      layer.mulAssign(up);
+      if (shown) layer.assign(layer.mul(shown.a.oneMinus()).add(shown.rgb));
+    }
+    super.indirect(b);
+  }
+  ambientOcclusion(b) {
+    super.ambientOcclusion(b);
+    const L = b.context.reflectedLight,
+      below = smoothstep(0.2, 0.85, normalWorld.y.negate())
+        .mul(smoothstep(0.6, 0.25, positionWorld.y))
+        .mul(-0.8)
+        .add(1)
+        .toVar(),
+      glass = metalness.mul(smoothstep(0.12, 0.04, roughness)).toVar(),
+      so = (this.open = mix(smoothstep(0, 0.75, baked).mul(below), 1, glass).toVar()); // glass: a mirror shows what lies behind the vehicle, however deep it sits in its frame
+    L.indirectDiffuse.mulAssign(mix(baked.mul(baked), baked, 0.5).mul(below));
+    L.indirectSpecular.mulAssign(so);
+    L.directDiffuse.mulAssign(mix(0.35, 1, so.max(U.inside)));
+    L.directSpecular.mulAssign(so.max(U.inside)); // in the cabin the shadow maps alone decide where the sun and the lamps shine in
+    if (this.clearcoat) {
+      this.clearcoatSpecularIndirect.mulAssign(so);
+      this.clearcoatSpecularDirect.mulAssign(so);
+    }
+    /* No open sky at all is baked into what lies inside a car: there the light of the cabin takes its place, and corners are dark only as far as the picture shows it (screen.js) */
+    const within = smoothstep(0.6, 0.15, baked).mul(b.context.ambientOcclusion).toVar();
+    L.indirectDiffuse.addAssign(cabin(normalWorld).mul(diffuseContribution).mul(within));
+    L.indirectSpecular.addAssign(cabin(this.away).mul(specularColorBlended).mul(within).mul(glass.oneMinus()));
+  }
+  finish(b) {
+    super.finish(b);
+    b.context.outgoingLight.addAssign(this.lamps.mul(this.open));
+  }
+}
+export class Skin extends T.MeshPhysicalNodeMaterial {
+  constructor(o) {
+    super(o);
+    this.isVehicle = true;
+    this.lightsNode = ON_VEHICLE;
+  }
+  setupLightingModel() {
+    return new SkinLight(this);
+  }
+  /* what the lights ask (lights/lamp.js): lamps are seen in the paint itself, or whatever it is made of, and once more in the clear coat on it */
+  get seen() {
+    return SEEN;
+  }
+  mirrors({ context }, N) {
+    const model = context.lightingModel,
+      coat = this.useClearcoat,
+      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(share)) });
+    const own = layer(
+      coat ? roughness.max(metalness.mul(2).min(1).mul(FLAKES)) : roughness,
+      N,
+      specularColorBlended.mul(model.dfg.x).add(specularF90.mul(model.dfg.y)).toVar()
+    );
+    if (!coat) return [own];
+    return [
+      own,
+      layer(
+        clearcoatRoughness,
+        clearcoatNormalView.transformNormalByInverseViewMatrix(cameraViewMatrix).toVar(),
+        F_Schlick({ f0: vec3(0.04), f90: 1, dotVH: clearcoatNormalView.dot(positionViewDirection).clamp() }).toVar()
+      )
+    ];
+  }
+}

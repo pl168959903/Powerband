@@ -1,0 +1,55 @@
+/* One shadow map: what a light sees, kept as distances. It is drawn before the picture, on purpose and by itself (draw), from a scene that holds nothing but what throws shadows; after that every shader may look things up in it (at).
+   Not the shadow maps that three.js makes for a light by itself: those are drawn anew in every picture, in the middle of it, with all that is in the scene. Here a map stays as it is until something has changed. */
+import * as T from '../../../../three.js';
+import { texture, vec2 } from '../../../../three.js';
+import { shared } from '../../nodes.js';
+
+/* from clip space to a place in the picture */
+const FIT = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1),
+  HALF = new T.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+/* what every thrower of shadows is drawn with: nothing but its place counts */
+export function thrower(set) {
+  const m = new T.NodeMaterial();
+  Object.assign(m, { colorWrite: false, side: T.DoubleSide, ...set });
+  m.userData.surface = null;
+  return m;
+}
+
+export class ShadowMap {
+  /* w, h: its size in points.  plain: distances to be read as they are, not to be compared */
+  constructor(w, h, plain) {
+    const z = (this.depth = new T.DepthTexture(w, h));
+    if (plain) z.minFilter = z.magFilter = T.NearestFilter;
+    else {
+      z.compareFunction = T.LessEqualCompare;
+      z.minFilter = z.magFilter = T.LinearFilter;
+    }
+    this.target = new T.RenderTarget(w, h, { count: 0, depthBuffer: true, depthTexture: z });
+    this.node = texture(z);
+    this.matrix = shared(new T.Matrix4());
+    this.size = [w, h];
+  }
+  /* the matrix that takes a point of the world to its place in the map, for a camera that is in place */
+  static toMap(cam, out) {
+    const gpu = cam.coordinateSystem === T.WebGPUCoordinateSystem;
+    out.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(FIT);
+    return gpu ? out : out.premultiply(HALF);
+  }
+  /* views: [[camera, [x, y, w, h] in parts of the map, y from below]], usually one */
+  draw(R, scene, views) {
+    R.setRenderTarget(this.target);
+    R.clear();
+    const [w, h] = this.size,
+      v = this.target.viewport;
+    for (const [cam, [x, y, a, b] = [0, 0, 1, 1]] of views) {
+      v.set(x * w, (1 - y - b) * h, a * w, b * h);
+      R.render(scene, cam);
+    }
+    v.set(0, 0, w, h);
+    R.setRenderTarget(null);
+  }
+  /* q: a point in the map, from the matrix. 1 where the light gets there, 0 where not, softly in between */
+  at(q) {
+    return this.node.sample(vec2(q.x, q.y.oneMinus())).compare(q.z);
+  }
+}

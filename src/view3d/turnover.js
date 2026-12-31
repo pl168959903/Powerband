@@ -4,7 +4,7 @@
 import * as T from '../../three.js';
 import { Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dot, exp, float, fract, length, max, min, mix, normalize, positionGeometry, pow, screenUV, select, sin, smoothstep, step, texture, uniform, varying, vec2, vec3, vec4 } from '../../three.js';
 import { band, drawn, luma, sheet } from './nodes.js';
-import { noise } from './surface.js';
+import { noise } from './kit/patterns.js';
 
 const CY = vec3(.10, .89, 1), PK = vec3(1, .22, .68), FAR = 2000;      // the neon of style.css (--cy, --pk); FAR: metres, whatever is further away and the sky
 export const KIND = { car: 0, place: 1, time: 2, rain: 3, clear: 4, dip: 5 };

@@ -1,23 +1,32 @@
 /* Expressway at the edge of a city. The light, by time of day and weather, comes from skies.js. */
 import * as T from '../../../three.js';
-import { If, abs, cameraPosition, clamp, cos, cross, dot, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, vec2, vec3 } from '../../../three.js';
+import { If, abs, cameraPosition, clamp, cos, cross, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, select, sin, smoothstep, step, vec2, vec3 } from '../../../three.js';
 import { beacons, towers } from '../city.js';
 import { dome } from '../dome.js';
 import { LOOP, NEAR, hash } from '../math.js';
 import { band, chance } from '../nodes.js';
 import { back, board, both, plates, screens } from '../signs.js';
 import { AIR, outdoors } from '../skies.js';
-import { U, asphalt, beyond, boxG, every, extrude, ground as onto, join, leaves, lit, many, mat, near as nearby, noise, paintLine, shadeAt, sign, skyAt, soaked, solid, spots, under, water } from '../surface.js';
+import { shadeAt } from '../kit/bridge.js';
+import { asphalt, leaves, noise, paintLine, spots, water } from '../kit/patterns.js';
+import { every, many, near as nearby, solid } from '../kit/placing.js';
+import { boxG, extrude, join } from '../kit/shapes.js';
+import { U, beyond } from '../kit/state.js';
+import { skyAt } from '../render/lights/sky.js';
+import { mat } from '../render/matter/index.js';
+import { ASPHALT, relief } from '../render/matter/relief.js';
+import { pool } from '../render/matter/wet.js';
+import { under } from '../render/shadows/ground.js';
 import { cell } from '../textures.js';
 
 /* the lamp posts stand in the middle, with a lamp on either side: metres.  What else there is along the 3000 m until all comes again: bridges, frames over the road with three signs, posts with one, boards of lamps; and where walls keep the noise from the houses. The listener stands at 0, 600, 1200 ..: whatever has a post on that side is at least 150 m away from there */
 const POSTS = { every: 50, first: 20 }, BRIDGES = [150, 1350, 2250], FRAMES = [[420, 'down', 'bridge', 'mid'], [930, 'bridge', 'down', 'off'], [2020, 'loop', 'air', 'mid'], [2720, 'down', 'bridge', 'off']], ARMS = [[60, 'far'], [1080, 'loop'], [1700, 'far'], [2160, 'bridge']], BOARDS = [270, 1590], WALLS = [[190, 262], [440, 560], [780, 1040], [1400, 1660], [2080, 2232], [2560, 2900]];
 
 export default {
-  id: 'open', name: '公路',
+  id: 'open', name: '公路', shared: true,
   outline: { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } },      // the road as lines, for the start screen (ui/start/neon.js): z of the painted lines, z and height of the rails, the lamps
   sound: { dry: 1, wet: 0, tail: .3, echo: [] },
-  settings: AIR, light: outdoors({ sun: { bridge: BRIDGES }, lamps: { ...POSTS, color: [1, .86, .66], high: 12.5, side: 2.75, middle: -10.9, long: .3, body: { strong: 3, high: 12.5, long: .3 } } }),      // bridge: where bridges throw their shadow across the road
+  settings: AIR, light: outdoors({ sun: { bridge: BRIDGES }, lamps: { ...POSTS, color: [1, .86, .66], high: 12.5, side: 2.75, middle: -10.9, long: .3 } }),      // bridge: where bridges throw their shadow across the road
   camera: { lane: [-8, 5.1], height: z => Math.max(1.35, z * .21), ground: z => up(z), top: 9 },
   build
 };
@@ -28,7 +37,7 @@ function build() {
   const G = new T.Group(), X = 1500;
   const zs = [420, 160, 90, 40, 26, 15, 9, 6.4, 5.6, 0, -10, -20, -26.2, -27, -32, -40, -46, -60, -110, -220, -420];
   const land = solid(extrude(zs.reverse().map(z => [z, up(z) - (z > 5.6 || z < -26.2 ? .04 : 0)]), -X, X), mat(({ P, N, V, wx }) => {
-    const z = P.z, w = vec2(wx, z).toVar(), road = step(-26.2, z).mul(step(z, 5.6)).toVar(), al = vec3(0).toVar(), g = float(0).toVar(), oc = vec2(1).toVar(), far = length(P.sub(cameraPosition)).toVar(), wet = float(0).toVar(), deep = float(0).toVar(), gleam = vec3(0).toVar();      // gleam: the sun shines through blades of grass
+    const z = P.z, w = vec2(wx, z).toVar(), road = step(-26.2, z).mul(step(z, 5.6)).toVar(), al = vec3(0).toVar(), g = float(0).toVar(), oc = vec2(1).toVar(), far = length(P.sub(cameraPosition)).toVar(), wet = float(0).toVar(), deep = float(0).toVar(), green = vec3(0).toVar();      // green: the sun shines through blades of grass
     If(road.greaterThan(.5), () => {
       const ours = z.greaterThan(-10.2), from = select(ours, z.add(1.825), z.add(12.9 + 1.825)).toVar(), lz = mod(from, 3.65).sub(1.825).toVar(), top = asphalt(w, lz, floor(from.div(3.65)).add(select(ours, float(0), float(7)))), wh = c3(.62, .62, .62), ye = c3(.62, .38, .05), ds = clamp(float(2).sub(abs(mod(wx, 10).sub(5))).div(max(fwidth(wx), .01)).add(.5), 0, 1), line = (...at) => at.map(([c, b]) => band(z, c, b)).reduce((a, b) => a.add(b));
       paintLine(top, line([1.93, .16], [-22.0, .16]), wh, w); paintLine(top, line([-1.825, .13], [-5.475, .13], [-14.7, .13], [-18.35, .13]).mul(ds), wh, w); paintLine(top, line([-9.05, .16], [-12.75, .16]), ye, w); al.assign(top.al); g.assign(top.g);
@@ -38,40 +47,41 @@ function build() {
       const side = select(z.greaterThan(-10), float(5.6).sub(z), z.add(26.2)).toVar(), gut = smoothstep(.56, .545, side).toVar(), a = spots(w, .3, .7).toVar(), stone = c3(.235, .228, .21).mul(a.g.mul(.5).add(.6)).mul(noise(w.mul(.9)).r.mul(.3).add(.75)).mul(band(mod(wx, 5), 2.5, .016).mul(.6).oneMinus()).toVar(), grate = step(abs(mod(wx, 25).sub(12.5)), .45).mul(step(abs(side.sub(.27)), .19)); stone.assign(mix(stone, mix(c3(.012, .012, .012), c3(.10, .098, .094), step(.45, fract(wx.mul(16)))), grate)); stone.mulAssign(smoothstep(.20, .0, side).mul(.4).oneMinus());
       al.assign(mix(al, stone, gut)); g.assign(mix(g, .06, gut)); al.mulAssign(band(side, .55, .025).mul(.6).oneMinus());
       const du = smoothstep(2.2, 5.2, z).add(smoothstep(-22.2, -25.5, z)).toVar(), grit = noise(w.mul(.71)).r; al.assign(mix(al, c3(.13, .115, .09).mul(noise(w.mul(.5)).g.mul(.6).add(.6)), du.mul(.40).add(du.mul(smoothstep(.45, .8, grit)).mul(.25)))); al.assign(mix(al, c3(.075, .085, .03).mul(grit.mul(.6).add(.6)), smoothstep(.02, -.03, side.sub(a.b.sub(.42).mul(.55)))));
-      const n = noise(w.mul(1.7)), nn = near.mul(.10); N.assign(normalize(vec3(n.r.sub(.4).mul(nn).add(cos(wx.mul(6.2832 * 3)).mul(groove).mul(smoothstep(30, 8, far)).mul(.16)), 1, noise(w.mul(1.7).add(.5)).r.sub(.4).mul(nn)))); oc.assign(under(P));
+      const { normal, low } = relief(q => noise(q.mul(1.7)).r, w, P, ASPHALT); N.assign(normalize(normal.add(vec3(cos(wx.mul(6.2832 * 3)).mul(groove).mul(smoothstep(30, 8, far)).mul(.16), 0, 0)))); oc.assign(under(P)); oc.x.mulAssign(low.mul(-.35).add(1));
       If(U.wet.greaterThan(0), () => { const dry = shadeAt(wx).mul(.7).add(.3); deep.assign(water(w, lz).mul(dry)); al.mulAssign(mix(1, mix(.62, .42, deep), dry)); g.mulAssign(.5); wet.assign(dry); });
     }).Else(() => {
       /* grass in three sizes: meadows, tufts, blades; earth where it is thin, and gravel beside the road */
       const a = spots(w, .021, .021).toVar(), b = spots(w, .17, .17).toVar(), d = spots(vec2(w.x, w.y.add(w.x.mul(.2))), .29, .37, .6).toVar(), e = noise(vec2(w.x.mul(.9).add(w.y.mul(.5)), w.y.mul(.8).sub(w.x.mul(.3)))).toVar(), close = smoothstep(26, 4, far).toVar(); al.assign(mix(c3(.052, .074, .018), c3(.135, .122, .040), smoothstep(.30, .75, a.g.mul(.6).add(b.b.mul(.4)))).mul(d.r.mul(.55).add(.50).add(b.g.mul(.40))).mul(mix(1, e.b.mul(1.1).add(e.r.mul(.5)).add(.25), close)));
       al.assign(mix(al, c3(.115, .085, .055).mul(e.r.mul(.7).add(.65)), smoothstep(.68, .84, a.b.mul(.7).add(d.b.mul(.3))).mul(.65))); const edge = min(abs(z.sub(5.6)), abs(z.add(26.2))).add(b.g.sub(.5).mul(.8)).toVar(), stones = noise(w.mul(.62)).r; al.assign(mix(al, c3(.20, .19, .17).mul(stones.mul(stones).mul(1.2).add(.35)), smoothstep(.75, .35, edge)));
-      N.assign(normalize(N.add(vec3(b.r.sub(.5).mul(.7).add(e.g.sub(.5).mul(close)), 0, b.b.sub(.5).mul(.7).add(e.b.sub(.5).mul(close)))))); oc.x.assign(d.g.mul(.3).add(.75)); gleam.assign(al.mul(U.sunC).mul(.10));
+      N.assign(normalize(N.add(vec3(b.r.sub(.5).mul(.7).add(e.g.sub(.5).mul(close)), 0, b.b.sub(.5).mul(.7).add(e.b.sub(.5).mul(close)))))); oc.x.assign(d.g.mul(.3).add(.75)); green.assign(al);
     });
     /* mirage: at a grazing angle the hot road mirrors the sky, but never where the vehicle stands */
-    const c = onto(al, N, P, V, g, oc).add(gleam).toVar(); If(wet.greaterThan(0), () => { c.addAssign(soaked(P, V, deep).mul(wet)); }); const hot = beyond(far, length(cameraPosition)).mul(smoothstep(.0125, .0045, V.y.add(noise(vec2(wx.mul(.011), U.uTime.mul(.10))).g.sub(.5).mul(.005)))).mul(.85).mul(road).mul(U.hot); return mix(c, skyAt(normalize(vec3(V.x.negate(), .02, V.z.negate()))).mul(.8), hot);
-  })); G.add(land);
+    const hot = beyond(far, length(cameraPosition)).mul(smoothstep(.0125, .0045, V.y.add(noise(vec2(wx.mul(.011), U.uTime.mul(.10))).g.sub(.5).mul(.005)))).mul(.85).mul(road).mul(U.hot).toVar(), rest = hot.oneMinus();
+    return { color: al.mul(rest), normal: N, gloss: g, open: oc.x.mul(rest), seen: oc.y.mul(rest), through: green, glow: skyAt(normalize(vec3(V.x.negate(), .02, V.z.negate()))).mul(.8).mul(hot), film: pool(P, V, deep, wet) };
+  }, { kind: 'leaf' })); G.add(land);
   /* crash barriers: W-beam on posts, both outer edges. Pieces of 4 m lie over each other, held by eight bolts; rust runs down from there */
-  const W = [[0, .52], [.055, .56], [.055, .60], [.012, .64], [.012, .67], [.055, .71], [.055, .75], [0, .79]], steel = mat(({ P, N, V, wx, front }) => {
+  const W = [[0, .52], [.055, .56], [.055, .60], [.012, .64], [.012, .67], [.055, .71], [.055, .75], [0, .79]], steel = mat(({ P, N, wx, front }) => {
     const n = both(N, front), a = spots(vec2(wx, P.y), .13, 1.9), b = spots(vec2(wx, P.y), 1.1, .5, .3), x = mod(wx, 4).sub(2).toVar(), al = c3(.36, .365, .36).mul(a.g.mul(.35).add(.74)).mul(chance(vec2(floor(wx.div(4)), 2)).mul(.14).add(.9)).toVar(), dots = length(vec2(abs(abs(x).sub(.10)).sub(.055), abs(abs(P.y.sub(.655)).sub(.075)).sub(.028))); al.assign(mix(al, c3(.20, .12, .06), smoothstep(.75, .9, a.b).mul(.5).add(smoothstep(.55, .85, b.g).mul(smoothstep(.45, .05, abs(x))).mul(.55)).min(.8)));
-    al.mulAssign(band(x, .17, .012).mul(.65).oneMinus()); al.mulAssign(smoothstep(.016, .012, dots).mul(.55).oneMinus()); return lit(al, n, P, V, .55, smoothstep(-.8, .1, n.y).mul(.45).add(.55));
-  }, { side: T.DoubleSide });
+    al.mulAssign(band(x, .17, .012).mul(.65).oneMinus()); al.mulAssign(smoothstep(.016, .012, dots).mul(.55).oneMinus()); return { color: al, normal: n, gloss: .55, open: smoothstep(-.8, .1, n.y).mul(.45).add(.55) };
+  }, { kind: 'steel', side: T.DoubleSide, casts: 1 });
   G.add(solid(extrude(W.map(([z, y]) => [5.55 - z, y]), -X, X), steel), solid(extrude(W.map(([z, y]) => [-26.1 + z, y]), -X, X), steel));
   /* kind 0 galvanised steel, 1 glare screen, 2 pale paint, 3 lamp posts, 4 reflectors, 5 concrete, 6 noise barriers, 7 black */
-  const post = mat(({ P, N, V, wx, k }) => {
+  const post = mat(({ P, wx, k }) => {
     const a = noise(vec2(wx.add(P.z.mul(.3)).mul(.7), P.y.mul(.7))).toVar(), b = noise(vec2(wx.add(P.z).mul(.31), P.y.mul(.035))).toVar(), on = i => k.lessThan(i + .5), rough = c3(.26, .25, .235).mul(a.g.mul(.40).add(.72)).mul(smoothstep(.55, .85, b.g).mul(.45).oneMinus()).mul(band(mod(P.z.add(wx), 2.4), 1.2, .02).mul(.35).oneMinus()), wave = sin(wx.mul(31.4)).mul(.18).add(.82);
     const al = select(on(0), c3(.30, .305, .30).mul(a.g.mul(.5).add(.7)), select(on(1), c3(.05, .16, .09).mul(a.g.mul(.4).add(.8)), select(on(2), c3(.62, .60, .52), select(on(3), c3(.33, .33, .32).mul(a.g.mul(.3).add(.8)), select(on(4), c3(.9, .35, .02), select(on(5), rough, select(on(6), mix(c3(.16, .22, .19), c3(.30, .33, .31), step(3.0, P.y)).mul(wave).mul(b.b.mul(.4).add(.75)), c3(.02, .02, .022)))))))).toVar();
-    return lit(al, N, P, V, select(k.lessThan(1.5), float(.4), float(.15)), smoothstep(0, .35, P.y).mul(.35).add(.65)).add(al.mul(back(P)).mul(step(3.5, k)).mul(step(k, 4.5)));
-  }, { inst: 1 }), cube = boxG(1, 1, 1, 0, .5, 0);
+    return { color: al, gloss: select(k.lessThan(1.5), float(.4), float(.15)), metal: step(k, .5).mul(.5), open: smoothstep(0, .35, P.y).mul(.35).add(.65), glow: al.mul(back(P)).mul(step(3.5, k)).mul(step(k, 4.5)) };
+  }, { inst: 1, casts: 1 }), cube = boxG(1, 1, 1, 0, .5, 0);
   G.add(many(cube, post, [...nearby(4, (i, x) => [[x, 0, 5.66, 0, .12, .74, .07, 0], [x, .54, 5.60, 0, .11, .24, .09, 0], [x, 0, -26.24, 0, .12, .74, .07, 0], [x, .54, -26.17, 0, .11, .24, .09, 0]]), ...nearby(8, (i, x) => [[x, .79, 5.58, 0, .02, .10, .08, 4], [x, .79, -26.15, 0, .02, .10, .08, 4]]), ...nearby(2, (i, x) => [x, .98, -10.9, .5, .02, .62, .24, 1])], { loop: NEAR }));
   /* concrete divider: cast in pieces of 6 m, black where tyres have climbed it, streaks below the joints, a hole for the water in each */
-  G.add(solid(extrude([[-10.55, 0], [-10.57, .07], [-10.74, .34], [-10.80, .98], [-11.0, .98], [-11.06, .34], [-11.23, .07], [-11.25, 0]], -X, X), mat(({ P, N, V, wx }) => {
+  G.add(solid(extrude([[-10.55, 0], [-10.57, .07], [-10.74, .34], [-10.80, .98], [-11.0, .98], [-11.06, .34], [-11.23, .07], [-11.25, 0]], -X, X), mat(({ P, wx }) => {
     const w = vec2(wx, P.y).toVar(), a = spots(w, .05, .4), b = spots(w, .9, .22), run = spots(w, 1.3, .05, .4), rub = spots(w, .045, 1.7, .6), al = c3(.31, .30, .28).mul(a.g.mul(.45).add(.66)).mul(b.b.mul(.25).add(.82)).mul(noise(w.mul(1.3)).r.mul(.22).add(.85)).toVar(), x = abs(mod(wx, 6).sub(3)).toVar(); al.mulAssign(mix(.45, 1, smoothstep(0, .5, P.y.add(a.b.mul(.25))))); al.mulAssign(smoothstep(.5, .85, run.g).mul(smoothstep(.2, .95, P.y)).mul(.42).oneMinus()); al.mulAssign(smoothstep(.55, .72, rub.g).mul(smoothstep(.62, .30, P.y)).mul(.62).oneMinus());
-    al.mulAssign(band(x, 0, .022).mul(.7).oneMinus()); al.mulAssign(smoothstep(.16, .12, max(abs(x.sub(1.5)), P.y.mul(1.6))).mul(.8).oneMinus()); return lit(al, N, P, V, .05, smoothstep(0, .3, P.y).mul(.3).add(.7));
-  })));
+    al.mulAssign(band(x, 0, .022).mul(.7).oneMinus()); al.mulAssign(smoothstep(.16, .12, max(abs(x.sub(1.5)), P.y.mul(1.6))).mul(.8).oneMinus()); return { color: al, gloss: .05, open: smoothstep(0, .3, P.y).mul(.3).add(.7) };
+  }, { casts: 1 })));
   /* lamp posts: a foot with a small door, a tapered pole, two arms that bend over, flat heads */
   const pole = new T.CylinderGeometry(.055, .11, 11.3, 12, 1, true).translate(0, 5.65, 0), bend = [[0, 11.2], [.25, 11.55], [.8, 11.72], [2.45, 11.74]], bow = s => bend.slice(1).map(([z1, y1], i) => { const [z0, y0] = bend[i], l = Math.hypot(z1 - z0, y1 - y0); return new T.CylinderGeometry(.04, .045, l, 8, 1, true).rotateX(Math.atan2(z1 - z0, y1 - y0) * s).translate(0, (y0 + y1) / 2, (z0 + z1) / 2 * s); }), head = s => boxG(.32, .07, .80, 0, 11.72, 2.75 * s);
   G.add(many(join([pole, ...bow(1), ...bow(-1), head(1), head(-1), boxG(.34, .03, .34, 0, .015, 0), boxG(.15, .42, .06, -.02, .75, .085)]), post, nearby(POSTS.every, (i, x) => [x, .9, -10.9, 0, 1, 1, 1, 3], POSTS.first), { loop: NEAR }));
   G.add(many(join([boxG(.16, 11.5, .16, 0, 5.75, 0), boxG(.09, .09, 5.4, 0, 11.7, 0)]), post, every(POSTS.every, (i, x) => [x, .9, -10.9, 0, 1, 1, 1, 3], POSTS.first), { from: NEAR / 2 }));      // the same, seen from far away
-  { const glass = many(boxG(.24, .03, .56), mat(({ P, N, V }) => lit(c3(.4, .4, .38), N, P, V, .4, 1).add(U.lampC.mul(U.street).mul(step(N.y, .5)).mul(.2)), { inst: 1 }), every(POSTS.every, (i, x) => [[x, 12.57, -13.65, 0], [x, 12.57, -8.15, 0]], POSTS.first)); glass.userData.lamp = true; G.add(glass); }
+  { const glass = many(boxG(.24, .03, .56), mat(({ N }) => ({ color: c3(.4, .4, .38), gloss: .4, glow: U.lampC.mul(U.street).mul(step(N.y, .5)).mul(.2) }), { inst: 1 }), every(POSTS.every, (i, x) => [[x, 12.57, -13.65, 0], [x, 12.57, -8.15, 0]], POSTS.first)); glass.userData.lamp = true; G.add(glass); }
   /* a bridge on five girders, and the frames that carry the signs. On the listener's side the bridge rests on the bank, not on columns: they would hide the passing vehicle from someone standing 30 m away */
   const frame = x => [[x, 0, 6.6, 0, .30, 8.3, .30, 0], [x, 0, -10.9, 0, .30, 8.3, .30, 0], [x, 0, 6.6, 0, .6, .25, .6, 5], ...[6.3, 8.1].flatMap(y => [-.35, .35].map(d => [x + d, y, -2.15, 0, .09, .09, 17.6, 0])), ...Array.from({ length: 13 }, (_, i) => [x, 6.3, -10.6 + i * 1.42, 0, .80, 1.84, .05, 0]), [x - .5, 6.16, -2.6, 0, .5, .05, 13.4, 7]];
   const bridge = x => [[x, 7.0, -2.5, 0, 10.2, .32, 78, 5], ...[-4.2, -2.1, 0, 2.1, 4.2].map(d => [x + d, 5.85, -2.5, 0, .55, 1.2, 78, 5]), ...[-5, 5].flatMap(d => [[x + d, 7.3, -2.5, 0, .22, .95, 78, 5], [x + d, 8.5, -2.5, 0, .06, .06, 78, 0], ...Array.from({ length: 40 }, (_, i) => [x + d, 8.2, -40 + i * 1.95, 0, .05, .34, .05, 0])]), [x, 2, 33.5, 0, 10.4, 4.1, 3, 5], ...[-10.9, -28.2].flatMap(z => [[x - 3.2, 0, z, 0, 1.0, 5.3, 1.0, 5], [x + 3.2, 0, z, 0, 1.0, 5.3, 1.0, 5], [x, 5.05, z, 0, 9.4, .8, 1.4, 5]])];
@@ -85,7 +95,7 @@ function build() {
   const L = []; for (let i = 0; i < LOOP * .7; i++) { const l = i % 5 > 1, x = hash(i) * LOOP, z = l ? -34 - 44 * hash(i + .3) ** 1.5 : 34 + 50 * hash(i + .3) ** 1.4, h = 5.5 + 6.5 * hash(i + .6), k = Math.floor(hash(i + .1) * 4.6); L.push([x, up(z) - .9, z, 0, h * (.95 + .35 * hash(i + .8)), h * (k > 3 ? 1.25 : 1), 1, k]); } for (let i = 0; i < LOOP * .7; i++) { const l = i % 5 > 1, z = l ? -29.5 - 14 * hash(i + 7.3) : 33 + 14 * hash(i + 7.3), h = 1.2 + 2.6 * hash(i + 7.6) ** 1.5; L.push([hash(i + 7) * LOOP, up(z) - .4, z, 0, h * 1.7, h * 1.5, 1, Math.floor(hash(i + 7.1) * 4)]); }
   for (const q of L) if (q[2] > 0) { q[2] = Math.max(q[2], 31.5 + q[4] / 2); q[1] = up(q[2]) - .6; }
   /* each is a flat board, but takes the light like a ball: brighter towards the sun and above, dark inside and below */
-  const green = mat(({ P, N, V, uv, k }) => { const t = leaves(uv, k), al = t.rgb.mul(t.rgb).mul(1.6).toVar(), r = fract(sin(k.add(floor(P.z)).mul(12.9898)).mul(43758.5453)), right = normalize(cross(vec3(0, 1, 0), vec3(N.x, 0, N.z))), q = uv.sub(vec2(.5, .42)).mul(2), n = normalize(N.mul(.75).add(right.mul(q.x)).add(vec3(0, q.y.mul(.9), 0))).toVar(); al.mulAssign(mix(vec3(1), c3(1.25, 1.05, .7), r.mul(.6))); const low = step(4.5, k).toVar(); al.assign(mix(al, mix(c3(.050, .074, .020), c3(.090, .084, .036), r.mul(.7)).mul(t.g.mul(4.6).add(.12)), low)); n.assign(normalize(mix(n, vec3(0, 1, 0), low.mul(.85)))); return lit(al, n, P, V, 0, uv.y.mul(.65).add(.40)).add(al.mul(U.sunC).mul(.42).mul(pow(max(0, dot(V.negate(), U.uSun)), 3))); }, { inst: 1, tall: 1, side: T.DoubleSide, cut: q => leaves(q.uv, q.k).a.lessThan(select(q.k.greaterThan(4.5), float(.62), float(.45))) }), board1 = new T.PlaneGeometry(1, 1).translate(0, .5, 0);
+  const green = mat(({ P, N, uv, k }) => { const t = leaves(uv, k), al = t.rgb.mul(t.rgb).mul(1.6).toVar(), r = fract(sin(k.add(floor(P.z)).mul(12.9898)).mul(43758.5453)), right = normalize(cross(vec3(0, 1, 0), vec3(N.x, 0, N.z))), q = uv.sub(vec2(.5, .42)).mul(2), n = normalize(N.mul(.75).add(right.mul(q.x)).add(vec3(0, q.y.mul(.9), 0))).toVar(); al.mulAssign(mix(vec3(1), c3(1.25, 1.05, .7), r.mul(.6))); const low = step(4.5, k).toVar(); al.assign(mix(al, mix(c3(.050, .074, .020), c3(.090, .084, .036), r.mul(.7)).mul(t.g.mul(4.6).add(.12)), low)); n.assign(normalize(mix(n, vec3(0, 1, 0), low.mul(.85)))); return { color: al, normal: n, open: uv.y.mul(.65).add(.40), through: al }; }, { kind: 'leaf', inst: 1, tall: 1, side: T.DoubleSide, casts: 1, apart: 2.5, cut: q => leaves(q.uv, q.k).a.lessThan(select(q.k.greaterThan(4.5), float(.62), float(.45))) }), board1 = new T.PlaneGeometry(1, 1).translate(0, .5, 0);
   G.add(many(board1, green, L));
   /* tufts of grass along both edges. There are so many that the same ones come again every 200 m */
   G.add(many(board1, green, Array.from({ length: 1500 }, (_, i) => { const q = hash(i + .7) ** 2.4, z = i % 3 ? 5.78 + q * 1.9 : -26.42 - q * 1.6, h = .12 + .26 * hash(i + .2) ** 1.6; return [hash(i + .4) * 200, up(z) - .06, z, 0, h * 1.7, h, 1, 5]; }), { loop: 200 }));

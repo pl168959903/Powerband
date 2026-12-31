@@ -1,11 +1,11 @@
 /* Exhaust flames. Each is a small volume of burning gas, marched through ray by ray. */
 import * as T from '../../three.js';
 import { Discard, Fn, If, Loop, cameraProjectionMatrix, dot, exp, float, floor, fract, length, max, min, mix, modelViewMatrix, normalize, positionGeometry, pow, screenCoordinate, select, sin, smoothstep, step, varying, vec2, vec3, vec4 } from '../../three.js';
-import * as Veh from './veh.js';
 import { clamp } from '../util.js';
 import { smooth } from './math.js';
 import { own } from './nodes.js';
-import { U, boxG } from './surface.js';
+import { boxG } from './kit/shapes.js';
+import { U } from './kit/state.js';
 
 /* t: how far it has burnt, e: how bright, rich: how much fuel there was, eye: the camera seen from the flame, up: the road, likewise. Each flame has these for itself, in userData.fire */
 const its = (v, k) => own(v, ({ object }) => object.userData.fire[k]), start = () => ({ t: 0, e: 0, seed: 0, len: 1, rad: .1, rich: .7, eye: new T.Vector3(), up: new T.Vector4(0, 1, 0, .3) });
@@ -38,8 +38,8 @@ export function flames(S) {
   /* bang: energy 0..1.  The burning charge reaches every outlet, one a little more and a few milliseconds sooner than the other */
   function bang(e) { if (e < .12 || !list.length) return; const m = Math.floor(Math.random() * list.length); list.forEach((f, i) => { const k = i === m ? 1 : .72 + .28 * Math.random(), q = clamp(e * k, 0, 1.3); if (f.t < f.dur * .3 && f.e > q) return; f.t = i === m ? 0 : -.014 * Math.random(); f.e = .55 + .75 * q; f.dur = .045 + .075 * q * (.7 + .6 * Math.random()); f.len = (.14 + .62 * q) * (bike ? .72 : 1) * (.8 + .4 * Math.random()); f.rad = clamp(f.d, .035, .10) * (.55 + .45 * q); f.mesh.userData.fire.seed = Math.random() * 40; f.mesh.userData.fire.rich = .45 + .55 * Math.random(); }); }
   function burn(dt, v, cam, V) {
-    let F = 0; const E = Veh.env; for (const f of list) { f.t += dt; const u = f.t / f.dur, on = u >= 0 && u < 1.15; f.mesh.visible = on; if (!on) continue; const n = f.mesh.userData.fire, l = f.len * (1 + Math.min(.5, v / 90)), r = f.rad; n.t = u; n.e = f.e * smooth(1.15, .7, u); n.len = l; n.rad = r; f.mesh.geometry.dispose(); f.mesh.geometry = boxG(l * 1.15 + .6 * r, 9 * r, 8 * r, (l * 1.15 - .6 * r) / 2, .5 * r, 0); V.at(f.p, f.mesh.position); f.mesh.updateMatrixWorld(); { const w = f.mesh.matrixWorld.elements; n.up.set(w[1], w[5], w[9], w[13]); } n.eye.copy(cam.position).applyMatrix4(im.copy(f.mesh.matrixWorld).invert()); const w = f.e * smooth(1.1, .1, u) * (.4 + f.len); if (w > 0) { if (!F) E.flashP.value.set(0, 0, 0); E.flashP.value.addScaledVector(tmp.copy(f.p).addScaledVector(f.dir, l * .45), w); F += w; } }
-    if (F) E.flashP.value.multiplyScalar(1 / F); E.flash.value = F * 2.6 / Math.max(1, list.length * .6);
+    let F = 0;  for (const f of list) { f.t += dt; const u = f.t / f.dur, on = u >= 0 && u < 1.15; f.mesh.visible = on; if (!on) continue; const n = f.mesh.userData.fire, l = f.len * (1 + Math.min(.5, v / 90)), r = f.rad; n.t = u; n.e = f.e * smooth(1.15, .7, u); n.len = l; n.rad = r; f.mesh.geometry.dispose(); f.mesh.geometry = boxG(l * 1.15 + .6 * r, 9 * r, 8 * r, (l * 1.15 - .6 * r) / 2, .5 * r, 0); V.at(f.p, f.mesh.position); f.mesh.updateMatrixWorld(); { const w = f.mesh.matrixWorld.elements; n.up.set(w[1], w[5], w[9], w[13]); } n.eye.copy(cam.position).applyMatrix4(im.copy(f.mesh.matrixWorld).invert()); const w = f.e * smooth(1.1, .1, u) * (.4 + f.len); if (w > 0) { if (!F) U.flashP.value.set(0, 0, 0); U.flashP.value.addScaledVector(tmp.copy(f.p).addScaledVector(f.dir, l * .45), w); F += w; } }
+    if (F) U.flashP.value.multiplyScalar(1 / F); U.flash.value = F * 2.6 / Math.max(1, list.length * .6);
   }
   return { get list() { return list; }, fit, bang, burn };
 }

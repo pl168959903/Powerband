@@ -1,7 +1,9 @@
 /* Signs beside and above a road. What they say is painted in textures.js; cell() gives the number of a sign. */
 import * as T from '../../three.js';
 import { float, fract, select, smoothstep, step, vec3 } from '../../three.js';
-import { U, lit, mat, sign } from './surface.js';
+import { sign } from './kit/patterns.js';
+import { U } from './kit/state.js';
+import { mat } from './render/matter/index.js';
 import { cell } from './textures.js';
 
 /* the normal of a sheet that is seen from both sides */
@@ -11,5 +13,5 @@ export const back = P => U.head.mul(smoothstep(160, 30, P.x)).mul(step(2, P.x)).
 /* one that faces whoever comes along the road, w wide: for many() with a sheet of 1 by 1 */
 export const board = (x, y, z, w, n) => [x, y, z, -Math.PI / 2, w, w / 2, 1, cell(n)];
 /* what a sign is made of: painted in front, ribbed metal behind. And one made of lamps */
-export const plates = () => mat(({ P, N, V, k, uv, front }) => { const t = sign(k, uv).toVar(), n = both(N, front), rib = step(.5, fract(uv.y.mul(4))).mul(.05); return select(front, lit(t.mul(.8), n, P, V, .3, 1).add(t.mul(back(P).mul(.30).add(.05).add(smoothstep(0, 90, U.street).mul(.22)))), lit(vec3(.28, .285, .28).add(rib), n, P, V, .3, 1)); }, { inst: 1, side: T.DoubleSide });
-export const screens = () => mat(({ k, uv }) => sign(k, uv).mul(1.9).add(float(.004)), { inst: 1 });
+export const plates = () => mat(({ P, N, k, uv, front }) => { const t = sign(k, uv).toVar(), n = both(N, front), rib = step(.5, fract(uv.y.mul(4))).mul(.05); return { color: select(front, t.mul(.8), vec3(.28, .285, .28).add(rib)), normal: n, gloss: .3, glow: select(front, t.mul(back(P).mul(.30).add(.05).add(smoothstep(0, 90, U.street).mul(.22))), vec3(0)) }; }, { inst: 1, side: T.DoubleSide, casts: 1 });
+export const screens = () => mat(({ k, uv }) => ({ glow: sign(k, uv).mul(1.9).add(float(.004)) }), { inst: 1, kind: 'light' });

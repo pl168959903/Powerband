@@ -2,7 +2,8 @@
 import * as T from '../../three.js';
 import { Break, Fn, If, Loop, abs, clamp, cos, dot, exp, float, fract, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4 } from '../../three.js';
 import { chance, dither, drawn, film, sheet, shown } from './nodes.js';
-import { beyond, noise } from './surface.js';
+import { noise } from './kit/patterns.js';
+import { beyond } from './kit/state.js';
 
 /* how much out of focus, 0 to 1, at the distance d. foc: z sharp up to this distance, w complete so many metres further on */
 const softAt = (d, foc) => smoothstep(foc.z, foc.z.add(foc.w), d);
