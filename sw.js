@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.33.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.34.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js', 'src/io/meshopt.js',
   'src/io/made.js', 'src/io/unpack.js', 'src/io/reader.js', 'src/io/pwa.js', 'src/version.js', 'src/io/lines.js', 'src/io/store.js', 'src/ui/notes.js',
@@ -32,7 +32,7 @@ const FILES = /* files */ [
   'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '整套介面換成霓虹風格；選車清單改用實景照片，可以搜尋；選單的預覽圖改由你的裝置渲染，第一次下載從約 102 MB 降到約 44 MB；新場景「高架」；七個新運鏡，包括自動導演、街頭美拍和穿越機；換車、換場景有轉場；退檔補油也會放炮；設定頁重新整理；沒事做時不再重畫畫面';
+const NOTE = /* note */ 'Ninja H2 換上會動的騎手，車身會隨煞車和加速起伏；新場景「跨海大橋」和「賽車場」；高架的回音照兩旁牆面反射；街頭美拍可以只選一段，自動導演照你調過的設定；下方選單變小，一選就關上；電腦的系統關掉動畫時照樣播放；修正停在高架時，下次打開車子不見';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
