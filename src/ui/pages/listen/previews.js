@@ -31,10 +31,10 @@ export function previews() {
     if (!ready || now < rest) return; const mine = a, l = lacks(a, needed()).filter(q => !flying.has(nameOf(q))), [q] = l; left = l.length + flying.size; if (!left) { rest = now + LOOK; done = 0; save(a); return; } if (!q) return;
     if (moves) rest = now + DRIVING; flying.add(nameOf(q)); take(scene, mine, q).then(ok => { if (ok && a === mine) { done++; hang(id, mine.map); } }).catch(e => fail(e, id, q)).finally(() => { if (a === mine) flying.delete(nameOf(q)); });
   }
-  /* all of a list at once, for a vehicle that the scene has at hand; without a list what the menus need. tell(done, all) answers false when it is to end.  Gives whether they are kept on the device */
+  /* all of a list at once, for a vehicle that the scene has at hand; without a list what the menus need. tell(done, all) answers false when it is to end, or a promise when it is to wait.  Gives whether they are kept on the device */
   async function ahead(scene, id, tell = () => { }, list = needed()) {
-    const mine = a?.id === id ? a : { id, map: await album(id) }, l = lacks(mine, list), all = l.length; let i = 0, no = 0, go = tell(0, all) !== false;
-    await Promise.all([1, 2, 3].map(async () => { while (go && l.length && no < 60) { const q = l.shift(); let ok = true; try { ok = await take(scene, mine, q); } catch (e) { fail(e, id, q); } if (ok) { no = 0; if (tell(++i, all) === false) go = false; } else { no++; l.push(q); await new Promise(ok => setTimeout(ok, 20)); } } }));
+    const mine = a?.id === id ? a : { id, map: await album(id) }, l = lacks(mine, list), all = l.length; let i = 0, no = 0, go = await tell(0, all) !== false;
+    await Promise.all([1, 2, 3].map(async () => { while (go && l.length && no < 60) { const q = l.shift(); let ok = true; try { ok = await take(scene, mine, q); } catch (e) { fail(e, id, q); } if (ok) { no = 0; if (await tell(++i, all) === false) go = false; } else { no++; l.push(q); await new Promise(ok => setTimeout(ok, 20)); } } }));
     if (a === mine) hang(id, mine.map); return save(mine);
   }
   /* all pictures of all vehicles, one vehicle after the other. at: what the scene is to have them ready for first, { place, air, seat }. tell({ n, of: vehicles, id, i, all: pictures of it, part: of everything }) answers false when it is to end; what is done by then stays.  Gives whether they are kept on the device */

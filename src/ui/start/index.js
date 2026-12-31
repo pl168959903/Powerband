@@ -7,17 +7,17 @@ import { closeNotes, openNotes, points } from '../notes.js';
 import { $, make } from '../frame/dom.js';
 import { calm } from '../../util.js';
 
-/* road: what lay along the road at the last visit. share: how far the whole was before the page was loaded again. stands(id): called when the lines of a vehicle have come together. open(id): called at the tap, with the vehicle shown; gives { lens, road, go } of the picture to go to, or nothing of that; go() resolves when the vehicle stands there. shut(v): what the version v has brought has been closed */
-export function begin({ version, road, share = 0, stands, open, shut }) {
+/* road: what lay along the road at the last visit. share: how far the whole was before the page was loaded again. quiet(): called when the lines are about to change from one vehicle to the next; the change begins when what it gives has come. stands(id): called when the lines of a vehicle have come together. open(id): called at the tap, with the vehicle shown; gives { lens, road, go } of the picture to go to, or nothing of that; go() resolves when the vehicle stands there. shut(v): what the version v has brought has been closed */
+export function begin({ version, road, share = 0, quiet, stands, open, shut }) {
   const box = $('start'), app = $('app'), q = s => box.querySelector(s), out = { all: q('.whole'), now: q('.now'), fun: q('.fun'), pct: q('.pct'), what: q('.what'), count: q('.count'), say: q('.say'), news: q('.news'), tap: q('.tap'), tag: q('.tag'), stage: q('.stage') }, wait = ms => new Promise(ok => setTimeout(ok, ms));
   let plan = [], whole = 0, over = false, done = false, land = null, settled = null, gone, lit = -1, shown = null, coming = null; const entered = new Promise(ok => { gone = ok; });
   const set = (e, s) => { if (e.textContent !== s) e.textContent = s; }; q('.ver').textContent = 'v' + version;
 
   /* ---------- the lines behind ---------- */
   const size = () => { const r = out.stage.getBoundingClientRect(); return { size: [innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)], zone: { x: r.left, y: r.top, w: r.width, h: Math.max(90, r.height) } }; };
-  let cv = q('canvas'), pass = () => { }; const last = { calm }, send = m => { if (!m.end) Object.assign(last, m); pass(m); };
+  let cv = q('canvas'), pass = () => { }; const last = { calm }, send = m => { if (!m.end && !m.free) Object.assign(last, m); pass(m); };
   function heard({ data: d }) {
-    if (d.out) box.classList.add('nocar'); if (d.in) { shown = coming; set(q('.tag b'), shown.name); set(q('.tag small'), shown.eng); box.classList.remove('nocar'); }
+    if (d.asks) quiet().then(() => send({ free: true })); if (d.out) box.classList.add('nocar'); if (d.in) { shown = coming; set(q('.tag b'), shown.name); set(q('.tag small'), shown.eng); box.classList.remove('nocar'); }
     if (d.whole && !over) stands(shown.id); if (d.stays) settled?.(); if (d.locked) land?.();
   }
   const own = () => { const me = { postMessage: data => heard({ data }) }, c = cv.cloneNode(); cv.replaceWith(c); cv = c; neon(me); pass = data => me.onmessage({ data }); pass({ ...last, cv }); };

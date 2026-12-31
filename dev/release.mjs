@@ -14,7 +14,7 @@ const text = f => fs.readFileSync(f, 'utf8'), CARS = '../powerband-cars', SITE =
 try { git('fetch', '-q', 'origin', 'main'); } catch (e) { stop('連不到 GitHub，' + e.stderr); }
 try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); } catch (e) { stop('線上的 main 有這裡沒有的提交，先合併：git rebase origin/main'); }
 const was = git('rev-parse', 'origin/main'), old = git('show', 'origin/main:src/version.js'), at = (t, k) => t.match(new RegExp(k + " = '([^']+)'"))[1], oldV = at(old, 'VERSION');
-const changed = () => [...new Set([...lines(git('diff', '--name-only', '--no-renames', 'origin/main')), ...lines(git('ls-files', '--others', '--exclude-standard'))])], live = () => changed().filter(f => LIVE.test(f)), stray = changed().filter(f => !LIVE.test(f) && !DOCS.test(f) && !/^(dev|\.github)\/|^(\.nojekyll|car\.sh)$/.test(f));
+const changed = () => [...new Set([...lines(git('diff', '--name-only', '--no-renames', 'origin/main')), ...lines(git('ls-files', '--others', '--exclude-standard'))])], live = () => changed().filter(f => LIVE.test(f)), stray = changed().filter(f => fs.existsSync(f) && !LIVE.test(f) && !DOCS.test(f) && !/^(dev|\.github)\/|^(\.nojekyll|car\.sh)$/.test(f));
 if (stray.length) stop('不認得的檔案，請移走或刪除（公開存放庫不能放參考素材）：', ...stray.slice(0, 10));
 const files = live(); if (!dry && !files.length) stop('網站的檔案都沒有改，不用發版。只改說明文件時直接提交就好'); const num = v => v.split('.').reduce((s, x) => s * 1000 + +x, 0); if (!dry && num(next) <= num(oldV)) stop(`線上已經是 v${oldV}，新版號要比它大`);
 log(`線上是 v${oldV}，網站檔案改了 ${files.length} 個${files.length ? '：' + files.slice(0, 8).join('、') + (files.length > 8 ? ' …' : '') : ''}`);

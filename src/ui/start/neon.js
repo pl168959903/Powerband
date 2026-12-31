@@ -1,13 +1,13 @@
 /* The lines of the start screen: a vehicle, from the sharp edges of its own model (dev/lines.mjs), driving along a road, seen by one camera after another (shots.js): first calmly, then on the move, then a punch. After that its lines fly apart and those of another vehicle come together. In the end the camera swings to where that of the page 觀賞 stands, so that they lie exactly on the picture that follows.
    Runs as a worker, away from the page, which stands still now and then while the 3D view is made ready; without workers index.js calls it.
-   It is told: { cv, calm }; { size: [w, h, pixels per point] }; { zone: { x, y, w, h } }: the part of the screen where the vehicle belongs; { car }: the lines of the vehicle that comes next (as soon as this one has been shown for long enough; at once if there is none); { stay }: no other one from now on; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener; the lines turn dark, because all around them turns white.
-   Answers { out } when the vehicle begins to come apart, { in } when the lines of the next one set out, { whole } when it stands, { stays } once the one that is to stay stands, { locked } when all has come to rest at the true camera */
+   It is told: { cv, calm }; { size: [w, h, pixels per point] }; { zone: { x, y, w, h } }: the part of the screen where the vehicle belongs; { car }: the lines of the vehicle that comes next (as soon as this one has been shown for long enough; at once if there is none); { free }: the change may begin (asks); { stay }: no other one from now on; { road }: what lies along the road, from the place (outline); { p }: how far everything is, 0 to 1; { end: { M, eye, s, road } }: the true camera, metres past the listener; the lines turn dark, because all around them turns white.
+   Answers { asks } when it is time for the next vehicle: the page then lets all else rest, so that the picture does not stand still just when there is no vehicle in it; { out } when the vehicle begins to come apart, { in } when the lines of the next one set out, { whole } when it stands, { stays } once the one that is to stay stands, { locked } when all has come to rest at the true camera */
 import { SHOTS, between, camera, matrix, parts } from './shots.js';
 /* the colours by night, and on white: 0 cyan, 1 pink, 2 white, 3 amber, 4 lamps */
 const NIGHT = [[25, 227, 255], [255, 46, 136], [234, 252, 255], [255, 214, 74], [255, 240, 214]], DAY = [[10, 112, 150], [120, 160, 184], [90, 130, 150], [120, 160, 184], [90, 130, 150]], colours = e => NIGHT.map((c, i) => c.map((x, j) => Math.round(x + (DAY[i][j] - x) * e)).join());
 const ROAD = { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } };
 const LAST = 640, OUT = 620, IN = 980, FLASH = 200, WHIP = 140, OFF = 300;      // ms: from the tap to the picture, coming apart, coming together, the light when it stands, half of a whip pan, how long a camera that has waited needs to get going
-const ACTS = ['calm', 'move', 'punch'], TURN = 30;      // the kinds of shots that each vehicle is seen in, one after the other; a cut that turns less than so many degrees around it looks like a mistake
+const SLOW = 90, ACTS = ['calm', 'move', 'punch'], TURN = 30;      // SLOW: ms between two pictures from which on they are few. The kinds of shots that each vehicle is seen in, one after the other; a cut that turns less than so many degrees around it looks like a mistake
 const NONE = { L: 4.4, T: 1.3, axle: 1.25, R: .33, box: { lo: [-2.2, 0, -.9], hi: [2.2, 1.3, .9] } };
 const hold = x => x < 0 ? 0 : x > 1 ? 1 : x;
 
@@ -24,12 +24,12 @@ function vehicle(D) {
 
 export function neon(me) {
   let [CY, PK, WHITE, AMBER, LAMP] = colours(0), day = 0, cv, g, W = 1, H = 1, k = 1, zone = null, room = null, road = ROAD, calm = false, live = true, p = 0, goal = 0, s = 0, last = 0, tear = 900, way = 1, halo = null;
-  let car = null, next = null, stay = false, state = 'none', since = 0, shot = null, side = 1, count = 0, glow1 = 0, fx = {}, fling = 0;      // state of the vehicle: none, out, in, whole. side: from which it is seen. count: its shots so far. fx: what the present shot asks for (shots.js). fling: how far a whip pan has thrown the picture
+  let car = null, next = null, stay = false, leave = 0, lag = 16, drawn = 0, state = 'none', since = 0, shot = null, side = 1, count = 0, glow1 = 0, fx = {}, fling = 0;      // leave: 1 asked whether the change may begin, 2 it may. lag: ms from one picture to the next, of late; drawn: how many there were. state of the vehicle: none, out, in, whole. side: from which it is seen. count: its shots so far. fx: what the present shot asks for (shots.js). fling: how far a whip pan has thrown the picture
   let to = null, end = 0, swing = null, s0 = 0, s1 = 0, C = null, M = Array(16).fill(0), eye = [0, 0, 0];
   const say = m => me.postMessage(m), tick = f => self.requestAnimationFrame ? requestAnimationFrame(f) : setTimeout(() => f(performance.now()), 16), P = [0, 0, 0, 0], rail = () => road.rails?.find(([z]) => z > 4 && z < 9)?.[0], scene = (name, rear) => { const q = car ? { ...car, axle: car.wheels[rear ? 1 : 0][2], R: car.wheels[0][3] } : NONE; return { ...q, B: q.box.hi[2], s: SHOTS[name].side || side, wide: zone.w > zone.h, rail: rail() }; };
   me.onmessage = ({ data: d }) => {
     if (d.cv) { cv = d.cv; g = cv.getContext('2d'); calm = d.calm; tick(draw); } if (d.size) { [W, H, k] = d.size; cv.width = W * k; cv.height = H * k; halo = null; } if (d.zone) { room = d.zone; zone ||= { ...room }; }
-    if (d.road) road = d.road; if (d.p !== undefined) goal = d.p; if (d.car && !stay) next = vehicle(d.car); if (d.stay && !stay) { stay = true; if (state === 'whole') next = null; if (state === 'whole' || state === 'none' && !next) say({ stays: true }); } if (d.end) to ||= d.end; if (d.stop) live = false;
+    if (d.road) road = d.road; if (d.p !== undefined) goal = d.p; if (d.car && !stay) next = vehicle(d.car); if (d.free && leave) leave = 2; if (d.stay && !stay) { stay = true; if (state === 'whole') next = null; if (state === 'whole' || state === 'none' && !next) say({ stays: true }); } if (d.end) to ||= d.end; if (d.stop) live = false;
   };
   /* the next shot. Those of a kind come in turn, shuffled like cards, and none that would look nearly the same way as the one before. After a move the camera is flung over to it */
   const cards = {}, bearing = eye => Math.hypot(eye[0], eye[2]) < eye[1] * .2 ? null : Math.atan2(eye[2], eye[0]) * 180 / Math.PI, apart = (a, b) => a === null || b === null || Math.abs(((a - b) % 360 + 540) % 360 - 180) >= TURN;
@@ -43,14 +43,14 @@ export function neon(me) {
   }
   function cut(t) { const flung = !!fling, [name, rear] = calm ? ['nose', false] : car ? deal(ACTS[count % ACTS.length]) : ['chase', false]; shot = { name, rear, at: t, flung }; count++; if (car && count > 1 && !flung) tear = t; }
   /* the next vehicle sets out: it comes together in its first shot, which waits for it */
-  function arrive(t) { car = next; next = null; side = Math.random() < .5 ? 1 : -1; count = 0; fling = 0; cut(t); shot.waits = !calm; }
+  function arrive(t) { car = next; next = null; leave = 0; side = Math.random() < .5 ? 1 : -1; count = 0; fling = 0; cut(t); shot.waits = !calm; }
   /* the vehicle: whole, coming apart, coming together */
   function turnOf(t) {
-    const been = t - since, go = (n, m) => { state = n; since = t; if (m) say({ [m]: true }); }, fast = stay ? 2 : 1, over = shot && t - shot.at > SHOTS[shot.name].ms;
-    if (state === 'none') { if (next) { arrive(t); go('in', 'in'); } }
+    const been = t - since, go = (n, m) => { state = n; since = t; if (m) say({ [m]: true }); }, fast = stay ? 2 : 1, over = shot && t - shot.at > SHOTS[shot.name].ms, swap = () => { arrive(t); say({ out: true }); go('in', 'in'); glow1 = t; go('whole', 'whole'); if (stay) say({ stays: true }); };      // swap: from one to the other without a flight, where pictures are few: what is seen in between would stay for too long
+    if (state === 'none') { if (next && drawn > 2) { if (lag > SLOW && !calm) swap(); else { arrive(t); go('in', 'in'); } } }
     else if (state === 'in') { shot.at = t; if (been * fast > IN) { glow1 = t; go('whole', 'whole'); if (stay) say({ stays: true }); } }
-    else if (state === 'out') { if (been * fast > OUT) { arrive(t); go('in', 'in'); } }
-    else if (over && leaves()) { if (calm) { arrive(t); say({ out: true }); go('in', 'in'); } else go('out', 'out'); }
+    else if (state === 'out') { if (been * fast > OUT) { if (lag > SLOW) swap(); else { arrive(t); go('in', 'in'); } } }
+    else if (over && leaves()) { if (!leave) { leave = 1; say({ asks: true }); } else if (leave === 2) { if (calm) { arrive(t); say({ out: true }); go('in', 'in'); } else if (lag > SLOW) swap(); else go('out', 'out'); } }
     if (!shot || over && !stay && state === 'whole' && !leaves()) cut(t);
   }
   const leaves = () => next && !stay && count >= ACTS.length && !fling;
@@ -100,11 +100,11 @@ export function neon(me) {
         B[i] = k || (E[j + 6] * (eye[0] - x) + E[j + 7] * (eye[1] - y) + E[j + 8] * (eye[2] - z) < 0 && !w || w && z * eye[2] < 0 && Math.abs(z) > .3 ? 1 : Math.abs((x + u) / 2 - run) < .1 ? 5 : d < close ? 3 : 2);
       }
     }
-    const set = (v, col, a, w) => { g.beginPath(); let any = 0; for (let i = 0; i < n; i++) if (B[i] === v) { g.moveTo(A[i * 4], A[i * 4 + 1]); g.lineTo(A[i * 4 + 2], A[i * 4 + 3]); any = 1; } if (!any) return; g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = w; g.stroke(); }, f = hold(1 - (t - glow1) / FLASH) * (day ? 0 : 1), one = calm && state === 'in' ? hold((t - since) / 400) : 1;
+    const set = (v, col, a, w) => { g.beginPath(); let any = 0; for (let i = 0; i < n; i++) if (B[i] === v) { g.moveTo(A[i * 4], A[i * 4 + 1]); g.lineTo(A[i * 4 + 2], A[i * 4 + 3]); any = 1; } if (!any) return; g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = w; g.stroke(); }, f = hold(1 - (t - glow1) / FLASH) * (day ? 0 : 1), one = calm && state === 'in' ? hold(.3 + (t - since) / 500) : 1;
     set(1, CY, .07 * one, 1); set(2, CY, .5 * one, 1); set(3, CY, .13 * one, 4); set(3, f ? WHITE : CY, .85 * one, 1.1 + f); if (f) { set(3, WHITE, .3 * f, 7); set(2, WHITE, .5 * f, 2); } set(5, WHITE, .95 * one, 1.4); for (let i = 0; i < 5; i++) set(10 + i, i < 2 ? WHITE : CY, .8 - i * .15, i < 1 ? 1.5 : 1.1);
   }
   function draw(t) {
-    if (!live) return; tick(draw); if (t - last < 12) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; if (!g || !zone) return; p += (goal - p) * Math.min(1, dt * 6); turnOf(t);
+    if (!live) return; tick(draw); if (t - last < 12) return; const dt = Math.min(.05, (t - (last || t)) / 1000); if (last) lag += (t - last - lag) * (t - last > SLOW ? .5 : .1); last = t; drawn++; if (!g || !zone) return; p += (goal - p) * Math.min(1, dt * 6); turnOf(t);
     if (to && !end && (state === 'whole' || state === 'none' || calm)) { end = t; swing = between(C, parts(to)); const at = (to.s % 50 + 50) % 50; s0 = s; s1 = Math.ceil((s + 12 - at) / 50) * 50 + at; }
     if (end) { const u = calm ? 1 : hold((t - end) / LAST), e = u * u * (3 - 2 * u); s = s0 + (s1 - s0) * e; way = to.road ? 1 : 1 - e; C = swing(e); day = hold(u / .4); [CY, PK, WHITE, AMBER, LAMP] = colours(day); }
     else { if (!calm) s += dt * (19 + 14 * p); for (const q in zone) zone[q] += (room[q] - zone[q]) * (calm ? 1 : Math.min(1, dt * 5)); C = look(t, dt); }

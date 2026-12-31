@@ -10,7 +10,7 @@ import { begin } from './ui/start/index.js';
 import { VERSION } from './version.js';
 
 const came = arrived(), was = note(), kept = known(), first = !kept, flat = kept?.gfx === 'off', took = {}, T0 = performance.now(), any = l => l[Math.random() * l.length | 0], wait = ms => new Promise(ok => setTimeout(ok, ms)); let run = null, over = false, there = false;
-const ui = begin({ version: VERSION, road: was.road, share: came?.share, stands: another, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
+const ui = begin({ version: VERSION, road: was.road, share: came?.share, quiet, stands: id => { calmed(); another(id); }, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
 /* a line to smile at for each step, one of them each time */
 const FUN = {
   check: ['問一下原廠有沒有新料號', '翻一下保養手冊'], load: ['新零件到貨，正在簽收', '這次真的有改，不是只換貼紙'], swap: ['換裝中，扳手先借我'], code: ['找鑰匙中，剛剛明明在口袋', '暖機中，請勿直接拉轉'], first: ['第一台車正在下拖車', '交車中，鑰匙先給你'], read: ['把車從車庫倒出來', '掀開車罩，先擦一下灰塵'], sky: ['清空路面，請其他用路人先讓讓', '正在喬太陽的角度'], make: ['烤漆上第三層，不要摸', '打蠟中，師傅說要順時針'],
@@ -32,6 +32,9 @@ const about = async id => { const { name, eng } = (await vehicles).cars.find(c =
 async function another(now) {
   for (; !over; await wait(400)) { const l = pool().filter(id => id !== now); if (there && l.length) try { const o = { id: any(l), keep: now }; run.emit('next', o); await show(o.id, o.ready); return; } catch (e) { console.warn(e); await wait(3000); } }
 }
+/* While the lines change from one vehicle to the next, nothing else keeps the graphics chip busy: a picture that stands still then has no vehicle in it. quiet: from now on what is being got ready pauses at its next step (breath); it comes when that is so. calmed: go on. Neither can hold up the start for long */
+let hush = null, busy = false; const calmed = () => { hush?.end(); hush = null; }, breath = () => { hush?.rest(); return hush?.over; };
+function quiet() { calmed(); const h = hush = {}; h.over = new Promise(ok => { h.end = ok; }); setTimeout(h.end, 12000); return new Promise(ok => { h.rest = ok; if (!busy) ok(); setTimeout(ok, 8000); }); }
 /* the tap on the screen. id: the vehicle shown. Gives { lens: where the camera stands, road, go: lets the picture come together }, or nothing when there is no picture to go to */
 async function open(id) {
   over = true; const o = {}, last = { keep: id }; if (!run) return o; run.emit('next', last); await last.ready; if (id && id !== run.S.preset.id) run.loadCar(id, true); run.emit('enter', o); if (!o.go) return o; for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); const { road, ...lens } = o.lens(); return { lens, road: !!road, go: o.go };
@@ -67,7 +70,7 @@ async function go() {
   /* the picture is there (or there is none): the rest. Whoever has something to get ready hands it in (the event stock) */
   async function rest(gpu) {
     there = true; run.emit('curtain', true); const jobs = []; run.emit('stock', jobs); fetchOthers(); plan(...jobs.map(j => j.id), 'cars', 'files');
-    for (const j of jobs) { to(j.id); try { await j.run((part, count, say) => step(j.id, { name: j.name, part, count, say })); } catch (e) { console.warn(e); } }
+    busy = true; for (const j of jobs) { await breath(); to(j.id); try { await j.run((part, count, say) => { step(j.id, { name: j.name, part, count, say }); return breath(); }); } catch (e) { console.warn(e); } } busy = false; hush?.rest();
     if (coming) { to('cars'); coming.paint(); const n = await coming.end; if (n) ui.tell(`有 ${n} 台車這次沒有下載到，下次打開再繼續`); }
     if (own.files) { const tell = d => step('files', { name: '存到裝置', part: d.done / d.all, count: `${d.done}／${d.all} 個檔`, say: '以後沒有網路也打得開' }); tell({ done: 0, all: files }); if (await settle(tell)) keepNote({ kept: VERSION }); }
     end(gpu); sleep(); ui.ready();
