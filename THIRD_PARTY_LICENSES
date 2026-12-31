@@ -37,6 +37,17 @@ The terms are those printed above for three.js.
 
 ------------------------------------------------------------------------
 
+The rider (data/rider.bin)
+
+Made for this project. The proportions of the body follow the base mesh of
+MakeHuman (http://www.makehumancommunity.org/), which is released under CC0 1.0.
+Suit and helmet were first shaped with Tripo (https://www.tripo3d.ai/), the
+helmet after photographs, and then cut, fitted, coloured and rigged here. They
+carry no maker's name or mark.
+
+
+------------------------------------------------------------------------
+
 Fonts (fonts/)
 
 The files are cut down by dev/fonts.py to the signs that this site uses.

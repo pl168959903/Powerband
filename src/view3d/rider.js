@@ -6,7 +6,7 @@
 import * as T from '../../three.js';
 import { clamp } from '../util.js';
 import { wander } from './lens.js';
-import { mix, smooth } from './math.js';
+import { Spring, mix, smooth } from './math.js';
 
 const RAD = Math.PI / 180, G = 9.81, REST = 38, TALL = 1.76;      // REST: how far the figure in the file leans ahead, TALL: how tall it is
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -18,12 +18,6 @@ const about = (d, a) => { const [x, y, z] = d, c = Math.cos(a), s = Math.sin(a),
 const turned = (d0, p0, d, p) => { const F = (d, p) => { const a = unit(d), c = unit(cross(a, p)); return [a, cross(c, a), c]; }, A = F(d0, p0), B = F(d, p), R = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R.push(A[0][j] * B[0][i] + A[1][j] * B[1][i] + A[2][j] * B[2][i]); return R; };
 /* two bones from a to c, the joint between them on the side of pole. When c is too far away they are straight and end before it */
 const limb = (a, c, l1, l2, pole) => { const v = sub(c, a), D = Math.min(len(v), (l1 + l2) * .9985), e = unit(v), k = (l1 * l1 - l2 * l2 + D * D) / (2 * D), q = across(pole, e); return { mid: add(add(a, e, k), q, Math.sqrt(Math.max(0, l1 * l1 - k * k))), end: add(a, e, D), q }; };
-/* swings hz times a second, good: 1 comes to rest without swinging over. push: an acceleration from outside */
-class Spring {
-  constructor(hz, good) { this.k = (hz * 2 * Math.PI) ** 2; this.c = 2 * good * Math.sqrt(this.k); this.x = this.v = 0; }
-  go(dt, to, push = 0) { for (let n = Math.ceil(dt / .008), h = dt / n; n--;) { this.v += ((to - this.x) * this.k - this.v * this.c + push) * h; this.x += this.v * h; } if (Math.abs(to - this.x) < 1e-5 && Math.abs(this.v) < 1e-4 && !push) { this.x = to; this.v = 0; } return this.x; }
-  at(x) { this.x = x; this.v = 0; }
-}
 
 /* F: the figure, meta: what the vehicle says, mats: its materials by name.  group: to be put on the body. pose(o, dt, ax, { fresh, inside }): moves; ax: acceleration, m/s², fresh: at once, inside: seen with the rider's own eyes. weight: how far ahead the rider's weight is, metres */
 export function sit(F, meta, mats) {

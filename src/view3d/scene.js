@@ -9,6 +9,7 @@ import { clamp } from '../util.js';
 import { ahead } from './ahead.js';
 import { TIME, arrival } from './arrive.js';
 import { camera } from './camera.js';
+import { chassis } from './chassis.js';
 import { rolling, steady, wander } from './lens.js';
 import { flames } from './flame.js';
 import { RING, far, mix, smooth } from './math.js';
@@ -40,7 +41,7 @@ export async function create(cv, shots, o = {}) {
   { const sky = U.skyC.mul(shaded(vec3(positionWorld.x, 0, positionWorld.z)).x), left = sky.div(sky.add(U.sunC.mul(max(U.uSun.y, .01)))); shade.material.outputNode = vec4(blend(vec3(1), left, output.a.mul(U.blob)), 0); }
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
   const built = {}, envs = new Map(), pm = new T.PMREMGenerator(R), wetness = rain(), under = new T.PerspectiveCamera(); Object.assign(under, { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, coordinateSystem: R.coordinateSystem }); let here = null, air = null, V = null, next = null, sheet = null, mir = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, top = 1, slow = 0, dead = false, lit0 = 0;
-  const fire = flames(S), eye = camera(cam, shots), { C } = eye, tmp = new T.Vector3(); let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
+  const fire = flames(S), springs = chassis(), eye = camera(cam, shots), { C } = eye, tmp = new T.Vector3(); let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
   R.onDeviceLost = () => { dead = true; };
   const half = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }; let mine = null;
   /* what a picture of x by y pixels is made on: A the scene, g smaller ones for glow and blur; was: how the camera stood the time before */
@@ -101,8 +102,8 @@ export async function create(cv, shots, o = {}) {
   }
   function change() { const old = V; bring(next); next = null; fresh = 1; if (old) old.free(); lines(V.id).catch(() => { }); }      // its lines are at hand for when it goes
 
-  const gl2 = [0, 1].map(() => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), dazzle); q.userData.strong = 0; q.renderOrder = 7; q.frustumCulled = false; q.visible = false; S.add(q); return q; });
-  function glare(lit, k, cam) { const p = V.lamp; gl2.forEach((q, i) => { q.visible = false; if (!lit || gone || !p || i && Math.abs(p.z) < .12) return; q.position.set(p.x + .06, p.y, i ? -p.z : p.z); tmp.copy(cam.position).sub(q.position); const ds = tmp.length(), c = tmp.x / ds; if (c < .25) return; const e = Math.pow((c - .25) / .75, 3); q.visible = true; q.quaternion.copy(cam.quaternion); q.scale.setScalar(clamp(ds * Math.tan(cam.fov * Math.PI / 360) * .34, .10, 1.1)); q.userData.strong = e * (k ? 2.6 : .9); }); }
+  const lampAt = new T.Vector3(), gl2 = [0, 1].map(() => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), dazzle); q.userData.strong = 0; q.renderOrder = 7; q.frustumCulled = false; q.visible = false; S.add(q); return q; });
+  function glare(lit, k, cam) { const p = V.lamp && V.at(V.lamp, lampAt); gl2.forEach((q, i) => { q.visible = false; if (!lit || gone || !p || i && Math.abs(p.z) < .12) return; q.position.set(p.x + .06, p.y, i ? -p.z : p.z); tmp.copy(cam.position).sub(q.position); const ds = tmp.length(), c = tmp.x / ds; if (c < .25) return; const e = Math.pow((c - .25) / .75, 3); q.visible = true; q.quaternion.copy(cam.quaternion); q.scale.setScalar(clamp(ds * Math.tan(cam.fov * Math.PI / 360) * .34, .10, 1.1)); q.userData.strong = e * (k ? 2.6 : .9); }); }
 
   /* light on the vehicle and on the place, for a view from outside or inside. dt: 0 leaves alone what moves by itself, such as lamps that fold out */
   function dress(o, inside, dt) {
@@ -194,10 +195,10 @@ export async function create(cv, shots, o = {}) {
     /* s runs round the ring; x is the same place in the world, which is several rings long */
     laps += Math.round(((frame.s ?? o.s) - o.s) / RING); o = { ...o, x: far(o.s + laps * RING) }; mild = !!o.calm; steady(o.calm); last = o.air; if (eye.pick(o.seat)) fresh = 1; enter(placeOf(o.place), o.air); const m = V.meta, inside = !!C.use.inside && !!m.eye; dt = clamp(dt, .001, .1); if (o.on || o.v > .001 || C.hot > .05) time += dt; if (!tr) hand += dt;      // with the engine off and nothing moving the scene stands still; only the hand that holds the camera goes on
     if (Math.abs(o.s - (frame.s === undefined ? o.s : frame.s)) > 20) fresh = 1; frame.s = o.s;
-    /* body: squats and dives a little, trembles with the road */
-    const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); const aim0 = clamp(C.ax * .0022, -.022, .016); C.pv += ((aim0 - C.pit) * 130 - C.pv * 13) * dt; C.pit += C.pv * dt; if (fresh) { C.pit = C.pv = 0; } V.body.rotation.z = C.pit + wander(time * 11, 4) * Math.min(1, o.v / 50) * .0012; V.body.position.y = wander(time * 9, 6) * Math.min(1, o.v / 50) * .003; V.turn(o.s); if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside });
+    /* on its springs: chassis.js */
+    const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); springs.go(V, o, dt, C.ax, fresh); C.pit = V.body.rotation.z; V.turn(o.s); if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside });
     const lit = dress(o, inside, dt);
-    if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here: tr?.pose || here, time: hand, fresh, busy: !!tr, W, H }); if (C.cut) fresh = 1; if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam); glare(lit, air.dark, cam);
+    if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here: tr?.pose || here, time: hand, fresh, busy: !!tr, W, H }); if (C.cut) fresh = 1; if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam, V); glare(lit, air.dark, cam);
     /* the way in: until it has begun there is nothing but white */
     if (entry && !entry.fit) { entry.fit = true; way.fit(cam, V.box, inside, W, H); } if (entry) mine.last ||= new T.RenderTarget(mine.A.width, mine.A.height, { depthBuffer: false });
     if (tr) { V.root.visible = !gone; try { between(o, F, h, dt, inside); } finally { V.root.visible = true; } } else develop(mine, entry ? mine.last : null, eye.C, cam, F, h, o, dt, fresh); if (entry) { if (entry.go) entry.t += Math.min(dt, 1 / 24) / TIME; way.move(cam); way.draw(R, mine.last.texture, mine.A, entry.t, null); if (entry.t > .36) entry.stands?.(); if (entry.t >= 1) entry = null; } fresh = 0; drawn++; go();
@@ -207,8 +208,8 @@ export async function create(cv, shots, o = {}) {
      of: another vehicle that is at hand (spare). Nothing is made ready for it beforehand: behind the start screen the shaders of every place and view have been made (stock), and what is left takes a few thousandths of a second */
   const cam2 = new T.PerspectiveCamera(40, 1, .06, 3000), eye2 = camera(cam2, shots);
   function still(seat, t, out, w, h, all) {
-    const o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, all: !!all, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, B = V.body, tilt = B.rotation.z, up = B.position.y; B.rotation.z = B.position.y = 0; V.turn(0); steady(true); eye2.pick(seat);
-    try { const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); if (!t) return; eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); if (all) all(); develop(t, out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally { B.rotation.z = tilt; B.position.y = up; }
+    const o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, all: !!all, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, set = [...V.stand]; V.ride(0, 0, 0); V.turn(0); steady(true); eye2.pick(seat);
+    try { const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); if (!t) return; eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); if (all) all(); develop(t, out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally { V.ride(...set); }
   }
   async function snap(shot, place, w, h, set, of = V?.id) {
     const v = V?.id === of ? V : spares.get(of); if (dead || tr || state !== 'ready' || !V || !v || !here) return null; const p = placeOf(place);
@@ -264,7 +265,7 @@ export async function create(cv, shots, o = {}) {
   /* tune: how good and how fluent the picture is to be, see ui/pages/listen/picture.js */
   const opts = { less: 0, free: true, blur: true, focus: true, goal: () => 60 }; function tune({ most, ...o }) { Object.assign(opts, o); if (most !== lim || !o.free) top = 1; lim = most; less = o.free ? Math.max(less, o.less) : o.less; slow = tries = 0; frame.capped = false; fresh = 1; }
   let laps = 0, tries = 0, dialT = 1, lim = 1, less = 0, lastS = 0, last;
-  /* busy: something is changing or being made ready. alive: something in the picture moves though the vehicle stands: rain, or the hand that holds the camera beside the road */
-  const busy3 = () => !!(tr || entry || job || next || full || !drawn || eye.gliding || state === 'loading'), alive = () => !mild && (!!air?.wet || C.use?.rig === 'road');
+  /* busy: something is changing or being made ready. alive: something in the picture moves though the vehicle stands: rain, the hand that holds the camera beside the road, or the rider and the springs that have not come to rest yet */
+  const busy3 = () => !!(tr || entry || job || next || full || !drawn || eye.gliding || state === 'loading'), alive = () => !mild && (!!air?.wet || C.use?.rig === 'road' || springs.moves || !!V?.rider?.moves);
   return { load, spare, frame, snap, stock, report, busy: busy3, alive, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap(x) { lim = x; }, tune, gpu, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, flames: fire.list, top, less, info: R.info.render, late: early.late, made: early.made }), pause() { frame.last = 0; fresh = 1; if (next && tr) change(); finish(); }, /* whether that vehicle stands there, all of it, and nothing is on its way any more */ stands: id => !!V && V.id === id && !next && !tr && !!shown && drawn > 0, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x, y = 0) { top = x; less = y; frame.capped = frame.fixed = true; } };
 }

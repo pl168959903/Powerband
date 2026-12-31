@@ -3,6 +3,7 @@ import * as T from '../../three.js';
 import { Fn, If, abs, atan, attribute, cameraPosition, cos, diffuseColor, dot, float, floor, fract, inverseSqrt, length, materialColor, max, mix, mod, normalView, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, specularColorBlended, step, texture, varying, vec2, vec3 } from '../../three.js';
 import { model } from '../io/models.js';
 import { rider } from '../io/rider.js';
+import { clamp } from '../util.js';
 import { C, own, shared } from './nodes.js';
 import { LAMP, needles, unpack } from './packed.js';
 import { lowest, panels } from './panel.js';
@@ -125,6 +126,8 @@ function clocks(body, list) {
 function make(head, col) {
   const own = (head.own || []).map(d => { if (!d) return null; const m = M(d.o), t = m.userData.traits; m.name = d.name; t.x = m.clearcoat ? .012 : .03 + d.soft * .25; if (!m.clearcoat) t.z = 1.05 - d.soft; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
   const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }; own.forEach((m, i) => { if (m) mats['own' + i] = m; }); mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
+  /* what goes up and down with a wheel but does not turn: the lower half of the fork, mudguard, brake calipers; the swing arm (parts with arm: 0 front, 1 rear) */
+  const arms = head.parts.some(p => p.arm !== undefined) ? [0, 1].map(() => { const g = new T.Group(); root.add(g); return g; }) : null;
   const spin = [[], []];
   /* parts that move on the body: pop-up headlamps (up with the lights) and a wing that rises with speed.  meta = [pivot x, pivot y, degrees, lift, from m/s] */
   const mv = {}; for (const k of ['pop', 'wing']) if (M0[k]) { const g = new T.Group(); g.name = k; g.position.set(M0[k][0], M0[k][1], 0); g.userData = { u: 0, a: M0[k][2] * Math.PI / 180, dy: M0[k][3] || 0, v: M0[k][4] || 0, y: M0[k][1] }; body.add(g); mv[k] = g; }
@@ -132,7 +135,7 @@ function make(head, col) {
   for (const p of head.parts) {
     const w = p.n === 'wf' ? 0 : p.n === 'wr' ? 1 : -1, mt = own[p.own] || mats[w === 1 && p.m === 'tyre' ? 'tyre2' : p.m] || mats.black, twin = p.n !== 'full' && p.n !== 'needle' && !p.once, put = (g, flip) => { const m = new T.Mesh(p.g, mt); m.castShadow = !/glass|screen|gap/.test(p.m) && !(own[p.own] && mt.transparent); m.receiveShadow = true; m.name = p.m; if (flip) m.scale.z = -1; if (/glass|screen/.test(p.m)) m.renderOrder = 3; g.add(m); return m; };
     if (p.n === 'needle') put(hands.groups[p.needle]);
-    else if (w < 0) { const G = mv[p.n] || body, put2 = f => { const q = put(G, f); if (G !== body) q.position.set(-M0[p.n][0], -M0[p.n][1], 0); }; put2(); if (twin) put2(true); if (!/skin|helmet|cloth|flesh/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = twin ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb)$/.test(p.m) && q.max.x > 0) { c.setX(q.max.x); if (p.n === 'pop') { const s = Math.sin(mv.pop.userData.a), o = Math.cos(mv.pop.userData.a), X = c.x - M0.pop[0], Y = c.y - M0.pop[1]; c.set(M0.pop[0] + X * o - Y * s, M0.pop[1] + X * s + Y * o, cz); } lampB.f.push([p.m === 'bulb' ? 2 : 1, c]); } else if (/^(ledr|tail|stop)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'stop' ? 1 : 2, c.setX(q.min.x)]); }
+    else if (w < 0) { const G = p.arm !== undefined ? arms[p.arm] : mv[p.n] || body, put2 = f => { const q = put(G, f); if (mv[p.n]) q.position.set(-M0[p.n][0], -M0[p.n][1], 0); }; put2(); if (twin) put2(true); if (!/skin|helmet|cloth|flesh/.test(p.m)) bb.union(p.g.boundingBox); const q = p.g.boundingBox, cz = twin ? (q.min.z + q.max.z) / 2 : 0, c = new T.Vector3((q.min.x + q.max.x) / 2, (q.min.y + q.max.y) / 2, cz); if (/^(led|bulb)$/.test(p.m) && q.max.x > 0) { c.setX(q.max.x); if (p.n === 'pop') { const s = Math.sin(mv.pop.userData.a), o = Math.cos(mv.pop.userData.a), X = c.x - M0.pop[0], Y = c.y - M0.pop[1]; c.set(M0.pop[0] + X * o - Y * s, M0.pop[1] + X * s + Y * o, cz); } lampB.f.push([p.m === 'bulb' ? 2 : 1, c]); } else if (/^(ledr|tail|stop)$/.test(p.m) && q.min.x < 0) lampB.r.push([p.m === 'stop' ? 1 : 2, c.setX(q.min.x)]); }
     else if (M0.z && M0.z[w]) for (const s of p.side ? [p.side] : [1, -1]) { let h = spin[w].find(q => q.userData.s === s); if (!h) { h = new T.Group(); h.userData.s = s; h.position.z = s * M0.z[w]; hub[w].add(h); spin[w].push(h); } put(h, s < 0 && !p.side); }
     else { let h = spin[w][0]; if (!h) { h = new T.Group(); hub[w].add(h); spin[w].push(h); } put(h); }
   }
@@ -154,7 +157,18 @@ function make(head, col) {
   const wide = Math.max(-bb.min.z, bb.max.z), box = new T.Box3(new T.Vector3(Math.min(bb.min.x, ...hub.map((p, i) => p.position.x - R[i])), 0, -wide), new T.Vector3(Math.max(bb.max.x, ...hub.map((p, i) => p.position.x + R[i])), Math.max(bb.max.y, M0.top || 0), wide));
   const man = head.figure ? sit(head.figure, M0, mats) : null; if (man) { body.add(man.group); man.pose({ v: 0, on: false }, 0, 0); }
   const drawn = M0.panels ? panels(body, M0.panels, M) : M0.clk ? clocks(body, M0.clk) : null, glow = Object.fromEntries(Object.keys(LAMP).map(k => [k, role(k)])), panes = [mats.glass, ...role('glass')].map(m => ({ m, opacity: m.opacity, mirrors: m.envMapIntensity, side: m.side }));
-  return { root, body, hub, spin, eye, meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : wide * .93), top: M0.top || bb.max.y, box, lamp: M0.lamp ? new T.Vector3(...M0.lamp) : pick(lampB.f), rearLamp: M0.lampR ? new T.Vector3(...M0.lampR) : pick(lampB.r),
+  /* The springs. front, rear: how far each end is pressed together, in metres, lift: how far the front wheel is off the road, in radians. The front wheel moves along the fork (meta.frontArm, a point and the way up; straight up without it), the rear one round the pivot of the swing arm (meta.rearArm). The rear wheel stays where it is, the front one on the road, and the body goes where that leaves it */
+  const set = [0, 0, 0], F0 = M0.frontArm?.[0], P0 = M0.rearArm?.[0], fork = F0 ? [F0[3], F0[4]].map(v => v / Math.hypot(F0[3], F0[4])) : [0, 1], [x0, x1] = M0.ax, [y0, y1] = [R[0], R[1] ?? R[0]];
+  function ride(front, rear, lift) {
+    set[0] = front; set[1] = rear; set[2] = lift; let turn = 0, X = x1, Y = y1 + rear; if (P0) { const a = x1 - P0[0], b = y1 - P0[1], l = Math.hypot(a, b), g = Math.PI - Math.asin(clamp((b + rear) / l, -1, 1)); turn = g - Math.PI + Math.asin(b / l); X = P0[0] + Math.cos(g) * l; }
+    const fx = x0 + front * fork[0], fy = y0 + front * fork[1], dx = fx - X, dy = fy - Y, a = Math.asin((y0 - y1) / Math.hypot(dx, dy)) - Math.atan2(dy, dx) + lift, c = Math.cos(a), s = Math.sin(a), px = x1 - (c * X - s * Y), py = y1 - (s * X + c * Y), put = (g, r, x, y) => { g.rotation.z = r; g.position.set(x, y, 0); };
+    put(body, a, px, py); hub[0].position.set(px + c * fx - s * fy, py + s * fx + c * fy, 0);
+    if (arms) { put(arms[0], a, px + (c * fork[0] - s * fork[1]) * front, py + (s * fork[0] + c * fork[1]) * front); if (P0) { const C = Math.cos(a + turn), S = Math.sin(a + turn); put(arms[1], a + turn, px + c * P0[0] - s * P0[1] - (C * P0[0] - S * P0[1]), py + s * P0[0] + c * P0[1] - (S * P0[0] + C * P0[1])); } else put(arms[1], a, px, py + rear); }
+  }
+  return { root, body, hub, spin, eye, arms, ride, stand: set,
+    /* where a point of the body is now */
+    at(p, out) { const c = Math.cos(body.rotation.z), s = Math.sin(body.rotation.z); return out.set(body.position.x + c * p.x - s * p.y, body.position.y + s * p.x + c * p.y, p.z); },
+    meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : wide * .93), top: M0.top || bb.max.y, box, lamp: M0.lamp ? new T.Vector3(...M0.lamp) : pick(lampB.f), rearLamp: M0.lampR ? new T.Vector3(...M0.lampR) : pick(lampB.r),
     /* blurs: the wheel turns so fast that the picture before is of no use for smoothing this one */
     turn(a) { for (const k of [0, 1]) for (const h of spin[k]) { const z = -a / R[k]; h.userData.blurs = Math.abs(z - h.rotation.z) > .1; h.rotation.z = z; } },
     /* the rider, if the vehicle has one that moves: see rider.js */
@@ -170,8 +184,8 @@ function make(head, col) {
     driver(inside) { if (inside === was) return; was = inside; for (const q of inner) q.visible = inside && !M0.bike; for (const g of heads) g.setIndex(inside ? g.userData.own : g.userData.all); for (const { m: g, opacity, mirrors, side } of panes) { g.opacity = inside ? Math.min(.10, opacity) : opacity; g.envMapIntensity = inside ? .35 : mirrors; g.side = inside ? T.FrontSide : side; g.needsUpdate = true; g.userData.surface = inside ? null : BODIES[2]; } },
     /* gives back what the graphics chip holds for it */
     free() { for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); this.print?.free(); },
-    mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()); g.add(b, ...h); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h }; return g; },
-    reflect(g) { g.userData.b.rotation.z = body.rotation.z; g.userData.b.position.copy(body.position); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
+    mirror() { const g = new T.Group(); g.scale.y = -1; const b = body.clone(); b.remove(...b.children.filter(q => q.name === 'lining')); const h = hub.map(q => q.clone()), l = (arms || []).map(q => q.clone()); g.add(b, ...h, ...l); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); g.userData = { b, h, l }; return g; },
+    reflect(g) { const like = (q, o) => { q.rotation.z = o.rotation.z; q.position.copy(o.position); }; like(g.userData.b, body); arms?.forEach((q, i) => like(g.userData.l[i], q)); for (const k in mv) { const q = g.userData.b.children.find(c => c.name === k); if (q) { q.rotation.z = mv[k].rotation.z; q.position.y = mv[k].position.y; } } hub.forEach((q, i) => g.userData.h[i].position.copy(q.position) && q.children.forEach((c, j) => { g.userData.h[i].children[j].rotation.z = c.rotation.z; })); } };
 }
 /* Two vehicles, a car and a motorcycle, that are nothing but a scrap of every material in every place it can have. Whoever has the shaders for these two has them for all vehicles: scene.js makes them ready at the start (stock).
    dev/turns.mjs all tells when a vehicle needs one that is missing here */

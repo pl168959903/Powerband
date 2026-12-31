@@ -5,11 +5,12 @@ import { ONE, matrix, mul, open } from '../src/io/glb.js';
 
 /* what a name can say after a #.  on: where it belongs: 'part' an object with everything below it, 'skin' a material that lights up or is looked through, 'spot' an empty object.  en: for programs that only take plain letters, after two underscores.  also: other words for the same */
 export const MARKS = {
-  前輪: { on: 'part', en: 'front_wheel' }, 後輪: { on: 'part', en: 'rear_wheel' }, 方向盤: { on: 'part', en: 'steering_wheel' }, 鏡射: { on: 'part', en: 'mirrored' }, 騎士: { on: 'part', en: 'rider', also: ['駕駛'] },
+  前輪: { on: 'part', en: 'front_wheel' }, 後輪: { on: 'part', en: 'rear_wheel' }, 方向盤: { on: 'part', en: 'steering_wheel' }, 鏡射: { on: 'part', en: 'mirrored' }, 騎士: { on: 'part', en: 'rider', also: ['駕駛'] }, 隨前輪: { on: 'part', en: 'goes_with_front_wheel' }, 隨後輪: { on: 'part', en: 'goes_with_rear_wheel' },
   時速指針: { on: 'part', en: 'speed_needle', n: 2, unit: '轉幾度,時速幾公里' }, 轉速指針: { on: 'part', en: 'rpm_needle', n: 2, unit: '轉幾度,幾轉' }, 跳燈: { on: 'part', en: 'popup_lamp', n: 1, unit: '翻起幾度' }, 尾翼: { on: 'part', en: 'active_wing', n: 3, unit: '轉幾度,升高幾公分,時速幾公里時升起', also: ['活動尾翼'] },
   頭燈: { on: 'skin', en: 'headlight', role: 'bulb', also: ['大燈'] }, 日行燈: { on: 'skin', en: 'daylight', role: 'led', also: ['小燈', '位置燈'] }, 尾燈: { on: 'skin', en: 'tail_light', role: 'tail' }, 煞車燈: { on: 'skin', en: 'brake_light', role: 'stop', also: ['剎車燈', '刹車燈'] }, 尾煞車燈: { on: 'skin', en: 'tail_brake_light', role: 'ledr', also: ['尾剎車燈', '尾燈兼煞車燈'] }, 方向燈: { on: 'skin', en: 'turn_signal', role: 'signal' },
   車窗: { on: 'skin', en: 'window', role: 'glass', also: ['玻璃'] }, 螢幕: { on: 'skin', en: 'display', role: 'dash', also: ['儀表螢幕'] }, 車牌: { on: 'skin', en: 'plate', role: 'plate' },
-  眼睛: { on: 'spot', en: 'eye' }, 握把: { on: 'spot', en: 'grip' }, 排氣口: { on: 'spot', en: 'exhaust', n: 1, unit: '管口直徑幾公釐', also: ['排氣管口'] }, 儀表: { on: 'spot', en: 'gauge', n: 1, unit: '第幾個' }, 轉向軸: { on: 'spot', en: 'steering_axis' }, 前懸吊: { on: 'spot', en: 'front_suspension' }, 後懸吊: { on: 'spot', en: 'rear_suspension' }
+  眼睛: { on: 'spot', en: 'eye' }, 握把: { on: 'spot', en: 'grip' }, 排氣口: { on: 'spot', en: 'exhaust', n: 1, unit: '管口直徑幾公釐', also: ['排氣管口'] }, 儀表: { on: 'spot', en: 'gauge', n: 1, unit: '第幾個' }, 轉向軸: { on: 'spot', en: 'steering_axis' }, 前懸吊: { on: 'spot', en: 'front_suspension' }, 後懸吊: { on: 'spot', en: 'rear_suspension' },
+  坐點: { on: 'spot', en: 'seat_point', n: 3, unit: '上身平常前傾幾度,全速時前傾幾度,膝蓋往外開幾度' }, 腳踏: { on: 'spot', en: 'foot_peg' }
 };
 /* materials that the site draws itself: the name begins with site:. The colours of the first four are in the vehicle's own data */
 export const SITE = `paint paint2 paint3 paint4 alu amber black bulb burnt caliper carbon case chrome clear cloth dark dash disc exh flesh frame gap glass gloss gold grey grille inside leather led ledr lens metal mirror needle plate red reflector rim rim2 rubber screen seat skin skin2 spring stop tail tint titan tyre well white`.split(' ');
@@ -65,7 +66,7 @@ export function read({ name, buf }) {
         const m = MARKS[k], here = [W[12], W[13], W[14]], dir = unit([W[4], W[5], W[6]]); if (v.some(q => !isFinite(q))) no(`「${n.name}」的數字看不懂`, `寫成 #${k}=${'數字,'.repeat(m.n || 1).slice(0, -1)}（${m.unit || ''}）`);
         if (m.on === 'spot') { if (!empty) no(`「${n.name}」有 #${k}，但它不是空物件`, '定位點要用空物件（Empty），位置和箭頭才讀得準'); M.spots.push({ mark: k, value: v, at: here, dir, turned: Math.abs(dir[1]) < .9999, twin: up.has.mirror || l.marks.some(q => q[0] === '鏡射'), file, path: me.path }); continue; }
         if (m.on === 'skin') { me.own.push(k); continue; }
-        if (k === '前輪' || k === '後輪') me.has.wheel = k === '前輪' ? 0 : 1; else if (k === '方向盤') me.has.steer = me.part; else if (k === '鏡射') me.has.mirror = true; else if (k === '騎士') me.has.rider = true;
+        if (k === '前輪' || k === '後輪') me.has.wheel = k === '前輪' ? 0 : 1; else if (k === '方向盤') me.has.steer = me.part; else if (k === '鏡射') me.has.mirror = true; else if (k === '騎士') me.has.rider = true; else if (k === '隨前輪' || k === '隨後輪') me.has.arm = k === '隨前輪' ? 0 : 1;
         else { if (v.length < m.n) no(`「${n.name}」的 #${k} 少了數字`, `寫成 #${k}=${'數字,'.repeat(m.n).slice(0, -1)}（${m.unit}）`); else me.has.moves = { mark: k, value: v, at: here, dir }; }
       }
       if (!empty) mesh(n, W, me); for (const c of n.children || []) walk(c, me);
@@ -138,6 +139,8 @@ export function check(M, base, diff) {
   const pipe = S('排氣口'), want = B.exh?.length; if (!pipe.length && want !== 0) no('缺少定位點 #排氣口', '每支排氣管的管口中央放一個空物件，箭頭朝排氣噴出去的方向'); const pipes = pipe.reduce((s, q) => s + (q.twin ? 2 : 1), 0); if (pipe.length && pipes < want) mind(`現在有 ${want} 個噴火點，這個檔案只有 ${pipes} 個`, '每支排氣管都要有自己的 #排氣口');
   for (const q of pipe) { if (!q.turned) no('#排氣口 的箭頭還朝正上方，沒有轉過', '把空物件轉到排氣噴出去的方向（Blender 是它的 Z 軸，其他軟體是 Y 軸）'); else if (q.dir[0] > .3) no('#排氣口 的箭頭朝向車頭', '箭頭要朝排氣噴出去的方向'); if (!q.value.length) mind('#排氣口 沒有寫管口直徑，當作 50 公釐', '寫成 #排氣口=50'); let d = 9; for (const p of P) if (p.wheel === undefined) d = Math.min(d, reach(p, q.at, d), p.mirror ? reach(p, [q.at[0], q.at[1], -q.at[2]], d) : 9); if (d > .12 && !kind) no(`#排氣口 離最近的零件 ${cm(d)}`, '移動排氣管時，定位點要一起移'); }
   if (B.panels || B.clk) { const n = (B.panels || B.clk).length, l = S('儀表'); if (l.length < n) mind(`網站會畫 ${n} 個儀表，只有 ${l.length} 個 #儀表 定位點`, '缺的照原來的位置畫。移動過儀表的話，要補上 #儀表=1、#儀表=2…'); }
+  for (const [i, k, m, t] of [[0, '隨前輪', '前懸吊', '在前叉上放一個空物件，箭頭沿著前叉往上'], [1, '隨後輪', '後懸吊', '在搖臂的轉軸放一個空物件，箭頭沿著轉軸']]) { const l = P.filter(p => p.arm === i); if (l.length && !S(m).length) no(`有 #${k}，但缺少定位點 #${m}`, t); if (l.length && !bike) no(`#${k} 只給兩輪車用`, '汽車不用標'); }
+  { const [a, b] = [S('坐點'), S('腳踏')]; if (a.length !== b.length || a.length > 1) no('#坐點 和 #腳踏 要各放一個', '騎士坐的地方，和右腳踩的地方'); else if (a.length && P.some(p => p.rider)) mind('有 #坐點，做在車上的騎士不會用到', '網站會放上共用的騎手，#騎士 的物件可以拿掉'); }
   { const l = ['轉向軸', '前懸吊', '後懸吊'].filter(k => !S(k).length); if (l.length) mind(`沒有定位點 ${l.map(k => '#' + k).join('、')}`, '之後的賽車畫面會用到，現在可以不放'); }
   /* 5 who made it */
   for (const [k, t] of [['author', '作者'], ['license', '授權']]) if (!M.info[k]) no(`沒有寫${t}`, '在預覽網頁填好再下載，或寫在場景的自訂屬性'); for (const [k, t] of [['title', '車名'], ['version', '版本']]) if (!M.info[k]) mind(`沒有寫${t}`, '在預覽網頁填好再下載，或寫在場景的自訂屬性');
