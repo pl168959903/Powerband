@@ -19,7 +19,7 @@ const turned = (d0, p0, d, p) => { const F = (d, p) => { const a = unit(d), c = 
 /* two bones from a to c, the joint between them on the side of pole. When c is too far away they are straight and end before it */
 const limb = (a, c, l1, l2, pole) => { const v = sub(c, a), D = Math.min(len(v), (l1 + l2) * .9985), e = unit(v), k = (l1 * l1 - l2 * l2 + D * D) / (2 * D), q = across(pole, e); return { mid: add(add(a, e, k), q, Math.sqrt(Math.max(0, l1 * l1 - k * k))), end: add(a, e, D), q }; };
 
-/* F: the figure, meta: what the vehicle says, mats: its materials by name.  group: to be put on the body. pose(o, dt, ax, { fresh, inside }): moves; ax: acceleration, m/s², fresh: at once, inside: seen with the rider's own eyes. weight: how far ahead the rider's weight is, metres */
+/* F: the figure, meta: what the vehicle says, mats: its materials by name.  group: to be put on the body. pose(o, dt, ax, { fresh, inside }): moves; ax: acceleration, m/s², fresh: at once, inside: seen with the rider's own eyes. weight: how far ahead the rider's weight is, metres. along(inside): at once as when riding along, for a still; gives what puts the rider back as it was */
 export function sit(F, meta, mats) {
   const J = F.joints, N = F.bones, id = Object.fromEntries(N.map((n, i) => [n, i])), at = meta.sit, size = (at.tall || TALL) / TALL, n = F.ao.length, grip = meta.hand, bar = unit(at.bar || F.axis), hip = [at.hip[0], at.hip[1], 0], legs = at.knee ?? 14;
   const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), group = new T.Group(), M = new Float32Array(N.length * 12), was = new Float32Array(N.length * 12); group.name = 'rider';
@@ -34,13 +34,13 @@ export function sit(F, meta, mats) {
 
   /* the figure as it stands in the file: which way its limbs go */
   const L = (a, b) => len(sub(J[a], J[b])) * size, up1 = L('arm', 'fore'), up2 = L('fore', 'hand'), leg1 = L('thigh', 'shin'), leg2 = L('shin', 'foot'), side = (a, b, c) => { const e = unit(sub(J[c], J[a])); return across(sub(J[b], J[a]), e); }, elbow0 = side('arm', 'fore', 'hand'), knee0 = side('thigh', 'shin', 'foot'), hold0 = sub(J.grip, J.hand), sole0 = sub(J.foot, J.sole);
-  const lie = new Spring(1.5, .62), nod = new Spring(2.6, .5), slide = new Spring(1.9, .6), bump = new Spring(3.2, .4), wrist = new Spring(5, .9), toe = new Spring(7, .8), foot = [new Spring(1.1, 1), new Spring(1.1, 1)], sitUp = new Spring(.75, 1); let gear = 0, tap = 0, still = 0, off = 1, eager = 0, first = true, t = 0; const out = { group, pose, weight: 0, moves: false };
+  const lie = new Spring(1.5, .62), nod = new Spring(2.6, .5), slide = new Spring(1.9, .6), bump = new Spring(3.2, .4), wrist = new Spring(5, .9), toe = new Spring(7, .8), foot = [new Spring(1.1, 1), new Spring(1.1, 1)], sitUp = new Spring(.75, 1); let gear = 0, tap = 0, still = 0, off = 1, eager = 0, first = true, t = 0; const out = { group, pose, along, pos, weight: 0, moves: false }, springs = [lie, nod, slide, bump, wrist, toe, ...foot, sitUp]; let own = false;
 
   /* one bone: turned by R about the joint j of the file, which comes to lie at p. right: 1, left: -1, for which the file has the mirror image */
   const joint = (name, right) => right < 0 ? other(J[name]) : J[name], set = (name, R, j, p) => { const o = id[name] * 12, q = by(R, j); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) M[o + r * 4 + c] = R[r * 3 + c] * size; M[o + r * 4 + 3] = p[r] - q[r] * size; } };
 
   function pose(o, dt, ax, { fresh, inside } = {}) {
-    const v = Math.abs(o.v), on = !!o.on, brake = o.brk || 0; if (first) fresh = true; first = false; t += dt; heads.forEach(q => q.visible = !inside);
+    const v = Math.abs(o.v), on = !!o.on, brake = o.brk || 0; if (first) fresh = true; first = false; t += dt; own = !!inside; heads.forEach(q => q.visible = !inside);
     /* what the rider wants.  stop: a foot is needed on the ground. It goes down while the last bit of speed goes, and up as soon as the vehicle pulls away. The engine off for a moment: sits up, both feet on the ground, the hands on the thighs */
     if (v > 1.2 || v > .12 && ax > .25) still = 0; else if (v < .05 || v < 1.7 && ax < -.4) still = 1; off = on || v > .05 ? 0 : off + dt; if (fresh && !on && v < .05) off = 9;
     const relax = off > .9 ? 1 : 0, go = (s, to, push) => { if (fresh) { s.at(to); return to; } return s.go(dt, to, push); };
@@ -84,6 +84,10 @@ export function sit(F, meta, mats) {
       set('collar' + n, S.top, joint('collar', s), add(add(S.b, by(S.top, sub(joint('collar', s), J.chest)), size), sub(far, arms[i].far), .6)); set('arm' + n, turned(sub(jF, jA), q0, sub(l.mid, far), l.q), jA, far); set('fore' + n, turned(sub(jH, jF), q0, sub(l.end, l.mid), l.q), jF, l.mid); set('hand' + n, R, jH, l.end);
     }
     out.weight = (S.c[0] * .55 + seat[0] * .45) - hip[0]; bendAll(fresh);
+  }
+  function along(inside) {
+    const l = springs.map(s => [s.x, s.v]), had = [gear, tap, still, off, eager, first, t], see = own, before = M.slice(), { weight } = out; still = off = tap = eager = 0; pose({ v: 14, thr: .12, on: true, gear }, 0, 0, { fresh: true, inside });
+    return () => { l.forEach(([x, v], i) => { springs[i].x = x; springs[i].v = v; }); [gear, tap, still, off, eager, first, t] = had; own = see; heads.forEach(q => q.visible = !own); out.weight = weight; if (!first) { M.set(before); bendAll(true); } };
   }
   /* takes every point along with the bones it hangs on */
   function bendAll(fresh) {
