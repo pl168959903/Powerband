@@ -209,7 +209,7 @@ dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:10
 #deck,#pads{display:contents}#gauge,.pad,#shift{position:relative;z-index:1}#gauge{grid-area:gauge;padding:6px;align-items:center}#p-drive{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 64px);z-index:4}
 .scene #gauge,.scene .pad,.scene #ign:not(.off),.scene #gearBtn:not([aria-expanded=true]),.scene #shift button:not(.hint){background-color:var(--glass)}
 #v-engine .kit{bottom:0}#cfg{grid-template:var(--h) minmax(0,1fr)/auto minmax(0,1fr) auto auto auto;gap:8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}#cfg .head,#cfg footer{display:contents}#cfg h2{margin-right:12px;align-self:center}#cfgTabs{grid-area:1/2}#undo{grid-area:1/3}#reset{grid-area:1/4}#cfgClose{grid-area:1/5}#cfgBody{grid-area:2/1/3/-1}#rev2{display:none}
-.pane .note,#appChip{display:none}#app .brand{left:0;top:2px;font-size:var(--t1)}#newVer{top:calc(60px + env(safe-area-inset-top,0px))}.live{grid-template-columns:repeat(3,1fr);gap:0 16px}.live div{padding:4px 0}.absorb{margin-top:-6px}.kit .pictures{width:min(100%,360px)}}
+.pane .note,#appChip{display:none}#app .brand{left:0;top:2px;font-size:var(--t1)}#newVer{top:calc(60px + env(safe-area-inset-top,0px))}.live{grid-template-columns:repeat(3,1fr);gap:0 16px}.live div{padding:4px 0}.absorb{margin-top:-6px}.kit .pictures{width:min(100%,360px)}.thumbs:has(:nth-child(5)) button{flex-basis:72px}}
 
 /* ---------- wide screen ---------- */
 @media(min-width:900px) and (min-height:501px){
