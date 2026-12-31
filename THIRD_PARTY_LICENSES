@@ -26,7 +26,8 @@ THE SOFTWARE.
 ------------------------------------------------------------------------
 
 meshoptimizer 1.3 (src/io/meshopt.js: two decoders, changed for this project;
-dev/meshopt_encoder.mjs: the encoder, as published)
+dev/meshopt_encoder.mjs: the encoder, as published; in three.js: the simplifier,
+as shipped with three.js, for the shadows of the vehicles)
 
 The MIT License
 
