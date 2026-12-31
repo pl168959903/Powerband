@@ -20,7 +20,7 @@ export default {
   id: 'high', name: '高架',
   outline: { solid: [1.75, -5], dashed: [-1.625], centre: [], rails: [[L, .9], [R, .9]], lamps: { every: LAMP.every, first: LAMP.first, at: -6.3, high: LAMP.high, arm: 2.1 } },
   sound: { dry: 1, wet: 1.6, tail: .8, echo: [], sides: [[-12.5, .85, .35], [11, .5, .35]] },      // the high houses on the left, the low ones on the right
-  settings: airs({ time: 'night' }), light: outdoors({ first: { time: 'night' }, sun: { bridge: CROSS.map(q => q[0]) }, lamps: { every: LAMP.every, first: LAMP.first, color: [1, .80, .54], high: LAMP.high, side: 0, middle: LAMP.at, long: .5, strong: .78, body: { strong: 3, high: LAMP.high, long: .5 } }, more: MORE }),
+  settings: airs({ time: 'night' }), light: outdoors({ first: { time: 'night' }, sun: { bridge: CROSS.map(q => q[0]) }, lamps: { every: LAMP.every, first: LAMP.first, color: [1, .80, .54], high: LAMP.high, side: 0, middle: LAMP.at, long: .5, strong: .78 }, more: MORE }),
   camera: { lane: [-5.75, 2.75], far: 4.9, height: () => 1.55, ground: () => 0, top: 6.2 },
   build
 };

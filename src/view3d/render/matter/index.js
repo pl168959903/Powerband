@@ -10,18 +10,13 @@ import { ROAD, surface } from '../../screen.js';
 import { thrower } from '../shadows/map.js';
 import { Matter } from './matter.js';
 
-/* Until all places have moved to this light, some still bring their own (surface.js). other: makes the material for these */
-let other = null;
-export const lightFrom = f => {
-  other = f || null;
-};
+export const mat = (look, o = {}) => dress(new Matter(look, o), o);
 
-export function mat(look, o = {}) {
-  const m = other ? other(look, o) : new Matter(look, o),
-    [place, turned] = placed(o),
+/* what a material needs besides, for the other drawings of a picture: how it is drawn in the first one (screen.js), and in the shadow maps */
+export function dress(m, o) {
+  const [place, turned] = placed(o),
     { side } = m;
   const cut = o.cut && (() => o.cut({ k: o.inst ? kind : float(0), uv: uv(), front: frontFacing }));
-  /* the first drawing (screen.js) */
   m.userData.surface = o.far
     ? null
     : surface(
@@ -34,6 +29,6 @@ export function mat(look, o = {}) {
         side,
         place
       );
-  if (o.casts && !other) m.userData.thrower = thrower({ ...(place && { positionNode: place }), ...(cut && { maskNode: cut().not() }) });
+  if (o.casts) m.userData.thrower = thrower({ ...(place && { positionNode: place }), ...(cut && { maskNode: cut().not() }) });
   return m;
 }

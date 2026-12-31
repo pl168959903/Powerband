@@ -19,7 +19,7 @@ export default {
   id: 'race', name: '賽車場',
   outline: { solid: [3.8, -9.8], dashed: [], centre: [], rails: [[PITWALL, 1.1], [WALL - .05, 1]], lamps: { every: LAMP.every, first: LAMP.first, at: 17, high: LAMP.high, arm: 1.2 } },
   sound: { dry: 1, wet: .15, tail: .7, echo: [], sides: [[14, .5], [-27, .6]] },
-  settings: airs({ time: 'day' }), light: outdoors({ first: { time: 'day' }, sun: { bridge: BRIDGES }, lamps: { ...LAMP, color: [1, .97, .91], long: 2.2, strong: 5.2, body: { strong: 2, high: LAMP.high, long: 2.2 } }, more: MORE }),
+  settings: airs({ time: 'day' }), light: outdoors({ first: { time: 'day' }, sun: { bridge: BRIDGES }, lamps: { ...LAMP, color: [1, .97, .91], long: 2.2, strong: 5.2 }, more: MORE }),
   camera: { lane: [-11.2, 7.9], far: 7.9, height: () => 1.5, ground: () => 0, top: 6 },
   build
 };

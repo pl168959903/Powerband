@@ -26,8 +26,8 @@ const WINDOWS = [
   ],
   HIGH = 1.15,
   LAMPS = 0.7,
-  SHARE = 1.4,
-  DAZZLE = 2.4,
+  SHARE = 1.7,
+  DAZZLE = 2.6,
   LEAST = 0.03;
 const out = drawn();
 const meter = sheet(() => {

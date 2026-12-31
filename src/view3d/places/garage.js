@@ -3,14 +3,14 @@ import * as T from '../../../three.js';
 import { abs, atan, cameraPosition, clamp, cos, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, reflect, screenCoordinate, screenUV, select, sin, smoothstep, step, vec2, vec3, vec4 } from '../../../three.js';
 import { NEAR } from '../math.js';
 import { band, chance, dither, sq } from '../nodes.js';
-import { U, boxG, extrude, ground, haze, lit, many as all, mat, near, noise, rod, rods, sign, solid, spots, under } from '../surface.js';
+import { U, boxG, extrude, ground, haze, lit, many as all, matInside as mat, near, noise, rod, rods, sign, solid, spots, under } from '../surface.js';
 import { cell } from '../textures.js';
 
 export default {
   id: 'garage', name: '車庫',
   sound: { dry: .85, wet: .5, tail: .9, echo: [[7, .8], [13, .6], [23, .45], [31, .3]] },
-  lamps: { high: 2.62, long: 1.25, share: .62, body: { strong: 1.3, high: 2.6, long: 1.2 } },
-  fog: .005, haze: [.13, .14, .145], back: [.13, .14, .145], exposure: 1.42, dark: true, beam: 1.15, cabin: [.8, 1.2], mirror: true,      // mirror: the floor reflects the vehicle, softly
+  lamps: { high: 2.62, long: 1.25, share: .62 },
+  fog: .005, haze: [.13, .14, .145], back: [.13, .14, .145], exposure: 1.42, dark: true, beam: 1.15, mirror: true,      // mirror: the floor reflects the vehicle, softly
   camera: { lane: [-3.2, 3.2], far: 3.05, height: () => 1.45, ground: () => 0, top: 2.1, side: [-7.8, 7.8], ceiling: 2.5 },
   build
 };

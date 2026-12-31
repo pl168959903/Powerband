@@ -10,12 +10,12 @@ import { beamsAt } from './render/lights/beams.js';
 import { nearest, toLamp } from './render/lights/rows.js';
 import { skyAt } from './render/lights/sky.js';
 import { sparksAt } from './render/lights/sparks.js';
-import { mat } from './render/matter/index.js';
+import { dress } from './render/matter/index.js';
 import { pool } from './render/matter/wet.js';
 import { sunOnVehicle } from './render/shadows/vehicle.js';
 import { S } from './screen.js';
 
-export { mat, shadeAt, skyAt, U };
+export { shadeAt, skyAt, U };
 export { asphalt, leaves, noise, paintLine, sign, spots, water } from './kit/patterns.js';
 export { every, many, near, solid } from './kit/placing.js';
 export { boxG, extrude, join, rod, rods } from './kit/shapes.js';
@@ -38,7 +38,7 @@ const streets = Fn(([P, N, V, gl]) => {
   return o.mul(U.street);
 }, { P: 'vec3', N: 'vec3', V: 'vec3', gl: 'float', return: 'vec2' });
 /* the light of the sun and the sky, or of lamps under a roof: which of the two is known when a material is made, so that no shader carries both along */
-let day = true; export const oldLight = p => { day = !!p.sun; };
+let day = true;
 const sunLit = Fn(([al, N, P, V, gl, occ, seen, on]) => {
   const fr = pow(max(0, dot(N, V)).oneMinus(), 5), sh = shadeAt(P.x.add(U.uS)).toVar(), E = U.sunC.mul(max(0, dot(N, U.uSun))).mul(sh).mul(on).add(mix(U.groC, U.skyC, N.y.mul(.5).add(.5)).mul(occ).mul(mix(.35, 1, sh))), H = normalize(U.uSun.add(V)), p = mix(10, 90, gl).toVar(), R = reflect(V.negate(), N).toVar(); R.y.assign(abs(R.y).add(.02));
   const s = U.sunC.mul(sh).mul(on).mul(pow(max(0, dot(N, H)), p)).mul(p.add(8).div(48)).mul(pow(max(0, dot(V, H)).oneMinus(), 5).mul(.96).add(.04)).mul(step(0, dot(N, U.uSun))).add(skyAt(normalize(R)).mul(gl.mul(.75).add(.25).mul(fr).mul(.55).add(.02)).mul(occ).mul(mix(.3, 1, sh))).toVar();
@@ -50,15 +50,15 @@ const all = (al, N, P, V, gl, open, seen, on = float(1)) => day ? sunLit(vec3(al
 export const lit = (al, N, P, V, gl, occ) => { const o = float(occ).mul(S.occ(.85)).toVar(); return all(al, N, P, V, gl, o, o); };
 export const ground = (al, N, P, V, gl, u) => { const o = S.occ(.85).toVar(); return all(al, N, P, V, gl, min(u.x, o), u.y.mul(mix(1, o, .35)), sunOnVehicle(P, N)); };
 export const haze = (c, P) => { const d = P.sub(cameraPosition).toVar(); return mix(c, day ? skyAt(normalize(vec3(d.x, max(d.y, 0).mul(.3), d.z))).mul(.82) : U.hazeC, exp(length(d).mul(U.fogD).negate()).oneMinus()); };
-/* the material of such a place. The look gives a colour that is lit already, or says what the surface is like */
-export function oldMat(look, o) {
-  const mine = day, [place, turned] = placed(o), m = new T.NodeMaterial(); m.side = o.side ?? T.FrontSide; if (place) m.positionNode = place; Object.assign(m, o.set);
+/* The materials of such a place, one for the open and one for under a roof. The look gives a colour that is lit already */
+const material = outside => (look, o = {}) => {
+  const [place, turned] = placed(o), m = new T.NodeMaterial(); m.side = o.side ?? T.FrontSide; if (place) m.positionNode = place; Object.assign(m, o.set);
   m.fragmentNode = Fn(() => {
-    day = mine; const q = { k: o.inst ? kind : float(0), uv: uv(), front: frontFacing }; if (o.cut) o.cut(q).discard();
-    const P = positionWorld.toVar(), V = normalize(cameraPosition.sub(P)).toVar(), N = normalize(turned).toVar(), s = look({ ...q, P, V, N, wx: P.x.add(U.uS).toVar() });
-    const c = s.isNode ? s : s.color === undefined ? s.glow : lit(s.color, s.normal || N, P, V, s.gloss ?? 0, s.open ?? 1).add(s.glow ?? 0); return vec4(o.nohaze ? c : haze(c, P), 0);
-  })(); return m;
-}
+    day = outside; const q = { k: o.inst ? kind : float(0), uv: uv(), front: frontFacing }; if (o.cut) o.cut(q).discard();
+    const P = positionWorld.toVar(), V = normalize(cameraPosition.sub(P)).toVar(), N = normalize(turned).toVar(), c = look({ ...q, P, V, N, wx: P.x.add(U.uS).toVar() }); return vec4(o.nohaze ? c : haze(c, P), 0);
+  })(); return dress(m, o);
+};
+export const mat = material(true), matInside = material(false);
 /* what a wet road mirrors, and the street lamps in it, worked out here because they are too small and bright for a picture. deep: from water() */
 export const soaked = (P, V, deep) => {
   const { light, open, rough } = pool(P, V, deep, float(1)), o = light.toVar();

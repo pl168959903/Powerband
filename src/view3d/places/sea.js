@@ -25,7 +25,7 @@ export default {
   id: 'sea', name: '跨海大橋',
   outline: { solid: [1.9, -5.4], dashed: [-1.75], centre: [], rails: [[L - .1, 1.2], [R + .1, 1.2]], lamps: { every: LAMP.every, first: LAMP.first, at: MID, high: LAMP.high, arm: LAMP.side } },
   sound: { dry: 1, wet: .1, tail: .5, echo: [], sides: [] },
-  settings: airs({}), light: outdoors({ lamps: { every: LAMP.every, first: LAMP.first, color: [1, .86, .66], high: LAMP.high, side: LAMP.side, middle: MID, long: .7, strong: 1.7, body: { strong: 3, high: LAMP.high, long: .7 } }, more: MORE }),
+  settings: airs({}), light: outdoors({ lamps: { every: LAMP.every, first: LAMP.first, color: [1, .86, .66], high: LAMP.high, side: LAMP.side, middle: MID, long: .7, strong: 1.7 }, more: MORE }),
   camera: { lane: [-5.6, 4.9], far: 4.7, height: () => 1.55, ground: () => 0, top: 6.2 },
   build
 };

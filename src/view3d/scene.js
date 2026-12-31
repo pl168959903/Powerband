@@ -19,9 +19,7 @@ import { PLACES } from './places/index.js';
 import { posts } from './post.js';
 import { rain } from './rain.js';
 import { lighting } from './render/index.js';
-import { lightFrom } from './render/matter/index.js';
 import { S as SEEN, screen } from './screen.js';
-import { oldLight, oldMat } from './surface.js';
 import { noiseTex, signTex, treeTex } from './textures.js';
 import { turnover } from './turnover.js';
 
@@ -71,7 +69,7 @@ export async function create(cv, shots, o = {}) {
   /* place: build once. set: its settings, by name; air: the light that follows from them. For every light the reflections for the bodywork are taken from the place itself, seen from where the vehicle stands and without it (around); the last few are kept. bare: without them, only to see what they need */
   const lightOf = (p, set) => p.light ? p.light(set) : p;
   function enter(p, set, bare) {
-    const l = lightOf(p, set); if (here === p && air === l && !bare) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; oldLight(l); lightFrom(p.shared ? null : oldMat); const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); shine.place(l, p.shared ? G : null); back.value.setRGB(...l.back); fresh = 1;
+    const l = lightOf(p, set); if (here === p && air === l && !bare) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); shine.place(l, p.shared ? G : null); back.value.setRGB(...l.back); fresh = 1;
     if (bare) { air = null; return; }
     if (!envs.has(l)) { envs.set(l, around(l, G)); if (envs.size > 12) { const [old, t] = envs.entries().next().value; envs.delete(old); t.dispose(); } }
     const E = envs.get(l); envs.delete(l); envs.set(l, E); if (S.environmentNode) S.environmentNode.value = E.texture; else S.environmentNode = pmremTexture(E.texture);
@@ -249,7 +247,7 @@ export async function create(cv, shots, o = {}) {
   }
   /* Behind the start screen: whatever can be chosen, for the vehicle in use, and then the shaders that only other vehicles need. No picture is drawn meanwhile.  list: { place, air, seat } of all there is; Of the lights of a place only those are gone through that differ in what is drawn at all: under the sun or not, with a wet road, with lamps. The others take the same shaders with other figures (dev/turns.mjs all looks after that), and making the surroundings that the bodywork mirrors for each of them would be most of the work.  tell({ part, done, all, q }): how far it is, q: one of the list, or nothing for the other vehicles. alone: without those for other vehicles */
   async function stock(list, tell, alone) {
-    if (!V || dead) return; const todo = new Map(), kinds = new Map(), same = new Map(); for (const q of list) { const p = placeOf(q.place), k = needs(p, q.air, q.seat), l = lightOf(p, q.air), c = !!shots.find(c => c.id === q.seat).shot.inside; todo.set(k, { v: V, p, set: q.air, seat: q.seat, k, q, kind: [p.id, !!l.wet, !!l.sun?.shade, !!l.lamps, !!l.dark, c, shots.find(c => c.id === q.seat).shot.rig].join() }); kinds.set([!!p.mirror, !!l.wet, !!l.sun, c].join(), k); }
+    if (!V || dead) return; const todo = new Map(), kinds = new Map(), same = new Map(); for (const q of list) { const p = placeOf(q.place), k = needs(p, q.air, q.seat), l = lightOf(p, q.air), c = !!shots.find(c => c.id === q.seat).shot.inside; todo.set(k, { v: V, p, set: q.air, seat: q.seat, k, q, kind: [p.id, !!l.wet, !!l.lamps, !!l.dark, c, shots.find(c => c.id === q.seat).shot.rig].join() }); kinds.set([!!p.mirror, !!l.wet, !!l.sun, c].join(), k); }
     const other = alone ? [] : Veh.scraps().map(v => Object.assign(v, { id: '', known: new Set() })), mine = [...todo.values()].filter(j => !V.known.has(j.k)), own = V, jobs = [...mine.filter(j => { const l = same.get(j.kind); if (l) l.push(j.k); else same.set(j.kind, [j.k]); return !l; }), ...other.flatMap(v => [...kinds.values()].map(k => ({ ...todo.get(k), v, q: null })))]; let i = 0; full++;
     try { for (const j of jobs) { if (dead) break; await tell({ part: i / jobs.length, done: i, all: jobs.length, q: j.q }); await inTurn(() => prepare(j)); if (j.v === own && own.known.has(j.k)) for (const k of same.get(j.kind) || []) own.known.add(k); i++; } } finally { if (!--full) { fresh = 1; frame.last = 0; } for (const v of other) v.free(); }
   }
