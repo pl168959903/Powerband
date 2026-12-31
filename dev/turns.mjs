@@ -28,19 +28,21 @@ async function smooth(gpu) {
   await step('第一次', () => X.load('c125'), true); await step('開車', () => Object.assign(st, { v: 25, thr: 1, rpm: 7000 })); await step('煞車', () => Object.assign(st, { thr: 0, brk: 1 })); await step('放炮', () => { X.bang?.(1); st.bangs = 1; }); st.bangs = 0; await step('熄火', () => Object.assign(st, { v: 0, on: false, rpm: 0 }));
   await step('換到隧道', () => { st.place = 'tunnel'; }); await step('換車', () => X.load('mx5')); await step('雨夜的公路', () => Object.assign(st, { place: 'open', air: { time: 'night', weather: 'rain' }, on: true, rpm: 900 })); await step('駕駛座', () => { st.seat = SHOTS.find(c => c.shot.inside).id; }); return [bad, n];
 }
-async function every([gpu, cars]) {
+async function every([gpu, cars, lane]) {
   const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { PLACES } = await import('./src/view3d/places/index.js'), bad = [], X = await create(document.getElementById('c'), SHOTS, { webgl: !gpu }); if (gpu && !X.debug().gpu) return [['這裡沒有 WebGPU'], 0]; X.cap(.5); X.fix(1);
   const all = PLACES.flatMap(p => (p.settings || []).reduce((l, q) => l.flatMap(a => q.options.map(o => ({ ...a, [q.id]: o[0] }))), [{}]).map(air => ({ p, place: p.id, air, l: p.light ? p.light(air) : p }))), kinds = [...new Map(all.map(q => [[!!q.p.mirror, !!q.l.wet, !!q.l.sun].join(), q])).values()], list = l => l.flatMap(q => ['out', 'in'].map(seat => ({ ...q, seat })));
   const P = X.debug().R._pipelines.backend, was = P.createRenderPipeline; let names = []; P.createRenderPipeline = function (o, ...a) { names.push(`${o.object.name || o.material.type}（${Object.keys(o.geometry.attributes).join(' ')}）`); return was.call(this, o, ...a); };
   await X.load('c125'); X.frame({ s: 0, v: 0, thr: 0, brk: 0, gear: 1, rpm: 900, on: true, max: 9000, red: 8000, seat: 'out', set: {}, place: 'open', air: {} }, 1 / 60, 64, 40, { x: 2, y: 2, w: 60, h: 36 }); await X.stock(list(all), () => true);
+  /* the lights that were left out because others take the same shaders: they do */
+  const mine = all.filter(q => PLACES.indexOf(q.p) % 2 === lane && q.air.time !== 'day'); names = []; for (const q of mine) { X.debug().V.known.clear(); await X.stock(list([q]), () => true, true); if (names.length) bad.push(`${[q.p.name, ...Object.values(q.air)].join(' ')} 還要做 ${names.length} 個著色器：${[...new Set(names)].slice(0, 4).join('、')}`); names = []; }
   for (const id of cars) { names = []; if (!await X.load(id)) { bad.push(`${id} 讀不到模型`); continue; } await X.stock(list(kinds), () => true, true); if (names.length) bad.push(`${id} 還要做 ${names.length} 個著色器：${[...new Set(names)].slice(0, 4).join('、')}`); } return [bad, cars.length];
 }
 const all = process.argv[2] === 'all', own = process.argv.slice(3).filter(x => x !== 'gpu'), list = all ? own.length ? own : fs.readdirSync(ROOT + '/m').filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)) : [], part = all ? every : process.argv[2] === 'smooth' ? smooth : go;
 /* what runs side by side: [WebGPU?, vehicles] */
-const lanes = all ? [0, 1].map(k => [process.argv.includes('gpu'), list.filter((_, i) => i % 2 === k)]).filter(l => l[1].length) : [[false], [true]];
-let n = 0; await Promise.all(lanes.map(async ([gpu, cars]) => {
+const lanes = all ? [0, 1].map(k => [process.argv.includes('gpu'), list.filter((_, i) => i % 2 === k), k]).filter(l => l[1].length) : [[false], [true]];
+let n = 0; await Promise.all(lanes.map(async ([gpu, cars, lane]) => {
   const b = await chromium.launch({ args: gpu ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=vulkan', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(), at = m => bad.push(`${gpu ? 'WebGPU' : 'WebGL 2'}：${m}`);
   p.on('pageerror', e => at(e.message)); p.on('console', m => { if (m.type() === 'error') at(m.text().split('\n')[0].slice(0, 200)); });
-  try { await p.goto(`http://127.0.0.1:${server.address().port}/`); const [l, k] = await Promise.race([p.evaluate(part, all ? [gpu, cars] : gpu), new Promise((_, no) => setTimeout(no, 24e4, Error('四分鐘沒有做完')))]); l.forEach(at); n += k; } catch (e) { at(e.message.split('\n')[0]); } await b.close();
+  try { await p.goto(`http://127.0.0.1:${server.address().port}/`); const [l, k] = await Promise.race([p.evaluate(part, all ? [gpu, cars, lane] : gpu), new Promise((_, no) => setTimeout(no, 24e4, Error('四分鐘沒有做完')))]); l.forEach(at); n += k; } catch (e) { at(e.message.split('\n')[0]); } await b.close();
 })); server.close();
 const what = all ? '每台車的著色器' : part === go ? '切換場景' : '切換時不停頓'; console.log(bad.length ? `${what}有 ${bad.length} 個問題\n` + [...new Set(bad)].slice(0, 20).join('\n') : `${what}檢查通過：${all ? `開場時都做好了，${n} 台車都不用再做` : `WebGPU 和 WebGL 2 共 ${n} 張`}（${((Date.now() - T0) / 1e3).toFixed(0)} 秒）`); process.exit(bad.length ? 1 : 0);
