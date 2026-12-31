@@ -208,3 +208,79 @@ def cone(at,axis,prof,n=64):
     """繞軸轉的薄殼或杯子：prof [(沿軸, 半徑)…]，外側在走的方向左手邊（和 lathe 相同），不會自己翻面，杯子裡面也能做"""
     a=np.array(axis,float); a/=np.linalg.norm(a); e=np.array([0,1,0.]) if abs(a[1])<.9 else np.array([1,0,0.]); b=np.cross(e,a); b/=np.linalg.norm(b); v,f=lathe(np.array(prof,float),n); return np.array(at,float)+v@np.c_[b,np.cross(a,b),a].T,f
 flip=lambda q,ax=2:(q[0]*np.where(np.arange(3)==ax,-1,1),q[1][:,::-1])      # 照到左邊
+def border(w,A,B,least=60.,keep=None):
+    """兩組面的交界，串成一條一條的線（點的位置）。keep(點)：只留符合的一段"""
+    k=(A[w.a]&B[w.b])|(B[w.a]&A[w.b]); nb={}; used=set(); out=[]; V=w.V; key=lambda x,y:(x,y) if x<y else (y,x)
+    for x,y in w.e[k].tolist(): nb.setdefault(x,[]).append(y); nb.setdefault(y,[]).append(x)
+    for s0 in [v for v,q in nb.items() if len(q)==1]+[v for v,q in nb.items() if len(q)!=1]:
+        for n0 in nb[s0]:
+            if key(s0,n0) in used: continue
+            c=[s0,n0]; used.add(key(s0,n0))
+            while c[-1]!=s0:
+                q,p=c[-1],c[-2]; r=[z for z in nb[q] if key(q,z) not in used]
+                if not r: break
+                z=max(r,key=lambda z:(V[z]-V[q])@(V[q]-V[p])/(np.linalg.norm(V[z]-V[q])+1e-9)); used.add(key(q,z)); c.append(z)
+            out.append(V[c])
+    if keep:
+        cut=[]
+        for P in out:
+            if np.allclose(P[0],P[-1]) and not keep(P).all(): i=int(np.argmin(keep(P))); P=np.r_[P[i:-1],P[:i+1]]      # 一圈的從斷開的地方開始
+            m=np.r_[False,keep(P),False]; a=np.nonzero(m[1:]!=m[:-1])[0]; cut+=[P[i:j] for i,j in zip(a[::2],a[1::2]) if j-i>1]
+        out=cut
+    size=lambda P:np.linalg.norm(np.diff(P,axis=0),axis=1).sum(); out=sorted([P for P in out if size(P)>6],key=size)[::-1]; done=[]
+    while out:      # 中間斷開 20 公釐以內的接起來
+        P=out.pop(0); again=True
+        while again and np.linalg.norm(P[0]-P[-1])>1e-6:
+            again=False
+            for i,Q in enumerate(out):
+                for a,b in ((P,Q),(P,Q[::-1]),(Q,P),(Q[::-1],P)):
+                    if np.linalg.norm(a[-1]-b[0])<20: P=np.r_[a,b]; out.pop(i); again=True; break
+                if again: break
+        if size(P)>least: done.append(P)
+    return done
+def gap(add,w,lines,node,m,sel,wd=3.6,lift=.25,reach=4.,shift=None,soft=1.,fill=True):
+    """沿著線鋪一條黑的板縫，連續、粗細一致。自己找溝底對正；fill：先把舊的淺溝（左右各 7 公釐）填到和兩邊齊平，壁上才不會反光變成亮線（改的是燙平過的表面 w.fine）。sel 是縫兩邊的面；shift=(一組面, 幾公釐)：整條往那組面移；soft 線要多順"""
+    from scipy import ndimage as nd; from scipy.spatial import cKDTree; f=np.nonzero(sel)[0]; T0=cKDTree(w.X[f]); fine=getattr(w,'fine',None); U=fine[0][np.unique(fine[1][sel[fine[2]]])] if fine else w.V[np.unique(w.F[f])]; T1=cKDTree(U); T2=cKDTree(w.X[shift[0]]) if shift else None
+    for P in lines:
+        ring=np.linalg.norm(P[0]-P[-1])<8; md='wrap' if ring else 'nearest'; g=lambda a,s:nd.gaussian_filter1d(a,s,axis=0,mode=md)
+        for s_ in (1.,2.):
+            t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; n=max(8,int(t[-1]/2)); u=np.linspace(0,t[-1],n+ring)[:n]; P=np.stack([np.interp(u,t,P[:,c]) for c in range(3)],1); a,b=P[0].copy(),P[-1].copy(); P=g(P,s_*1.5*soft)
+            if not ring: P[0],P[-1]=a,b
+            else: P=np.r_[P,P[:1]]
+        if ring: P=P[:-1]
+        d,J=T0.query(P,k=min(90,len(f))); q=np.exp(-d*d/128)*w.A[f[J]]; N=(w.NS[f[J]]*q[:,:,None]).sum(1); N=g(N/np.linalg.norm(N,axis=1)[:,None],3); t=np.gradient(np.r_[P[-2:],P,P[:2]],axis=0)[2:-2] if ring else np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1)[:,None]; N-=(N*t).sum(1)[:,None]*t; N/=np.linalg.norm(N,axis=1)[:,None]; S=np.cross(N,t)
+        R=max(reach+wd/2+4,13.); o=np.arange(-R,R+.5); Q=P[:,None]+S[:,None]*o[None,:,None]; _,J=T1.query(Q.reshape(-1,3),k=6); D=U[J].reshape(len(P),len(o),6,3)-Q[:,:,None]; h=(D*N[:,None,None]).sum(3); q=1/((D*D).sum(3)-h*h+.4)*(np.abs(h)<12)+1e-9; e=g((q*h).sum(2)/q.sum(2),1.5); base=e[:,:3].mean(1)[:,None]*(R-o)/(2*R)+e[:,-3:].mean(1)[:,None]*(o+R)/(2*R); dip=np.where(np.abs(o)<=reach,base-e-.03*np.abs(o),-9); i=dip.argmax(1); q=np.clip(dip.max(1)-.2,0,1.5); c=g(g(o[i]*q,6)/(g(q,6)+.02),6*min(soft,2))
+        if shift: d=1 if ((w.X[shift[0]][T2.query(P,k=8)[1]].mean(1)-P)*S).sum(1).mean()>0 else -1; c=c+d*shift[1]
+        if not fill: e=g(nd.maximum_filter1d(e,max(5,int(3*soft)),axis=0,mode=md),max(2,1.2*soft))      # 蓋在毛邊上的膠條：照比較高的那邊走
+        at=lambda x:g(np.array([np.interp(x_,o,r) for x_,r in zip(x,e)]),3); a,b=at(c-wd/2),at(c+wd/2)
+        if fill and fine:
+            r=7.; ha,hb=at(c-r),at(c+r); sa,sb=[np.clip(x,-1.,1.)*r for x in ((ha-at(c-r-3))/3,(at(c+r+3)-hb)/3)]; her=lambda x,k:(lambda s:(2*s**3-3*s*s+1)*ha[k]+(s**3-2*s*s+s)*2*sa[k]+(3*s*s-2*s**3)*hb[k]+(s**3-s*s)*2*sb[k])((x+1)/2)
+            ids=np.unique(fine[1][sel[fine[2]]]); d,k=cKDTree(P).query(fine[0][ids],distance_upper_bound=r+8); m_=np.isfinite(d); ids,k=ids[m_],k[m_]; D=fine[0][ids]-P[k]; x=((D*S[k]).sum(1)-c[k])/r; h=(D*N[k]).sum(1); z=(np.abs((D*t[k]).sum(1))<2.6)&(np.abs(h)<12); M=fine[3][ids]; ok=z&~np.isnan(M).any(1); side=[]
+            for lo,hi in ((-1.5,-1.),(1.,1.5)): u=ok&(x>lo)&(x<hi); A=np.stack([np.bincount(k[u],M[u,j],len(P)) for j in range(3)],1); A=g(A,4)+1e-6*N; side.append(A/np.linalg.norm(A,axis=1)[:,None])
+            q=np.clip((1-np.abs(x))/.25,0,1)*z; fine[0][ids]+=N[k]*((her(np.clip(x,-1,1),k)-h)*q)[:,None]; s_=np.clip((x+1)/2,0,1)[:,None]; A=side[0][k]*(1-s_)+side[1][k]*s_; A=M*(1-q[:,None])+A*q[:,None]; fine[3][ids[ok]]=(A/np.linalg.norm(A,axis=1)[:,None])[ok]; i=np.arange(len(P)); a,b=her(-wd/2/r+0*c,i),her(wd/2/r+0*c,i)
+        O=np.stack([c-wd/2-.5,c-wd/2,c,c+wd/2,c+wd/2+.5],1); H=np.stack([a-1.2,a+lift,(a+b)/2+lift,b+lift,b-1.2],1); V=P[:,None]+S[:,None]*O[:,:,None]+N[:,None]*H[:,:,None]; n=len(P); i=np.arange(n if ring else n-1)[:,None]*5+np.arange(4)[None]; j=np.where(i+5>=n*5,i+5-n*5,i+5) if ring else i+5; F=np.r_[np.stack([i,i+1,j+1],-1).reshape(-1,3),np.stack([i,j+1,j],-1).reshape(-1,3)]; V=V.reshape(-1,3); T=V[F]; z=(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])*np.repeat(N,5,0)[F[:,0]]).sum(1); add(node,m,V,F if z.sum()>0 else F[:,::-1])
+def patch(w,view,poly,sel,ref=None,ring=18.,deep=12.,fade=5.):
+    """把燙平過的表面（w.fine）抹平一塊：poly 是 view 方向看的框，裡面照外面 ring 公釐一圈的曲面補，反光方向一起改。sel 要含直立的小壁（不然會留下尖刺），ref 是拿來當參考的乾淨的面。回傳 (at, 框裡的面)：白模在這裡有破洞或倒過來的小壁時，把框裡的面丟掉、sheet(poly,at) 鋪一片新的。座標是修好比例後的；和 Cut.level 不同，不用重切"""
+    import shapely; from scipy.interpolate import RBFInterpolator as RBF; (i,j,k),q,_=__import__("mesh").VIEW[view]; fine=w.fine; ids=np.unique(fine[1][sel[fine[2]]]); H=fine[0][ids][:,[i,j]]; g=Polygon(poly); d=shapely.distance(shapely.points(H),g.exterior); inn=shapely.contains_xy(g,H[:,0],H[:,1]); out=np.nonzero(~inn&(d<ring)&(np.isin(ids,fine[1][ref[fine[2]]]) if ref is not None else True))[0]; out=out[np.random.default_rng(0).permutation(len(out))[:900]]; f=RBF(H[out],fine[0][ids[out],k],smoothing=20,kernel='thin_plate_spline',degree=2)
+    u=np.nonzero(inn)[0]; dz=f(H[u])-fine[0][ids[u],k]; ok=np.abs(dz)<deep; u,dz=u[ok],dz[ok]; b=np.clip(d[u]/fade,0,1); fine[0][ids[u],k]+=b*dz; n=np.zeros((len(u),3)); n[:,k]=q; n[:,i]=-q*(f(H[u]+[1,0])-f(H[u]-[1,0]))/2; n[:,j]=-q*(f(H[u]+[0,1])-f(H[u]-[0,1]))/2; M=fine[3][ids[u]]; n=np.where(np.isnan(M),M,M*(1-b[:,None])+n/np.linalg.norm(n,axis=1)[:,None]*b[:,None]); fine[3][ids[u]]=n/np.linalg.norm(n,axis=1)[:,None]; print(f'抹平一塊 {len(u):,} 點，最多移 {np.abs(dz).max() if len(dz) else 0:.1f} 公釐'); return onto(view,lambda h,v:f(np.c_[h,v])),sel&shapely.contains_xy(g.buffer(-2),w.X[:,i],w.X[:,j])
+def bridge(w,view,rails,sel,ref,deep=30.,m=61):
+    """一條長的面整段重做：rails=[(橫, 邊1, 邊2), …] 兩條邊。兩側接上原本的高度和坡度，頭尾兩個截面的形狀漸變過去，所以稜線會連續（patch 只會鼓出一個圓的）。框裡的點貼到新面上；回傳 (at, 框, 框裡的面)，再把面丟掉、sheet(框,at) 鋪上"""
+    import shapely; from scipy.interpolate import LinearNDInterpolator as LI,RegularGridInterpolator as RG,PchipInterpolator as PC; from scipy.ndimage import gaussian_filter1d as g1; (i,j,k),q,_=__import__("mesh").VIEW[view]; fine=w.fine; R=np.array(sorted(rails),float); a,b=PC(R[:,0],R[:,1]),PC(R[:,0],R[:,2]); x0,x1=R[0,0],R[-1,0]; h=np.linspace(x0,x1,m*2); po=Polygon(np.r_[np.c_[h,a(h)],np.c_[h,b(h)][::-1]]).buffer(0)
+    ids=np.unique(fine[1][ref[fine[2]]]); P=fine[0][ids]; P=P[shapely.contains_xy(po.buffer(22),P[:,i],P[:,j])]; f0=LI(P[:,[i,j]],P[:,k]); u=np.linspace(0,1,m); her=lambda y0,s0,y1,s1:(lambda s:(2*s**3-3*s*s+1)*y0+(s**3-2*s*s+s)*s0+(3*s*s-2*s**3)*y1+(s**3-s*s)*s1)(u[None])
+    A,B=a(h),b(h); wd=B-A; e=np.sign(wd); Y=lambda v:g1(f0(np.c_[h,v]),4)[:,None]; ya,yb=Y(A),Y(B); sa,sb=((ya-Y(A-6*e))/6*(wd*e)[:,None]),((Y(B+6*e)-yb)/6*(wd*e)[:,None]); H=her(ya,sa,yb,sb); end=lambda n:g1(f0(np.c_[np.full(m,h[n]),A[n]+u*wd[n]]),1)-H[n]; s=np.linspace(0,1,len(h))[:,None]; s=s*s*(3-2*s); H=H+(1-s)*end(0)+s*end(-1); G=RG((h,u),H,bounds_error=False,fill_value=None,method='cubic')
+    f=lambda x,v:(lambda x,v:G(np.c_[np.clip(x,x0,x1),np.clip((v-a(np.clip(x,x0,x1)))/(b(np.clip(x,x0,x1))-a(np.clip(x,x0,x1))),0,1)]))(np.asarray(x,float),np.asarray(v,float)); ids=np.unique(fine[1][sel[fine[2]]]); Q=fine[0][ids]; z=shapely.contains_xy(po,Q[:,i],Q[:,j]); ids=ids[z]; dz=f(Q[z][:,i],Q[z][:,j])-Q[z][:,k]; ok=np.abs(dz)<deep; fine[0][ids[ok],k]+=dz[ok]; print(f'重做一條 {ok.sum():,} 點，最多移 {np.abs(dz[ok]).max():.1f} 公釐')
+    return onto(view,f),po,sel&shapely.contains_xy(po.buffer(-.2),w.V[:,i],w.V[:,j])[w.F].all(1)      # 三個角都在框裡才丟，新的面才蓋得滿
+def edging(w,view,A,B,smooth_=10.,near=20.):
+    """兩組面的交界很毛、斷成好幾段時用：照 A 從 view 看的外框磨順成一條線，深度取附近交界點的平均。回傳一條線（點的位置），只留靠近 B 的那一段；給 gap 鋪膠條"""
+    from scipy.ndimage import gaussian_filter1d as g1; from scipy.spatial import cKDTree; import shapely; (i,j,k),_q,_=__import__("mesh").VIEW[view]; P=np.concatenate(border(w,A,B,least=8.)); g=outline(w,A,view,smooth_=smooth_); g=max(getattr(g,'geoms',[g]),key=lambda q:q.area); E=np.array(shapely.segmentize(g.exterior,3.).coords)[:-1]; n=len(E); r=cKDTree(P[:,[i,j]]).query(E)[0]>near; from scipy.ndimage import binary_opening as bo; r=np.nonzero(bo(np.tile(r,3),np.ones(40,bool))[n:2*n])[0]      # 短的缺口照樣接起來
+    if len(r): c=np.r_[r,r[0]+n]; m=np.diff(c).argmax(); E=np.roll(E,-c[m]-1,0)[:c[m+1]-c[m]-1]
+    d,q=cKDTree(P[:,[i,j]]).query(E,k=min(12,len(P))); o=np.exp(-(d/8)**2)+1e-6; O=np.zeros((len(E),3)); O[:,[i,j]]=E; O[:,k]=(P[q][:,:,k]*o).sum(1)/o.sum(1); return g1(O,4,axis=0,mode='nearest')
+def bead(w,M,n,depth,poly,sel,wide,mirror=1,inner=2.1,lift=.8,soft=2.):
+    """燈罩四周的膠條：沿外框 poly 走一整圈，連續、等寬。白模的洞口邊很碎時用：膠條照車身（sel 的面）的最高輪廓貼上去，把碎邊整個蓋住，不動車身。
+    M 是 (橫, 直) 兩個方向、n 是朝外的方向、depth(平面點) 是燈罩面的高度；wide(外框點, 往外方向) 回傳每一點往外幾公釐，inner 壓在燈罩上幾公釐；mirror=-1 做另一邊。回傳 (點, 面, 整片落在框裡的碎面)"""
+    import shapely; from scipy import ndimage as nd; from scipy.spatial import cKDTree; from scipy.interpolate import RegularGridInterpolator as RG; g1=nd.gaussian_filter1d; flip_=np.array([1,1,mirror]); r=shapely.geometry.polygon.orient(poly).exterior; nr=int(r.length/2.); C=g1(shapely.get_coordinates(r.interpolate(np.arange(nr)*r.length/nr)),soft,axis=0,mode='wrap'); T=np.roll(C,-1,0)-np.roll(C,1,0); T/=np.linalg.norm(T,axis=1)[:,None]; R=np.c_[T[:,1],-T[:,0]]; W=np.asarray(wide(C,R),float); K=cKDTree(C)
+    a,b=C.min(0)-40,C.max(0)+40; gx,gy=np.arange(a[0],b[0],4.),np.arange(a[1],b[1],4.); dz=RG((gx,gy),depth(np.stack(np.meshgrid(gx,gy,indexing='ij'),-1).reshape(-1,2)).reshape(len(gx),len(gy)),bounds_error=False,fill_value=None); P,F,par=w.fine[:3]
+    def local(q): u=q@M.T; d,k=K.query(u,distance_upper_bound=26); ok=np.isfinite(d); k=np.where(ok,k,0); return ok,k,((u-C[k])*R[k]).sum(1),q@n-dz(u)
+    f=F[sel[par]]; ok,k,s,h=local(P*flip_); f=f[(ok&(s>-9)&(s<W.max()+9)&(h>-9)&(h<45))[f].all(1)]; B=np.array([(i,j,6-i-j) for i in range(7) for j in range(7-i)])/6.; q=np.einsum('bk,nkd->nbd',B,P[f]*flip_).reshape(-1,3); ok,k,s,h=local(q); S=.5; ns=int((W.max()+6)/S); c=np.floor((s+3)/S).astype(int); m=ok&(c>=0)&(c<ns)&(h>-6); E=np.full((nr,ns),-9.); np.maximum.at(E,(k[m],c[m]),h[m]); E=nd.maximum_filter(E,(5,3),mode=('wrap','nearest')); E=np.maximum(E,0); E=nd.gaussian_filter(E,(3.,1.),mode=('wrap','nearest')); H=lambda s:(lambda x:(lambda i,t:E[np.arange(nr),i]*(1-t)+E[np.arange(nr),i+1]*t)(x.astype(int),x-x.astype(int)))(np.clip((s+3)/S-.5,0,ns-1.01))
+    rows=[(-inner-.5+0*W,-1.6+0*W)]+[(x:=-inner+(W+inner)*t,H(x)+lift*min(1,.25+4*t,.4+4*(1-t))) for t in np.linspace(0,1,11)]+[(W+.9,H(W+.9)-2.)]; V=np.stack([(C+R*a[:,None])@M+(dz(C+R*a[:,None])+b)[:,None]*n for a,b in rows],1).reshape(-1,3); nw=len(rows); i=np.arange(nr)[:,None]*nw+np.arange(nw-1)[None]; j=(i+nw)%(nr*nw); G=np.r_[np.stack([i,i+1,j+1],-1).reshape(-1,3),np.stack([i,j+1,j],-1).reshape(-1,3)]; t3=V[G]; z=(np.cross(t3[:,1]-t3[:,0],t3[:,2]-t3[:,0])@n).sum(); G=G if (z>0)==(mirror>0) else G[:,::-1]
+    ok,k,s,h=local(w.V*flip_); print(f'膠條一圈 {r.length:.0f} 公釐，往外 {W.min():.1f}–{W.max():.1f}，外邊比燈罩高',np.percentile(H(W),[0,50,100]).round(1)); return V*flip_,G,sel&(ok&(s<.3)&(np.abs(h)<30))[w.F].all(1)
