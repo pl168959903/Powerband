@@ -35,7 +35,7 @@ import {
 import { kind, placed } from '../../kit/placing.js';
 import { U } from '../../kit/state.js';
 import { S } from '../../screen.js';
-import { haze } from '../air.js';
+import { haze } from '../air/haze.js';
 import { ON_PLACE } from '../lights/index.js';
 import { KINDS, roughOf } from './kinds.js';
 

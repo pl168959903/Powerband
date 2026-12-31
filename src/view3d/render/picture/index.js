@@ -1,6 +1,7 @@
 /* From the finished scene to the picture on the page. Each effect is a file that knows nothing of the others, of places or of vehicles; this one says in which order they come:
      heat     hot air bends the view
      gather   streaks of what moves (streaks), and depth of field (focus)
+     shafts   light and mist in the air (air/shafts.js)
      rain     is drawn by itself (rain.js) and laid over all that
      glow     around what is very bright
      film     exposure, the curve of film, grain
@@ -8,8 +9,9 @@
    An effect is made of: set(shot) or draw(on, run, shot), before each picture, for its figures and its own small pictures; and a part of the shader, under any name.
    shot, from scene.js: what the picture shows, in plain figures. Its list stands above finish() */
 import * as T from '../../../../three.js';
-import { If, screenCoordinate, screenUV, uniform, vec4 } from '../../../../three.js';
+import { If, max, screenCoordinate, screenUV, uniform, vec4 } from '../../../../three.js';
 import { dither, drawn, sheet } from '../../nodes.js';
+import { shafts } from '../air/shafts.js';
 import { film } from './film.js';
 import { focus } from './focus.js';
 import { gather } from './gather.js';
@@ -22,7 +24,8 @@ export { Frames } from './frames.js';
 
 export function picture(R) {
   const seen = view(R.coordinateSystem === T.WebGPUCoordinateSystem),
-    air = heat(seen),
+    hot = heat(seen),
+    air = shafts(seen),
     moves = streaks(seen),
     lens = focus(seen),
     shine = glow(),
@@ -33,8 +36,11 @@ export function picture(R) {
   const last = sheet(() => {
     const u = turned(screenUV).toVar(),
       j = dither(screenCoordinate.xy).toVar(),
-      p = seen.look(air.bend(u));
-    const c = gather(seen, moves, p, moves.at(p), lens.at(p), j);
+      p = seen.look(hot.bend(u));
+    const streak = moves.at(p),
+      soft = lens.at(p),
+      c = gather(seen, moves, p, streak, soft, j);
+    air.over(c, u, p.far, max(streak.long, soft.size));
     If(rains.greaterThan(0), () => {
       const r = see(rain, u).toVar();
       c.assign(c.mul(r.a.oneMinus()).add(r.rgb));
@@ -60,9 +66,10 @@ export function picture(R) {
              inside, calm                  seen from inside the vehicle; nothing is to move by itself */
     finish(on, to, shot) {
       seen.set(shot);
-      air.set(shot);
+      hot.set(shot);
       moves.set(shot);
       print.set(shot);
+      air.draw(on, run, shot);
       lens.draw(on, run, shot);
       shine.draw(on, run, shot);
       rains.value = shot.rain ? 1 : 0;

@@ -7,6 +7,7 @@ const NO_LAMPS = { color: [1, 0.96, 0.88], high: 2.6, side: 1.9, every: 5, long:
     [0, 0, 0],
     [0, 0, 0]
   ],
+  NO_MIST = [0, 1, 0],
   BLACK = [0, 0, 0];
 /* LAMP: how strong a lamp under a roof is.  WIDE: how wide lamps are, metres.  DAZZLE: no brighter than that in a mirror: a true one would burn out the picture.
    SPILL: how much of its light a lamp also throws to the side, under a roof and on a street: where it is seen from there it shines, too.  BACK: under a roof the walls throw light back: how much of the lamps comes from the sides and from above */
@@ -17,12 +18,15 @@ const LAMP = 17,
   BACK = { sides: 0.32, above: 0.46, below: 0.24 };
 const set = (u, c, k = 1) => u.value.setRGB(c[0] * k, c[1] * k, c[2] * k);
 
-export function lightTable(p) {
+/* airy: the place has shadow maps, without which there are no shafts of light */
+export function lightTable(p, airy) {
   const { sun, lamps } = p,
     l = { ...NO_LAMPS, ...lamps },
     [cloud1, cloud2] = p.clouds || NO_CLOUDS;
   U.expo.value = p.exposure;
   U.fogD.value = p.fog;
+  U.dust.value = (airy && p.dust) || 0;
+  U.mist.value.set(...((airy && p.mist) || NO_MIST), 0);
   U.town.value = p.town || 0;
   U.wet.value = p.wet || 0;
   U.hot.value = p.hot || 0;

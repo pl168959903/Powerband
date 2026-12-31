@@ -61,6 +61,9 @@ export const U = {
   hazeC: c3(),
   fogD: shared(0.0016),
   brX: shared(0),
+  /* what hangs in the air, and shows the light that falls through it (render/air/).  dust: how much of that light a metre of it sends on.  mist: on the ground, x how much light a metre of it takes, y how high it lies, z how patchy it is, 0 to 1 */
+  dust: shared(0),
+  mist: V4(),
   /* inside: 1 while the picture is taken from inside a closed car */
   inside: shared(0),
   /* how long the picture is exposed */

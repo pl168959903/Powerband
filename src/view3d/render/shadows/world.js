@@ -37,6 +37,20 @@ export const sunOnWorld = Fn(
   },
   { P: 'vec3', N: 'vec3', return: 'float' }
 );
+/* The same in the air, where P lies on no surface. One look at the map is enough: many points are taken together (air/shafts.js) */
+export const sunPastWorld = P => {
+  const o = float(1).toVar();
+  If(on.greaterThan(0), () => {
+    const [p, q] = levels.map(l => l.map.matrix.mul(vec4(P.add(vec3(l.moved, 0, 0)), 1)).xyz.toVar()),
+      inside = m => max(abs(m.x.sub(0.5)), abs(m.y.sub(0.5))).lessThan(0.49);
+    If(inside(p), () => {
+      o.assign(levels[0].map.at(p));
+    }).ElseIf(inside(q), () => {
+      o.assign(levels[1].map.at(q));
+    });
+  });
+  return o;
+};
 /* whether the bridge lets the light of a street lamp through to P, D: the way to the lamp. Its underside is ROOF metres up */
 const ROOF = 6.5;
 export const bridge = (P, D) => shadeAt(P.x.add(U.uS).add(D.x.div(max(0.05, D.y)).mul(max(0, float(ROOF).sub(P.y)))));

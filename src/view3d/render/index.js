@@ -3,7 +3,8 @@
      lights/      how each kind of light falls on a surface
      shadows/     what stands in its way: place on vehicle, vehicle on place, both on themselves
      matter/      what surfaces are made of
-     cabin.js     light inside a closed car.  air.js  haze
+     cabin.js     light inside a closed car
+     air/         haze, mist, light that is seen in the air
      picture/     what the camera and the film make of the finished scene
      quality.js   how much of all this the device is given to do
    None of these files knows a certain place or vehicle. */
@@ -24,10 +25,10 @@ export function lighting(R) {
     cabin = cabinMeter(R);
   let V = null;
   return {
-    /* the place is G now, in the light p */
+    /* the place is G now, in the light p. Nothing for G: one that still has the old light (surface.js) */
     place(p, G) {
-      lightTable(p);
-      if (G !== undefined) world.place(G);
+      lightTable(p, !!G);
+      world.place(G);
     },
     /* the vehicle in the picture is v now */
     vehicle(v) {

@@ -4,6 +4,8 @@ import {
   If,
   Loop,
   abs,
+  atan,
+  clamp,
   cross,
   dot,
   float,
@@ -16,6 +18,7 @@ import {
   mod,
   normalize,
   reflect,
+  select,
   smoothstep,
   sqrt,
   step,
@@ -57,6 +60,74 @@ export const lampsAt = Fn(
   },
   { P: 'vec3', N: 'vec3', return: 'float' }
 );
+/* how much light of the lamps goes past P: for what falls through the air */
+export const lampsPast = Fn(
+  ([P]) => {
+    const k = nearest(P),
+      e = float(0).toVar();
+    Loop(6, ({ i }) => {
+      const D = toLamp(P, k.add(mod(float(i), 3)).sub(1), step(3, float(i)).mul(2).sub(1)),
+        d2 = dot(D, D).toVar();
+      e.addAssign(max(0, D.y).mul(inverseSqrt(d2)).mul(bridge(P, D)).div(d2.add(1)));
+    });
+    return e.mul(U.lampE);
+  },
+  { P: 'vec3', return: 'float' }
+);
+/* The cones of light below the lamps, as they are seen in air that is not quite clear: how much of their light comes along a line of sight, from the point `eye` in the direction `way`, between near and far metres.
+   Steps along the line would miss the cones, which are narrow at the top. So what one lamp gives between the two points where the line enters its cone and leaves it is worked out in one go: the integral of 1 / distance squared is an arc tangent.
+   EDGE: cosines, where a cone ends and where it is full. ROW: so many lamps of a row, beginning with the one behind `eye`; the last of them fade in. thick(P, t): how much there is at P, t metres on, that shows the light */
+const EDGE = [0.6, 0.9],
+  ROW = 9;
+export const conesAlong = (eye, way, near, far, thick) => {
+  const sum = float(0).toVar(),
+    on = select(way.x.lessThan(0), float(-1), float(1)).toVar(),
+    first = nearest(eye).sub(on).toVar(),
+    c2 = EDGE[0] ** 2,
+    steep = way.y.mul(way.y).sub(c2).toVar(),
+    a = select(abs(steep).lessThan(1e-3), float(-1e-3), steep).toVar();
+  Loop(ROW * 2, ({ i }) => {
+    const n = mod(float(i), ROW).toVar(),
+      D = toLamp(eye, first.add(n.mul(on)), step(ROW, float(i)).mul(2).sub(1)),
+      along = dot(D, way).toVar(),
+      d2 = dot(D, D).toVar(),
+      /* where the line meets the cone: a t² - 2 b t + c = 0 */
+      b = D.y.mul(way.y).sub(along.mul(c2)).toVar(),
+      c = D.y.mul(D.y).sub(d2.mul(c2)).toVar(),
+      root = b.mul(b).sub(a.mul(c)).toVar();
+    If(root.greaterThan(0).or(a.greaterThan(0)), () => {
+      const r = sqrt(max(root, 0)).toVar(),
+        t1 = b.sub(r).div(a).toVar(),
+        t2 = b.add(r).div(a).toVar(),
+        /* a flat line is in the cone between the two points, a steep one from one of them on, upwards or downwards */
+        flat = a.lessThan(0),
+        up = way.y.greaterThan(0),
+        t0 = max(near, select(flat, min(t1, t2), select(up, float(0), max(t1, t2)))).toVar(),
+        end = min(far, select(flat, max(t1, t2), select(up, min(t1, t2), far))).toVar();
+      If(end.greaterThan(t0), () => {
+        const s = sqrt(max(d2.sub(along.mul(along)), 0).add(0.15)).toVar(),
+          much = atan(end.sub(along).div(s))
+            .sub(atan(t0.sub(along).div(s)))
+            .div(s)
+            .toVar(),
+          /* everything else is taken from one point of that stretch, the brightest */
+          t = clamp(along, mix(t0, end, 0.25), mix(t0, end, 0.75)).toVar(),
+          P = eye.add(way.mul(t)).toVar(),
+          L = D.sub(way.mul(t)).toVar(),
+          down = L.y.mul(inverseSqrt(dot(L, L))).toVar();
+        sum.addAssign(
+          much
+            .mul(max(0, down))
+            .mul(smoothstep(...EDGE, down))
+            .mul(smoothstep(ROW - 1, ROW - 3, n))
+            .mul(bridge(P, L))
+            .mul(thick(P, t))
+        );
+      });
+    });
+  });
+  return sum.mul(U.lampE);
+};
 /* The same on the vehicle, where each lamp has a shadow of its own. The two lamps between which P lies are enough; they fade out before others take their place. x: how bright, y: how much of the light gets past the vehicle at all */
 const lampsOnVehicle = Fn(
   ([P, N]) => {

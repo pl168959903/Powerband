@@ -37,6 +37,17 @@ export const sunOnVehicle = Fn(
   { P: 'vec3', N: 'vec3', return: 'float' }
 );
 
+/* the same in the air (air/shafts.js) */
+export const sunPastVehicle = P => {
+  const o = float(1).toVar();
+  If(on.greaterThan(0), () => {
+    const q = sunMap.matrix.mul(vec4(P, 1)).xyz.toVar();
+    If(max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))).lessThan(0.5), () => {
+      o.assign(sunMap.at(q));
+    });
+  });
+  return o;
+};
 /* how much of a lamp gets past it. D: the way to it, one metre long; k, r: which one, as in lights/rows.js. A lamp is long and its shadow soft along the road (WIDE, metres to either side): points beside P stand for that */
 const WIDE = [0.13, 0.04];
 export const lampOnVehicle = Fn(

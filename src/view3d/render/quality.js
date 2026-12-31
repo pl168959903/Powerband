@@ -8,6 +8,8 @@ export const TABLE = {
   /* reflections of what is in the picture itself (screen.js), and shade in corners (screen.js) */
   mirrors: [1, 0, 0, 0],
   corners: [1, 1, 0, 0],
+  /* how many steps a line of sight is followed through the air, for shafts of light and mist (air/shafts.js) */
+  air: [16, 12, 8, 6],
   /* how many points of the picture one streak is made of, or a disc that is out of focus (picture/gather.js) */
   points: [11, 11, 11, 7],
   /* how many times a second, at most, the shadows of the lamps follow a vehicle that drives (shadows/vehicle.js) */
