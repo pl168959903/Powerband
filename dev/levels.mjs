@@ -46,7 +46,10 @@ async function look(gpu) {
   if (Q.glint.value !== OPTIONS.glint.steps.high || Q.shadows.value !== OPTIONS.shadows.steps.low) bad.push('自動降級動到使用者自己調過的項目');
   X.tune({ level: 'auto', own: { pixels: 'mid' }, goal }); if (given().pixels !== OPTIONS.pixels.steps.mid) bad.push(`自己選的解析度沒有用上，是 ${given().pixels}`);
   /* the pictures on surfaces are the one exception: see best() in render/quality.js */
-  X.tune({ level: 'save', own: { ...to('low'), maps: 'high' }, goal }); await draw(20); const d = apart(await still(), best); if (d > 4) bad.push(`畫質降低以後，選單的預覽圖也變差了（最多差 ${d}）`); late('自動降級'); return bad;
+  X.tune({ level: 'save', own: { ...to('low'), maps: 'high' }, goal });
+  /* they come back one with each picture that is really drawn; a slow chip leaves out most of those it is asked for */
+  for (const had = X.drawn, t = performance.now(); X.drawn < had + 20 && performance.now() - t < 9e4;) await draw();
+  const d = apart(await still(), best); if (d > 4) bad.push(`畫質降低以後，選單的預覽圖也變差了（最多差 ${d}）`); late('自動降級'); return bad;
 }
 await Promise.all([false, true].map(async gpu => {
   const name = gpu ? 'WebGPU' : 'WebGL 2', at = m => bad.push(`${name}：${m}`);
