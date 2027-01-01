@@ -44,6 +44,8 @@ export const TESTS = [
 ];
 /* More Macs than this at a time are not lent to anyone, and whoever asks for one more waits for minutes. Of the others there are 15 left, and each test gets one */
 const MACS = 5;
+/* Seconds after which a Mac that has not come is asked for anew. GitHub looks for one when it is asked, and if there is none at that moment, only five minutes later again (measured 2027-01-01); whoever asks again has one in about a minute */
+const AGAIN = 20;
 /* seconds after which this computer takes over tests that still wait for one */
 const WAIT = 60;
 
@@ -145,54 +147,71 @@ async function patient(f, times = 5) {
 }
 const REPO = () => git('remote', 'get-url', 'origin').match(/([^/:]+\/[^/]+?)(\.git)?$/)[1];
 
-/* Runs them on that commit. open: those without a result yet, by name; waiting: of these, the ones whose computer has not come. tell(result) as soon as there is one */
+/* Runs them on that commit. open: those without a result yet, by name; waiting: of these, the ones whose computer has not come. tell(result) as soon as there is one.
+   The Macs are asked for one by one, so that each can be asked for anew; the others come at once, all together */
 async function away({ commit, moved }, open, waiting, tell) {
-  const repo = REPO(),
+  const actions = `repos/${REPO()}/actions`,
     plan = lanes([...open.values()]),
-    tag = `${commit.slice(0, 7)}-${Date.now().toString(36)}`,
-    input = { commit, tag, lanes: JSON.stringify(plan), moved: moved.join(' ') },
-    actions = `repos/${repo}/actions`,
-    read = new Set();
+    since = Date.now();
   await patient(() => git('push', '-q', '--force', 'origin', `${commit}:refs/heads/tests`));
-  await patient(() =>
-    run('gh', [
-      'api',
-      `${actions}/workflows/tests.yml/dispatches`,
-      '-f',
-      'ref=main',
-      ...Object.entries(input).flatMap(([k, v]) => ['-f', `inputs[${k}]=${v}`])
-    ])
-  );
-  let id;
-  for (let i = 0; !id; i++) {
-    if (i > 15) throw new Error('沒有開始跑');
-    await sleep(4);
-    id = (await patient(() => api(`${actions}/runs?event=workflow_dispatch&per_page=10`))).workflow_runs.find(r => r.display_title.endsWith(tag))?.id;
-  }
-  for (let over = false, t = Date.now(); open.size && !over;) {
-    await sleep(8);
-    const { jobs } = await patient(() => api(`${actions}/runs/${id}/jobs?per_page=100`));
-    over = jobs.length >= plan.length && jobs.every(j => j.status === 'completed');
-    for (const j of jobs) {
-      const ids = plan.find(l => l.name === j.name)?.tests.split(' ') || [];
-      for (const n of ids)
-        if (j.status === 'queued' && Date.now() - t > WAIT * 1e3) waiting.add(n);
-        else waiting.delete(n);
-      if (j.status !== 'completed' || read.has(j.id)) continue;
-      const said = await patient(() => run('gh', ['api', `${actions}/jobs/${j.id}/logs`])).catch(() => '');
-      for (const [, r] of said.matchAll(new RegExp(MARK + '(\\{.*\\})', 'g'))) tell(JSON.parse(r));
-      /* a computer that broke down, or did not get its browser */
-      for (const n of ids) if (open.has(n)) waiting.add(n);
-      read.add(j.id);
-    }
-  }
-  /* whoever still waits for a computer does not need it any more */
-  if (!open.size)
+  const ask = lanes =>
+    patient(() => {
+      const input = {
+        commit,
+        tag: `${commit.slice(0, 7)} ${lanes.map(l => l.tests).join(' ')}`.slice(0, 80),
+        lanes: JSON.stringify(lanes),
+        moved: moved.join(' ')
+      };
+      return api(
+        `${actions}/workflows/tests.yml/dispatches`,
+        ...['-f', 'ref=main', '-F', 'return_run_details=true'],
+        ...Object.entries(input).flatMap(([k, v]) => ['-f', `inputs[${k}]=${v}`])
+      ).workflow_run_id;
+    });
+  const cancel = id => {
     try {
       run('gh', ['api', '-X', 'POST', `${actions}/runs/${id}/cancel`]);
     } catch (e) {
       /* it was over */
     }
+  };
+  const left = lanes => lanes.map(l => ({ ...l, tests: l.tests.split(' ').filter(n => open.has(n)) })).filter(l => l.tests.length);
+  /* gives back whether the computers came; if not, they are to be asked for anew */
+  const come = async (lanes, again) => {
+    const id = await ask(lanes),
+      t = Date.now(),
+      read = new Set();
+    for (;;) {
+      await sleep(6);
+      if (!left(lanes).length) return (cancel(id), true);
+      const { jobs } = await patient(() => api(`${actions}/runs/${id}/jobs?per_page=100`));
+      for (const j of jobs) {
+        const names = (lanes.find(l => l.name === j.name)?.tests || '').split(' ').filter(n => open.has(n));
+        if (j.status === 'in_progress') for (const n of names) waiting.delete(n);
+        if (j.status !== 'completed' || read.has(j.id)) continue;
+        read.add(j.id);
+        const said = await patient(() => run('gh', ['api', `${actions}/jobs/${j.id}/logs`])).catch(() => '');
+        for (const [, r] of said.matchAll(new RegExp(MARK + '(\\{.*\\})', 'g'))) tell(JSON.parse(r));
+        /* a computer that broke down, or did not get its browser */
+        for (const n of names) if (open.has(n)) waiting.add(n);
+      }
+      if (jobs.length && jobs.every(j => j.status === 'completed')) return true;
+      if (!jobs.every(j => j.status === 'queued')) continue;
+      if (Date.now() - since > WAIT * 1e3) for (const l of left(lanes)) for (const n of l.tests) waiting.add(n);
+      if (again && Date.now() - t > AGAIN * 1e3) return (cancel(id), false);
+    }
+  };
+  const lot = async (lanes, again) => {
+    for (let now = lanes; now.length; now = left(lanes).map(l => ({ ...l, tests: l.tests.join(' ') }))) if (await come(now, again)) return;
+  };
+  const mac = l => l.os.startsWith('mac');
+  await Promise.all([
+    lot(
+      plan.filter(l => !mac(l)),
+      false
+    ),
+    ...plan.filter(mac).map(l => lot([l], true))
+  ]);
 }
 
 /* ---- together ---- */
@@ -237,7 +256,8 @@ export async function check(tests, { commit, moved }, tell = () => {}) {
     let folder;
     try {
       while (open.size) {
-        const id = [...waiting].find(id => open.has(id));
+        /* the short ones first: a Mac may still come for the long ones */
+        const id = [...waiting].filter(id => open.has(id)).sort((a, b) => open.get(a).takes - open.get(b).takes)[0];
         if (!id) {
           await sleep(3);
           continue;
@@ -247,9 +267,9 @@ export async function check(tests, { commit, moved }, tell = () => {}) {
           git('worktree', 'add', '-q', '--detach', folder, commit);
         }
         busy = { id, stop: new AbortController() };
+        far.delete(id);
         const r = await one(open.get(id), q, folder, busy.stop.signal);
         busy = null;
-        far.delete(id);
         result(r);
       }
     } finally {
