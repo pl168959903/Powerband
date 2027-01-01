@@ -2,7 +2,7 @@
      heat     hot air bends the view
      gather   streaks of what moves (streaks), and depth of field (focus)
      shafts   light and mist in the air (air/shafts.js)
-     rain     is drawn by itself (rain.js) and laid over all that
+     rain     is drawn by itself (moving/) and laid over all that
      glow     around what is very bright
      dazzle   lamps that shine into the camera
      film     exposure, the curve of film, grain

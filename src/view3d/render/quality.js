@@ -14,12 +14,16 @@ export const TABLE = {
   rear: [1, 0.5, 0.5, 0.34],
   /* how many sides of the points along the road at which it is measured what things throw back are drawn for each picture (bounce/row.js), likewise */
   bounce: [1, 1, 0.5, 0.5],
+  /* how many steps a line of sight is followed between the stones of a road that is near; 0: only the light shows them (matter/relief.js) */
+  relief: [10, 6, 0, 0],
   /* how many steps a line of sight is followed through the air, for shafts of light and mist (air/shafts.js) */
   air: [16, 12, 8, 6],
   /* how many points of the picture one streak is made of, or a disc that is out of focus (picture/gather.js) */
   points: [11, 11, 11, 7],
   /* how many times a second, at most, the shadows of the lamps follow a vehicle that drives (shadows/vehicle.js) */
   shadows: [30, 30, 20, 20],
+  /* the share of all drops, splashes and puffs of spray (moving/drops.js) */
+  drops: [1, 0.8, 0.5, 0.35],
   /* in how many layers of a surface the lamps are mirrored: 2 also below the clear coat or the water, 1 only on top (lights/rows.js) */
   glint: [2, 2, 1, 1],
   /* 1 or 0: these cost little, or somebody wants them or not (picture/) */

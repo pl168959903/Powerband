@@ -3,12 +3,12 @@ import * as T from '../../../three.js';
 import { If, abs, atan, exp, float, floor, fract, length, max, min, mix, mod, normalize, select, smoothstep, step, vec2, vec3 } from '../../../three.js';
 import { NEAR } from '../math.js';
 import { band, chance, sq } from '../nodes.js';
-import { asphalt, noise, paintLine, sign, spots } from '../kit/patterns.js';
+import { noise, paintLine, sign, spots } from '../kit/patterns.js';
 import { every, many, near, solid } from '../kit/placing.js';
 import { boxG, extrude, rod, rods } from '../kit/shapes.js';
 import { U } from '../kit/state.js';
+import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
-import { ASPHALT, relief } from '../render/matter/relief.js';
 import { under } from '../render/shadows/ground.js';
 import { cell } from '../textures.js';
 
@@ -48,13 +48,14 @@ function build() {
   });
   G.add(solid(extrude([[C + H, .9], ...arch, [C - H, .9]], -X, X), wall));
   /* the road, and at both sides a gutter of concrete with a slot, and a grating every 20 m */
-  G.add(solid(extrude([[-6.35, 0], [2.95, 0]], -X, X), mat(({ P, wx }) => {
-    const w = vec2(wx, P.z).toVar(), z = P.z, lane = select(z.greaterThan(-1.825), z, z.add(3.65)).toVar(), top = asphalt(w, lane), wh = c3(.6, .6, .6), ye = c3(.62, .38, .05), a = spots(w, .31, .9).toVar(); top.al.mulAssign(.92); paintLine(top, band(z, 1.93, .15), wh, w); paintLine(top, band(z, -1.825, .13).add(band(z, -2.08, .13)), ye, w); paintLine(top, band(z, -5.55, .15), wh, w);
-    const side = select(z.greaterThan(-1.7), float(2.95).sub(z), z.add(6.35)).toVar(), gut = smoothstep(.44, .425, side).toVar(), grate = step(abs(mod(wx, 20).sub(10)), .32).mul(step(abs(side.sub(.22)), .16)).toVar();
-    const stone = c3(.20, .195, .18).mul(a.g.mul(.5).add(.6)).mul(smoothstep(0, .25, side).mul(.55).add(.45)).mul(band(side, .22, .05).mul(.9).oneMinus()).mul(band(mod(wx, 3), 1.5, .012).mul(.6).oneMinus()).toVar(); stone.assign(mix(stone, mix(c3(.012, .012, .012), c3(.12, .115, .11), step(.45, fract(wx.mul(22)))), grate)); top.al.assign(mix(top.al, stone, gut)); top.g.assign(mix(top.g, .10, gut)); top.al.mulAssign(band(side, .435, .02).mul(.6).oneMinus());
+  G.add(solid(extrude([[-6.35, 0], [2.95, 0]], -X, X), mat(({ P, V, wx: wx0 }) => {
+    const z0 = P.z, side0 = select(z0.greaterThan(-1.7), float(2.95).sub(z0), z0.add(6.35)).toVar(), right = select(z0.greaterThan(-1.7), float(-1), float(1)), grateAt = (wx, side) => step(abs(mod(wx, 20).sub(10)), .32).mul(step(abs(side.sub(.22)), .16)), slots = wx => step(fract(wx.mul(22)), .45);      // right: side0 grows that way
+    const top = paved(vec2(wx0, z0), P, V, { lane: select(z0.greaterThan(-1.825), z0, z0.add(3.65)), much: smoothstep(.42, .44, side0), holes: { deep: o => { const side = side0.add(o.y.mul(right)).toVar(), grate = grateAt(wx0.add(o.x), side); return mix(step(abs(side.sub(.22)), .025), slots(wx0.add(o.x)), grate).mul(.035); }, most: .035 } }), { w, lane } = top, wx = w.x, z = w.y, wh = c3(.6, .6, .6), ye = c3(.62, .38, .05), a = spots(w, .31, .9).toVar(); top.al.mulAssign(.92); paintLine(top, band(z, 1.93, .15), wh, w); paintLine(top, band(z, -1.825, .13).add(band(z, -2.08, .13)), ye, w); paintLine(top, band(z, -5.55, .15), wh, w);
+    const side = select(z.greaterThan(-1.7), float(2.95).sub(z), z.add(6.35)).toVar(), gut = smoothstep(.44, .425, side).toVar(), grate = grateAt(wx, side).toVar();
+    const stone = c3(.20, .195, .18).mul(a.g.mul(.5).add(.6)).mul(smoothstep(0, .25, side).mul(.55).add(.45)).mul(band(side, .22, .05).mul(.9).oneMinus()).mul(band(mod(wx, 3), 1.5, .012).mul(.6).oneMinus()).toVar(); stone.assign(mix(stone, mix(c3(.12, .115, .11), c3(.012, .012, .012), slots(wx)), grate)); top.al.assign(mix(top.al, stone, gut)); top.g.assign(mix(top.g, .10, gut)); top.al.mulAssign(band(side, .435, .02).mul(.6).oneMinus());
     /* grime where nobody drives, and what cars have lost */
     top.al.mulAssign(smoothstep(1.3, .3, side).mul(a.b.mul(.5).add(.2)).mul(gut.oneMinus()).oneMinus()); const leak = smoothstep(.66, .80, spots(w, .17, .42, .6).g).mul(exp(sq(lane.mul(1.9)).negate())).toVar(); top.al.mulAssign(leak.mul(.45).oneMinus()); top.g.addAssign(leak.mul(.14));
-    const { normal, low } = relief(q => noise(q.mul(1.7)).r, w, P, ASPHALT), u = under(P).toVar(); return { color: top.al.mul(band(mod(wx, 12).sub(6), 0, .03).mul(.4).oneMinus()), normal, gloss: top.g.add(.12), open: u.x.mul(low.mul(-.35).add(1)), seen: u.y };
+    const { normal, open } = top.look(), u = under(P).toVar(); return { color: top.al.mul(exp(top.down.mul(-45))).mul(band(mod(wx, 12).sub(6), 0, .03).mul(.4).oneMinus()), normal, gloss: top.g.add(.12), open: u.x.mul(open), seen: u.y };
   })));
   /* the raised walks. On their face the marks of tyres and of what else has touched it */
   const kerb = mat(({ P, N, wx }) => {

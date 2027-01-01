@@ -1,6 +1,6 @@
 /* Expressway at the edge of a city. The light, by time of day and weather, comes from skies.js. */
 import * as T from '../../../three.js';
-import { If, abs, cameraPosition, clamp, cos, cross, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, select, sin, smoothstep, step, vec2, vec3 } from '../../../three.js';
+import { If, abs, cameraPosition, clamp, cos, cross, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, select, sin, smoothstep, step, vec2, vec3 } from '../../../three.js';
 import { beacons, towers } from '../city.js';
 import { dome } from '../dome.js';
 import { LOOP, NEAR, hash } from '../math.js';
@@ -8,13 +8,13 @@ import { band, chance } from '../nodes.js';
 import { back, board, both, plates, screens } from '../signs.js';
 import { AIR, outdoors } from '../skies.js';
 import { shadeAt } from '../kit/bridge.js';
-import { asphalt, leaves, noise, paintLine, spots, water } from '../kit/patterns.js';
+import { leaves, noise, paintLine, spots, water } from '../kit/patterns.js';
 import { every, many, near as nearby, solid } from '../kit/placing.js';
 import { boxG, extrude, join } from '../kit/shapes.js';
 import { U, beyond } from '../kit/state.js';
 import { skyAt } from '../render/lights/sky.js';
+import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
-import { ASPHALT, relief } from '../render/matter/relief.js';
 import { pool } from '../render/matter/wet.js';
 import { under } from '../render/shadows/ground.js';
 import { cell } from '../textures.js';
@@ -37,17 +37,19 @@ function build() {
   const G = new T.Group(), X = 1500;
   const zs = [420, 160, 90, 40, 26, 15, 9, 6.4, 5.6, 0, -10, -20, -26.2, -27, -32, -40, -46, -60, -110, -220, -420];
   const land = solid(extrude(zs.reverse().map(z => [z, up(z) - (z > 5.6 || z < -26.2 ? .04 : 0)]), -X, X), mat(({ P, N, V, wx }) => {
-    const z = P.z, w = vec2(wx, z).toVar(), road = step(-26.2, z).mul(step(z, 5.6)).toVar(), al = vec3(0).toVar(), g = float(0).toVar(), oc = vec2(1).toVar(), far = length(P.sub(cameraPosition)).toVar(), wet = float(0).toVar(), deep = float(0).toVar(), green = vec3(0).toVar();      // green: the sun shines through blades of grass
+    const z = P.z, w = vec2(wx, z).toVar(), z0 = z, w0 = w, wx0 = wx, road = step(-26.2, z).mul(step(z, 5.6)).toVar(), al = vec3(0).toVar(), g = float(0).toVar(), oc = vec2(1).toVar(), far = length(P.sub(cameraPosition)).toVar(), wet = float(0).toVar(), deep = float(0).toVar(), green = vec3(0).toVar();      // green: the sun shines through blades of grass
     If(road.greaterThan(.5), () => {
-      const ours = z.greaterThan(-10.2), from = select(ours, z.add(1.825), z.add(12.9 + 1.825)).toVar(), lz = mod(from, 3.65).sub(1.825).toVar(), top = asphalt(w, lz, floor(from.div(3.65)).add(select(ours, float(0), float(7)))), wh = c3(.62, .62, .62), ye = c3(.62, .38, .05), ds = clamp(float(2).sub(abs(mod(wx, 10).sub(5))).div(max(fwidth(wx), .01)).add(.5), 0, 1), line = (...at) => at.map(([c, b]) => band(z, c, b)).reduce((a, b) => a.add(b));
+      const ours = z0.greaterThan(-10.2), from = select(ours, z0.add(1.825), z0.add(12.9 + 1.825)).toVar(), side0 = select(z0.greaterThan(-10), float(5.6).sub(z0), z0.add(26.2)).toVar(), right = select(z0.greaterThan(-10), float(-1), float(1));      // right: side0 grows that way
+      const grateAt = (wx, side) => step(abs(mod(wx, 25).sub(12.5)), .45).mul(step(abs(side.sub(.27)), .19)), slots = wx => step(fract(wx.mul(16)), .45);
+      const top = paved(w0, P, V, { lane: mod(from, 3.65).sub(1.825), row: floor(from.div(3.65)).add(select(ours, float(0), float(7))), much: smoothstep(.54, .56, side0), holes: { deep: o => grateAt(wx0.add(o.x), side0.add(o.y.mul(right))).mul(slots(wx0.add(o.x))).mul(.035), most: .035 } }), { w, lane: lz } = top, wx = w.x, z = w.y, wh = c3(.62, .62, .62), ye = c3(.62, .38, .05), ds = clamp(float(2).sub(abs(mod(wx, 10).sub(5))).div(max(fwidth(wx), .01)).add(.5), 0, 1), line = (...at) => at.map(([c, b]) => band(z, c, b)).reduce((a, b) => a.add(b));
       paintLine(top, line([1.93, .16], [-22.0, .16]), wh, w); paintLine(top, line([-1.825, .13], [-5.475, .13], [-14.7, .13], [-18.35, .13]).mul(ds), wh, w); paintLine(top, line([-9.05, .16], [-12.75, .16]), ye, w); al.assign(top.al); g.assign(top.g);
       const seam = band(z, spots(vec2(wx, .5), .02, 1).g.mul(.02).add(2.12), .02).add(band(z, -5.62, .018)), jt = band(mod(wx, 100).sub(50), 0, .5), teeth = step(.5, fract(z.mul(5).add(step(0, mod(wx, 100).sub(50)).mul(.5)))); al.mulAssign(seam.mul(.55).add(jt.mul(teeth.mul(.35).add(.35))).oneMinus());
       /* grooves that wake whoever leaves the lane; the gutter, of concrete, with a grating every 25 m; grit and dust where nobody drives, and grass that creeps in from the side */
       const rib = sin(wx.mul(6.2832 * 3)).toVar(), groove = smoothstep(.19, .16, abs(z.sub(2.52))).add(smoothstep(.19, .16, abs(z.add(9.65)))).toVar(); al.mulAssign(groove.mul(smoothstep(-.1, .5, rib)).mul(smoothstep(60, 15, far)).mul(.24).oneMinus());
-      const side = select(z.greaterThan(-10), float(5.6).sub(z), z.add(26.2)).toVar(), gut = smoothstep(.56, .545, side).toVar(), a = spots(w, .3, .7).toVar(), stone = c3(.235, .228, .21).mul(a.g.mul(.5).add(.6)).mul(noise(w.mul(.9)).r.mul(.3).add(.75)).mul(band(mod(wx, 5), 2.5, .016).mul(.6).oneMinus()).toVar(), grate = step(abs(mod(wx, 25).sub(12.5)), .45).mul(step(abs(side.sub(.27)), .19)); stone.assign(mix(stone, mix(c3(.012, .012, .012), c3(.10, .098, .094), step(.45, fract(wx.mul(16)))), grate)); stone.mulAssign(smoothstep(.20, .0, side).mul(.4).oneMinus());
+      const side = select(z.greaterThan(-10), float(5.6).sub(z), z.add(26.2)).toVar(), gut = smoothstep(.56, .545, side).toVar(), a = spots(w, .3, .7).toVar(), stone = c3(.235, .228, .21).mul(a.g.mul(.5).add(.6)).mul(noise(w.mul(.9)).r.mul(.3).add(.75)).mul(band(mod(wx, 5), 2.5, .016).mul(.6).oneMinus()).toVar(), grate = grateAt(wx, side); stone.assign(mix(stone, mix(c3(.10, .098, .094), c3(.012, .012, .012), slots(wx)), grate)); stone.mulAssign(smoothstep(.20, .0, side).mul(.4).oneMinus());
       al.assign(mix(al, stone, gut)); g.assign(mix(g, .06, gut)); al.mulAssign(band(side, .55, .025).mul(.6).oneMinus());
       const du = smoothstep(2.2, 5.2, z).add(smoothstep(-22.2, -25.5, z)).toVar(), grit = noise(w.mul(.71)).r; al.assign(mix(al, c3(.13, .115, .09).mul(noise(w.mul(.5)).g.mul(.6).add(.6)), du.mul(.40).add(du.mul(smoothstep(.45, .8, grit)).mul(.25)))); al.assign(mix(al, c3(.075, .085, .03).mul(grit.mul(.6).add(.6)), smoothstep(.02, -.03, side.sub(a.b.sub(.42).mul(.55)))));
-      const { normal, low } = relief(q => noise(q.mul(1.7)).r, w, P, ASPHALT); N.assign(normalize(normal.add(vec3(cos(wx.mul(6.2832 * 3)).mul(groove).mul(smoothstep(30, 8, far)).mul(.16), 0, 0)))); oc.assign(under(P)); oc.x.mulAssign(low.mul(-.35).add(1));
+      al.mulAssign(exp(top.down.mul(-45))); const { normal, open } = top.look(); N.assign(normalize(normal.add(vec3(cos(wx.mul(6.2832 * 3)).mul(groove).mul(smoothstep(30, 8, far)).mul(.16), 0, 0)))); oc.assign(under(P)); oc.x.mulAssign(open);
       If(U.wet.greaterThan(0), () => { const dry = shadeAt(wx).mul(.7).add(.3); deep.assign(water(w, lz).mul(dry)); al.mulAssign(mix(1, mix(.62, .42, deep), dry)); g.mulAssign(.5); wet.assign(dry); });
     }).Else(() => {
       /* grass in three sizes: meadows, tufts, blades; earth where it is thin, and gravel beside the road */

@@ -38,12 +38,13 @@ const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = U.lampA,
 export const nearest = P => floor(P.x.add(U.uS).sub(U.lampX).div(EVERY).add(0.5)).toVar();
 export const toLamp = (P, k, r) => vec3(k.mul(EVERY).add(U.lampX).sub(U.uS).sub(P.x), HIGH.sub(P.y), U.lampO.add(SIDE.mul(r)).sub(P.z)).toVar();
 
-/* how bright one lamp makes a surface that faces N. D: the way to it, which is one metre long after this. lampS: how much it also shines to the side */
+/* how bright one lamp makes a surface that faces N. D: the way to it, which is one metre long after this. lampS: how much it also shines to the side. Nothing goes up from a street lamp: a bridge that hangs above it is lit by the road alone */
 const from = (D, N) => {
   const d2 = dot(D, D).add(0.7).toVar();
   D.mulAssign(inverseSqrt(d2));
   return max(0, dot(D, N))
     .mul(mix(max(0, D.y), 1, U.lampS))
+    .mul(mix(1, smoothstep(-0.05, 0.25, D.y), U.sky))
     .div(d2);
 };
 /* all lamps that matter at P: the nearest one of each row, the one before and the one after it */
@@ -185,9 +186,51 @@ const glint = Fn(
     for (const i of [-1, 0, 1]) along.addAssign(between(px.add(EVERY.mul(i)), half, wide.x));
     along.assign(mix(along, LONG.div(EVERY), smoothstep(EVERY.mul(0.4), EVERY.mul(1.2), wide.x)));
     const across = between(z.sub(SIDE), 0.15, wide.y).add(between(z.add(SIDE), 0.15, wide.y));
-    return along.mul(across).mul(smoothstep(0, 0.05, R.y));
+    return along.mul(across).mul(smoothstep(0, 0.05, R.y)).mul(smoothstep(0, 0.4, HIGH.sub(P.y))); // from above the lamps nothing is seen of them
   },
   { P: 'vec3', N: 'vec3', V: 'vec3', rough: 'float', return: 'float' }
+);
+
+/* The same in water that lies level, below street lamps that stand far apart. There every lamp is a streak that is drawn out towards whoever looks; taken as a line of light, as above, they would run together along the road.
+   So the lamps are taken one by one: in each row those from NEARER before to FURTHER behind the spot on it that a mirror would show at P; the first and the last of them fade in. One row counts twice where both are the same.  Each gives what a surface with that roughness shows of a small lamp (GGX, the height-correlated form), without what the water itself lets pass */
+const NEARER = 3,
+  FURTHER = 3,
+  OF_ROW = NEARER + FURTHER;
+const streaks = Fn(
+  ([P, V, rough]) => {
+    const nv = max(V.y, 0.02).toVar(),
+      t = max(0, HIGH.sub(P.y)).div(nv),
+      at = P.x.sub(V.x.mul(t)).add(U.uS).sub(U.lampX).div(EVERY).toVar(),
+      on = select(V.x.lessThan(0), float(1), float(-1)).toVar(),
+      first = floor(at.mul(on)).sub(NEARER - 1).toVar(),
+      a2 = sq(sq(rough)).toVar(),
+      two = step(0.05, SIDE).toVar(),
+      e = float(0).toVar();
+    Loop(two.add(1).mul(OF_ROW).toInt(), ({ i }) => {
+      const k = first.add(mod(float(i), OF_ROW)).toVar(),
+        D = toLamp(P, k.mul(on), step(OF_ROW, float(i)).mul(2).sub(1)),
+        d2 = dot(D, D).toVar(),
+        off = k.sub(at.mul(on)).toVar();
+      D.mulAssign(inverseSqrt(d2));
+      const nl = max(D.y, 0).toVar(),
+        h = normalize(D.add(V)).y.toVar(),
+        d = h.mul(h).mul(a2.sub(1)).add(1).toVar(),
+        g = nl.mul(sqrt(nv.mul(nv).mul(a2.oneMinus()).add(a2))).add(nv.mul(sqrt(nl.mul(nl).mul(a2.oneMinus()).add(a2))));
+      e.addAssign(
+        a2
+          .div(d.mul(d))
+          .mul(0.5)
+          .div(g)
+          .mul(nl)
+          .mul(nl)
+          .div(d2)
+          .mul(smoothstep(-NEARER, 1.2 - NEARER, off))
+          .mul(smoothstep(FURTHER, FURTHER - 1.2, off))
+      );
+    });
+    return e.mul(two.oneMinus().add(1)).mul(U.lampE);
+  },
+  { P: 'vec3', V: 'vec3', rough: 'float', return: 'float' }
 );
 
 export const rows = lamp('Rows', s => {
@@ -197,13 +240,8 @@ export const rows = lamp('Rows', s => {
     s.diffuse(U.lampC.mul(e.x).mul(s.seen));
     /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */
     const [top, ...below] = [...s.mirrors].reverse(),
-      add = m => () =>
-        m.add(
-          U.lampC
-            .mul(min(glint(P, m.N, V, m.rough).mul(U.lampL), U.lampM))
-            .mul(e.y)
-            .mul(s.seen)
-        );
+      seenIn = m => (m.level ? select(U.sky.greaterThan(0), streaks(P, V, m.rough), glint(P, m.N, V, m.rough).mul(U.lampL)) : glint(P, m.N, V, m.rough).mul(U.lampL)),
+      add = m => () => m.add(U.lampC.mul(min(seenIn(m), U.lampM)).mul(e.y).mul(s.seen));
     const some = Q.glint.greaterThan(0),
       more = Q.glint.greaterThan(1);
     If(top.when ? some.and(top.when) : some, add(top));

@@ -14,6 +14,7 @@ export const U = {
   uTime: shared(0),
   /* the pictures in textures.js */
   nz: pic(),
+  stone: pic(),
   tree: pic(),
   sign: pic(),
   /* the sun and the sky. at first the light on things: sun, whether there is a sky (1) or a roof (0), sky, horizon, ground; then what the sky itself looks like, from low to high, and its glow around the sun */

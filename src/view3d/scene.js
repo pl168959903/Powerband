@@ -16,10 +16,9 @@ import { U } from './kit/state.js';
 import { RING, far } from './math.js';
 import { own, shared } from './nodes.js';
 import { PLACES } from './places/index.js';
-import { rain } from './rain.js';
-import { Frames, Q, lighting, picture, quality } from './render/index.js';
+import { Frames, Q, RAIN, drops, lighting, picture, quality } from './render/index.js';
 import { S as SEEN, screen } from './screen.js';
-import { noiseTex, signTex, treeTex } from './textures.js';
+import { noiseTex, signTex, stoneTex, treeTex } from './textures.js';
 import { turnover } from './turnover.js';
 
 /* what is beyond everything: the end of a tunnel */
@@ -31,9 +30,9 @@ export async function create(cv, shots, o = {}) {
   let R; try { R = new T.WebGPURenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', forceWebGL: !!o.webgl }); await R.init(); } catch (e) { return null; } const gpu = R.backend.isWebGPUBackend === true; if (!gpu && !R.getContext().getExtension('EXT_color_buffer_float')) { R.dispose(); return null; }
   R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping;
   const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), way = arrival(gpu), over = turnover(gpu), seen = screen(R), early = ahead(R), shine = lighting(R, alone), photo = picture(R), grade = quality();
-  U.nz.value = noiseTex(); U.tree.value = treeTex(); U.sign.value = signTex();
+  U.nz.value = noiseTex(); U.stone.value = stoneTex(); U.tree.value = treeTex(); U.sign.value = signTex();
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
-  const built = {}, wetness = rain();
+  const built = {}, raining = drops(RAIN);
   let here = null, air = null, V = null, next = null, sheet = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, dead = false, lit0 = 0;
   const fire = flames(S), springs = chassis(), eye = camera(cam, shots), { C } = eye; let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
   R.onDeviceLost = () => { dead = true; };
@@ -113,7 +112,10 @@ export async function create(cv, shots, o = {}) {
     let rain = null;
     if (air.wet && (!o.calm || o.still)) {
       const wet = on.other('rain');
-      wetness.draw(R, wet, A, cam, V, o, o.still ? 3 : hand, C.use.rig === 'road');
+      raining.draw(R, wet, A, {
+        cam, time: o.still ? 3 : hand, speed: o.v, rides: C.use.rig !== 'road', all: o.all,
+        vehicle: { long: m.L / 2, high: V.top, wide: V.half, axles: m.ax, track: m.bike ? 0 : m.z?.[1] || V.half * .82, tyre: m.R[0] || .33 }
+      });
       rain = wet.texture;
     }
     photo.finish(on, to, {

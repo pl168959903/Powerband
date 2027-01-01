@@ -10,7 +10,7 @@ const NO_LAMPS = { color: [1, 0.96, 0.88], high: 2.6, side: 1.9, every: 5, long:
   NO_MIST = [0, 1, 0],
   BLACK = [0, 0, 0];
 /* LAMP: how strong a lamp under a roof is.  WIDE: how wide lamps are, metres.  DAZZLE: no brighter than that in a mirror: a true one would burn out the picture.
-   SPILL: how much of its light a lamp also throws to the side, under a roof and on a street: where it is seen from there it shines, too.  BACK: under a roof the walls throw light back: how much of the lamps comes from the sides and from above */
+   SPILL: how much of its light a lamp also throws to the side, under a roof and on a street, if the place does not say so itself (spill): where it is seen from there it shines, too.  BACK: under a roof the walls throw light back: how much of the lamps comes from the sides and from above */
 const LAMP = 17,
   WIDE = 0.3,
   DAZZLE = 26,
@@ -41,7 +41,7 @@ export function lightTable(p, airy) {
   U.lampO.value = l.middle;
   set(U.lampC, l.color);
   U.lampE.value = strong;
-  U.lampS.value = SPILL[l.street ? 1 : 0];
+  U.lampS.value = l.spill ?? SPILL[l.street ? 1 : 0];
   U.lampL.value = (strong * Math.PI) / (l.long * WIDE);
   U.lampM.value = strong ? DAZZLE * Math.min(1, l.street ? 1 : l.share) : 0;
   U.street.value = l.street;

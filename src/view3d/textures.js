@@ -10,6 +10,20 @@ export function noiseTex() {
   for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) { let a = 0, b = 0, w = .5, t = 0; for (let i = 0; i < 5; i++) { a += w * A[i](x, y); b += w * B[i](x, y); t += w; w *= .55; } const h = hash(x * 3.1 + y * 517.3); d[o] = 255 * clamp(h * h * .75 + .35 * C[2](x, y), 0, 1); d[o + 1] = 255 * clamp((a / t - .5) * 1.9 + .5, 0, 1); d[o + 2] = 255 * clamp((b / t - .5) * 1.9 + .5, 0, 1); d[o + 3] = 255 * clamp((C[0](x, y) * .6 + C[1](x, y) * .4 - .55) * 5, 0, 1); }
   const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
+/* The stones in asphalt, seen from above, STONES metres to each side: of many sizes, close together, worn flat on top, with tar between them; some have come out.  r: how high, g: how light (.425 in the mean, as the first figure of the noise), b, a: how steeply it goes up along x and y, .5: not at all */
+export const STONES = .8;
+export function stoneTex() {
+  const n = 512, cells = 88, q = n / cells, H = new Float32Array(n * n), L = new Float32Array(n * n), m = cells * cells, X = new Float32Array(m), Y = new Float32Array(m), W = new Float32Array(m), A = new Float32Array(m), C = new Float32Array(m), at = k => (k + cells) % cells;
+  for (let i = 0; i < m; i++) { const r = k => hash(i * .731 + k * 37.7); X[i] = (i % cells + .5 + .8 * (r(1) - .5)) * q; Y[i] = ((i / cells | 0) + .5 + .8 * (r(2) - .5)) * q; W[i] = (r(3) ** 2 * .9) * q * q * .5; A[i] = r(4) < .12 ? .15 + .2 * r(5) : .68 + .32 * r(5); C[i] = .16 + .60 * r(6) ** 1.6 + (r(7) > .93 ? .35 : 0); }
+  let sum = 0;
+  for (let y = 0, o = 0; y < n; y++) { const j = y / q | 0; for (let x = 0; x < n; x++, o++) {
+    const i = x / q | 0; let a = 1e9, b = 1e9, c = 0;
+    for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const k = at(j + v) * cells + at(i + u); let dx = Math.abs(X[k] - x - .5), dy = Math.abs(Y[k] - y - .5); if (dx > n / 2) dx = n - dx; if (dy > n / 2) dy = n - dy; const d = dx * dx + dy * dy - W[k]; if (d < a) { b = a; a = d; c = k; } else if (d < b) b = d; }
+    const e = Math.min(1, (b - a) / (q * q * .55)), up = 1 - (1 - e) ** 2.4, h = hash(x * 3.1 + y * 517.3); H[o] = clamp(A[c] * up + .10 * (h - .5) * (1.1 - up), 0, 1); sum += L[o] = mix(.13, C[c], Math.min(1, e * 2.2)) * (.86 + .28 * h);
+  } }
+  const d = new Uint8Array(n * n * 4), k = .425 / (sum / n / n); for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o++) { const l = (x + n - 1) % n + y * n, r = (x + 1) % n + y * n, u = x + (y + n - 1) % n * n, v = x + (y + 1) % n * n; d.set([255 * H[o], 255 * clamp(L[o] * k, 0, 1), 255 * clamp(.5 + (H[r] - H[l]) * .5, 0, 1), 255 * clamp(.5 + (H[v] - H[u]) * .5, 0, 1)], o * 4); }
+  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
 /* TREES pictures side by side: four broad-leaved trees, painted leaf by leaf from the shade outwards, a slender one, and a tuft of grass */
 export const TREES = 6;
 export function treeTex() {

@@ -7,6 +7,7 @@
      bounce/      what the ground, the walls and all else throw back onto each other
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
+     moving/      small things that fall and fly: rain, splashes, spray
      picture/     what the camera and the film make of the finished scene
      quality.js   how much of all this the device is given to do
    None of these files knows a certain place or vehicle. */
@@ -22,6 +23,8 @@ import { vehicleShadows } from './shadows/vehicle.js';
 import { worldShadows } from './shadows/world.js';
 import { lightTable } from './table.js';
 
+export { drops } from './moving/drops.js';
+export { RAIN } from './moving/rain.js';
 export { Frames, picture } from './picture/index.js';
 export { Q, quality } from './quality.js';
 

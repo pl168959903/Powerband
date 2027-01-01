@@ -1,0 +1,168 @@
+/* Small things that fly, fall or float, thousands of them: drops of rain, splashes, spray. What there is of them stands in a table, one entry for each kind (rain.js); this file moves, lights and draws them, and knows none of them.
+   Each is a small sheet with four corners. Where it is follows from the time and from a few random figures of its own; nothing is kept from one picture to the next, and nothing is worked out on the processor.
+   They are drawn by themselves, onto a picture of their own that is laid over the finished scene (picture/index.js): the smoothing of edges (screen.js) puts several pictures together and would wipe out things that small and fast.
+
+   An entry of the table:
+     count        how many, on the best level (Q.drops)
+     much(shot)   how much of it there is now, 0 .. 1: with 0 nothing is drawn. Read in put() as `much`
+     put(f)       where one is: { at, clip, cover, keep }.  f: what is given to it, see FLY below.  at: its place in the world, metres from the vehicle, there the light is taken.  clip: where this corner of it comes to lie in the picture, from streak(), flat(), upright() or along().  cover: how much it hides and shines, 0: it is not drawn.  keep: up to four figures for look()
+     look(f)      how much of it is at a point of the sheet, 0 .. 1.  f: { corner, keep }, corner: -1 .. 1, or 0 .. 1 along a streak
+     light, hides how bright it is, in parts of the light that falls on it, and how much of what is behind it that takes away
+     soft         metres over which it fades where it meets something solid. 0: it is cut off there */
+import * as T from '../../../../three.js';
+import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, float, length, max, mix, min, positionGeometry, screenUV, select, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../../../three.js';
+import { U } from '../../kit/state.js';
+import { hash } from '../../math.js';
+import { shared } from '../../nodes.js';
+import { inAir } from '../air/lit.js';
+import { Q } from '../quality.js';
+import { underSky } from '../shadows/world.js';
+
+/* After AGAIN seconds all of it comes again, so that the clock never gets large.  OPEN: how long the shutter is open, seconds.  LEAST: fainter than that is nothing */
+export const AGAIN = 40;
+const OPEN = 1 / 60,
+  LEAST = 0.002,
+  NOWHERE = vec4(0, 0, 2, 1);
+
+const project = p => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(p, 1))),
+  corner = positionGeometry.xy,
+  px = shared(new T.Vector2()); // two points of the picture, in parts of its width and height
+/* The four shapes.
+   streak: as long as it moves while the shutter is open: from p by go, seen from the camera, wide metres across. Thinner than a point of the picture it is drawn as wide as one, and fainter: thin says by how much.  near: how far in front of the camera its nearer end is */
+export function streak(p, go, wide) {
+  const a = project(p).toVar(),
+    b = project(p.add(go)).toVar(),
+    near = min(a.w, b.w).toVar(),
+    flat = vec2(px.y.div(px.x), 1),
+    d = b.xy.div(b.w).sub(a.xy.div(a.w)).mul(flat).toVar(),
+    n = vec2(d.y.negate(), d.x)
+      .div(max(length(d), 1e-6))
+      .div(flat)
+      .toVar(),
+    real = float(wide).mul(cameraProjectionMatrix.element(1).y).div(max(near, 0.1)).toVar(),
+    w = max(real, px.y.mul(1.1)).toVar(),
+    c = mix(a, b, corner.y.mul(0.5).add(0.5)).toVar();
+  return { clip: select(near.lessThan(0.3), NOWHERE, vec4(c.xy.add(n.mul(corner.x).mul(w).mul(c.w)), c.zw)), near, thin: real.div(w) };
+}
+/* flat on the road, r metres to each side */
+export const flat = (p, r) => project(p.add(vec3(corner.x.mul(r), 0, corner.y.mul(r))));
+/* facing the camera, wide and high metres to each side */
+export const upright = (p, wide, high) => {
+  const v = cameraViewMatrix.mul(vec4(p, 1)).toVar();
+  return cameraProjectionMatrix.mul(vec4(v.xy.add(corner.mul(vec2(wide, high))), v.zw));
+};
+/* facing the camera, r metres to each side, and drawn out along the road by so much more where that is seen from the side */
+export const along = (p, r, more) => {
+  const v = cameraViewMatrix.mul(vec4(p, 1)).toVar(),
+    go = cameraViewMatrix.mul(vec4(1, 0, 0, 0)).xy.toVar(),
+    l = length(go).toVar(),
+    e = go.div(max(l, 1e-3)).toVar();
+  return cameraProjectionMatrix.mul(vec4(v.xy.add(e.mul(corner.x.mul(r).mul(l.mul(more).add(1)))).add(vec2(e.y.negate(), e.x).mul(corner.y.mul(r))), v.zw));
+};
+
+const BLEND = {
+  transparent: true,
+  depthTest: false,
+  depthWrite: false,
+  side: T.DoubleSide,
+  blending: T.CustomBlending,
+  blendEquation: T.AddEquation,
+  blendSrc: T.OneFactor,
+  blendDst: T.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: T.OneFactor,
+  blendDstAlpha: T.OneMinusSrcAlphaFactor
+};
+function sheets(n) {
+  const g = new T.InstancedBufferGeometry(),
+    a = new Float32Array(n * 4);
+  for (let i = 0; i < n * 4; i++) a[i] = hash(i * 1.17 + n);
+  g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
+  g.setIndex([0, 1, 2, 2, 1, 3]);
+  g.setAttribute('seed', new T.InstancedBufferAttribute(a, 4));
+  g.instanceCount = n;
+  return g;
+}
+
+export function drops(table) {
+  const S = new T.Scene(),
+    Z = texture(new T.DepthTexture(1, 1)),
+    range = shared(new T.Vector2(0.06, 3000)),
+    far = range.x.mul(range.y).div(range.y.sub(range.y.sub(range.x).mul(Z.sample(screenUV).r))); // how far away what stands there is
+  /* FLY: what put() gets.  seed: four random figures between 0 and 1.  clock: seconds.  past: metres a second at which the road goes by, seen from the camera: 0 where the camera stands beside it.  ahead: a point some metres in front of the camera.  open: seconds that the shutter is open.
+     axles: where the front and the rear one are, half the track, and the radius of a tyre.  outside(p): 1 but inside the vehicle and under it.  rained(p): 1 but where something hangs over the road */
+  const clock = shared(0),
+    past = shared(0),
+    ahead = shared(new T.Vector3()),
+    axles = shared(new T.Vector4()),
+    size = shared(new T.Vector3());
+  const FLY = {
+    seed: attribute('seed', 'vec4'),
+    clock,
+    past,
+    ahead,
+    axles,
+    open: OPEN,
+    outside: p =>
+      step(p.x.abs(), size.x)
+        .mul(step(p.z.abs(), size.z))
+        .mul(step(p.y, size.y))
+        .oneMinus(),
+    rained: underSky
+  };
+  const kinds = table.map(row => {
+    const much = shared(0),
+      cover = varying(float(0)),
+      light = varying(vec3(0)),
+      deep = varying(float(1)),
+      keep = varying(vec4(0)),
+      m = new T.NodeMaterial();
+    Object.assign(m, BLEND);
+    m.vertexNode = Fn(() => {
+      const o = row.put({ ...FLY, much }),
+        clip = vec4(o.clip).toVar();
+      cover.assign(o.cover);
+      keep.assign(o.keep ?? vec4(0));
+      deep.assign(o.near ?? clip.w);
+      light.assign(inAir(vec3(o.at)).mul(row.light));
+      return select(cover.lessThan(LEAST).or(clip.w.lessThan(0.3)), NOWHERE, clip);
+    })();
+    m.fragmentNode = Fn(() => {
+      const gap = far.sub(deep),
+        k = float(row.look({ corner: varying(corner), keep }))
+          .mul(cover)
+          .mul(row.soft ? smoothstep(0, row.soft, gap) : step(-0.05, gap))
+          .toVar();
+      return vec4(light.mul(k), k.mul(row.hides));
+    })();
+    const mesh = new T.Mesh(sheets(row.count), m);
+    mesh.frustumCulled = false;
+    S.add(mesh);
+    return { row, much, mesh };
+  });
+  return {
+    /* Onto the picture `to`, as large as the scene A (with what it knows of distances).
+       shot: cam; time in seconds; speed of the vehicle, metres a second; rides: the camera goes along with it.  vehicle: { long, high, wide } from its middle, axles: [front, rear], track: half of it, tyre: radius.  all: also what there is none of now, to make everything ready */
+    draw(R, to, A, { cam, time, speed, rides, vehicle: v, all }) {
+      const f = cam.matrixWorld.elements,
+        { x, y, z } = cam.position,
+        level = Math.hypot(f[8], f[10]) || 1;
+      clock.value = time % AGAIN;
+      past.value = rides ? speed : 0;
+      ahead.value.set(x - (f[8] / level) * 7, y, z - (f[10] / level) * 5);
+      Z.value = A.depthTexture;
+      range.value.set(cam.near, cam.far);
+      px.value.set(2 / A.width, 2 / A.height);
+      size.value.set(v.long, v.high, v.wide);
+      axles.value.set(...v.axles, v.track, v.tyre);
+      for (const { row, much, mesh } of kinds) {
+        much.value = row.much({ speed, rides });
+        mesh.visible = !!all || much.value > 0;
+        mesh.geometry.instanceCount = Math.ceil(row.count * Q.drops.value);
+      }
+      R.setRenderTarget(to);
+      R.setClearColor(0, 0);
+      R.clear();
+      R.render(S, cam);
+    }
+  };
+}

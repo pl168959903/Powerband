@@ -29,5 +29,5 @@ export const fromVehicle = P => {
   });
   return o;
 };
-/* what a drop catches of all that (rain.js) */
+/* what a drop catches of all that (moving/drops.js) */
 export const inAir = Fn(([P]) => around().add(fromRows(P)).add(fromVehicle(P).mul(0.8)), { P: 'vec3', return: 'vec3' });

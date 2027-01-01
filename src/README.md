@@ -81,16 +81,16 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `sun` 或 `lamps` | 露天的寫 `sun`（路燈另外加 `lamps`），屋頂下的只寫 `lamps`。這兩種的著色器不同，同一個場景不能換來換去 |
 | `sun` | `at` 方向；`light` 陽光；`sky`、`horizon`、`ground` 環境光；`above` 天空由低到高三色；`glow` 太陽旁的光暈兩色；`bridge` 天橋影子的位置 `[公尺, …]`（沒有就不寫） |
 | `cloud`、`clouds` | 雲：`[雜訊從多少開始有雲, 到多少最厚, 蓋住多少天空, 陰天的斑駁]`；背光和向光的兩個顏色 |
-| `lamps` | `color`、`high` 高度、`side` 離中線多遠、`every` 間隔、`long` 燈長、`middle` 中線偏移、`share` 亮度。車和場景讀同一份。路燈另有 `street` 強度（0 是沒開）、`first` 第一盞在哪裡；交給 `outdoors` 的不寫 `street`，寫 `strong`：比公路的亮幾倍（燈比較低的要小一點） |
+| `lamps` | `color`、`high` 高度、`side` 離中線多遠、`every` 間隔、`long` 燈長、`middle` 中線偏移、`share` 亮度。車和場景讀同一份。路燈另有 `street` 強度（0 是沒開）、`first` 第一盞在哪裡；交給 `outdoors` 的不寫 `street`，寫 `strong`：比公路的亮幾倍（燈比較低的要小一點）。`spill` 可以不寫：有多少光往旁邊漏，路旁的牆很近時要小（高架 0.12） |
 | `dark`、`beam` | `true`：車燈要開；頭燈照在路上多亮 |
 | `wet`、`hot`、`town` | 路面多濕（有水就會下雨）、有沒有熱氣、遠處城鎮的燈光，都是 0 到 1。濕的時候不能有熱氣 |
 | `fog`、`haze` | 霧的濃度、室內霧的顏色 |
-| `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧（只有 `shared` 的場景）。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有 |
+| `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧（只有 `shared` 的場景）。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有。露天的由 `skies.js` 給，`outdoors` 的 `misty` 是要幾成（高架 0.3：城市上空比田裡少） |
 | `back`、`exposure` | 背景色、曝光 |
 | `mirror` | `true`：地板映出車子。地板的材質用 `inPaint` 讀倒影（`view3d/render/mirrors/road.js`） |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
 | `shared` | `true`：用共用的光影（`view3d/render/`）。新場景一定要寫；沒寫的是還沒搬過來的舊場景 |
-| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`asphalt` 瀝青、`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，寫法見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`。長度見下面「場景有多長」 |
+| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`。長度見下面「場景有多長」 |
 
 顏色都是線性的 `[紅, 綠, 藍]`，可以大於 1。
 
@@ -170,13 +170,12 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 |---|---|
 | `three.js`（最上層） | 從 three.js 打包出來的，只有用到的名稱。**新用到一個名稱時要重做**：先 `npm install three@0.188 esbuild` 到任一個資料夾，再執行 `node dev/three.mjs <那個資料夾>`。漏了的話 `dev/files.mjs` 會說 |
 | `nodes.js` | 共用的小工具：`shared`（整張畫面一個值）、`own`（每個物件一個值）、`drawn`（程式自己畫的圖）、`sheet`（蓋滿畫面的一步） |
-| `render/` | **共用的光影：燈、影子、材質、車內光、空氣（霧、薄霧、光束）、畫面處理（景深、動態模糊、光暈、熱浪、色調映射）、畫質總表。** 不認識任何場景和車，說明和「怎麼加燈、材質」在 `render/README.md` |
+| `render/` | **共用的光影：燈、影子、材質、車內光、空氣（霧、薄霧、光束）、粒子（雨、水花、輪胎水霧）、畫面處理（景深、動態模糊、光暈、熱浪、色調映射）、畫質總表。** 不認識任何場景和車，說明和「怎麼加燈、材質」在 `render/README.md` |
 | `kit/` | 做場景的積木：形狀、怎麼沿路排、花紋、所有場景共用的數字 `U`（`state.js`） |
-| `surface.js` | 舊的光線，只給還沒搬的四個場景（車庫、高架、跨海大橋、賽車場）用 |
+| `surface.js` | 舊的光線，只給還沒搬的三個場景（車庫、跨海大橋、賽車場）用 |
 | `skies.js` | 露天的光線：時間和天氣的設定，和九種組合各自的數字 |
 | `chassis.js` | 車怎麼站在避震器上：加減速時重量在前後輪之間移動，前後各自壓縮、伸長；兩輪車拉到極限時前輪離地。`veh.js` 的 `ride` 把算出來的量變成車身、輪子、前叉下段、搖臂的位置 |
 | `rider.js` | 所有兩輪車共用的騎手，見「騎手」 |
-| `rain.js` | 雨絲、路上的水花、輪胎帶起的水霧 |
 | `city.js` | 樓房：`fronts` 路邊的（窗戶裡有房間）、`balconies` 陽台、`neons` 沒有字的燈箱、`towers` 遠一點的大樓、`beacons` 屋頂的紅燈、`mast` 鐵塔、`skyline` 遠方的天際線 |
 | `dome.js` | 天空、雲和地平線上的東西（山或一整圈城市） |
 | `circuit.js` | 賽道旁的東西：看台的階梯 `steps`、觀眾（`rows` 一排排坐著的、`folks` 單獨站著的）、看板和螢幕（自己的一張圖，`SAY`）、鐵絲網 `wire`、旗子、維修大樓 `pits`。光線用場景交給它的 `shine` 算 |

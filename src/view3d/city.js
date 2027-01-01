@@ -59,7 +59,7 @@ export function fronts(list, { street = 0, more = none, ...o } = {}) {
     const much = mix(.46, .55, office).add(r.sub(.5).mul(.2)), on = mix(step(luck, much), much, smoothstep(.6, 1.3, blur)), tint = mix(mix(c3(1, .66, .34), c3(1, .86, .66), step(.6, other)), mix(c3(.78, .90, 1), c3(1, .90, .74), step(.55, other)), office), lights = tint.mul(room).mul(on).mul(evening()).mul(1.25);
     const fr = pow(max(0, dot(N, V)).oneMinus(), 4), sky = skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(.08), V.z.negate()).add(N.mul(1.2)))).mul(fr.mul(.55).add(.16)).mul(low), day = room.mul(U.skyC).mul(.05), frame = max(smoothstep(.07, .05, rim), step(.5, kind).mul(band(px, bay.mul(.5), .05))).mul(smoothstep(.10, .03, soft)), under = smoothstep(0, .22, head.sub(py)).mul(.55).add(.45), solid = mix(1, frame.mul(under).mul(.7), pane).toVar();      // solid: how much of it is wall, or the frame of a window
     return { color: wall.mul(solid), gloss: .06, open: low.mul(mix(1, .55, deep)), glow: more(wall, N, P).mul(solid).add(sky.add(lights.mul(fr.oneMinus())).add(day).add(.003).mul(frame.oneMinus()).mul(under).mul(pane)) };
-  }, { inst: 1 }), list, o);
+  }, { inst: 1, casts: 1 }), list, o);
 }
 /* the balconies of the flats among them, on the side of the road, between the heights from and to: a slab, and in front of it a wall of the same stone, of ribbed metal or of frosted glass */
 const SHELF = extrude([[0, 0], [1.05, 0], [1.05, 1.08], [1.16, 1.08], [1.16, -.17], [0, -.17]], 0, 1).translate(-.5, 0, 0), SIDE = [-1, 1].map(s => new T.PlaneGeometry(1.16, 1.25).rotateY(s * Math.PI / 2).translate(s * .5, .455, .58));
@@ -67,7 +67,7 @@ export const balconies = (list, { from, to, more = none }) => many(join([SHELF, 
   const k = floor(k0.add(.5)).toVar(), r = fract(k.mul(.381)).toVar(), front = step(.5, abs(N.z)).toVar(), x = uv.x.mul(size.x).toVar(), g = noise(vec2(x.mul(.31).add(k.mul(.7)), P.y.mul(.21))).toVar(), what = fract(k.mul(.729)).toVar(), stone = by(floor(r.mul(5.99)), STONE.map(q => vec3(...q))), al = mix(mix(stone.mul(.8).add(.05), c3(.34, .33, .30), step(.35, what)), c3(.30, .37, .36), step(.7, what)).mul(g.g.mul(.35).add(.76)).toVar();
   const bar = step(.35, what).mul(step(what, .7)).mul(front), post = abs(mod(x, 1.1).sub(.55)).toVar(); al.mulAssign(step(.45, fract(x.mul(9))).mul(smoothstep(.10, .03, fwidth(x))).mul(.45).mul(bar).oneMinus()); al.mulAssign(smoothstep(.03, .02, post).mul(front).mul(.45).oneMinus()); al.mulAssign(smoothstep(.55, .9, g.b).mul(.35).oneMinus());
   return { color: al, gloss: step(.7, what).mul(front).mul(.5).add(.05), open: mix(.6, .9, front), glow: more(al, N, P) };
-}, { inst: 1 }), list.filter(q => q[7] % 4 === 2).flatMap(([x, y, z, , a, h, b, k]) => Array.from({ length: storeys(h, k)[0] - 1 }, (_, i) => y + (i + 1) * FLOOR[2]).filter(v => v > from && v < to).map(v => [x, v, z - Math.sign(z) * b / 2, z > 0 ? Math.PI : 0, a - .5, 1, 1, k])));
+}, { inst: 1, casts: 1 }), list.filter(q => q[7] % 4 === 2).flatMap(([x, y, z, , a, h, b, k]) => Array.from({ length: storeys(h, k)[0] - 1 }, (_, i) => y + (i + 1) * FLOOR[2]).filter(v => v > from && v < to).map(v => [x, v, z - Math.sign(z) * b / 2, z > 0 ? Math.PI : 0, a - .5, 1, 1, k])));
 
 /* Signs of light: no words, only colours and simple shapes, one below the other or side by side.  list: [x, y, z, turn, sx, sy, sz, number]; the wide sides are the ones that show them */
 const HUES = [[.95, .10, .07], [.05, .32, .95], [.98, .62, .06], [.05, .72, .38], [.92, .90, .84], [.85, .08, .42], [.04, .62, .78], [.98, .36, .05]];
@@ -77,7 +77,7 @@ export const neons = list => many(boxG(1, 1, 1, 0, .5, 0), mat(({ N, k: k0, uv }
   const shape = by(floor(s.mul(6.99)), [on(l.sub(.27)), on(abs(l.sub(.25)).sub(.06)), on(abs(fract(f.x.add(f.y).mul(3)).sub(.5)).sub(.22)).mul(on(box.sub(.33))), on(max(abs(f.x).mul(1.6).add(f.y.mul(.9)), f.y.negate()).sub(.24)), on(abs(f.y.sub(sin(f.x.mul(13)).mul(.10))).sub(.07)).mul(on(box.sub(.34))), on(box.sub(.24)).mul(on(float(.10).sub(l))), on(abs(abs(f.x).sub(.15)).sub(.07)).mul(on(abs(f.y).sub(.28)))]);
   const rim = step(.465, box), al = mix(mix(base, ink, shape), c3(.05, .05, .055), rim).toVar(), side = step(short.mul(.7), a).mul(step(abs(N.y), .5)).toVar(); al.assign(mix(c3(.10, .10, .105), al, side));
   return { color: al.mul(.42), gloss: .25, open: .9, glow: al.mul(al).mul(1.9).add(al.mul(.25)).mul(evening()).mul(side).mul(mix(.55, 1, fract(k.mul(.273)))) };
-}, { inst: 1 }), list);
+}, { inst: 1, casts: 1 }), list);
 
 /* A mast of steel lattice, high metres from the street: four legs that lean together, braced crosswise, round platforms, a rod on top. It is nowhere to be found: white, with red only where aeroplanes have to see it. By night it is lit from below, and the platforms shine. at: [x, street, z] */
 export function mast([x, y, z], high) {

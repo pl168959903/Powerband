@@ -125,7 +125,7 @@ export class Matter extends T.MeshSSSNodeMaterial {
       { dfg } = context.lightingModel;
     return [
       { rough: roughness, N, add: L => add(L.mul(specularColorBlended.mul(dfg.x).add(specularF90.mul(dfg.y)))) },
-      ...(this._film ? [{ rough: FILM.y, N: UP, when: FILM.x.greaterThan(0), add: L => add(L.mul(FILM.x)) }] : [])
+      ...(this._film ? [{ rough: FILM.y, N: UP, level: true, when: FILM.x.greaterThan(0), add: L => add(L.mul(FILM.x)) }] : [])
     ];
   }
 }

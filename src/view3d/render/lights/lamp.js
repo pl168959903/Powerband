@@ -2,7 +2,7 @@
    shine(s) gets the surface: P where it is, N which way it faces, V towards the camera (all in the world), seen: how much of the lamps arrives there at all, and vehicle: whether it belongs to the vehicle. nearer: so many metres closer to the sun it is asked whether that gets there.  It says what arrives there:
      s.direct(way, colour)     light from one direction, the sun: three.js works out all the rest
      s.diffuse(E)              light that was added up already, as from rows of lamps. E: how bright it makes a white surface
-     s.mirrors                 the layers of the surface that mirror, such as paint and the clear coat on it, or a road and the water on that. Each has rough and N, add(L) for what is seen in it, and when, if it is not always there
+     s.mirrors                 the layers of the surface that mirror, such as paint and the clear coat on it, or a road and the water on that. Each has rough and N, add(L) for what is seen in it, when, if it is not always there, and level: it always lies flat, as water does
      s.ambient(E, look)        light from all around, and look(direction, rough): what it looks like there
    Colours are linear, E and L in the same unit as the picture */
 import * as T from '../../../../three.js';

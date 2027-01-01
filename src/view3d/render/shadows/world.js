@@ -55,10 +55,11 @@ export const sunPastWorld = P => {
 const ROOF = 6.5;
 export const bridge = (P, D) => shadeAt(P.x.add(U.uS).add(D.x.div(max(0.05, D.y)).mul(max(0, float(ROOF).sub(P.y)))));
 
-/* the sky: FIELD metres of road and land, seen from LOW metres up (what is lower hides none of it), HIGH: how high to look. x of the result: how much of the sky is open at the ground, y: how high the thing hangs that is above */
+/* the sky: FIELD metres of road and land, seen from LOW metres up (what is lower hides none of it), HIGH: how high to look, NONE: so high hangs what is not there. x of the result: how much of the sky is open at the ground, y: how high the thing hangs that is above */
 const FIELD = [2 * 68, 2 * 24],
   LOW = 2.6,
   HIGH = 22,
+  NONE = 99,
   SKY = [136, 48],
   ABOVE = new ShadowMap(544, 192, true),
   openT = drawn(),
@@ -83,7 +84,7 @@ const open = sheet(() => {
     hid.addAssign(step(roof(q), 0.999).mul(inside));
     all.addAssign(1);
   }
-  return vec4(hid.div(all).oneMinus(), select(over.lessThan(0.999), over.mul(HIGH - LOW).add(LOW), float(99)), 0, 1);
+  return vec4(hid.div(all).oneMinus(), select(over.lessThan(0.999), over.mul(HIGH - LOW).add(LOW), float(NONE)), 0, 1);
 });
 /* DARK: what is left where nothing is open: light that comes in from the sides */
 const DARK = 0.22;
@@ -99,6 +100,23 @@ export const skyOver = Fn(
         s = openT.sample(q).toVar();
       o.assign(mix(1, s.x, smoothstep(0.5, 0.46, edge).mul(select(P.y.lessThan(min(s.y, 90).sub(0.6)), float(1), smoothstep(8.4, 7, P.y)))));
       o.assign(mix(DARK, 1, o));
+    });
+    return o;
+  },
+  { P: 'vec3', return: 'float' }
+);
+
+/* Whether it rains at P, or anything else falls there from the sky: 1, and 0 below something that hangs above, such as a bridge. What is at most LOW metres up hides nothing. It may be asked for a corner of a sheet as well as for a point of the picture */
+export const underSky = Fn(
+  ([P]) => {
+    const o = shadeAt(P.x.add(U.uS)).toVar();
+    If(on.greaterThan(0), () => {
+      const q = vec2(P.x.add(skyMoved), P.z)
+          .div(vec2(...FIELD))
+          .add(0.5)
+          .toVar(),
+        high = openT.sample(q).level(0).y.toVar(); // NONE where nothing hangs; at an edge the figures run into each other
+      o.assign(select(max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))).lessThan(0.49).and(P.y.lessThan(high)), smoothstep(HIGH * 1.5, NONE * 0.9, high), float(1)));
     });
     return o;
   },
