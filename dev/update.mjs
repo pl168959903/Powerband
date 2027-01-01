@@ -22,7 +22,7 @@ const steps = []; root = NOW; const base = number(NOW).split('.').map(Number), n
 if (old) { version = number(NOW); const p = await open(); await reach(p, `從 v${number(old)} 更新`, version, 20000); steps.push(`從 v${number(old)} 換到 v${version}`); await p.close(); }
 { version = next(); slow = 40; const p = await open(); if (await reach(p, '有新版時打開', version)) { const l = await seen(p); if (loads(l) !== 2) bad.push(`有新版時打開：頁面載入了 ${loads(l)} 次，應該是 2 次`); if (!l.some(x => /下載新版 v[\d.]+ \| \d+／\d+ 個檔/.test(x))) bad.push('更新時沒有顯示下載進度'); if (!l.some(x => /更新內容/.test(x))) bad.push('更新時沒有顯示更新內容'); const n = l.filter(x => x !== '載入').map(x => +x.split(' | ')[1].replace('%', '')); if (n.some((x, i) => i && x < n[i - 1])) bad.push('總進度往回走：' + n.join(' ')); if (process.env.LOG) console.log(l.join('\n')); steps.push('打開就換成新版'); } slow = 0; await p.close(); }
 /* one file cannot be read: the start goes on with what is there, and says so */
-{ const have = version; version = next(); broken = 'surface.js'; const p = await open(); if (await reach(p, '新版有一個檔讀不到', have)) { if (!(await seen(p)).some(x => /這次沒有更新完成/.test(x))) bad.push('更新失敗時沒有說明'); steps.push('更新失敗時照樣能用'); } broken = ''; await p.close(); }
+{ const have = version; version = next(); broken = 'dome.js'; const p = await open(); if (await reach(p, '新版有一個檔讀不到', have)) { if (!(await seen(p)).some(x => /這次沒有更新完成/.test(x))) bad.push('更新失敗時沒有說明'); steps.push('更新失敗時照樣能用'); } broken = ''; await p.close(); }
 { const p = await open(); await reach(p, '修好之後再開', version); await p.close(); }
 /* no network */
 { await b.setOffline(true); const t = Date.now(), p = await open(); if (await reach(p, '沒有網路時', version)) steps.push(`沒有網路時 ${((Date.now() - t) / 1e3).toFixed(1)} 秒進入`); await b.setOffline(false); await p.close(); }

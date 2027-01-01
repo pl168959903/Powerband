@@ -27,7 +27,7 @@ const R = 3.05, L = -6.1, BAY = [5.9, 110, 140], ABOVE = [2240, 760], BESIDE = -
 const GLOW = { sky: [.052, .049, .056], horizon: [.125, .098, .082], ground: [.040, .033, .027] }, MORE = { dusk: { clear: { town: .75 }, cloudy: { town: .75 }, rain: { town: .75, lamps: 70 } }, night: { clear: { sun: GLOW }, cloudy: { sun: GLOW, town: 1 }, rain: { sun: GLOW, town: .8, lamps: 160 } } };
 
 export default {
-  id: 'high', name: '高架', shared: true,
+  id: 'high', name: '高架',
   outline: { solid: [1.75, -5], dashed: [-1.625], centre: [], rails: [[L, .9], [R, .9]], lamps: { every: LAMP.every, first: LAMP.first, at: -6.3, high: LAMP.high, arm: 2.1 } },
   sound: { dry: 1, wet: 1.6, tail: .8, echo: [], sides: [[-12.5, .85, .35], [11, .5, .35]] },      // the high houses on the left, the low ones on the right
   settings: airs({ time: 'night' }), light: outdoors({ first: { time: 'night' }, sun: { bridge: CROSS.map(q => q[0]) }, lamps: { every: LAMP.every, first: LAMP.first, color: [1, .80, .54], high: LAMP.high, side: 0, middle: LAMP.at, long: .5, strong: .7, spill: .12 }, water: { high: STREET, strong: 3, reach: 6.5, wide: 2.5, along: RIVER }, more: MORE, misty: .3 }),

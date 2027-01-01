@@ -20,22 +20,20 @@ const LAMP = 17,
   BACK = { sides: 0.32, above: 0.46, below: 0.24 };
 const set = (u, c, k = 1) => u.value.setRGB(c[0] * k, c[1] * k, c[2] * k);
 
-/* airy: the place has shadow maps, without which there are no shafts of light */
-export function lightTable(p, airy) {
+export function lightTable(p) {
   const { sun, lamps } = p,
     l = { ...NO_LAMPS, ...lamps },
     [cloud1, cloud2] = p.clouds || NO_CLOUDS;
   U.expo.value = p.exposure;
   U.fogD.value = p.fog;
-  U.dust.value = (airy && p.dust) || 0;
-  U.mist.value.set(...((airy && p.mist) || NO_MIST), 0);
+  U.dust.value = p.dust || 0;
+  U.mist.value.set(...(p.mist || NO_MIST), 0);
   U.town.value = p.town || 0;
   U.wet.value = p.wet || 0;
   const { high, strong: shines, reach, wide, along } = { ...NO_WATER, ...p.water };
   U.water.value.set(high, shines, reach, wide);
   U.waterX.value.set(...along);
   U.hot.value = p.hot || 0;
-  if (p.haze) set(U.hazeC, p.haze);
   U.cloud.value.set(...(p.cloud || [0, 1, 0, 0]));
   set(U.cloud1, cloud1);
   set(U.cloud2, cloud2);
@@ -50,7 +48,6 @@ export function lightTable(p, airy) {
   U.lampL.value = (strong * Math.PI) / (l.long * WIDE);
   U.lampM.value = strong ? DAZZLE * Math.min(1, l.street ? 1 : l.share) : 0;
   U.street.value = l.street;
-  U.lampK.value = l.share;
   /* the sky, or the walls and the roof in its place */
   U.sky.value = sun ? 1 : 0;
   if (sun) {

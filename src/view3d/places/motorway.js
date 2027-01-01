@@ -23,7 +23,7 @@ import { cell } from '../textures.js';
 const POSTS = { every: 50, first: 20 }, BRIDGES = [150, 1350, 2250], FRAMES = [[420, 'down', 'bridge', 'mid'], [930, 'bridge', 'down', 'off'], [2020, 'loop', 'air', 'mid'], [2720, 'down', 'bridge', 'off']], ARMS = [[60, 'far'], [1080, 'loop'], [1700, 'far'], [2160, 'bridge']], BOARDS = [270, 1590], WALLS = [[190, 262], [440, 560], [780, 1040], [1400, 1660], [2080, 2232], [2560, 2900]];
 
 export default {
-  id: 'open', name: '公路', shared: true,
+  id: 'open', name: '公路',
   outline: { solid: [1.93], dashed: [-1.825, -5.475], centre: [-9.05], rails: [[-10.6, .9], [5.6, .75]], lamps: { every: 50, first: 20, at: -10.9, high: 12.3, arm: 2.75 } },      // the road as lines, for the start screen (ui/start/neon.js): z of the painted lines, z and height of the rails, the lamps
   sound: { dry: 1, wet: 0, tail: .3, echo: [] },
   settings: AIR, light: outdoors({ sun: { bridge: BRIDGES }, lamps: { ...POSTS, color: [1, .86, .66], high: 12.5, side: 2.75, middle: -10.9, long: .3 } }),      // bridge: where bridges throw their shadow across the road

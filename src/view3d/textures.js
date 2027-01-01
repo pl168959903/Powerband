@@ -37,7 +37,7 @@ export function treeTex() {
   const X = 5 * n + n / 2; for (let i = 0; i < 230; i++) { const f = i / 230, a = (r() - .5) * 1.3, l = n * (.25 + .72 * r() ** 1.3) * (1 - .25 * Math.abs(a)), x = X + (r() - .5) * n * .66, dry = r() < .3; g.strokeStyle = `hsl(${dry ? 44 + 8 * r() : 66 + 22 * r()},${22 + 20 * r()}%,${7 + 17 * f + 6 * r()}%)`; g.lineWidth = 2 + 1.6 * r(); g.beginPath(); g.moveTo(x, n); g.quadraticCurveTo(x + a * l * .15, n - l * .7, clamp(x + a * l * .6, 5 * n + 4, 6 * n - 4), n - l); g.stroke(); }
   const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
 }
-/* Signs, all on one picture of 32 by 16 squares: [x, y, wide, high]. The towns are nowhere in particular. A sign is chosen by its number (cell), see sign() in surface.js */
+/* Signs, all on one picture of 32 by 16 squares: [x, y, wide, high]. The towns are nowhere in particular. A sign is chosen by its number (cell), see sign() in kit/patterns.js */
 const SIGN = {
   down: [0, 0, 8, 4], bridge: [8, 0, 8, 4], air: [16, 0, 8, 4], mid: [24, 0, 8, 4], off: [0, 4, 8, 4], far: [8, 4, 8, 4], exitL: [16, 4, 8, 2], exitR: [16, 6, 8, 2], speed: [24, 4, 4, 4], tall: [28, 4, 4, 4],
   sos: [0, 8, 4, 4], fire: [4, 8, 4, 4], bay0: [8, 8, 4, 4], bay1: [12, 8, 4, 4], bay2: [16, 8, 4, 4], bay3: [20, 8, 4, 4], go: [24, 8, 4, 4], shut: [28, 8, 4, 4], way: [0, 12, 8, 2], slow: [0, 14, 8, 2], level: [8, 12, 4, 4], lift: [12, 12, 4, 4], volt: [16, 12, 4, 4], loop: [20, 12, 8, 4], turn: [28, 12, 4, 4]

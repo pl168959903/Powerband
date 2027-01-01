@@ -41,8 +41,7 @@ export function lighting(R, alone) {
     sets = [0, 1].map(() => ({ around: new Around(eye), rear: new Rear(back), row: new Row(small) }));
   let V = null,
     mirrors = sets[0],
-    light = null,
-    shared = false;
+    light = null;
   const use = set => {
     mirrors = set;
     set.around.use();
@@ -51,11 +50,10 @@ export function lighting(R, alone) {
   };
   use(sets[0]);
   return {
-    /* the place is G now, in the light p. Nothing for G: one that still has the old light (surface.js) */
+    /* the place is G now, in the light p */
     place(p, G) {
       light = p;
-      shared = !!G;
-      lightTable(p, !!G);
+      lightTable(p);
       world.place(G);
     },
     /* the vehicle in the picture is v now */
@@ -72,7 +70,7 @@ export function lighting(R, alone) {
       ground.cast(there && U.lampE.value > 0, key);
       alone(draw => {
         const lit = [U.head.value, U.tail.value].join();
-        if (shared) mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
+        mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
         mirrors.around.update(R, draw.place, light, lit);
         if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit, every);
         else notBehind();

@@ -46,7 +46,7 @@ export async function create(cv, shots, o = {}) {
   /* place: build once. set: its settings, by name; air: the light that follows from them */
   const lightOf = (p, set) => p.light ? p.light(set) : p;
   function enter(p, set) {
-    const l = lightOf(p, set); if (here === p && air === l) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); shine.place(l, p.shared ? G : null); back.value.setRGB(...l.back); fresh = 1;
+    const l = lightOf(p, set); if (here === p && air === l) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); shine.place(l, G); back.value.setRGB(...l.back); fresh = 1;
   }
   /* The place by itself, or the vehicle, or all there is, for pictures that are taken from elsewhere (render/mirrors/). f gets { place(cam, lamps), vehicle(cam), all(cam) }. Without `lamps` those of the place are left out: their light is worked out. Things move between two pictures, not while these are drawn: so they are put in their places once */
   function alone(f) {

@@ -44,10 +44,8 @@ export const U = {
   lampS: shared(0),
   lampL: shared(0),
   lampM: shared(0),
-  /* the same for places that still have the old light (surface.js).  street: how strong the street lamps are, 0 off; lampK, lampI: how strong lamps under a roof are */
+  /* how strong street lamps are, 0 off, as the place says it: for what shines by itself as they do */
   street: shared(0),
-  lampK: shared(1),
-  lampI: shared(1),
   /* the lamps of the vehicle, how strong and where: head, tail, and a flame from the exhaust (flash) */
   head: shared(0),
   headP: shared(V3(2, 0.65, 0.62)),
@@ -56,11 +54,10 @@ export const U = {
   flash: shared(0),
   flashP: shared(V3()),
   flashC: c3(1, 0.55, 0.22),
-  /* town: lights far away.  wet: 1 rain.  hot: 1 the road is hot.  hazeC, fogD: the colour of the air under a roof, and how thick the air is.  brX: the bridge across the road that is nearest */
+  /* town: lights far away.  wet: 1 rain.  hot: 1 the road is hot.  fogD: how thick the air is.  brX: the bridge across the road that is nearest */
   town: shared(0),
   wet: shared(0),
   hot: shared(0),
-  hazeC: c3(),
   fogD: shared(0.0016),
   brX: shared(0),
   /* water below the place: how high it lies, how strongly it throws the sun up at things (0: there is none), how far up, and how wide the meshes of the net of light are; waterX: from where to where along the road it lies (render/lights/ripples.js) */

@@ -31,7 +31,7 @@ const MORE = {
 };
 
 export default {
-  id: 'sea', name: '跨海大橋', shared: true,
+  id: 'sea', name: '跨海大橋',
   outline: { solid: [1.9, -5.4], dashed: [-1.75], centre: [], rails: [[L - .1, 1.2], [R + .1, 1.2]], lamps: { every: LAMP.every, first: LAMP.first, at: MID, high: LAMP.high, arm: LAMP.side } },
   sound: { dry: 1, wet: .1, tail: .5, echo: [], sides: [] },
   settings: airs({}), light: outdoors({ lamps: { every: LAMP.every, first: LAMP.first, color: [1, .86, .66], high: LAMP.high, side: LAMP.side, middle: MID, long: .7, strong: 1.7 }, water: { high: SEA, strong: 2, reach: 16, wide: 5 }, more: MORE, misty: 0 }),

@@ -19,10 +19,10 @@ const levels = LEVELS.map(l => ({ ...l, map: new ShadowMap(...l.size), moved: sh
   ring = round(LOOP);
 
 const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(vec3(l.moved, 0, 0)), 1)).xyz;
-/* how much of the sun arrives at P. A place that has no maps yet says where its bridge is (table.js) */
+/* how much of the sun arrives at P */
 export const sunOnWorld = Fn(
   ([P, N]) => {
-    const o = shadeAt(P.x.add(U.uS)).toVar();
+    const o = float(1).toVar();
     If(on.greaterThan(0), () => {
       const [a, b] = levels,
         p = look(a, P, N).toVar(),
@@ -109,7 +109,7 @@ export const skyOver = Fn(
 /* Whether it rains at P, or anything else falls there from the sky: 1, and 0 below something that hangs above, such as a bridge. What is at most LOW metres up hides nothing. It may be asked for a corner of a sheet as well as for a point of the picture */
 export const underSky = Fn(
   ([P]) => {
-    const o = shadeAt(P.x.add(U.uS)).toVar();
+    const o = float(1).toVar();
     If(on.greaterThan(0), () => {
       const q = vec2(P.x.add(skyMoved), P.z)
           .div(vec2(...FIELD))
@@ -195,14 +195,11 @@ export function worldShadows(R) {
     }
   };
   return {
-    /* the place is now G, nothing for one without maps */
+    /* the place is now G */
     place(G) {
-      scene = null;
-      if (G) {
-        if (!scenes.has(G)) scenes.set(G, throwers(G));
-        scene = scenes.get(G);
-        if (!scene.children.length) scene = null;
-      }
+      if (!scenes.has(G)) scenes.set(G, throwers(G));
+      scene = scenes.get(G);
+      if (!scene.children.length) scene = null;
       this.forget();
     },
     forget() {

@@ -42,7 +42,7 @@ const iP = attribute('iP', 'vec4'),
   };
 /* above: seen from below the road, as in a puddle (scene.js, below), nothing hangs down under it: it would hide what stands on the road */
 const facing = normalize(cameraPosition.xz.sub(base.xz)),
-  size = positionGeometry
+  sized = p => p
     .mul(iS.xyz)
     .mul(step(from, abs(base.x)))
     .mul(
@@ -57,14 +57,15 @@ const facing = normalize(cameraPosition.xz.sub(base.xz)),
         ),
         1
       )
-    );
+    ),
+  size = sized(positionGeometry);
 const SOLID = [null, varying(normalGeometry)],
   above = q => vec3(q.x, select(cameraPosition.y.lessThan(0), max(q.y, 0), q.y), q.z),
   turnedN = varying(twist(normalGeometry)),
   BLOCK = [above(twist(size).add(base)), turnedN],
   BOARD = [vec3(size.x.negate().mul(facing.y), size.y, size.x.mul(facing.x)).add(base), varying(normalize(vec3(facing.x, 0.6, facing.y)))],
   kind = varying(iS.w);
-/* how a material finds its place: [position, normal]. o: see mat() in render/matter/index.js */
+/* how a material finds its place: [position, normal].  shape: { at, normal }, where the points of a thing in many() are instead of where its geometry has them, and which way it faces there: what moves by itself, such as cloth (render/moving/cloth.js). o: see mat() in render/matter/index.js */
 export const placed = o =>
   !o.inst
     ? SOLID
@@ -81,7 +82,9 @@ export const placed = o =>
               ),
               turnedN
             ]
-          : BLOCK;
+          : o.shape
+            ? [above(twist(sized(o.shape.at)).add(base)), varying(twist(o.shape.normal))]
+            : BLOCK;
 export { kind };
 /* Something as thin as a rope, r: half as wide as it is, at: where.  wide: how wide it is to be drawn: never narrower than a point of the picture, or it would break up into dots, and share: so much of it is then really there.  A map of shadows, whose rays run in parallel, shows it as it is, and leaves it out where the points of the map are wider than it.  LINES: about so many a picture has, POINTS: so many a map */
 const LINES = 720,

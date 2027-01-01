@@ -51,6 +51,17 @@ const ROUGH = property('float', 'mRough'),
   UP = vec3(0, 1, 0);
 const SOAKED = 0.74; // so much of its colour is left when it is wet
 let made = 0;
+/* laid over what is behind it, as much as there is of it */
+const THIN = {
+  transparent: true,
+  depthWrite: false,
+  blending: T.CustomBlending,
+  blendEquation: T.AddEquation,
+  blendSrc: T.SrcAlphaFactor,
+  blendDst: T.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: T.ZeroFactor,
+  blendDstAlpha: T.OneFactor
+};
 
 export class Matter extends T.MeshSSSNodeMaterial {
   constructor(look, o) {
@@ -82,7 +93,10 @@ export class Matter extends T.MeshSSSNodeMaterial {
     if (dark) this.lights = false;
     else this.lightsNode = ON_PLACE;
     const seen = o.nohaze ? output.rgb : haze(output.rgb, positionWorld);
-    this.outputNode = vec4(o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld })) : seen, 0); // the alpha stays 0: picture/ and screen.js keep figures of their own there
+    const all = o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld })) : seen;
+    /* the alpha of the picture stays 0: picture/ and screen.js keep figures of their own there */
+    this.outputNode = vec4(all, o.share ? o.share({ P: positionWorld, V: normalize(cameraPosition.sub(positionWorld)), uv: uv(), k: o.inst ? kind : float(0) }) : 0);
+    if (o.share) Object.assign(this, THIN);
     Object.assign(this, o.set);
   }
   /* two materials with other looks are never the same shader, though they have the same nodes */

@@ -13,10 +13,10 @@ import { under } from '../render/shadows/ground.js';
 import { cell } from '../textures.js';
 
 export default {
-  id: 'tunnel', name: '隧道', shared: true,
+  id: 'tunnel', name: '隧道',
   sound: { dry: .75, wet: .9, tail: 3.2, echo: [[19, .7], [41, .6], [73, .5], [118, .35]] },
   lamps: { color: [1, .82, .58], high: 5.35, side: 2.7, every: 10, long: 1.4, middle: -1.65 },
-  fog: .0034, dust: .018, haze: [.26, .82 * .26, .58 * .26], back: [.26, .213, .15], exposure: 1.5, dark: true, beam: 1.15,
+  fog: .0034, dust: .018, back: [.26, .213, .15], exposure: 1.5, dark: true, beam: 1.15,
   camera: { lane: [-6.1, 2.75], far: 3.3, height: z => z > 2.7 ? 1.95 : 1.5, ground: z => z > 2.9 ? .9 : 0, top: 4.4, side: [-6.6, 3.4] },
   build
 };

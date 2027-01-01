@@ -13,10 +13,10 @@ import { under } from '../render/shadows/ground.js';
 import { cell } from '../textures.js';
 
 export default {
-  id: 'garage', name: '車庫', shared: true,
+  id: 'garage', name: '車庫',
   sound: { dry: .85, wet: .5, tail: .9, echo: [[7, .8], [13, .6], [23, .45], [31, .3]] },
   lamps: { high: 2.62, long: 1.25, share: .62 },
-  fog: .005, haze: [.13, .14, .145], back: [.13, .14, .145], exposure: 1.42, dark: true, beam: 1.15, mirror: true,      // mirror: the floor reflects the vehicle, softly
+  fog: .005, back: [.13, .14, .145], exposure: 1.42, dark: true, beam: 1.15, mirror: true,      // mirror: the floor reflects the vehicle, softly
   camera: { lane: [-3.2, 3.2], far: 3.05, height: () => 1.45, ground: () => 0, top: 2.1, side: [-7.8, 7.8], ceiling: 2.5 },
   build
 };
