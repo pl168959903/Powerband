@@ -1,8 +1,13 @@
-/* Water on a road, as a part of its surface: what is mirrored in it, and how much of that. The picture it shows is taken from below the road (mirrors/road.js). */
-import { If, cameraViewMatrix, clamp, float, max, normalize, pow, screenUV, vec2, vec3, vec4 } from '../../../../three.js';
+/* Water on a road, as a part of its surface: what is mirrored in it, and how much of that. The picture it shows is taken from below the road (mirrors/road.js); how the raindrops disturb it comes from moving/water.js. */
+import { If, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, length, max, normalize, pow, screenUV, vec2, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
+import { spot } from '../../nodes.js';
 import { skyAt } from '../lights/sky.js';
 import { inWater, waterRough } from '../mirrors/road.js';
+import { puddle } from '../moving/water.js';
+
+/* where in the picture something lies that is infinitely far away in the direction d */
+const inPicture = d => spot(cameraProjectionMatrix.mul(vec4(cameraViewMatrix.mul(vec4(d, 0)).xyz, 1)));
 
 /* deep: how much water there is, from water() in kit/patterns.js: 0 a wet film .. 1 a puddle. much: 0 where none lies at all, as under a bridge: nothing is worked out there.
    light: what is seen in it.  rough, share: how blurred that is, and how much of the light of a lamp it throws back: less where something that stands on the road hides the lamp. open: how much of the lamp is not hidden */
@@ -19,12 +24,17 @@ export function pool(P, V, deep, much) {
         .add(0.02)
         .mul(much)
     );
+    /* the line of sight, and where it would have to go for a level water to show what the tilted one shows */
+    const tilt = puddle(P, length(P.sub(cameraPosition)), deep).toVar(),
+      straight = V.negate(),
+      bent = straight.add(vec3(tilt.x.mul(V.y).mul(-2), dot(tilt, V.xz).mul(2), tilt.y.mul(V.y).mul(-2))).toVar();
     If(U.mirS.z.greaterThan(0), () => {
-      const s = inWater(vec2(screenUV.x, screenUV.y.oneMinus()), cameraViewMatrix.mul(vec4(P, 1)).z.negate(), deep, V.y).toVar();
+      const off = inPicture(bent).sub(inPicture(straight)),
+        s = inWater(vec2(screenUV.x.add(off.x), screenUV.y.add(off.y).oneMinus()).clamp(0.001, 0.999), cameraViewMatrix.mul(vec4(P, 1)).z.negate(), deep, V.y).toVar();
       o.assign(s.rgb);
       gone.assign(clamp(s.a, 0, 1));
     }).Else(() => {
-      o.assign(skyAt(normalize(vec3(V.x.negate(), max(V.y, 0.02), V.z.negate()))));
+      o.assign(skyAt(normalize(vec3(bent.x, max(bent.y.negate(), 0.02), bent.z))));
     });
   });
   const open = gone.oneMinus();

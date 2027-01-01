@@ -4,7 +4,10 @@ import {
   abs,
   attribute,
   cameraPosition,
+  cameraProjectionMatrix,
   cos,
+  float,
+  length,
   max,
   min,
   mix,
@@ -12,6 +15,7 @@ import {
   normalGeometry,
   normalize,
   positionGeometry,
+  pow,
   select,
   sin,
   smoothstep,
@@ -60,7 +64,7 @@ const SOLID = [null, varying(normalGeometry)],
   BLOCK = [above(twist(size).add(base)), turnedN],
   BOARD = [vec3(size.x.negate().mul(facing.y), size.y, size.x.mul(facing.x)).add(base), varying(normalize(vec3(facing.x, 0.6, facing.y)))],
   kind = varying(iS.w);
-/* how a material finds its place: [position, normal]. o: see mat() in surface.js */
+/* how a material finds its place: [position, normal]. o: see mat() in render/matter/index.js */
 export const placed = o =>
   !o.inst
     ? SOLID
@@ -79,6 +83,15 @@ export const placed = o =>
             ]
           : BLOCK;
 export { kind };
+/* Something as thin as a rope, r: half as wide as it is, at: where.  wide: how wide it is to be drawn: never narrower than a point of the picture, or it would break up into dots, and share: so much of it is then really there.  A map of shadows, whose rays run in parallel, shows it as it is, and leaves it out where the points of the map are wider than it.  LINES: about so many a picture has, POINTS: so many a map */
+const LINES = 720,
+  POINTS = 2048;
+export const slender = (r, at) => {
+  const point = length(at.sub(cameraPosition)).div(cameraProjectionMatrix.element(1).y.mul(LINES)),
+    ofMap = float(2 / POINTS).div(cameraProjectionMatrix.element(0).x),
+    wide = select(cameraProjectionMatrix.element(3).w.greaterThan(0.5), select(ofMap.mul(0.35).greaterThan(r), float(0), float(r)), max(r, point));
+  return { wide, share: pow(float(r).div(max(wide, 1e-4)), 0.75).min(1) };
+};
 
 /* list = [x, y, z, turn, sx, sy, sz, kind].  o: { loop, from }, see turnsAt */
 export function many(g, m, list, o_) {

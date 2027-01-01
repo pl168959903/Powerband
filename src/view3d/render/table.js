@@ -1,6 +1,7 @@
 /* The light table: which lights there are at this moment, in figures. Place and vehicle read the same ones, so they cannot disagree. Changing the time or the weather only changes figures here; no shader is made anew.
    A place gives its light as in src/README.md (加一個場景): sun, sky, lamps, fog. This is the only file that knows how these are written down */
 import { U } from '../kit/state.js';
+import { LOOP } from '../math.js';
 
 const NO_LAMPS = { color: [1, 0.96, 0.88], high: 2.6, side: 1.9, every: 5, long: 1.2, middle: 0, share: 1, street: 0 },
   NO_CLOUDS = [
@@ -8,6 +9,7 @@ const NO_LAMPS = { color: [1, 0.96, 0.88], high: 2.6, side: 1.9, every: 5, long:
     [0, 0, 0]
   ],
   NO_MIST = [0, 1, 0],
+  NO_WATER = { high: 0, strong: 0, reach: 1, wide: 1, along: [0, LOOP] },
   BLACK = [0, 0, 0];
 /* LAMP: how strong a lamp under a roof is.  WIDE: how wide lamps are, metres.  DAZZLE: no brighter than that in a mirror: a true one would burn out the picture.
    SPILL: how much of its light a lamp also throws to the side, under a roof and on a street, if the place does not say so itself (spill): where it is seen from there it shines, too.  BACK: under a roof the walls throw light back: how much of the lamps comes from the sides and from above */
@@ -29,6 +31,9 @@ export function lightTable(p, airy) {
   U.mist.value.set(...((airy && p.mist) || NO_MIST), 0);
   U.town.value = p.town || 0;
   U.wet.value = p.wet || 0;
+  const { high, strong: shines, reach, wide, along } = { ...NO_WATER, ...p.water };
+  U.water.value.set(high, shines, reach, wide);
+  U.waterX.value.set(...along);
   U.hot.value = p.hot || 0;
   if (p.haze) set(U.hazeC, p.haze);
   U.cloud.value.set(...(p.cloud || [0, 1, 0, 0]));

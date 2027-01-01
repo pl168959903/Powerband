@@ -37,6 +37,7 @@ import { U } from '../../kit/state.js';
 import { S } from '../../screen.js';
 import { haze } from '../air/haze.js';
 import { ON_PLACE } from '../lights/index.js';
+import { skyAt } from '../lights/sky.js';
 import { KINDS, roughOf } from './kinds.js';
 
 /* what the look gave, for the steps of three.js that come after it */
@@ -80,7 +81,8 @@ export class Matter extends T.MeshSSSNodeMaterial {
       });
     if (dark) this.lights = false;
     else this.lightsNode = ON_PLACE;
-    this.outputNode = vec4(o.nohaze ? output.rgb : haze(output.rgb, positionWorld), 0); // the alpha stays 0: picture/ and screen.js keep figures of their own there
+    const seen = o.nohaze ? output.rgb : haze(output.rgb, positionWorld);
+    this.outputNode = vec4(o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld })) : seen, 0); // the alpha stays 0: picture/ and screen.js keep figures of their own there
     Object.assign(this, o.set);
   }
   /* two materials with other looks are never the same shader, though they have the same nodes */

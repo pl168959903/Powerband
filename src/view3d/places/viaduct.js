@@ -14,6 +14,7 @@ import { skyAt } from '../render/lights/sky.js';
 import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
 import { pool } from '../render/matter/wet.js';
+import { wideWater } from '../render/moving/water.js';
 import { under } from '../render/shadows/ground.js';
 import { back, board, plates, screens } from '../signs.js';
 import { airs, outdoors } from '../skies.js';
@@ -29,7 +30,7 @@ export default {
   id: 'high', name: '高架', shared: true,
   outline: { solid: [1.75, -5], dashed: [-1.625], centre: [], rails: [[L, .9], [R, .9]], lamps: { every: LAMP.every, first: LAMP.first, at: -6.3, high: LAMP.high, arm: 2.1 } },
   sound: { dry: 1, wet: 1.6, tail: .8, echo: [], sides: [[-12.5, .85, .35], [11, .5, .35]] },      // the high houses on the left, the low ones on the right
-  settings: airs({ time: 'night' }), light: outdoors({ first: { time: 'night' }, sun: { bridge: CROSS.map(q => q[0]) }, lamps: { every: LAMP.every, first: LAMP.first, color: [1, .80, .54], high: LAMP.high, side: 0, middle: LAMP.at, long: .5, strong: .7, spill: .12 }, more: MORE, misty: .3 }),
+  settings: airs({ time: 'night' }), light: outdoors({ first: { time: 'night' }, sun: { bridge: CROSS.map(q => q[0]) }, lamps: { every: LAMP.every, first: LAMP.first, color: [1, .80, .54], high: LAMP.high, side: 0, middle: LAMP.at, long: .5, strong: .7, spill: .12 }, water: { high: STREET, strong: 3, reach: 6.5, wide: 2.5, along: RIVER }, more: MORE, misty: .3 }),
   camera: { lane: [-5.75, 2.75], far: 4.9, height: () => 1.55, ground: () => 0, top: 6.2 },
   build
 };
@@ -148,10 +149,10 @@ function build() {
   /* the streets, with the light of their lamps; and the river */
   G.add(solid(extrude([-900, -420, -160, -60, -24, -6, 5, 24, 60, 160, 420, 900].map(z => [z, STREET]), -X, X), mat(({ P, V, wx: along }) => {
     const wx = once(along).toVar(), z = P.z, w = vec2(wx, z).toVar(), a = spots(w, .021, .05), river = smoothstep(RIVER[0], RIVER[0] + 1, wx).mul(smoothstep(RIVER[1], RIVER[1] - 1, wx)).toVar(), glow = exp(length(vec2(mod(wx, 28).sub(14), mod(z, 34).sub(17))).mul(-.16)), q = w.div(vec2(24, 34)), id = floor(q).toVar(), f = abs(fract(q).sub(.5)).mul(vec2(24, 34)), block = step(max(f.x.sub(8.5), f.y.sub(13.5)), 0).mul(step(60, abs(z))), al = mix(c3(.075, .074, .072), mix(c3(.20, .195, .185), c3(.10, .115, .12), chance(id)).mul(chance(floor(q.mul(2)).add(.7)).mul(.6).add(.5)), block).mul(a.g.mul(.6).add(.6)).toVar(), c = aglow(al, P, STREET).mul(glow.mul(3.2).mul(block.oneMinus()).add(.6)).toVar();
-    If(river.greaterThan(0), () => { const t = U.uTime, a1 = noise(vec2(wx.mul(.064).add(z.mul(.031)).add(t.mul(.011)), z.mul(.071).sub(wx.mul(.027)))).toVar(), a2 = noise(vec2(wx.mul(.097).sub(z.mul(.058)).sub(t.mul(.013)), z.mul(.103).add(wx.mul(.049)).add(t.mul(.009)))).toVar(), slow = noise(vec2(wx.mul(.013), z.mul(.017).add(t.mul(.002)))).g, k = slow.mul(.9).add(.35), r0 = normalize(vec3(a1.r.add(a2.r).sub(1).mul(.13).add(a1.g.sub(.5).mul(.14)).mul(k), 1, a2.g.add(a1.b).sub(1).mul(.13).add(a2.b.sub(.5).mul(.10)).mul(k))).toVar(), fr = pow(max(0, dot(r0, V)).oneMinus(), 5).mul(.94).add(.05), r = normalize(r0.mul(dot(r0, V).mul(2)).sub(V)).toVar();
+    If(river.greaterThan(0), () => { const { light, slope } = wideWater({ P, V, wx, far: length(P.sub(cameraPosition)).toVar() }, { depth: c3(.012, .018, .017), wind: .55, short: 2, shaded: true }), r0 = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar(), fr = pow(max(0, dot(r0, V)).oneMinus(), 5).mul(.94).add(.05), r = normalize(r0.mul(dot(r0, V).mul(2)).sub(V)).toVar();
       /* the lights of the far banks, drawn out towards whoever looks */
       const shine = pow(noise(vec2(r.x.div(abs(r.z).add(.08)).mul(.45), .37)).b, 3).mul(smoothstep(.45, .02, abs(r.y))).mul(1.1);
-      c.assign(mix(c, skyAt(vec3(r.x, abs(r.y).add(.03), r.z)).mul(fr).add(c3(.012, .018, .017).mul(U.skyC)).add(c3(1, .70, .40).mul(U.town).mul(shine).mul(fr).mul(1.5)), river)); }); return { color: al.mul(river.oneMinus()), gloss: .1, open: .45, glow: c };
+      c.assign(mix(c, light.add(c3(1, .70, .40).mul(U.town).mul(shine).mul(fr).mul(1.5)), river)); }); return { color: al.mul(river.oneMinus()), gloss: .1, open: .45, glow: c };
   })));
   /* its walls, and a low bridge further up on either side */
   const BANK = RIVER.flatMap((x, i) => [-300, 300].map(z => [x + (i ? .6 : -.6), STREET - 1, z, 0, 1.2, 5.2, 590, 1])), SPAN = RIVER[1] - RIVER[0], mid = (RIVER[0] + RIVER[1]) / 2; G.add(many(cube, post, [...BANK, ...[-190, 230].flatMap(z => [[mid, -8.6, z, 0, SPAN + 6, 1.5, 12, 2], ...[-.25, .25].map(d => [mid + d * SPAN, STREET - 1, z, 0, 4, 5.6, 11, 1]), ...[-1, 1].map(d => [mid, -7.1, z + d * 5.9, 0, SPAN + 6, 1.0, .1, 0])])]));

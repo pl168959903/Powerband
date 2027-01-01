@@ -123,7 +123,8 @@ export const underSky = Fn(
   { P: 'vec3', return: 'float' }
 );
 
-/* the camera that sees a stretch of road from the sun. It stands far away, so that trees, which are boards that face the camera, are all seen broadside: x of its picture runs along the road, so that a map drawn further on fits the last one point by point */
+/* the camera that sees a stretch of road from the sun. It stands far away, so that trees, which are boards that face the camera, are all seen broadside: x of its picture runs along the road, so that a map drawn further on fits the last one point by point.  TALL: nothing is higher, metres */
+const TALL = 100;
 function aim(cam, l, sun) {
   const X = new T.Vector3(1, 0, 0),
     back = sun.clone(),
@@ -140,13 +141,14 @@ function aim(cam, l, sun) {
       y1 = Math.max(y1, v);
     }
   const D = 6000,
-    deep = l.long * Math.abs(back.x) + 100 * Math.abs(back.z) + 30;
+    deep = l.long * Math.abs(back.x) + 100 * Math.abs(back.z) + 30,
+    tall = TALL / Math.max(0.1, back.y); // so far towards the sun something may stand that throws its shadow here
   cam.matrixAutoUpdate = false;
   cam.matrix.makeBasis(side, up, back).setPosition(back.clone().multiplyScalar(D));
   cam.matrixWorld.copy(cam.matrix);
   cam.matrixWorldInverse.copy(cam.matrix).invert();
   cam.matrixWorldAutoUpdate = false;
-  Object.assign(cam, { left: -half, right: half, bottom: y0, top: y1, near: D - deep, far: D + deep });
+  Object.assign(cam, { left: -half, right: half, bottom: y0, top: y1, near: D - deep - tall, far: D + deep });
   cam.updateProjectionMatrix();
   ShadowMap.toMap(cam, l.map.matrix.value);
   return (l.long * 2) / l.size[0]; // metres of road that one point of the map stands for

@@ -26,6 +26,9 @@ export const TABLE = {
   drops: [1, 0.8, 0.5, 0.35],
   /* in how many layers of a surface the lamps are mirrored: 2 also below the clear coat or the water, 1 only on top (lights/rows.js) */
   glint: [2, 2, 1, 1],
+  /* 1 or 0: the rings of rain in puddles (moving/water.js), the net of light that water throws up (lights/ripples.js) */
+  rings: [1, 1, 0, 0],
+  ripples: [1, 1, 1, 0],
   /* 1 or 0: these cost little, or somebody wants them or not (picture/) */
   streaks: [1, 1, 1, 1],
   focus: [1, 1, 1, 1],
