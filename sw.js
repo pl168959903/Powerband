@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.35.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.36.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js', 'src/io/meshopt.js',
   'src/io/made.js', 'src/io/unpack.js', 'src/io/reader.js', 'src/io/pwa.js', 'src/version.js', 'src/io/lines.js', 'src/io/store.js', 'src/ui/notes.js',
@@ -46,7 +46,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ 'Nissan GT-R R35 換成細部建模的新模型：車身、頭燈、四顆圓尾燈、輪圈和碟盤、水箱罩網、四支排氣管照實車重做，整個車室換成棕皮內裝；檔案約 15 MB，第一次載入會比較久';
+const NOTE = /* note */ '整個 3D 畫面換成一套共用的光影：所有場景的東西都會投影子、天色和牆面的光會互相反彈，車身和後照鏡映出當下的周圍；路燈和霧裡看得見光束，路面的石子看得出高低，海浪、船的尾流、雨的漣漪和旗子都重做';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
