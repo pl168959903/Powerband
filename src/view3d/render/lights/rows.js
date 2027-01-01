@@ -25,26 +25,28 @@ import {
   vec2,
   vec3
 } from '../../../../three.js';
+import { Lamps } from '../inputs/lamps.js';
+import { Sky } from '../inputs/sky.js';
+import { Way } from '../inputs/way.js';
 import { Q } from '../quality.js';
 import { lampOnVehicle } from '../shadows/vehicle.js';
 import { bridge } from '../shadows/world.js';
-import { U } from '../state.js';
 import { sq } from '../tools/nodes.js';
 import { lamp } from './lamp.js';
 
-const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = U.lampA,
+const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = Lamps.rows,
   SIDES = [-1, 1];
 /* which lamp is the nearest to P, and the way from P to the i-th one after it, in row r */
-export const nearest = P => floor(P.x.add(U.uS).sub(U.lampX).div(EVERY).add(0.5)).toVar();
-export const toLamp = (P, k, r) => vec3(k.mul(EVERY).add(U.lampX).sub(U.uS).sub(P.x), HIGH.sub(P.y), U.lampO.add(SIDE.mul(r)).sub(P.z)).toVar();
+export const nearest = P => floor(P.x.add(Way.at).sub(Lamps.first).div(EVERY).add(0.5)).toVar();
+export const toLamp = (P, k, r) => vec3(k.mul(EVERY).add(Lamps.first).sub(Way.at).sub(P.x), HIGH.sub(P.y), Lamps.middle.add(SIDE.mul(r)).sub(P.z)).toVar();
 
 /* how bright one lamp makes a surface that faces N. D: the way to it, which is one metre long after this. lampS: how much it also shines to the side. Nothing goes up from a street lamp: a bridge that hangs above it is lit by the road alone */
 const from = (D, N) => {
   const d2 = dot(D, D).add(0.7).toVar();
   D.mulAssign(inverseSqrt(d2));
   return max(0, dot(D, N))
-    .mul(mix(max(0, D.y), 1, U.lampS))
-    .mul(mix(1, smoothstep(-0.05, 0.25, D.y), U.sky))
+    .mul(mix(max(0, D.y), 1, Lamps.spill))
+    .mul(mix(1, smoothstep(-0.05, 0.25, D.y), Sky.open))
     .div(d2);
 };
 /* all lamps that matter at P: the nearest one of each row, the one before and the one after it */
@@ -57,7 +59,7 @@ export const lampsAt = Fn(
         const D = toLamp(P, k.add(i), r);
         e.addAssign(from(D, N).mul(bridge(P, D)));
       }
-    return e.mul(U.lampE);
+    return e.mul(Lamps.strength);
   },
   { P: 'vec3', N: 'vec3', return: 'float' }
 );
@@ -71,7 +73,7 @@ export const lampsPast = Fn(
         d2 = dot(D, D).toVar();
       e.addAssign(max(0, D.y).mul(inverseSqrt(d2)).mul(bridge(P, D)).div(d2.add(1)));
     });
-    return e.mul(U.lampE);
+    return e.mul(Lamps.strength);
   },
   { P: 'vec3', return: 'float' }
 );
@@ -127,12 +129,12 @@ export const conesAlong = (eye, way, near, far, thick) => {
       });
     });
   });
-  return sum.mul(U.lampE);
+  return sum.mul(Lamps.strength);
 };
 /* The same on the vehicle, where each lamp has a shadow of its own. The two lamps between which P lies are enough; they fade out before others take their place. x: how bright, y: how much of the light gets past the vehicle at all */
 const lampsOnVehicle = Fn(
   ([P, N]) => {
-    const k = floor(P.x.add(U.uS).sub(U.lampX).div(EVERY)).toVar(),
+    const k = floor(P.x.add(Way.at).sub(Lamps.first).div(EVERY)).toVar(),
       got = float(0).toVar(),
       all = float(1e-5).toVar(),
       light = float(0).toVar();
@@ -152,7 +154,7 @@ const lampsOnVehicle = Fn(
       });
       all.addAssign(weigh);
     });
-    return vec2(light.mul(U.lampE), got.div(all));
+    return vec2(light.mul(Lamps.strength), got.div(all));
   },
   { P: 'vec3', N: 'vec3', return: 'vec2' }
 );
@@ -167,8 +169,8 @@ const glint = Fn(
       t = max(0, HIGH.sub(P.y)).div(up).toVar(),
       nv = max(dot(N, V), 0.06),
       lobe = sq(rough).mul(1.7).toVar();
-    const x = P.x.add(R.x.mul(t)).add(U.uS).sub(U.lampX).toVar(),
-      z = P.z.add(R.z.mul(t)).sub(U.lampO).toVar();
+    const x = P.x.add(R.x.mul(t)).add(Way.at).sub(Lamps.first).toVar(),
+      z = P.z.add(R.z.mul(t)).sub(Lamps.middle).toVar();
     /* e1, e2: the two ways in which the lobe is wide; what that makes on the ceiling */
     const e1 = normalize(N.sub(R.mul(dot(N, R))).add(vec3(1e-4, 0, 2e-4))).toVar(),
       e2 = cross(R, e1).toVar(),
@@ -200,7 +202,7 @@ const streaks = Fn(
   ([P, V, rough]) => {
     const nv = max(V.y, 0.02).toVar(),
       t = max(0, HIGH.sub(P.y)).div(nv),
-      at = P.x.sub(V.x.mul(t)).add(U.uS).sub(U.lampX).div(EVERY).toVar(),
+      at = P.x.sub(V.x.mul(t)).add(Way.at).sub(Lamps.first).div(EVERY).toVar(),
       on = select(V.x.lessThan(0), float(1), float(-1)).toVar(),
       first = floor(at.mul(on)).sub(NEARER - 1).toVar(),
       a2 = sq(sq(rough)).toVar(),
@@ -228,20 +230,20 @@ const streaks = Fn(
           .mul(smoothstep(FURTHER, FURTHER - 1.2, off))
       );
     });
-    return e.mul(two.oneMinus().add(1)).mul(U.lampE);
+    return e.mul(two.oneMinus().add(1)).mul(Lamps.strength);
   },
   { P: 'vec3', V: 'vec3', rough: 'float', return: 'float' }
 );
 
 export const rows = lamp('Rows', s => {
   const { P, N, V } = s;
-  If(U.lampE.greaterThan(0), () => {
+  If(Lamps.strength.greaterThan(0), () => {
     const e = (s.vehicle ? lampsOnVehicle(P, N) : vec2(lampsAt(P, N), 1)).toVar();
-    s.diffuse(U.lampC.mul(e.x).mul(s.seen));
+    s.diffuse(Lamps.colour.mul(e.x).mul(s.seen));
     /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */
     const [top, ...below] = [...s.mirrors].reverse(),
-      seenIn = m => (m.level ? select(U.sky.greaterThan(0), streaks(P, V, m.rough), glint(P, m.N, V, m.rough).mul(U.lampL)) : glint(P, m.N, V, m.rough).mul(U.lampL)),
-      add = m => () => m.add(U.lampC.mul(min(seenIn(m), U.lampM)).mul(e.y).mul(s.seen));
+      seenIn = m => (m.level ? select(Sky.open.greaterThan(0), streaks(P, V, m.rough), glint(P, m.N, V, m.rough).mul(Lamps.shine)) : glint(P, m.N, V, m.rough).mul(Lamps.shine)),
+      add = m => () => m.add(Lamps.colour.mul(min(seenIn(m), Lamps.most)).mul(e.y).mul(s.seen));
     const some = Q.glint.greaterThan(0),
       more = Q.glint.greaterThan(1);
     If(top.when ? some.and(top.when) : some, add(top));

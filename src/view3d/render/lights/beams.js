@@ -1,12 +1,12 @@
 /* The headlamps of the vehicle: two flat fans of light on what lies ahead. */
 import { Fn, If, atan, dot, exp, float, max, smoothstep, sqrt, step, vec3 } from '../../../../three.js';
-import { U } from '../state.js';
+import { Vehicle } from '../inputs/vehicle.js';
 import { lamp } from './lamp.js';
 
 const COLOUR = vec3(1, 0.97, 0.9);
 /* from one of the lamps to P: how far that is, squared, and how much of the fan goes there */
 const fan = (P, side) => {
-  const D = P.sub(vec3(U.headP.xy, U.headP.z.mul(side))).toVar(),
+  const D = P.sub(vec3(Vehicle.headAt.xy, Vehicle.headAt.z.mul(side))).toVar(),
     d2 = dot(D, D).toVar();
   D.divAssign(sqrt(d2));
   const a = atan(D.z, D.x).toVar();
@@ -22,7 +22,7 @@ const fan = (P, side) => {
 export const beamsAt = Fn(
   ([P, N]) => {
     const o = vec3(0).toVar();
-    If(U.head.greaterThan(0), () => {
+    If(Vehicle.head.greaterThan(0), () => {
       const e = float(0).toVar();
       for (const i of [-1, 1]) {
         const { D, k } = fan(P, i),
@@ -37,7 +37,7 @@ export const beamsAt = Fn(
       }
       o.assign(
         COLOUR.mul(e)
-          .mul(U.head)
+          .mul(Vehicle.head)
           .mul(smoothstep(75, 20, P.x))
       );
     });
@@ -52,7 +52,7 @@ export const beamsPast = P => {
     const { D, k } = fan(P, i);
     e.addAssign(k.mul(smoothstep(0.05, -0.02, D.y)).mul(smoothstep(-0.6, -0.03, D.y)));
   }
-  return COLOUR.mul(e).mul(U.head);
+  return COLOUR.mul(e).mul(Vehicle.head);
 };
 
 export const beams = lamp('Beams', s => {

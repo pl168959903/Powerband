@@ -33,10 +33,11 @@ import {
   vec4
 } from '../../../../three.js';
 import { haze } from '../air/haze.js';
+import { Air } from '../inputs/air.js';
+import { Way } from '../inputs/way.js';
 import { skyAt } from '../lights/dome.js';
 import { ON_PLACE } from '../lights/index.js';
 import { occ } from '../screen/index.js';
-import { U } from '../state.js';
 import { KINDS, roughOf } from './kinds.js';
 import { kind, placed } from './placing.js';
 
@@ -111,9 +112,9 @@ export class Matter extends T.MeshSSSNodeMaterial {
     const P = positionWorld.toVar(),
       V = normalize(cameraPosition.sub(P)).toVar(),
       N = normalize(this._turned).toVar();
-    const s = this._look({ ...at, P, V, N, wx: P.x.add(U.uS).toVar() }),
+    const s = this._look({ ...at, P, V, N, wx: P.x.add(Way.at).toVar() }),
       faces = normalize(vec3(s.normal || N)).toVar();
-    diffuseColor.assign(vec4(vec3(s.color ?? 0).mul(mix(1, SOAKED, U.wet)), 1));
+    diffuseColor.assign(vec4(vec3(s.color ?? 0).mul(mix(1, SOAKED, Air.wet)), 1));
     METAL.assign(s.metal ?? this._metal);
     ROUGH.assign(s.rough ?? roughOf(float(s.gloss ?? 0)));
     OPEN.assign(s.open ?? 1);

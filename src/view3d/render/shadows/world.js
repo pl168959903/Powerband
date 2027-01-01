@@ -3,9 +3,9 @@
    sky: how much of the sky is open above the road: a picture of what hangs over it, seen from below, from which the share that it hides is worked out */
 import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, min, mix, screenUV, select, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { LOOP } from '../inputs/way.js';
+import { Sky } from '../inputs/sky.js';
+import { LOOP, Way, asIfAt } from '../inputs/way.js';
 import { Q } from '../quality.js';
-import { U } from '../state.js';
 import { round } from '../tools/math.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 import { shadeAt } from './bridge.js';
@@ -56,7 +56,7 @@ export const sunPastWorld = P => {
 };
 /* whether the bridge lets the light of a street lamp through to P, D: the way to the lamp. Its underside is ROOF metres up */
 const ROOF = 6.5;
-export const bridge = (P, D) => shadeAt(P.x.add(U.uS).add(D.x.div(max(0.05, D.y)).mul(max(0, float(ROOF).sub(P.y)))));
+export const bridge = (P, D) => shadeAt(P.x.add(Way.at).add(D.x.div(max(0.05, D.y)).mul(max(0, float(ROOF).sub(P.y)))));
 
 /* the sky: FIELD metres of road and land, seen from LOW metres up (what is lower hides none of it), HIGH: how high to look, NONE: so high hangs what is not there. x of the result: how much of the sky is open at the ground, y: how high the thing hangs that is above */
 const FIELD = [2 * 68, 2 * 24],
@@ -119,7 +119,15 @@ export const underSky = Fn(
           .add(0.5)
           .toVar(),
         high = openT.sample(q).level(0).y.toVar(); // NONE where nothing hangs; at an edge the figures run into each other
-      o.assign(select(max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))).lessThan(0.49).and(P.y.lessThan(high)), smoothstep(HIGH * 1.5, NONE * 0.9, high), float(1)));
+      o.assign(
+        select(
+          max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5)))
+            .lessThan(0.49)
+            .and(P.y.lessThan(high)),
+          smoothstep(HIGH * 1.5, NONE * 0.9, high),
+          float(1)
+        )
+      );
     });
     return o;
   },
@@ -188,15 +196,6 @@ export function worldShadows(R) {
     s.matrixWorldAutoUpdate = false;
     return s;
   };
-  const at = (s, f) => {
-    const now = U.uS.value;
-    U.uS.value = s;
-    try {
-      f();
-    } finally {
-      U.uS.value = now;
-    }
-  };
   return {
     /* the place is now G */
     place(G) {
@@ -211,12 +210,12 @@ export function worldShadows(R) {
     },
     /* before a picture: draws what is out of date. key: something that changes with the light */
     draw() {
-      const s = U.uS.value,
-        sun = U.sunC.value.r > 0 && Q.shade.value > 0;
+      const s = Way.at.value,
+        sun = Sky.sunlight.value.r > 0 && Q.shade.value > 0;
       on.value = scene ? 1 : 0;
       shines.value = scene && sun ? 1 : 0;
       if (!scene) return;
-      const k = [U.uSun.value.x, U.uSun.value.y, U.uSun.value.z].join();
+      const k = [Sky.sun.value.x, Sky.sun.value.y, Sky.sun.value.z].join();
       if (k !== key) {
         key = k;
         for (const l of levels) l.at = NaN;
@@ -227,14 +226,14 @@ export function worldShadows(R) {
             l.moved.value = ring(s - l.at);
             continue;
           }
-          const per = aim(cam, l, U.uSun.value);
+          const per = aim(cam, l, Sky.sun.value);
           l.at = Math.round(s / per) * per;
           l.moved.value = ring(s - l.at);
-          at(l.at, () => l.map.draw(R, scene, [[cam]]));
+          asIfAt(l.at, () => l.map.draw(R, scene, [[cam]]));
         }
       if (!(Math.abs(ring(s - skyAt0)) <= levels[0].step)) {
         skyAt0 = s;
-        at(s, () => {
+        asIfAt(s, () => {
           ABOVE.draw(R, scene, [[up]]);
           R.setRenderTarget(out);
           open.render(R);

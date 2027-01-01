@@ -4,15 +4,24 @@
    How the ground takes them: under(). Where the sun shines there is a true shadow map besides (vehicle.js) */
 import * as T from '../../../../three.js';
 import { If, Loop, clamp, dot, float, length, log2, max, min, mix, screenUV, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
+import { Lamps } from '../inputs/lamps.js';
+import { Vehicle } from '../inputs/vehicle.js';
 import { nearest, toLamp } from '../lights/rows.js';
-import { U } from '../state.js';
-import { shared, sheet, sq } from '../tools/nodes.js';
+import { drawn, empty, shared, sheet, sq } from '../tools/nodes.js';
+
+/* foot: how much of the light from all around still reaches the ground, footAt: where on the ground that picture lies (x, z, one by its length, one by its width).  slices: the shape of the vehicle.  lamplight, lampsAt: how much of the light of the lamps does, likewise.  casts: 1 while there are lamps */
+const foot = empty(),
+  footAt = shared(new T.Vector4()),
+  slices = [empty(), empty()],
+  lamplight = drawn(),
+  lampsAt = shared(new T.Vector4()),
+  casts = shared(0);
 
 /* x: how much light from all around arrives at P on the ground, y: how much from the lamps */
 export const under = P => {
-  const a = U.foot.sample(P.xz.sub(U.footS.xy).mul(U.footS.zw)).r,
-    b = U.castT.sample(P.xz.sub(U.castS.xy).mul(U.castS.zw)).r;
-  return mix(vec2(1), vec2(a, mix(1, b, U.cast)), U.blob.mul(step(P.y, 0.3)));
+  const a = foot.sample(P.xz.sub(footAt.xy).mul(footAt.zw)).r,
+    b = lamplight.sample(P.xz.sub(lampsAt.xy).mul(lampsAt.zw)).r;
+  return mix(vec2(1), vec2(a, mix(1, b, casts)), Vehicle.there.mul(step(P.y, 0.3)));
 };
 
 /* The vehicle is cut into slices, from one of these heights to the next (metres). NX by NZ squares, EDGE metres of ground around it.  DARK: what the light from all around leaves under a floor: a little always gets there from the ground beside it */
@@ -186,16 +195,15 @@ const REACH = 2.7,
   POINTS = [1, 3, 1];
 export function shades(R) {
   const out = new T.RenderTarget(WIDE, HIGH, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }),
-    slices = [0, 1].map(i => U.slices[i]),
     size = shared(new T.Vector2());
   let held = '';
   const lamps = sheet(() => {
-    const P = vec3(screenUV.x.div(U.castS.z).add(U.castS.x), 0, screenUV.y.div(U.castS.w).add(U.castS.y)).toVar(),
-      { x: high, w: long } = U.lampA,
+    const P = vec3(screenUV.x.div(lampsAt.z).add(lampsAt.x), 0, screenUV.y.div(lampsAt.w).add(lampsAt.y)).toVar(),
+      { x: high, w: long } = Lamps.rows,
       k = nearest(P),
       got = float(0).toVar(),
       all = float(1e-6).toVar(),
-      scale = max(U.footS.z, 1e-3).mul(NX).toVar();
+      scale = max(footAt.z, 1e-3).mul(NX).toVar();
     for (const r of [-1, 1])
       for (const i of [-1, 0, 1]) {
         const n = POINTS[i + 1];
@@ -209,11 +217,11 @@ export function shades(R) {
             end = P.xz.add(D.xz.mul(1.6).div(high)).toVar();
           all.addAssign(e);
           /* most of the ground lies in nobody's way */
-          const by = max(min(P.xz, end).sub(U.footS.xy.add(size)), U.footS.xy.add(EDGE - 0.15).sub(max(P.xz, end))).toVar();
+          const by = max(min(P.xz, end).sub(footAt.xy.add(size)), footAt.xy.add(EDGE - 0.15).sub(max(P.xz, end))).toVar();
           If(max(by.x, by.y).lessThan(0), () => {
             for (let s = 0; s < 8; s++) {
               const y = mid(s);
-              const q = P.xz.add(D.xz.mul(y).div(high)).sub(U.footS.xy).mul(U.footS.zw),
+              const q = P.xz.add(D.xz.mul(y).div(high)).sub(footAt.xy).mul(footAt.zw),
                 over = float(y).div(max(high.sub(y), 0.2)),
                 soft = max(over.mul(max(long.div(2 * n), 0.06)), away.mul((Math.min(CUTS[s + 1], 1.4) - CUTS[s]) * 0.5));
               hid.assign(max(hid, slices[s >> 2].sample(q).level(clamp(log2(soft.mul(2).mul(scale)), 0, 6))['xyzw'[s & 3]]));
@@ -222,7 +230,7 @@ export function shades(R) {
           got.addAssign(e.mul(hid.oneMinus()));
         });
       }
-    const edge = min(min(screenUV.x, screenUV.x.oneMinus()).div(U.castS.z), min(screenUV.y, screenUV.y.oneMinus()).div(U.castS.w)),
+    const edge = min(min(screenUV.x, screenUV.x.oneMinus()).div(lampsAt.z), min(screenUV.y, screenUV.y.oneMinus()).div(lampsAt.w)),
       v = mix(1, got.div(all).pow(DEEP), smoothstep(0, 0.8, edge));
     return vec4(v, v, v, 1);
   });
@@ -232,23 +240,23 @@ export function shades(R) {
       const f = (v.print ||= print(v)),
         [w, h] = f.size,
         m = 2 * (REACH - EDGE);
-      U.foot.value = f.sky;
-      U.footS.value.copy(f.at);
+      foot.value = f.sky;
+      footAt.value.copy(f.at);
       f.slices.forEach((t, i) => {
-        U.slices[i].value = t;
+        slices[i].value = t;
       });
-      U.castS.value.set(f.at.x - m / 2, f.at.y - m / 2, 1 / (w + m), 1 / (h + m));
+      lampsAt.value.set(f.at.x - m / 2, f.at.y - m / 2, 1 / (w + m), 1 / (h + m));
       size.value.set(w - EDGE + 0.15, h - EDGE + 0.15);
       held = '';
     },
     /* key: something that changes when the lamps stand elsewhere or are others; without one it is always drawn */
     cast(on, key) {
-      U.cast.value = on ? 1 : 0;
+      casts.value = on ? 1 : 0;
       if (!on || (key && key === held)) return;
       held = key;
       R.setRenderTarget(out);
       lamps.render(R);
-      U.castT.value = out.texture;
+      lamplight.value = out.texture;
     }
   };
 }

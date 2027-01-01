@@ -5,6 +5,9 @@
      reflections  what smooth surfaces mirror of the picture
      settle       smooth edges, by putting several pictures together (temporal anti-aliasing). From a single picture: picture/edges.js
    Without any of the last three nothing is drawn here at all */
+import { Vehicle } from '../inputs/vehicle.js';
+import { Way } from '../inputs/way.js';
+import { Q } from '../quality.js';
 import { corners } from './corners.js';
 import { reflections } from './reflections.js';
 import { settle } from './settle.js';
@@ -28,8 +31,13 @@ export function screen(R) {
       for (const q of [space, shade, shine, edges]) q.size(x, y);
     },
     /* Before the scene is drawn; what the camera shows is known already (inputs/view.js). The camera is shifted from here on until after().
-       start: there is no picture before.  on: { ao, ssr, taa }: which of the three are wanted.  state: something that changes when the vehicle drives and when lamps, brake lamps or flames do.  hands: something that changes when the instruments right in front of the eye do */
-    before(scene, cam, { start, on: { ao, ssr, taa }, state, hands }) {
+       start: there is no picture before.  hands: something that changes when the instruments right in front of the eye do */
+    before(scene, cam, { start, hands }) {
+      const ao = Q.corners.value,
+        ssr = Q.mirrors.value,
+        taa = Q.edges.value > 1,
+        /* changes when the vehicle drives, and when its lamps, brake lamps or flames do */
+        state = [Way.at, Vehicle.head, Vehicle.tail, Vehicle.flash, Vehicle.there].map(u => u.value).join();
       shade.none();
       shine.none();
       edges.begin(cam, { on: taa, start, state, hands });

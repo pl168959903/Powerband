@@ -27,12 +27,14 @@ import {
   vec3,
   vec4
 } from '../../../../three.js';
+import { Air } from '../inputs/air.js';
+import { Lamps } from '../inputs/lamps.js';
+import { Sky } from '../inputs/sky.js';
 import { conesAlong } from '../lights/rows.js';
 import { see, turned } from '../picture/view.js';
 import { Q } from '../quality.js';
 import { sunPastVehicle } from '../shadows/vehicle.js';
 import { sunPastWorld } from '../shadows/world.js';
-import { U } from '../state.js';
 import { drawn, sheet } from '../tools/nodes.js';
 import { around, fromVehicle } from './lit.js';
 import { mistAt, throughMist } from './mist.js';
@@ -86,7 +88,7 @@ export function shafts(view) {
       light = vec3(0).toVar(),
       left = float(1).toVar(),
       j = sixteen(screenCoordinate.xy).toVar(),
-      sun = U.sunC.mul(onwards(dot(way, U.uSun), 0.5)).toVar(),
+      sun = Sky.sunlight.mul(onwards(dot(way, Sky.sun), 0.5)).toVar(),
       still = around().toVar();
     If(far.greaterThan(0), () => {
       Loop(MOST, ({ i }) => {
@@ -101,7 +103,7 @@ export function shafts(view) {
           step = far.mul(x).mul(2).div(Q.air).toVar(),
           mist = mistAt(P).toVar(),
           lit = fromVehicle(P).mul(BEAM).toVar();
-        If(U.sunC.r.greaterThan(0), () => {
+        If(Sky.sunlight.r.greaterThan(0), () => {
           lit.addAssign(
             sun
               .mul(exp(t.div(SUNNY).negate()))
@@ -110,16 +112,16 @@ export function shafts(view) {
           );
         });
         /* Dust only shows the light that falls on it; what it takes away, and its own colour, are in the haze already */
-        light.addAssign(lit.mul(BACK).mul(mist.add(U.dust)).add(still.mul(mist)).mul(step).mul(left));
+        light.addAssign(lit.mul(BACK).mul(mist.add(Air.dust)).add(still.mul(mist)).mul(step).mul(left));
         left.mulAssign(exp(mist.mul(step).negate()));
       });
-      If(U.lampE.greaterThan(0), () => {
+      If(Lamps.strength.greaterThan(0), () => {
         const lamps = conesAlong(eye, way, near, far.add(near), (P, t) =>
           mistAt(P)
-            .add(U.dust)
+            .add(Air.dust)
             .mul(throughMist(eye, P, t))
         );
-        light.addAssign(U.lampC.mul(lamps).mul(BACK));
+        light.addAssign(Lamps.colour.mul(lamps).mul(BACK));
       });
     });
     return vec4(light, left);
@@ -149,7 +151,7 @@ export function shafts(view) {
   });
   return {
     draw(frames, run, shot) {
-      on.value = Q.air.value && (U.dust.value || U.mist.value.x) ? 1 : 0;
+      on.value = Q.air.value && (Air.dust.value || Air.mist.value.x) ? 1 : 0;
       if (!on.value) return;
       const [a, b, c] = ['far', 'raw', 'even'].map(name => frames.other(`air, ${name}`, BY));
       eye.value.copy(shot.cam.position);

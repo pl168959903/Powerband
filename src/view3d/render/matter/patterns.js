@@ -1,7 +1,6 @@
 /* What a road is made of: asphalt with its wear, its cracks and the paint on it, and the water that stands on it. This gives colour and gloss, and knows nothing of light. */
 import { If, abs, cameraPosition, exp, float, floor, fract, length, max, mix, mod, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { LOOP } from '../inputs/way.js';
-import { U } from '../state.js';
+import { LOOP, Way } from '../inputs/way.js';
 import { band, chance, sq } from '../tools/nodes.js';
 import { noise } from '../tools/noise.js';
 import { stones } from './stones.js';
@@ -12,7 +11,7 @@ export const spots = (w, x, y = x, off = 0) => noise(w.mul(vec2(Math.round(x * L
 /* Cracks in asphalt, every 25 m one across, and some along the lane. Most are filled with tar, the others stand open.  x, y: metres from the one across and from the one along; r: which kind that across is, on: whether there is one along. Only where one is close enough to see them */
 export function cracks(w, row = float(0)) {
   const c = vec4(9, 9, 0, 0).toVar();
-  If(length(vec3(w.x.sub(U.uS), 0, w.y).sub(cameraPosition)).lessThan(110), () => {
+  If(length(vec3(w.x.sub(Way.at), 0, w.y).sub(cameraPosition)).lessThan(110), () => {
     const i = mod(floor(w.x.div(25)), LOOP / 25),
       r = chance(vec2(i, 5.1)).toVar(),
       x = mod(w.x, 25)

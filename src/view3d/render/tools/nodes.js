@@ -7,6 +7,8 @@ T.ColorManagement.enabled = false;      // a colour given in figures is meant as
 export const C = h => new T.Color(h).convertSRGBToLinear();
 /* a value that is the same for everything drawn, and one that each object has for itself: f({ object, material, … }) */
 export const shared = v => uniform(v).setGroup(renderGroup), own = (v, f) => uniform(v).onObjectUpdate(f);
+/* a colour that is shared, black at first, and giving it another one: three figures, k times as strong */
+export const black = () => shared(new T.Color(0, 0, 0)), tint = (u, c, k = 1) => u.value.setRGB(c[0] * k, c[1] * k, c[2] * k);
 /* a picture that is painted by the program before anything is drawn: until then, a dot */
 export const empty = () => texture(new T.DataTexture(new Uint8Array(4), 1, 1));
 /* a picture that is drawn by the program itself: until there is one, a black dot */

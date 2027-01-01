@@ -3,9 +3,12 @@ import * as T from '../../../three.js';
 import { If, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, smoothstep, step, varying, vec2, vec3 } from '../../../three.js';
 import { aglow, balconies, beacons, fronts, mast, neons, storeys, towers } from '../city.js';
 import { dome } from '../dome.js';
+import { Mood } from '../kit/mood.js';
 import { every, near as nearby } from '../kit/placing.js';
 import { boxG, extrude, join, rod } from '../kit/shapes.js';
 import { LOOP, NEAR, hash, round } from '../math.js';
+import { Air } from '../render/inputs/air.js';
+import { Lamps } from '../render/inputs/lamps.js';
 import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
 import { paintLine, spots, water } from '../render/matter/patterns.js';
@@ -14,7 +17,6 @@ import { pool } from '../render/matter/wet.js';
 import { wideWater } from '../render/moving/water.js';
 import { shadeAt } from '../render/shadows/bridge.js';
 import { under } from '../render/shadows/ground.js';
-import { U } from '../render/state.js';
 import { band, chance } from '../render/tools/nodes.js';
 import { noise } from '../render/tools/noise.js';
 import { back, board, plates, screens } from '../signs.js';
@@ -65,7 +67,7 @@ function build() {
     const j = mod(wx, 40).sub(20).toVar(), steel = smoothstep(.21, .20, abs(j)).toVar(), metal = c3(.17, .165, .155).mul(a.g.mul(.5).add(.7)), gap = gapAt(j, z).toVar(); al.assign(mix(al, mix(metal, c3(.006, .006, .006), gap), steel)); g.assign(mix(g, .55, steel.mul(gap.oneMinus()))); al.mulAssign(band(abs(j), .27, .10).mul(.55).oneMinus());
     al.mulAssign(exp(down.mul(-45)));
     const { normal, open } = t.look(), oc = under(P).toVar(), deep = float(0).toVar(), wet = float(0).toVar();
-    If(U.wet.greaterThan(0), () => { const dry = shadeAt(wx).mul(.7).add(.3); deep.assign(water(w, lz).mul(dry)); al.mulAssign(mix(1, mix(.62, .42, deep), dry)); g.mulAssign(.5); wet.assign(dry); });
+    If(Air.wet.greaterThan(0), () => { const dry = shadeAt(wx).mul(.7).add(.3); deep.assign(water(w, lz).mul(dry)); al.mulAssign(mix(1, mix(.62, .42, deep), dry)); g.mulAssign(.5); wet.assign(dry); });
     return { color: al, normal, gloss: g, metal: steel.mul(gap.oneMinus()).mul(.6), open: oc.x.mul(open).mul(smoothstep(0, .55, side).mul(.35).add(.65)), seen: oc.y, film: pool(P, V, deep, wet) };
   };
   G.add(solid(extrude([L, -4.2, -1.7, 1.7, R].map(z => [z, 0]), -X, X), mat(road)));
@@ -107,7 +109,7 @@ function build() {
   /* lamp posts on the barrier, bent over the road in an arc */
   { const l = [[0, 0], [0, 5.3], [.10, 6.1], [.40, 6.85], [.95, 7.35], [1.95, 7.52]], g = l.slice(1).map(([z1, y1], i) => { const [z0, y0] = l[i], n = Math.hypot(z1 - z0, y1 - y0), r = q => .085 - q * .011; return new T.CylinderGeometry(r(i + 1), r(i), n + .02, 7, 1, true).rotateX(Math.atan2(z1 - z0, y1 - y0)).translate(0, (y0 + y1) / 2, (z0 + z1) / 2); });
     G.add(many(join([...g, boxG(.30, .10, .86, 0, 7.50, 2.05), boxG(.32, .04, .32, 0, .02, 0), boxG(.14, .5, .05, 0, .9, .09)]), post, stand.map(([x]) => [x, .9, L - .14, 0, 1, 1, 1, 3]))); }
-  { const glass = many(boxG(.6, .03, .30), mat(({ N }) => ({ color: c3(.4, .4, .38), gloss: .4, glow: U.lampC.mul(smoothstep(0, 30, U.street)).mul(step(N.y, .5)).mul(26) }), { inst: 1 }), lampAt.map(([x]) => [x, LAMP.high, LAMP.at, 0])); glass.userData.lamp = true; G.add(glass); }
+  { const glass = many(boxG(.6, .03, .30), mat(({ N }) => ({ color: c3(.4, .4, .38), gloss: .4, glow: Lamps.colour.mul(smoothstep(0, 30, Mood.street)).mul(step(N.y, .5)).mul(26) }), { inst: 1 }), lampAt.map(([x]) => [x, LAMP.high, LAMP.at, 0])); glass.userData.lamp = true; G.add(glass); }
 
   /* the decks: a box of painted steel under a slab with brackets, a barrier on top. at: metres along the deck, y: above its road's own zero */
   const under1 = [[5.6, 10.45], [5.6, 9.32], [5.45, 9.22], [2.9, 8.75], [2.35, 6.92], [-2.35, 6.92], [-2.9, 8.75], [-5.45, 9.22], [-5.6, 9.32], [-5.6, 10.45]], girder = mat(({ P, uv }) => {
@@ -153,7 +155,7 @@ function build() {
     If(river.greaterThan(0), () => { const { light, slope } = wideWater({ P, V, wx, far: length(P.sub(cameraPosition)).toVar() }, { depth: c3(.012, .018, .017), wind: .55, short: 2, shaded: true }), r0 = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar(), fr = pow(max(0, dot(r0, V)).oneMinus(), 5).mul(.94).add(.05), r = normalize(r0.mul(dot(r0, V).mul(2)).sub(V)).toVar();
       /* the lights of the far banks, drawn out towards whoever looks */
       const shine = pow(noise(vec2(r.x.div(abs(r.z).add(.08)).mul(.45), .37)).b, 3).mul(smoothstep(.45, .02, abs(r.y))).mul(1.1);
-      c.assign(mix(c, light.add(c3(1, .70, .40).mul(U.town).mul(shine).mul(fr).mul(1.5)), river)); }); return { color: al.mul(river.oneMinus()), gloss: .1, open: .45, glow: c };
+      c.assign(mix(c, light.add(c3(1, .70, .40).mul(Mood.town).mul(shine).mul(fr).mul(1.5)), river)); }); return { color: al.mul(river.oneMinus()), gloss: .1, open: .45, glow: c };
   })));
   /* its walls, and a low bridge further up on either side */
   const BANK = RIVER.flatMap((x, i) => [-300, 300].map(z => [x + (i ? .6 : -.6), STREET - 1, z, 0, 1.2, 5.2, 590, 1])), SPAN = RIVER[1] - RIVER[0], mid = (RIVER[0] + RIVER[1]) / 2; G.add(many(cube, post, [...BANK, ...[-190, 230].flatMap(z => [[mid, -8.6, z, 0, SPAN + 6, 1.5, 12, 2], ...[-.25, .25].map(d => [mid + d * SPAN, STREET - 1, z, 0, 4, 5.6, 11, 1]), ...[-1, 1].map(d => [mid, -7.1, z + d * 5.9, 0, SPAN + 6, 1.0, .1, 0])])]));

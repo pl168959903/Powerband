@@ -6,10 +6,9 @@
    three.js has such pictures, too (PMREMGenerator). Those are made in one go, with 256 looks for every point: too much for a phone several times a second, and they cannot tell distances */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, cos, cross, dot, float, floor, fwidth, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
-import { LOOP } from '../inputs/way.js';
+import { LOOP, Way } from '../inputs/way.js';
 import { evenly, plainly } from '../lights/dome.js';
 import { Q } from '../quality.js';
-import { U } from '../state.js';
 import { round } from '../tools/math.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 import { fromFold, toFold } from './fold.js';
@@ -181,7 +180,7 @@ export class Around {
   update(R, draw, key, lit) {
     on.value = Q.around.value ? 1 : 0;
     if (!on.value) return this.forget();
-    const s = U.uS.value,
+    const s = Way.at.value,
       way = this.at.map(a => Math.abs(ring(s - a)));
     if (key !== this.key || way.some(w => !(w < FAR))) {
       this.key = key;

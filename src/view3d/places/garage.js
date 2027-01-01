@@ -5,12 +5,12 @@ import { sign } from '../kit/patterns.js';
 import { near } from '../kit/placing.js';
 import { boxG, extrude, rod, rods } from '../kit/shapes.js';
 import { NEAR } from '../math.js';
+import { Lamps } from '../render/inputs/lamps.js';
 import { coat } from '../render/matter/coat.js';
 import { mat } from '../render/matter/index.js';
 import { spots } from '../render/matter/patterns.js';
 import { many as all, solid } from '../render/matter/placing.js';
 import { under } from '../render/shadows/ground.js';
-import { U } from '../render/state.js';
 import { band, chance, sq } from '../render/tools/nodes.js';
 import { noise } from '../render/tools/noise.js';
 import { cell } from '../textures.js';
@@ -67,7 +67,7 @@ function build() {
   /* kind 0 galvanised, 1 red, 2 the housings of the lamps, 3 black */
   G.add(many(cube1, iron, [...near(1.2, (i, x) => [x, 2.575, -5.2, 0, .035, .50, .86, 0], .6), ...near(4, (i, x) => [[x, 2.70, 2.95, 0, .02, .5, .02, 0], [x, 2.36, 2.95, 0, .04, .02, .14, 0], [x, 2.70, -2.9, 0, .02, .5, .02, 0], [x, 2.76, 5.14, 0, .02, .36, .02, 0], [x, 2.45, 1.5, 0, .034, .034, 2.9, 1], [x, 2.40, .1, 0, .03, .10, .03, 0], [x, 2.352, .1, 0, .075, .008, .075, 0]], 1), ...near(5, (i, x) => [1.9, -1.9].flatMap(z => [[x, 2.655, z, 0, 1.3, .05, .11, 2], [x - .635, 2.61, z, 0, .03, .06, .09, 2], [x + .635, 2.61, z, 0, .03, .06, .09, 2]]), 2.5), ...near(8, (i, x) => [[x + 2, 2.49, -5.2, 0, .5, .3, .40, 3]], 4)]));
   /* lamps; doors to the stairs with light behind them (kind 1) */
-  const glow = mat(({ N, k, uv }) => ({ glow: select(k.lessThan(.5), U.lampC.mul(U.lampM).mul(step(N.y, .5)), c3(1.15, 1.0, .74).mul(uv.y.mul(.5).add(.6)).mul(band(uv.x, .5, .03).oneMinus())) }), { inst: 1, kind: 'light' });
+  const glow = mat(({ N, k, uv }) => ({ glow: select(k.lessThan(.5), Lamps.colour.mul(Lamps.most).mul(step(N.y, .5)), c3(1.15, 1.0, .74).mul(uv.y.mul(.5).add(.6)).mul(band(uv.x, .5, .03).oneMinus())) }), { inst: 1, kind: 'light' });
   { const glass = many(cube1, glow, near(5, (i, x) => [[x, 2.605, 1.9, 0, 1.2, .045, .045, 0], [x, 2.605, -1.9, 0, 1.2, .045, .045, 0]], 2.5)); glass.userData.lamp = true; G.add(glass); }
   G.add(many(cube1, glow, near(LIFT[0], (i, x) => [1, -1].map(s => [x, 1.08, 8.79 * s, 0, 1.7, 2.12, .04, 1]), LIFT[1])));
   G.add(many(cube1, iron, [...near(LIFT[0], (i, x) => [1, -1].flatMap(s => [[x - .92, 1.1, 8.75 * s, 0, .14, 2.2, .14, 0], [x + .92, 1.1, 8.75 * s, 0, .14, 2.2, .14, 0], [x, 2.24, 8.75 * s, 0, 1.98, .12, .14, 0], [x, 1.08, 8.75 * s, 0, .06, 2.12, .06, 0]]), LIFT[1]), ...near(40, (i, x) => [1, -1].flatMap(s => [[x, .95, 8.68 * s, 0, .7, .95, .24, 1], [x + 1.9, 1.5, 8.70 * s, 0, .8, 1.1, .2, 0]]), 12)]));

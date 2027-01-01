@@ -1,11 +1,13 @@
 /* The surface of water, the sea as well as a puddle. One function says how it is tilted at a spot (heave): the waves of the wind, the waves behind ships, and the rings that raindrops make. What is seen in it follows from that.
    Waves of the wind are read from the noise, as slopes: three sizes of them, each on its way with the speed that belongs to its length. three.js has a true ocean (webgpu_ocean), but that one is worked out by compute shaders, which WebGL 2 does not have. */
 import { Fn, If, Loop, abs, cos, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, reflect, select, sin, smoothstep, sqrt, vec2, vec3 } from '../../../../three.js';
-import { LOOP } from '../inputs/way.js';
+import { Air } from '../inputs/air.js';
+import { Clock } from '../inputs/clock.js';
+import { Sky } from '../inputs/sky.js';
+import { LOOP, Way } from '../inputs/way.js';
 import { skyAt } from '../lights/dome.js';
 import { Q } from '../quality.js';
 import { sunPastWorld } from '../shadows/world.js';
-import { U } from '../state.js';
 import { chance, sq } from '../tools/nodes.js';
 import { noise } from '../tools/noise.js';
 
@@ -22,7 +24,7 @@ export const rings = Fn(
       const layer = float(i),
         q = w.div(CELL).add(layer.mul(0.5)).toVar(),
         cell = mod(floor(q), 251).add(layer.mul(17)).toVar(),
-        time = U.uTime.div(LIFE).add(chance(cell)).toVar(),
+        time = Clock.now.div(LIFE).add(chance(cell)).toVar(),
         age = fract(time).toVar(),
         turn = mod(floor(time), 97).toVar(),
         /* from where this drop fell */
@@ -86,7 +88,7 @@ function wakes(w, { list, speed }, rough) {
   for (const [x, z, turn, long] of list) {
     const c = Math.cos(turn),
       s = Math.sin(turn),
-      dx = mod(w.x.sub(x).sub(U.uTime.mul(speed * c)).add(LOOP / 2), LOOP).sub(LOOP / 2).toVar(),
+      dx = mod(w.x.sub(x).sub(Clock.now.mul(speed * c)).add(LOOP / 2), LOOP).sub(LOOP / 2).toVar(),
       dz = w.y.sub(z),
       u = dx.mul(-c).add(dz.mul(s)).add(long / 2).toVar(),
       v = dx.mul(s).add(dz.mul(c)).toVar();
@@ -114,7 +116,7 @@ function wakes(w, { list, speed }, rough) {
    Gives slope, rough: what is too small to be seen as waves, foam: 0 .. 1, and the noise it came from, wide, big, mid, small */
 export function heave(w, far, { wind = 1, short = 1, ships } = {}) {
   /* k / LOOP and a: along x and z towards where they go, j / LOOP and b: along the crests, longer across the wind than along it. The squares of the noise are pushed about (warp), or one would see them side by side from above */
-  const t = U.uTime,
+  const t = Clock.now,
     { x, y: z } = w,
     wide = noise(vec2(x.mul(2 / LOOP).add(z.mul(0.0011)).add(t.mul(0.0004)), z.mul(0.0006).sub(x.mul(1 / LOOP)))).toVar(),
     warp = noise(vec2(x.mul(4 / LOOP).sub(z.mul(0.0017)), z.mul(0.0014).add(x.mul(3 / LOOP)))).gb.sub(0.5).toVar(),
@@ -134,7 +136,7 @@ export function heave(w, far, { wind = 1, short = 1, ships } = {}) {
   const slope = size(big, 0.6, 0.8, 0.13, 0.07).add(size(mid, 0.8, 0.6, 0.21, 0.12)).add(size(small, 0.954, 0.3, 0.28, 0.22).mul(close)).mul(gust).toVar(),
     rough = mix(0.04, 0.125, smoothstep(80 / short, 1500 / short, far))
       .mul(gust.mul(0.5).add(0.55))
-      .add(U.wet.mul(0.03)) // rain
+      .add(Air.wet.mul(0.03)) // rain
       .toVar(),
     foam = smoothstep(0.7, 0.86, mid.g.mul(0.55).add(small.b.mul(0.45)).add(wide.g.sub(0.5).mul(0.25))).mul(close).mul(0.38 * wind).toVar();
   if (ships) {
@@ -157,10 +159,10 @@ export function wideWater({ P, V, wx, far }, { depth, shaded, ...o }) {
     sun = float(1).toVar();
   M.y.assign(abs(M.y).add(rough.mul(1.3)));
   if (shaded)
-    If(U.sunC.r.greaterThan(0), () => {
+    If(Sky.sunlight.r.greaterThan(0), () => {
       sun.assign(mix(1, sunPastWorld(P), smoothstep(480, 330, abs(P.x))));
     });
-  const light = U.skyC.add(U.sunC.mul(max(U.uSun.y, 0)).mul(sun)).toVar(),
+  const light = Sky.above.add(Sky.sunlight.mul(max(Sky.sun.y, 0)).mul(sun)).toVar(),
     c = skyAt(normalize(M))
       .mul(thrown)
       .add(depth.mul(light).mul(h.big.b.mul(0.5).add(0.75)))
@@ -168,13 +170,13 @@ export function wideWater({ P, V, wx, far }, { depth, shaded, ...o }) {
   c.assign(mix(c, light.mul(0.42), foam.min(1)));
   /* the sun, or the moon (after Cox and Munk): a glittering road towards it */
   {
-    const H = normalize(U.uSun.add(V)).toVar(),
+    const H = normalize(Sky.sun.add(V)).toVar(),
       q = H.xz.div(max(H.y, 0.05)).negate().sub(slope).toVar(),
       w = sq(rough).mul(1.1).add(0.0016).toVar(),
       p = exp(dot(q, q).div(w.mul(2)).negate()).div(w.mul(6.2832)),
       f = pow(max(0, dot(V, H)).oneMinus(), 5).mul(0.98).add(0.02),
       spark = mix(1, smoothstep(0.3, 0.85, h.mid.r.add(h.small.r.mul(0.8))).mul(2.6).add(0.15), smoothstep(1700, 300, far));
-    c.addAssign(U.sunC.mul(sun).mul(p.mul(f).div(nv.add(0.05).mul(4)).mul(spark).min(9)));
+    c.addAssign(Sky.sunlight.mul(sun).mul(p.mul(f).div(nv.add(0.05).mul(4)).mul(spark).min(9)));
   }
   return { ...h, light: c };
 }
@@ -185,7 +187,7 @@ export const puddle = (P, far, much) => {
   const s = vec2(0).toVar(),
     k = much.mul(smoothstep(NEAR[1], NEAR[0], far)).mul(Q.rings).toVar();
   If(k.greaterThan(0.02), () => {
-    s.assign(rings(vec2(P.x.add(U.uS), P.z)).mul(k));
+    s.assign(rings(vec2(P.x.add(Way.at), P.z)).mul(k));
   });
   return s;
 };

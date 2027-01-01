@@ -4,7 +4,6 @@ import { Discard, Fn, If, Loop, cameraProjectionMatrix, dot, exp, float, floor, 
 import { clamp } from '../util.js';
 import { boxG } from './kit/shapes.js';
 import { smooth } from './math.js';
-import { U } from './render/state.js';
 import { noiseAt } from './render/tools/noise.js';
 import { own } from './render/tools/nodes.js';
 
@@ -28,8 +27,9 @@ const burning = (() => {
   })(); return m;
 })();
 /* the flames of the vehicle shown in the scene S */
-export function flames(S) {
-  const box = boxG(1, 1, 1, 0, 0, 0), sets = new WeakMap(), tmp = new T.Vector3(), im = new T.Matrix4(); let list = [], bike = false;
+/* flash(strong, at): tells how brightly they light what is around, and from where */
+export function flames(S, flash) {
+  const box = boxG(1, 1, 1, 0, 0, 0), sets = new WeakMap(), tmp = new T.Vector3(), heart = new T.Vector3(), im = new T.Matrix4(); let list = [], bike = false;
   /* one at every outlet of the vehicle described by m */
   function fit(m) {
     bike = !!m.bike; for (const f of list) S.remove(f.mesh); list = sets.get(m) || []; for (const f of list) S.add(f.mesh); if (sets.has(m)) return; sets.set(m, list);
@@ -39,8 +39,8 @@ export function flames(S) {
   /* bang: energy 0..1.  The burning charge reaches every outlet, one a little more and a few milliseconds sooner than the other */
   function bang(e) { if (e < .12 || !list.length) return; const m = Math.floor(Math.random() * list.length); list.forEach((f, i) => { const k = i === m ? 1 : .72 + .28 * Math.random(), q = clamp(e * k, 0, 1.3); if (f.t < f.dur * .3 && f.e > q) return; f.t = i === m ? 0 : -.014 * Math.random(); f.e = .55 + .75 * q; f.dur = .045 + .075 * q * (.7 + .6 * Math.random()); f.len = (.14 + .62 * q) * (bike ? .72 : 1) * (.8 + .4 * Math.random()); f.rad = clamp(f.d, .035, .10) * (.55 + .45 * q); f.mesh.userData.fire.seed = Math.random() * 40; f.mesh.userData.fire.rich = .45 + .55 * Math.random(); }); }
   function burn(dt, v, cam, V) {
-    let F = 0;  for (const f of list) { f.t += dt; const u = f.t / f.dur, on = u >= 0 && u < 1.15; f.mesh.visible = on; if (!on) continue; const n = f.mesh.userData.fire, l = f.len * (1 + Math.min(.5, v / 90)), r = f.rad; n.t = u; n.e = f.e * smooth(1.15, .7, u); n.len = l; n.rad = r; f.mesh.geometry.dispose(); f.mesh.geometry = boxG(l * 1.15 + .6 * r, 9 * r, 8 * r, (l * 1.15 - .6 * r) / 2, .5 * r, 0); V.at(f.p, f.mesh.position); f.mesh.updateMatrixWorld(); { const w = f.mesh.matrixWorld.elements; n.up.set(w[1], w[5], w[9], w[13]); } n.eye.copy(cam.position).applyMatrix4(im.copy(f.mesh.matrixWorld).invert()); const w = f.e * smooth(1.1, .1, u) * (.4 + f.len); if (w > 0) { if (!F) U.flashP.value.set(0, 0, 0); U.flashP.value.addScaledVector(tmp.copy(f.p).addScaledVector(f.dir, l * .45), w); F += w; } }
-    if (F) U.flashP.value.multiplyScalar(1 / F); U.flash.value = F * 2.6 / Math.max(1, list.length * .6);
+    let F = 0;  for (const f of list) { f.t += dt; const u = f.t / f.dur, on = u >= 0 && u < 1.15; f.mesh.visible = on; if (!on) continue; const n = f.mesh.userData.fire, l = f.len * (1 + Math.min(.5, v / 90)), r = f.rad; n.t = u; n.e = f.e * smooth(1.15, .7, u); n.len = l; n.rad = r; f.mesh.geometry.dispose(); f.mesh.geometry = boxG(l * 1.15 + .6 * r, 9 * r, 8 * r, (l * 1.15 - .6 * r) / 2, .5 * r, 0); V.at(f.p, f.mesh.position); f.mesh.updateMatrixWorld(); { const w = f.mesh.matrixWorld.elements; n.up.set(w[1], w[5], w[9], w[13]); } n.eye.copy(cam.position).applyMatrix4(im.copy(f.mesh.matrixWorld).invert()); const w = f.e * smooth(1.1, .1, u) * (.4 + f.len); if (w > 0) { if (!F) heart.set(0, 0, 0); heart.addScaledVector(tmp.copy(f.p).addScaledVector(f.dir, l * .45), w); F += w; } }
+    flash(F * 2.6 / Math.max(1, list.length * .6), F && heart.multiplyScalar(1 / F));
   }
   return { get list() { return list; }, fit, bang, burn };
 }

@@ -3,9 +3,15 @@ import * as T from '../../../three.js';
 import { If, abs, attribute, cameraPosition, cameraProjectionMatrix, clamp, cross, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalGeometry, normalize, positionGeometry, positionWorld, pow, reflect, screenCoordinate, select, sin, smoothstep, step, varying, vec2, vec3 } from '../../../three.js';
 import { aglow, inside, skyline } from '../city.js';
 import { dome } from '../dome.js';
+import { Mood } from '../kit/mood.js';
 import { every, near as nearby } from '../kit/placing.js';
 import { boxG, extrude, join, rod } from '../kit/shapes.js';
 import { LOOP, NEAR, hash } from '../math.js';
+import { Air } from '../render/inputs/air.js';
+import { Clock } from '../render/inputs/clock.js';
+import { Lamps } from '../render/inputs/lamps.js';
+import { Sky } from '../render/inputs/sky.js';
+import { Way } from '../render/inputs/way.js';
 import { skyAt } from '../render/lights/dome.js';
 import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
@@ -14,7 +20,6 @@ import { many, slender, solid } from '../render/matter/placing.js';
 import { pool } from '../render/matter/wet.js';
 import { wideWater } from '../render/moving/water.js';
 import { under } from '../render/shadows/ground.js';
-import { U } from '../render/state.js';
 import { band, chance, dither, sq } from '../render/tools/nodes.js';
 import { noise } from '../render/tools/noise.js';
 import { back, board, plates, screens } from '../signs.js';
@@ -49,7 +54,7 @@ const away = P => smoothstep(1000, 1440, abs(P.x)), MELTS = { clear: ({ P }) => 
 /* for what lies lower than the horizon: it dissolves, point by point */
 const gone = () => dither(screenCoordinate.xy).lessThan(smoothstep(1240, 1470, abs(positionWorld.x)));
 /* how much of the bridge's own light one sees: little of it as long as the sky is bright */
-const own = () => U.town.mul(smoothstep(.75, .06, U.skyC.r).mul(.9).add(.1));
+const own = () => Mood.town.mul(smoothstep(.75, .06, Sky.above.r).mul(.9).add(.1));
 /* light that is added to what is behind it */
 const GLOWS = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
 /* shapes from flat pieces: [four corners, the way they face] */
@@ -62,25 +67,25 @@ function facets(list) {
 const sea = (P, wx, V, far, near) => {
   const { light: c, mid, small } = wideWater({ P, V, wx, far }, { depth: c3(.006, .027, .033), shaded: near, ships: near && WAKES });
   /* the lights of the coast (coast), drawn out towards whoever looks, broken by the waves */
-  If(U.town.greaterThan(0), () => { const e = V.xz.negate().div(max(length(V.xz), .01)).toVar(), lamps = pow(noise(e.mul(3.7).add(.21)).b, 2).add(noise(e.mul(11)).b.mul(.35)), warm = noise(e.mul(6).add(.6)).g; c.addAssign(mix(c3(1, .58, .28), c3(.75, .86, 1), smoothstep(.45, .7, warm)).mul(lamps).mul(coast(e)).mul(U.town).mul(exp(V.y.mul(-16))).mul(mid.g.mul(1.1).add(small.b.mul(.6)).add(.1)).mul(.10)); });
+  If(Mood.town.greaterThan(0), () => { const e = V.xz.negate().div(max(length(V.xz), .01)).toVar(), lamps = pow(noise(e.mul(3.7).add(.21)).b, 2).add(noise(e.mul(11)).b.mul(.35)), warm = noise(e.mul(6).add(.6)).g; c.addAssign(mix(c3(1, .58, .28), c3(.75, .86, 1), smoothstep(.45, .7, warm)).mul(lamps).mul(coast(e)).mul(Mood.town).mul(exp(V.y.mul(-16))).mul(mid.g.mul(1.1).add(small.b.mul(.6)).add(.1)).mul(.10)); });
   /* the air in between. On a clear day the horizon stays a line */
-  return mix(c, skyAt(vec3(V.x.negate(), 0, V.z.negate())).mul(.92), exp(far.mul(U.fogD).mul(-.42)).oneMinus().mul(mix(.66, 1, smoothstep(.0011, .0034, U.fogD))));
+  return mix(c, skyAt(vec3(V.x.negate(), 0, V.z.negate())).mul(.92), exp(far.mul(Air.haze).mul(-.42)).oneMinus().mul(mix(.66, 1, smoothstep(.0011, .0034, Air.haze))));
 };
 /* towards e (flat, one long): how much there is of the city on the coast, 0 .. 1 */
 const TOWN = -1.25, coast = e => smoothstep(.30, .93, dot(e, vec2(Math.cos(TOWN), Math.sin(TOWN))));
 /* what stands on the horizon, a few kilometres away: mountains, the city at their foot, islands before them. The foot of all this lies lower than the horizon, because one looks down on it.  ISLES: [towards, half as wide, how high], as angles */
 const ISLES = [[.42, .13, .020], [.60, .06, .011], [1.02, .10, .014], [-.42, .09, .012], [-2.2, .16, .022], [2.25, .20, .026], [2.62, .08, .012]];
 const shore = ({ c, d, az, hz, clear }) => {
-  const down = cameraPosition.y.sub(SEA).toVar(); If(d.y.lessThan(.002).and(d.y.greaterThan(down.div(-2400))), () => { const far = down.div(max(d.y.negate(), .0018)).toVar(), p = cameraPosition.add(d.mul(far)).toVar(), e = max(fwidth(d.y), 1e-4); c.assign(mix(c, sea(p, p.x.add(U.uS), d.negate(), far), smoothstep(e, e.negate(), d.y))); });
+  const down = cameraPosition.y.sub(SEA).toVar(); If(d.y.lessThan(.002).and(d.y.greaterThan(down.div(-2400))), () => { const far = down.div(max(d.y.negate(), .0018)).toVar(), p = cameraPosition.add(d.mul(far)).toVar(), e = max(fwidth(d.y), 1e-4); c.assign(mix(c, sea(p, p.x.add(Way.at), d.negate(), far), smoothstep(e, e.negate(), d.y))); });
   /* the disc of the moon, or of the sun when it is low */
-  { const g = max(0, dot(d, U.uSun)).oneMinus().mul(2).sqrt(), moon = smoothstep(.2, .06, U.sunC.r).mul(step(.02, U.glow2.r)), low = smoothstep(.45, .35, U.uSun.y).mul(step(1, U.sunC.r)); c.addAssign(c3(1.15, 1.12, 1.02).mul(noise(d.xy.mul(22)).g.mul(.5).add(.65)).mul(smoothstep(.0062, .0052, g)).mul(moon)); c.addAssign(U.sunC.mul(smoothstep(.0085, .0065, g)).mul(low).mul(3)); }
+  { const g = max(0, dot(d, Sky.sun)).oneMinus().mul(2).sqrt(), moon = smoothstep(.2, .06, Sky.sunlight.r).mul(step(.02, Sky.glare.r)), low = smoothstep(.45, .35, Sky.sun.y).mul(step(1, Sky.sunlight.r)); c.addAssign(c3(1.15, 1.12, 1.02).mul(noise(d.xy.mul(22)).g.mul(.5).add(.65)).mul(smoothstep(.0062, .0052, g)).mul(moon)); c.addAssign(Sky.sunlight.mul(smoothstep(.0085, .0065, g)).mul(low).mul(3)); }
   If(abs(d.y.sub(.030)).lessThan(.047), () => {
     const e = d.xz.div(max(length(d.xz), .01)).toVar(), y = d.y, soft = max(fwidth(y), 2e-4).mul(1.2).toVar(), land = (foot, high, col, k) => c.assign(mix(c, col, smoothstep(high.add(soft), high.sub(soft), y).mul(smoothstep(foot - .0003, foot + .0003, y)).mul(smoothstep(foot, foot + .001, high)).mul(k)));
     const town = coast(e).toVar(), wide = smoothstep(-.55, .75, dot(e, vec2(Math.cos(TOWN - .25), Math.sin(TOWN - .25)))).toVar(), fine = noise(e.mul(2.9).add(.37)).b.toVar();
     land(-.005, noise(e.mul(.46).add(.11)).g.mul(.052).add(fine.mul(.012)).mul(wide).sub(.006), hz.mul(c3(.64, .70, .82)), clear.mul(.85)); land(-.006, noise(e.mul(.71).add(.63)).b.mul(.034).add(noise(e.mul(5.1)).g.mul(.005)).mul(wide).sub(.008), hz.mul(c3(.46, .53, .64)), clear.mul(.9));
     skyline(c, vec3(d.x, y.add(.004).mul(1.45), d.z), az.add(.12 - TOWN), hz, clear.mul(.9).add(.1)); land(-.0075, fine.mul(.004).add(.0015).mul(smoothstep(.02, .3, wide)).sub(.0076), hz.mul(c3(.30, .35, .38)), clear);
     /* its lamps: along the harbour, and up the slopes behind */
-    If(U.town.greaterThan(0), () => { const q = vec2(az.mul(260), y.mul(620)).toVar(), i = floor(q).toVar(), r = chance(i).toVar(), s = chance(i.add(.37)); c.addAssign(mix(c3(1, .60, .27), c3(.8, .9, 1), step(.72, s)).mul(step(mix(.93, .70, smoothstep(.003, -.006, y)), r)).mul(smoothstep(.36, .08, length(fract(q).sub(.5)))).mul(smoothstep(.010, -.004, y)).mul(smoothstep(-.0075, -.0065, y)).mul(town.add(wide.mul(.12))).mul(U.town).mul(s.mul(.8).add(.4)).mul(clear.mul(.9).add(.1))); });
+    If(Mood.town.greaterThan(0), () => { const q = vec2(az.mul(260), y.mul(620)).toVar(), i = floor(q).toVar(), r = chance(i).toVar(), s = chance(i.add(.37)); c.addAssign(mix(c3(1, .60, .27), c3(.8, .9, 1), step(.72, s)).mul(step(mix(.93, .70, smoothstep(.003, -.006, y)), r)).mul(smoothstep(.36, .08, length(fract(q).sub(.5)))).mul(smoothstep(.010, -.004, y)).mul(smoothstep(-.0075, -.0065, y)).mul(town.add(wide.mul(.12))).mul(Mood.town).mul(s.mul(.8).add(.4)).mul(clear.mul(.9).add(.1))); });
     for (const [a, w, h] of ISLES) { const q = abs(az.sub(a)).div(w).toVar(); land(-.0125, sq(q).oneMinus().max(0).mul(noise(e.mul(3.1).add(a)).g.mul(.9).add(.45)).mul(h).add(noise(e.mul(27).add(a)).b.mul(.0016)).sub(.0135), hz.mul(c3(.27, .34, .37)), clear.mul(step(q, 1))); }
   });
 };
@@ -104,7 +109,7 @@ function build() {
     const stud = smoothstep(.062, .050, max(abs(mid0(wx, 20, 10)), abs(z.sub(2.13)))).toVar(); al.assign(mix(al, c3(.30, .29, .26), stud));
     /* the long joints */
     const j = beams(wx).toVar(), on = smoothstep(.80, .79, abs(j)).toVar(), steel = mix(.62, gapAt(j).oneMinus(), smoothstep(.10, .03, fwidth(j))).toVar(), worn = c3(.20, .195, .185).mul(a.g.mul(.5).add(.65)); al.assign(mix(al, c3(.20, .195, .18).mul(a.g.mul(.5).add(.6)).mul(grit.mul(.4).add(.7)), smoothstep(1.35, 1.33, abs(j)))); al.assign(mix(al, mix(c3(.008, .008, .008), worn, steel), on)); g.assign(mix(g, .6, on.mul(steel))); al.mulAssign(band(abs(j), 1.34, .03).add(band(abs(j), .80, .03)).mul(.6).oneMinus()); al.mulAssign(exp(t.down.mul(-45)));
-    const { normal, open } = t.look(), oc = under(P).toVar(), deep = float(0).toVar(), wet = float(0).toVar(); If(U.wet.greaterThan(0), () => { deep.assign(water(w, lz)); al.mulAssign(mix(.62, .42, deep)); g.mulAssign(.5); wet.assign(1); });
+    const { normal, open } = t.look(), oc = under(P).toVar(), deep = float(0).toVar(), wet = float(0).toVar(); If(Air.wet.greaterThan(0), () => { deep.assign(water(w, lz)); al.mulAssign(mix(.62, .42, deep)); g.mulAssign(.5); wet.assign(1); });
     return { color: al, normal, gloss: g, metal: on.mul(steel).mul(.6), open: oc.x.mul(open).mul(smoothstep(0, .5, side).mul(.28).add(.72)), seen: oc.y, glow: al.mul(back(P)).mul(stud).mul(2), film: pool(P, V, deep, wet) };
   })));
   /* what throws the shade of all this down onto the sea: nothing of it is seen */
@@ -123,7 +128,7 @@ function build() {
   const post = mat(({ P, N, wx, k }) => {
     const a = noise(vec2(wx.add(P.z.mul(.3)).mul(.7), P.y.mul(.7))).toVar(), b = noise(vec2(wx.add(P.z).mul(.31), P.y.mul(.035).add(P.z.mul(max(0, N.y)).mul(.23)))).toVar(), on = i => k.lessThan(i + .5), dirt = a.g.mul(.36).add(.75).mul(max(0, N.y).mul(step(.5, k)).mul(step(k, 1.5)).mul(.35).oneMinus()), al = select(on(0), c3(.30, .305, .30), select(on(1), c3(.27, .265, .25), select(on(2), c3(.42, .435, .42), select(on(3), c3(.36, .365, .355), select(on(4), c3(.95, .42, .03), select(on(5), c3(.34, .37, .36), select(on(6), c3(.02, .02, .022), select(on(7), c3(.62, .15, .02), select(on(8), c3(.34, .345, .33), c3(.40, .42, .405)))))))))).mul(dirt).toVar();
     al.mulAssign(smoothstep(.50, .85, b.g).mul(step(k, 3.5)).mul(.34).oneMinus()); al.assign(mix(al, c3(.18, .095, .045), smoothstep(.74, .92, a.b).mul(step(k, 2.5)).mul(smoothstep(.55, .1, P.y)).mul(.5))); al.mulAssign(step(.5, fract(P.y.mul(16))).mul(.5).mul(smoothstep(50, 15, length(P.sub(cameraPosition)))).mul(step(7.5, k)).mul(step(k, 8.5)).mul(step(abs(N.y), .5)).oneMinus()); al.mulAssign(band(mod(P.y, 2.6), 1.3, .03).mul(.35).mul(step(abs(N.y), .5)).mul(step(.5, k)).mul(step(k, 1.5)).oneMinus());
-    return { color: al, gloss: select(k.lessThan(.5), float(.4), float(.2)), metal: step(k, .5).mul(.5), glow: al.mul(back(P)).mul(step(3.5, k)).mul(step(k, 4.5)).mul(1.4).add(aglow(al, P, 0).mul(.35)).add(al.mul(U.lampC).mul(U.street).mul(step(2.5, k)).mul(step(k, 3.5)).mul(smoothstep(9.6, 11.2, P.y)).mul(.0010)) };      // the arms of the lamps, which hang at their own height
+    return { color: al, gloss: select(k.lessThan(.5), float(.4), float(.2)), metal: step(k, .5).mul(.5), glow: al.mul(back(P)).mul(step(3.5, k)).mul(step(k, 4.5)).mul(1.4).add(aglow(al, P, 0).mul(.35)).add(al.mul(Lamps.colour).mul(Mood.street).mul(step(2.5, k)).mul(step(k, 3.5)).mul(smoothstep(9.6, 11.2, P.y)).mul(.0010)) };      // the arms of the lamps, which hang at their own height
   }, { inst: 1, casts: 1 }), cube = boxG(1, 1, 1, 0, .5, 0);
   /* the parapets: three rails of steel on posts, open between them, so that one sees the sea. All four edges of the road have one */
   const box = (z0, z1, y0, y1, c = .02) => [[z0, y1 - c], [z0 + c, y1], [z1 - c, y1], [z1, y1 - c], [z1, y0 + c], [z1 - c, y0], [z0 + c, y0], [z0, y0 + c]], EDGES = [[R, 1], [L, -1], [HALF, 1], [other(R), -1]];
@@ -141,19 +146,19 @@ function build() {
   const lampAt = every(LAMP.every, (i, x) => [x, 0, 0], LAMP.first);
   { const arc = [[0, 0], [0, 8.6], [.12, 9.7], [.55, 10.7], [1.25, 11.25], [2.45, 11.45]], tube = (l, r0, r1) => l.slice(1).map(([z1, y1], i) => { const [z0, y0] = l[i], n = Math.hypot(z1 - z0, y1 - y0), r = q => r0 + (r1 - r0) * q / (l.length - 1); return new T.CylinderGeometry(r(i + 1), r(i), n + .02, 6, 1, true).rotateX(Math.atan2(z1 - z0, y1 - y0)).translate(0, (y0 + y1) / 2, (z0 + z1) / 2); }), arm = tube(arc.slice(1), .075, .045), head = boxG(.34, .09, .80, 0, 11.46, 2.72);
     const one = join([...arm, head]), two = one.clone().rotateY(Math.PI); G.add(many(join([...tube(arc.slice(0, 2), .125, .08), one, two, boxG(.46, .05, .46, 0, .02, 0), boxG(.05, 1.4, .13, .0, 1.2, .12)]), post, lampAt.map(([x]) => [x, -.05, MID, 0, 1, 1, 1, 3])), many(cube, post, lampAt.map(([x]) => [x, -.32, MID, 0, .7, .30, HALF - L - .8, 0]))); }
-  { const glass = many(boxG(.28, .07, .66), mat(({ N }) => ({ color: c3(.4, .4, .38), gloss: .4, glow: U.lampC.mul(smoothstep(0, 30, U.street)).mul(step(N.y, .5)).mul(26) }), { inst: 1 }), lampAt.flatMap(([x]) => [-1, 1].map(s => [x, LAMP.high - .01, MID + s * 2.72, 0]))); glass.userData.lamp = true; G.add(glass); }
+  { const glass = many(boxG(.28, .07, .66), mat(({ N }) => ({ color: c3(.4, .4, .38), gloss: .4, glow: Lamps.colour.mul(smoothstep(0, 30, Mood.street)).mul(step(N.y, .5)).mul(26) }), { inst: 1 }), lampAt.flatMap(([x]) => [-1, 1].map(s => [x, LAMP.high - .01, MID + s * 2.72, 0]))); glass.userData.lamp = true; G.add(glass); }
 
   /* the cables: laid with wire, painted, held every STEP metres by a clamp with bolts from which two ropes hang down to the deck; above them two ropes to hold on to for whoever climbs up there. */
-  const lamps = P => exp(sq(mid0(P.x.add(U.uS), STEP / 2, STEP / 4)).mul(-.55)), CABLE = c3(.42, .44, .43), slant = wx => cableAt(wx.add(.5)).sub(cableAt(wx.sub(.5)));
+  const lamps = P => exp(sq(mid0(P.x.add(Way.at), STEP / 2, STEP / 4)).mul(-.55)), CABLE = c3(.42, .44, .43), slant = wx => cableAt(wx.add(.5)).sub(cableAt(wx.sub(.5)));
   const wire = mat(({ P, N, wx }) => {
     const m = slant(wx).toVar(), n = normalize(vec3(N.x.sub(N.y.mul(m)), N.y, N.z)).toVar(), x = abs(mid0(wx, STEP)).toVar(), clamp1 = smoothstep(.56, .54, x).toVar(), a = spots(vec2(wx, P.z), .23, .9), al = CABLE.mul(a.g.mul(.34).add(.70)).mul(noise(vec2(wx.mul(1.3), N.y.mul(.21))).g.mul(.30).add(.80)).toVar(); al.mulAssign(step(.5, fract(wx.mul(24))).mul(smoothstep(.022, .006, fwidth(wx))).mul(clamp1.oneMinus()).mul(.16).oneMinus()); al.mulAssign(band(mid0(wx, 5, 2.5), 0, .03).mul(clamp1.oneMinus()).mul(.35).oneMinus()); al.mulAssign(clamp1.mul(.22).oneMinus()); al.mulAssign(band(x, .56, .05).mul(.6).oneMinus()); al.mulAssign(step(.55, fract(wx.mul(5))).mul(clamp1).mul(step(abs(N.y), .55)).mul(smoothstep(.10, .03, fwidth(wx))).mul(.45).oneMinus());
     return { color: al, normal: n, gloss: .35, open: n.y.mul(.2).add(.8), glow: al.mul(c3(.62, .80, 1)).mul(lamps(P)).mul(own()).mul(.45) };
-  }, { inst: 1, casts: 1, ...MELTS, bend: ({ x }) => vec3(0, cableAt(x), 0), cut: () => positionWorld.y.greaterThan(cableAt(positionWorld.x.add(U.uS)).add(.55)).and(dither(screenCoordinate.xy).lessThan(smoothstep(60, 200, length(positionWorld.sub(cameraPosition))))) });
+  }, { inst: 1, casts: 1, ...MELTS, bend: ({ x }) => vec3(0, cableAt(x), 0), cut: () => positionWorld.y.greaterThan(cableAt(positionWorld.x.add(Way.at)).add(.55)).and(dither(screenCoordinate.xy).lessThan(smoothstep(60, 200, length(positionWorld.sub(cameraPosition))))) });
   { const rings = [[-.62, .385], [-.54, .47], [.54, .47], [.62, .385], [14.4, .385]], E = 10, tubeOf = (l, E, y, z) => facets(l.slice(1).flatMap(([x1, r1], i) => Array.from({ length: E }, (_, j) => { const [x0, r0] = l[i], [a, b] = [j, j + 1].map(q => q / E * 2 * Math.PI), p = (x, r, a) => [x, y + r * Math.sin(a), z + r * Math.cos(a)], m = (a + b) / 2; return [p(x0, r0, a), p(x1, r1, a), p(x1, r1, b), p(x0, r0, b), [0, Math.sin(m), Math.cos(m)]]; })));
     const round = g => { const N = g.attributes.normal, P = g.attributes.position; for (let i = 0; i < P.count; i++) { const l = Math.hypot(P.getY(i), P.getZ(i)); N.setXYZ(i, 0, P.getY(i) / l, P.getZ(i) / l); } return g; }, thin = [[0, .018], [15, .018]];
     const cables = twice([...Array(60)].map((_, i) => FIRST + i * STEP).concat([...Array(18)].flatMap((_, i) => [FIRST + SPAN + i * STEP, FIRST + TWICE - (i + 1) * STEP])));
     G.add(many(join([round(tubeOf(rings, E, 0, 0)), ...[-.42, .42].flatMap(z => [tubeOf(thin, 3, 1.28, z), new T.CylinderGeometry(.017, .017, .95, 3, 1, true).translate(0, .86, z)])]), wire, cables.map(x => [x, 0, PLANE, 0])), many(round(tubeOf(rings, 6, 0, 0)), wire, cables.map(x => [x, 0, other(PLANE), 0])));
-    const ROPE = .046, ropes = cables.filter(x => mod1(x - FIRST) % SPAN && cable(x) > 1.4 && Math.abs(mod1(x - HOLD + 750) - 750) > 48), rope = mat(({ P }) => ({ color: c3(.36, .375, .37), gloss: .3, glow: c3(.20, .25, .31).mul(own()).mul(exp(max(0, cableAt(P.x.add(U.uS)).sub(P.y)).mul(-.25))).mul(.35) }), { inst: 1, casts: 1, clear: ({ P }) => slender(ROPE, P).share.mul(away(P).oneMinus()).oneMinus(), bend: ({ base }) => vec3(normalGeometry.x, 0, normalGeometry.z).mul(slender(ROPE, base.add(vec3(0, positionGeometry.y.mul(attribute('iS', 'vec4').y), 0))).wide.sub(ROPE)) });
+    const ROPE = .046, ropes = cables.filter(x => mod1(x - FIRST) % SPAN && cable(x) > 1.4 && Math.abs(mod1(x - HOLD + 750) - 750) > 48), rope = mat(({ P }) => ({ color: c3(.36, .375, .37), gloss: .3, glow: c3(.20, .25, .31).mul(own()).mul(exp(max(0, cableAt(P.x.add(Way.at)).sub(P.y)).mul(-.25))).mul(.35) }), { inst: 1, casts: 1, clear: ({ P }) => slender(ROPE, P).share.mul(away(P).oneMinus()).oneMinus(), bend: ({ base }) => vec3(normalGeometry.x, 0, normalGeometry.z).mul(slender(ROPE, base.add(vec3(0, positionGeometry.y.mul(attribute('iS', 'vec4').y), 0))).wide.sub(ROPE)) });
     G.add(many(join([-.24, .24].map(x => new T.CylinderGeometry(.046, .046, 1, 5, 1, true).translate(x, .5, 0))), rope, ropes.flatMap(x => [PLANE, other(PLANE)].map(z => [x, .5, z, 0, 1, cable(x) - .9, 1, 0]))));
     /* where they are fastened: a fork with a bolt on a plate that comes up through the deck */
     G.add(many(join([boxG(.72, .34, .05, 0, .17, 0), ...[-.24, .24].map(x => new T.CylinderGeometry(.055, .085, .46, 6, 1, true).translate(x, .54, 0))]), post, ropes.map(x => [x, 0, PLANE, 0, 1, 1, 1, 2]))); }
@@ -166,7 +171,7 @@ function build() {
     al.mulAssign(smoothstep(.50, .88, run.g).mul(.30).oneMinus()); al.assign(mix(al, c3(.20, .115, .06), smoothstep(.72, .95, run.b).mul(smoothstep(1.6, 0, s)).mul(.45)));
     /* the lamps that light it stand on brackets 1.5 m away: their light grows weaker on the way up */
     const beam = [0, ...BOXES.map(q => q[0])].slice(0, 3).map(b => { const h = max(0, y.sub(b)); return step(b + .02, y).mul(exp(h.mul(-.050))).mul(smoothstep(0, 5, h).mul(.75).add(.25)); }).reduce((p, q) => p.add(q)), soft = noise(vec2(across.mul(.09).add(.3), .2)).g.mul(.5).add(.75);
-    return { color: al, gloss: .22, open: flat.mul(-.2).add(.95), glow: al.mul(c3(.80, .90, 1)).mul(beam).mul(soft).mul(select(abs(N.x).greaterThan(.5), float(1), float(.62))).mul(flat.oneMinus()).mul(lift).mul(.62).add(al.mul(U.lampC).mul(U.street).mul(exp(abs(y.sub(3)).mul(-.12))).mul(.0010)) };
+    return { color: al, gloss: .22, open: flat.mul(-.2).add(.95), glow: al.mul(c3(.80, .90, 1)).mul(beam).mul(soft).mul(select(abs(N.x).greaterThan(.5), float(1), float(.62))).mul(flat.oneMinus()).mul(lift).mul(.62).add(al.mul(Lamps.colour).mul(Mood.street).mul(exp(abs(y.sub(3)).mul(-.12))).mul(.0010)) };
   }, { inst: 1, casts: 1, ...MELTS });
   { const ring = ([a, b], n = .62) => [[a, b - n], [a - n, b - n], [a - n, b], [n - a, b], [n - a, b - n], [-a, b - n], [-a, n - b], [n - a, n - b], [n - a, -b], [a - n, -b], [a - n, n - b], [a, n - b]], r0 = ring(WIDE), r1 = ring(SLIM), at = (r, i, y) => { const [x, z] = r[(i + 12) % 12]; return [x, y, z + legAt(y)]; }, walls = r0.map((_, i) => { const [xa, za] = r0[i], [xb, zb] = r0[(i + 1) % 12]; return [at(r0, i, BASE), at(r0, i + 1, BASE), at(r1, i + 1, HEAD), at(r1, i, HEAD), [Math.abs(xa - xb) < .01 ? Math.sign(xa) : 0, 0, Math.abs(xa - xb) < .01 ? 0 : Math.sign(za)]]; });
     const z = legAt(HEAD), cap = (a, b, y0, y1, z) => boxG(2 * a, y1 - y0, 2 * b, 0, (y0 + y1) / 2, z);
@@ -226,7 +231,7 @@ function afloat() {
     const i = vec2(floor(along.div(6.2)), floor(y.div(2.6))).add(floor(ship)).toVar(), r = chance(i.add(3.1)).toVar(), s = chance(i.add(7.7)); al.assign(mix(al, mix(mix(c3(.30, .06, .035), c3(.045, .10, .20), step(.36, r)), mix(c3(.42, .40, .36), c3(.30, .15, .04), step(.86, r)), step(.66, r)).mul(s.mul(.5).add(.7)).mul(smoothstep(.98, .86, abs(fract(y.div(2.6)).sub(.5)).mul(2)).mul(.5).add(.5)), box)); al.assign(mix(al, c3(.20, .035, .025), step(1.5, k).mul(step(k, 4.5)).mul(smoothstep(1.7, 1.5, y))));
     /* windows, lit from dusk on */
     const q = vec2(uv.x.mul(iS.x.max(iS.z)).div(2.6), y.div(2.7)).toVar(), f = abs(fract(q).sub(.5)), blur = max(fwidth(q.x), fwidth(q.y)), pane = mix(smoothstep(.36, .30, f.x).mul(smoothstep(.26, .20, f.y)), .32, smoothstep(.3, .9, blur)).mul(white).mul(step(abs(N.y), .5)).toVar(); al.assign(mix(al, c3(.03, .035, .04), pane.mul(.85)));
-    return { color: al, gloss: .25, open: .95, glow: mix(inside(floor(q), .7), c3(.62, .50, .36), smoothstep(.3, .9, blur)).mul(pane).mul(U.town).mul(1.5).add(al.mul(c3(.9, .75, .5)).mul(U.town).mul(.10)) };
+    return { color: al, gloss: .25, open: .95, glow: mix(inside(floor(q), .7), c3(.62, .50, .36), smoothstep(.3, .9, blur)).mul(pane).mul(Mood.town).mul(1.5).add(al.mul(c3(.9, .75, .5)).mul(Mood.town).mul(.10)) };
   }, { inst: 1, sail: step(attribute('iS', 'vec4').w, 50).mul(SPEED), cut: gone });
   return [many(facets(q), skin, hulls), many(boxG(1, 1, 1, 0, .5, 0), skin, boxes)];
 }
@@ -241,7 +246,7 @@ function isles() {
     const y = P.y.sub(SEA).toVar(), w = vec2(wx, P.z), a = noise(vec2(w.x.mul(63 / LOOP), w.y.mul(.021))).toVar(), b = noise(vec2(w.x.mul(207 / LOOP).add(y.mul(.05)), w.y.mul(.071))).toVar(), n = normalize(vec3(N.x.div(iS.x), N.y.div(iS.y), N.z.div(iS.z)).mul(iS.y).add(vec3(b.g.sub(.5), 0, b.b.sub(.5)).mul(1.0))).toVar(), leaf = noise(vec2(w.x.mul(.19), w.y.mul(.17).add(y.mul(.11)))).toVar(), rock = smoothstep(5.5, 3, y.add(a.b.mul(5)).add(b.g.mul(3)).sub(3)).toVar();
     const wood = mix(c3(.016, .036, .012), c3(.052, .082, .022), a.g.mul(.6).add(b.g.mul(.4))).mul(b.b.mul(.9).add(.45)).mul(leaf.g.mul(1.1).add(.45)), al = mix(wood, c3(.17, .155, .13).mul(b.b.mul(.8).add(.45)), rock).toVar(); al.mulAssign(smoothstep(2.6, .6, y).mul(.6).oneMinus()); return { color: al, normal: n, gloss: .05, open: b.g.mul(.5).add(.55) };
   }, { inst: 1, cut: gone });
-  const tower = mat(() => ({ color: c3(.62, .62, .59), gloss: .2, glow: c3(.9, .8, .6).mul(U.town).mul(.06) }), { inst: 1, cut: gone }), [x, y, z] = BEACON;
+  const tower = mat(() => ({ color: c3(.62, .62, .59), gloss: .2, glow: c3(.9, .8, .6).mul(Mood.town).mul(.06) }), { inst: 1, cut: gone }), [x, y, z] = BEACON;
   return [many(g, land, ISLANDS.map(([x, z, a, l, h, w]) => [x, SEA - .5, z, a, l, h, w, 0])), many(new T.CylinderGeometry(.36, .5, 1, 12).translate(0, .5, 0), tower, [[x, y - 6, z, 0, 5.4, 19, 5.4, 0], [x, y + 13, z, 0, 6.2, .5, 6.2, 0], [x, y + 13.5, z, 0, 3.4, 3.2, 3.4, 0], [x + 9, y - 6, z + 2, 0, 9, 8, 9, 0]])];
 }
 
@@ -258,8 +263,8 @@ function sparks() {
   /* from the middle of the board to its corners, square to the line of sight */
   const bend = ({ base }) => { w = varying(wide(base)); const to = normalize(cameraPosition.sub(base)), side = normalize(vec3(to.z, 0, to.x.negate())), up = cross(to, side), q = positionGeometry; return side.mul(q.x).add(up.mul(q.y)).mul(wide(base)); };
   const m = mat(({ P, uv, k: k0 }) => {
-    const k = floor(k0.add(.5)), e = core(uv).toVar(), r = off(uv).div(e).toVar(), on = i => k.lessThan(i + .5), t = U.uTime, blink = smoothstep(.12, .75, sin(t.mul(2.1).add(1)).mul(.5).add(.5)), flash = every1 => smoothstep(.93, .96, fract(t.div(every1).add(P.z.mul(.0013))));
-    const col = select(on(0), c3(.66, .86, 1).mul(4), select(on(1), c3(2.8, .10, .05).mul(blink), select(on(2), c3(4.2, 3.6, 2.6), select(on(3), c3(6, 5.6, 4.6).mul(flash(5)), select(on(4), c3(4, .12, .06).mul(flash(4)), select(on(5), c3(.10, 3.4, .9).mul(flash(4)), U.lampC.mul(7).mul(smoothstep(0, 30, U.street)).mul(step(0, cameraPosition.y))))))));
-    return { glow: col.mul(exp(r.mul(r).mul(-1.6))).mul(pow(float(CORE).div(e), .5)).mul(select(on(5), U.town, float(1))).mul(exp(length(P.sub(cameraPosition)).mul(U.fogD).mul(-.8))).mul(away(P).oneMinus()) };
+    const k = floor(k0.add(.5)), e = core(uv).toVar(), r = off(uv).div(e).toVar(), on = i => k.lessThan(i + .5), t = Clock.now, blink = smoothstep(.12, .75, sin(t.mul(2.1).add(1)).mul(.5).add(.5)), flash = every1 => smoothstep(.93, .96, fract(t.div(every1).add(P.z.mul(.0013))));
+    const col = select(on(0), c3(.66, .86, 1).mul(4), select(on(1), c3(2.8, .10, .05).mul(blink), select(on(2), c3(4.2, 3.6, 2.6), select(on(3), c3(6, 5.6, 4.6).mul(flash(5)), select(on(4), c3(4, .12, .06).mul(flash(4)), select(on(5), c3(.10, 3.4, .9).mul(flash(4)), Lamps.colour.mul(7).mul(smoothstep(0, 30, Mood.street)).mul(step(0, cameraPosition.y))))))));
+    return { glow: col.mul(exp(r.mul(r).mul(-1.6))).mul(pow(float(CORE).div(e), .5)).mul(select(on(5), Mood.town, float(1))).mul(exp(length(P.sub(cameraPosition)).mul(Air.haze).mul(-.8))).mul(away(P).oneMinus()) };
   }, { kind: 'light', inst: 1, bend, nohaze: 1, side: T.DoubleSide, cut: ({ uv }) => off(uv).greaterThan(core(uv).mul(1.7)), set: { ...GLOWS, forceSinglePass: true } }); return many(new T.PlaneGeometry(1, 1), m, list);
 }

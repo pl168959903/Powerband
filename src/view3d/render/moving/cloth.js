@@ -2,8 +2,8 @@
    three.js has an example of that (webgpu_compute_cloth), but compute shaders are not for WebGL 2. So it is done here by the processor, once, when the first flag is made: some seconds of it, written into a small picture, whose end runs into its beginning. After that a flag costs no more than a look into the picture for each of its corners, and nothing at all has to be worked out while driving. */
 import * as T from '../../../../three.js';
 import { attribute, fract, normalize, texture, uv, vec2 } from '../../../../three.js';
+import { Clock } from '../inputs/clock.js';
 import { View } from '../inputs/view.js';
-import { U } from '../state.js';
 import { chance } from '../tools/nodes.js';
 
 /* ACROSS, DOWN: threads, SIZE: metres, long and high; the edge at x = 0 is the pole.  LONG: seconds until it comes again, JOIN: so many of them the end needs to run into the beginning, BEFORE: seconds until the cloth has unfolded.  RATE: pictures of it a second, STEPS: of the sum for each of them.  PULL: how many times the threads are set right in each step */
@@ -174,5 +174,5 @@ export function flying() {
     when = time => fract(time.div(LONG).mul(luck.mul(4).floor().mul(0.08).add(0.9)).add(luck.mul(7.31))),
     point = uv().x.mul(ACROSS).add(0.5).floor().add(uv().y.mul(DOWN).add(0.5).floor().mul(COLUMNS)),
     look = (from, time) => made.sample(vec2(point.add(0.5 + from).div(POINTS * 2), when(time))).level(0).xyz;
-  return { at: look(0, U.uTime), normal: normalize(look(POINTS, U.uTime)), was: look(0, U.uTime.sub(View.since)) };
+  return { at: look(0, Clock.now), normal: normalize(look(POINTS, Clock.now)), was: look(0, Clock.now.sub(View.since)) };
 }

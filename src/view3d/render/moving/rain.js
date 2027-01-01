@@ -1,7 +1,7 @@
 /* What is in the air when it rains: falling drops, their splashes on the road, and the spray that the wheels throw up. Three entries for drops.js; the wet road itself is a part of its surface (matter/wet.js).
    Drops and splashes keep their place on the road while the vehicle drives through them */
 import { clamp, floor, fract, length, mix, mod, sin, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../state.js';
+import { Way } from '../inputs/way.js';
 import { noise } from '../tools/noise.js';
 import { AGAIN, along, flat, streak, upright } from './drops.js';
 
@@ -23,7 +23,7 @@ const falling = {
         .mul(BOX[1] / AGAIN)
         .toVar(), // the box is gone through a whole number of times until the clock begins anew
       p = mod(
-        vec3(seed.x.mul(BOX[0]).sub(U.uS), seed.y.mul(BOX[1]).sub(fall.mul(clock)), seed.z.mul(BOX[2]).add(clock.mul(WIND)))
+        vec3(seed.x.mul(BOX[0]).sub(Way.at), seed.y.mul(BOX[1]).sub(fall.mul(clock)), seed.z.mul(BOX[2]).add(clock.mul(WIND)))
           .sub(mid)
           .add(box.mul(0.5)),
         box
@@ -70,7 +70,7 @@ const splashes = {
       x = mod(
         fract(seed.x.add(k.mul(0.381966)))
           .mul(FIELD[0])
-          .sub(U.uS)
+          .sub(Way.at)
           .sub(ahead.x)
           .add(FIELD[0] / 2),
         FIELD[0]
@@ -123,10 +123,10 @@ const spray = {
       wheel = floor(seed.w.mul(4)).toVar(),
       rear = step(wheel, 2.5),
       side = mod(wheel, 2).mul(2).sub(1),
-      fast = U.uV.div(30).toVar(),
+      fast = Way.speed.div(30).toVar(),
       r = old.mul(0.85).mul(clamp(fast, 0.4, 1.3)).add(0.12).toVar(),
       p = vec3(
-        mix(axles.x, axles.y, rear).sub(axles.w.mul(0.75)).sub(U.uV.mul(old).mul(LAST * STAY)),
+        mix(axles.x, axles.y, rear).sub(axles.w.mul(0.75)).sub(Way.speed.mul(old).mul(LAST * STAY)),
         r
           .mul(0.55)
           .add(0.03)

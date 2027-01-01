@@ -4,11 +4,33 @@
    The sky is not in it: what of that arrives depends on the spot, and is worked out there (lights/sky.js).
    three.js has a grid of such points (LightProbeGrid). A road needs only a row; a grid must be looked up seven times for every point of the picture, and would hold the sky as well */
 import * as T from '../../../../three.js';
-import { Fn, If, Loop, cos, cross, dot, float, floor, max, mix, normalize, select, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from '../../../../three.js';
-import { LOOP } from '../inputs/way.js';
+import {
+  Fn,
+  If,
+  Loop,
+  cos,
+  cross,
+  dot,
+  float,
+  floor,
+  max,
+  mix,
+  normalize,
+  select,
+  sin,
+  smoothstep,
+  sqrt,
+  step,
+  uv,
+  vec2,
+  vec3,
+  vec4
+} from '../../../../three.js';
+import { Sky } from '../inputs/sky.js';
+import { withoutLamps } from '../inputs/vehicle.js';
+import { LOOP, Way } from '../inputs/way.js';
 import { MOST, fromSheet, sideOf } from '../mirrors/six.js';
 import { Q } from '../quality.js';
-import { U } from '../state.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 
 /* COUNT points, EVERY metres apart (the whole way, LOOP, must hold a round number of rows), at the height HIGH, a little beside the middle of the road: nothing may stand exactly there.  SIZE: points of one side of a picture, RAYS: looks for each direction
@@ -63,7 +85,7 @@ export const thrownBack = Fn(
   ([P, N]) => {
     const o = vec4(0).toVar();
     If(on.greaterThan(0), () => {
-      const row = P.x.add(U.uS).div(EVERY).add(0.5).div(COUNT).toVar(),
+      const row = P.x.add(Way.at).div(EVERY).add(0.5).div(COUNT).toVar(),
         far = smoothstep(...REACH, P.x.abs()).toVar(),
         n = N.mul(N).toVar();
       for (const [i, k] of ['x', 'y', 'z'].entries()) {
@@ -77,7 +99,7 @@ export const thrownBack = Fn(
         });
         o.addAssign(vec4(here.mul(n[k]), 0));
       }
-      o.assign(vec4(o.rgb.mul(mix(ECHO, 1, U.sky)), 1));
+      o.assign(vec4(o.rgb.mul(mix(ECHO, 1, Sky.open)), 1));
     });
     return o;
   },
@@ -116,7 +138,7 @@ export class Row {
   /* Before a picture.  draw(cam): draws the place.  key: another place or another light.  few: for a picture that is taken only once the nearest point is enough */
   update(R, draw, key, few) {
     if (!Q.bounce.value) return void (on.value = 0);
-    const k0 = Math.round(U.uS.value / EVERY);
+    const k0 = Math.round(Way.at.value / EVERY);
     if (key !== this.key || (few && this.has[turn(k0, COUNT)] !== turn(k0, ROUND))) {
       this.forget();
       this.key = key;
@@ -143,11 +165,9 @@ export class Row {
   }
   /* one side of what is seen from the point k of the way. Without the lamps of the vehicle: those go on, this stays */
   side(R, draw, k, i) {
-    const way = turn(k * EVERY - U.uS.value + LOOP / 2, LOOP) - LOOP / 2,
-      lamps = [U.head.value, U.tail.value];
-    on.value = U.head.value = U.tail.value = 0;
-    this.camera.take(this.sheet, i, AT.set(way, HIGH, BESIDE), draw);
-    [U.head.value, U.tail.value] = lamps;
+    const way = turn(k * EVERY - Way.at.value + LOOP / 2, LOOP) - LOOP / 2;
+    on.value = 0;
+    withoutLamps(() => this.camera.take(this.sheet, i, AT.set(way, HIGH, BESIDE), draw));
     on.value = 1;
   }
   put(R, i, k, all) {

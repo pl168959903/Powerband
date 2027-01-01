@@ -2,10 +2,13 @@
    What shines straight in through the windows, the sun or a lamp, comes on top of that: it has shadows of its own (shadows/vehicle.js) */
 import * as T from '../../../three.js';
 import { dot, float, floor, max, screenUV, vec2, vec3, vec4 } from '../../../three.js';
+import { Lamps } from './inputs/lamps.js';
+import { Sky } from './inputs/sky.js';
+import { Vehicle } from './inputs/vehicle.js';
+import { View } from './inputs/view.js';
 import { lampsAt } from './lights/rows.js';
 import { lightFrom } from './mirrors/around.js';
 import { sunOnWorld } from './shadows/world.js';
-import { U } from './state.js';
 import { drawn, luma, sheet } from './tools/nodes.js';
 
 /* WINDOWS: where it is measured, in parts of half the length and half the width, and which way that window faces, HIGH: at how many metres.  LAMPS: the light of a lamp comes from steeply above, so most of it stops at the roof and the sill.
@@ -38,13 +41,13 @@ const meter = sheet(() => {
       sum = vec3(0).toVar();
     /* at three places along it, or a lamp post would be enough to darken it */
     for (const d of [-0.7, 0, 0.7]) {
-      const P = vec3(U.car.x.mul(x).add(d), HIGH, U.car.z.mul(z));
+      const P = vec3(Vehicle.half.x.mul(x).add(d), HIGH, Vehicle.half.z.mul(z));
       sum.addAssign(
-        U.sunC
-          .mul(max(0, dot(N, U.uSun)))
+        Sky.sunlight
+          .mul(max(0, dot(N, Sky.sun)))
           .mul(sunOnWorld(P, N))
           .add(lightFrom(N))
-          .add(U.lampC.mul(lampsAt(P, N)).mul(LAMPS))
+          .add(Lamps.colour.mul(lampsAt(P, N)).mul(LAMPS))
       );
     }
     o.addAssign(sum.div(3).mul(max(0, float(1).sub(i.sub(k).abs()))));
@@ -66,7 +69,7 @@ export const cabin = N => {
         )
     );
   });
-  return light.mul(SHARE).div(luma(light).mul(DAZZLE).add(1)).add(LEAST).div(U.expo).mul(U.inside);
+  return light.mul(SHARE).div(luma(light).mul(DAZZLE).add(1)).add(LEAST).div(View.exposure).mul(View.inside);
 };
 export function cabinMeter(R) {
   const to = new T.RenderTarget(WINDOWS.length, 1, {

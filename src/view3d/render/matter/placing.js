@@ -23,8 +23,8 @@ import {
   varying,
   vec3
 } from '../../../../three.js';
-import { LOOP } from '../inputs/way.js';
-import { U } from '../state.js';
+import { Clock } from '../inputs/clock.js';
+import { LOOP, Way } from '../inputs/way.js';
 import { own } from '../tools/nodes.js';
 
 /* things that stand again and again along the road: iP place and turn, iS size and kind. They go round with the road, or face the camera (boards: trees). turnsAt: after how many metres a set comes again (LOOP, or less for small things that are only seen nearby); from: nearer than that they are left out, because something finer stands there.  shut: 1 for doors that hang down: they are open where the vehicle is, where the camera is, and everywhere between the two */
@@ -33,7 +33,7 @@ const turnsAt = own(LOOP, ({ object }) => object.userData.loop || LOOP),
   shut = own(0, ({ object }) => object.userData.shut || 0);
 const iP = attribute('iP', 'vec4'),
   iS = attribute('iS', 'vec4'),
-  stands = x => vec3(mod(x.sub(U.uS).add(turnsAt.mul(0.5)), turnsAt).sub(turnsAt.mul(0.5)), iP.yz),
+  stands = x => vec3(mod(x.sub(Way.at).add(turnsAt.mul(0.5)), turnsAt).sub(turnsAt.mul(0.5)), iP.yz),
   base = stands(iP.x),
   twist = q => {
     const c = cos(iP.w),
@@ -72,7 +72,7 @@ export const placed = o =>
     : o.tall
       ? BOARD
       : o.sail
-        ? [above(twist(size).add(stands(iP.x.add(U.uTime.mul(o.sail).mul(cos(iP.w)))))), turnedN]
+        ? [above(twist(size).add(stands(iP.x.add(Clock.now.mul(o.sail).mul(cos(iP.w)))))), turnedN]
         : o.bend
           ? [
               above(

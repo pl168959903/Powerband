@@ -1,18 +1,20 @@
 /* Buildings: houses close to the road (fronts) with their balconies, roofs and signs, towers further away, a mast of steel, and the city on the horizon, which is part of the sky. By day glass and stone, in the evening lit windows, at night also the red lamps on the roofs. */
 import * as T from '../../three.js';
 import { abs, attribute, cross, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, varying, vec2, vec3 } from '../../three.js';
+import { Mood } from './kit/mood.js';
 import { boxG, extrude, join } from './kit/shapes.js';
+import { Clock } from './render/inputs/clock.js';
+import { Sky } from './render/inputs/sky.js';
 import { skyAt } from './render/lights/dome.js';
 import { mat } from './render/matter/index.js';
 import { many } from './render/matter/placing.js';
-import { U } from './render/state.js';
 import { band, chance, sq } from './render/tools/nodes.js';
 import { noise } from './render/tools/noise.js';
 
 const c3 = (...a) => vec3(...a);
 /* k0: a whole number that comes with a grain of error from between the corners; chance() would make a speck of it */
 /* how many of the windows are lit: from the lamps along the road and the lights of the town */
-const evening = () => max(U.town, smoothstep(0, 90, U.street).mul(.55));
+const evening = () => max(Mood.town, smoothstep(0, 90, Mood.street).mul(.55));
 /* what is seen behind the windows: warm or cold light, or nothing.  i: which window, much: how many are lit, 0 .. 1 */
 export const inside = (i, much) => { const r = chance(i).toVar(), s = chance(i.add(.37)).toVar(); return mix(c3(1, .66, .34), c3(.74, .88, 1), step(.72, s)).mul(step(r, much)).mul(s.mul(.9).add(.35)); };
 /* list: [x, y, z, 0, deep, high, wide, kind]. kind: any number, it says how the front is made: bands of glass, single windows, or balconies.  street: how high the street lies on which they stand */
@@ -29,7 +31,7 @@ export function towers(list, { street = 0, ...o } = {}) {
   }, { inst: 1 }), list, o);
 }
 /* the red lamps on the roofs of the high ones */
-export const beacons = (list, o) => many(boxG(1, 1, 1), mat(({ k }) => ({ glow: c3(2.6, .10, .05).mul(smoothstep(.2, .9, abs(fract(U.uTime.mul(.33).add(k.mul(.17))).sub(.5)).mul(2))).mul(evening().mul(2.2)).add(c3(.05, .01, .01)) }), { inst: 1, kind: 'light' }), list.filter(q => q[5] > 48).flatMap(([x, y, z, , a, h, b, k]) => [[x - a * .42, y + h + .8, z - b * .42, 0, .7, .7, .7, k], [x + a * .42, y + h + .8, z + b * .42, 0, .7, .7, .7, k]]), o);
+export const beacons = (list, o) => many(boxG(1, 1, 1), mat(({ k }) => ({ glow: c3(2.6, .10, .05).mul(smoothstep(.2, .9, abs(fract(Clock.now.mul(.33).add(k.mul(.17))).sub(.5)).mul(2))).mul(evening().mul(2.2)).add(c3(.05, .01, .01)) }), { inst: 1, kind: 'light' }), list.filter(q => q[5] > 48).flatMap(([x, y, z, , a, h, b, k]) => [[x - a * .42, y + h + .8, z - b * .42, 0, .7, .7, .7, k], [x + a * .42, y + h + .8, z + b * .42, 0, .7, .7, .7, k]]), o);
 /* What the city throws up at night on everything that stands in it: strongest down in the streets. al: colour, street: how high they lie */
 export const aglow = (al, P, street) => al.mul(c3(.150, .108, .078)).mul(evening()).mul(exp(max(0, P.y.sub(street)).mul(-.045)).add(.10));
 
@@ -57,7 +59,7 @@ export function fronts(list, { street = 0, more = none, ...o } = {}) {
     /* blinds, let down by so much; in flats mostly curtains that are drawn */
     const w2 = chance(i.add(vec2(k, 3.3))).toVar(), wy = py.sub(m.y).div(head.sub(m.y)), shut = mix(step(w2, .62), step(w2.mul(w2).mul(.9).oneMinus(), wy), office), fold = mix(sin(px.mul(38)).mul(smoothstep(.05, .015, soft)).mul(.12).add(sin(px.mul(5).add(w2.mul(9))).mul(.05)).add(.40), step(.3, fract(py.mul(11))).sub(.7).mul(smoothstep(.03, .01, soft)).mul(.18).add(.36), office).mul(wy.mul(.35).add(.62)).mul(w2.mul(7.3).fract().mul(.45).add(.70)).add(smoothstep(.55, .0, length(vec2(px.sub(bay.mul(.5)).div(bay), wy.sub(.80)))).mul(.16)); room.assign(mix(room, fold, shut)); room.assign(mix(room, .40, smoothstep(.25, .7, blur)));
     const much = mix(.46, .55, office).add(r.sub(.5).mul(.2)), on = mix(step(luck, much), much, smoothstep(.6, 1.3, blur)), tint = mix(mix(c3(1, .66, .34), c3(1, .86, .66), step(.6, other)), mix(c3(.78, .90, 1), c3(1, .90, .74), step(.55, other)), office), lights = tint.mul(room).mul(on).mul(evening()).mul(1.25);
-    const fr = pow(max(0, dot(N, V)).oneMinus(), 4), sky = skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(.08), V.z.negate()).add(N.mul(1.2)))).mul(fr.mul(.55).add(.16)).mul(low), day = room.mul(U.skyC).mul(.05), frame = max(smoothstep(.07, .05, rim), step(.5, kind).mul(band(px, bay.mul(.5), .05))).mul(smoothstep(.10, .03, soft)), under = smoothstep(0, .22, head.sub(py)).mul(.55).add(.45), solid = mix(1, frame.mul(under).mul(.7), pane).toVar();      // solid: how much of it is wall, or the frame of a window
+    const fr = pow(max(0, dot(N, V)).oneMinus(), 4), sky = skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(.08), V.z.negate()).add(N.mul(1.2)))).mul(fr.mul(.55).add(.16)).mul(low), day = room.mul(Sky.above).mul(.05), frame = max(smoothstep(.07, .05, rim), step(.5, kind).mul(band(px, bay.mul(.5), .05))).mul(smoothstep(.10, .03, soft)), under = smoothstep(0, .22, head.sub(py)).mul(.55).add(.45), solid = mix(1, frame.mul(under).mul(.7), pane).toVar();      // solid: how much of it is wall, or the frame of a window
     return { color: wall.mul(solid), gloss: .06, open: low.mul(mix(1, .55, deep)), glow: more(wall, N, P).mul(solid).add(sky.add(lights.mul(fr.oneMinus())).add(day).add(.003).mul(frame.oneMinus()).mul(under).mul(pane)) };
   }, { inst: 1, casts: 1 }), list, o);
 }

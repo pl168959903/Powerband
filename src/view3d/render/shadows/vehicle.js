@@ -2,8 +2,10 @@
    sun: one map.  lamps: a sheet with six small ones, for the three nearest lamps of each row. The lamps stand and the vehicle moves, so these are drawn anew as it drives; when it stands they stay.  Without Q.shadows nothing here is drawn */
 import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, mod, select, step, uniformArray, vec3, vec4 } from '../../../../three.js';
+import { Lamps } from '../inputs/lamps.js';
+import { Sky } from '../inputs/sky.js';
+import { Way } from '../inputs/way.js';
 import { Q } from '../quality.js';
-import { U } from '../state.js';
 import { shared } from '../tools/nodes.js';
 import { ShadowMap, soften, thrower } from './map.js';
 import { gather } from './slim.js';
@@ -28,7 +30,7 @@ const material = thrower();
 export const sunOnVehicle = Fn(
   ([P, N]) => {
     const o = float(1).toVar(),
-      q = sunMap.matrix.mul(vec4(P.add(N.mul(LIFT)).add(U.uSun.mul(LIFT)), 1)).xyz.toVar();
+      q = sunMap.matrix.mul(vec4(P.add(N.mul(LIFT)).add(Sky.sun.mul(LIFT)), 1)).xyz.toVar();
     If(on.greaterThan(0).and(max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))).lessThan(0.5)), () => {
       o.assign(soften(d => sunMap.at(vec3(q.xy.add(d.mul(soft)), q.z))));
     });
@@ -88,7 +90,7 @@ export function vehicleShadows(R) {
   function aimSun() {
     const c = sunCam,
       b = V.box;
-    way.copy(U.uSun.value);
+    way.copy(Sky.sun.value);
     c.position.copy(way).multiplyScalar(12);
     c.up.set(0, 1, 0);
     c.lookAt(0, 0, 0);
@@ -161,19 +163,19 @@ export function vehicleShadows(R) {
           if (!moved) follow();
           moved = true;
         },
-        k = [key, U.uSun.value.x, U.uSun.value.y, U.uSun.value.z].join(),
+        k = [key, Sky.sun.value.x, Sky.sun.value.y, Sky.sun.value.z].join(),
         still = held.endsWith(k),
-        fresh = !held || (!still && U.uV.value < 1);
-      if (U.sunC.value.r > 0 && !(still && held[0] === 's')) {
+        fresh = !held || (!still && Way.speed.value < 1);
+      if (Sky.sunlight.value.r > 0 && !(still && held[0] === 's')) {
         pose();
         aimSun();
         sunMap.draw(R, scene, [[sunCam]]);
       }
-      if (U.lampE.value > 0) {
-        const { x: high, y: side, z: every } = U.lampA.value,
-          first = U.lampX.value - U.uS.value,
+      if (Lamps.strength.value > 0) {
+        const { x: high, y: side, z: every } = Lamps.rows.value,
+          first = Lamps.first.value - Way.at.value,
           n = Math.round(-first / every),
-          far = Math.max(STEP, U.uV.value / Q.shadows.value),
+          far = Math.max(STEP, Way.speed.value / Q.shadows.value),
           views = [];
         let any = false;
         for (const r of [0, 1])
@@ -181,7 +183,7 @@ export function vehicleShadows(R) {
             const j = ((((n + i) % 3) + 3) % 3) + 3 * r,
               e = eyes[j],
               tile = [(j % 3) / 3, r / 2, 1 / 3, 1 / 2];
-            p.set((n + i) * every + first, high, U.lampO.value + side * (r ? 1 : -1));
+            p.set((n + i) * every + first, high, Lamps.middle.value + side * (r ? 1 : -1));
             if (Math.abs(p.x) > every + V.box.max.x) continue;
             if (fresh || p.distanceTo(e.at) > far) any = true;
             views.push([e, tile, p.clone()]);
@@ -200,7 +202,7 @@ export function vehicleShadows(R) {
           );
         }
       }
-      held = (U.sunC.value.r > 0 ? 's' : '-') + k;
+      held = (Sky.sunlight.value.r > 0 ? 's' : '-') + k;
     },
     /* what is in the maps may be wrong from here on */
     forget() {

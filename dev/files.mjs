@@ -29,6 +29,7 @@ for (const f of fs.readdirSync(CHECK)) if (!beside.includes(CHECK + f) && f !== 
 /* who may use whom: a layer only knows the ones named here. sim/ and view3d/ do not know the log either: they work without this page, and are handed a function to say things with. app.js joins them, start.js is the way in; these two may use everything */
 const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], view3d: ['view3d', 'sim', 'io'], diary: ['diary', 'audio', 'io'], ui: ['ui', 'diary', 'audio', 'view3d', 'sim', 'io'] }, STATE = ['audio', 'diary', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
 const all = fs.readdirSync('src', { recursive: true }).map(f => 'src/' + f.split(path.sep).join('/')).filter(f => f.endsWith('.js'));
+const INPUTS = [...fs.readdirSync('src/view3d/render/inputs').map(f => 'src/view3d/render/inputs/' + f), 'src/view3d/kit/mood.js'].flatMap(f => [...code(f).matchAll(/^export const ([A-Z][a-z]\w*) = \{/gm)].map(m => [m[1], f]));
 const ids = JSON.parse(text('data/cars.json')).cars.map(c => c.id), OUTSIDE = /\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|caches|serviceWorker)\b/;
 for (const f of all) {
   const c = code(f), l = layer(f); if (!found.includes(f)) bad.push(`${f} 沒有任何檔案載入它`);
@@ -38,6 +39,8 @@ for (const f of all) {
   if (l === 'ui') for (const t of from[f] || []) { const at = q => q.match(/^src\/ui\/pages\/([^/]+)\//)?.[1], view = q => q.match(/^(src\/ui\/pages\/[^/]+\/views\/[^/]+)\//)?.[1], mine = view(f), its = view(t); if (f.startsWith('src/ui/frame/') && t.startsWith('src/ui/') && !t.startsWith('src/ui/frame/') || at(f) && t.startsWith('src/ui/') && !t.startsWith('src/ui/frame/') && at(t) !== at(f) || its && its !== mine && !/\/views\/index\.js$/.test(f)) bad.push(`${f} 不該使用 ${t}：介面是一層層的，只能用自己這一層和框架`); }
   /* the drawing can be taken to another page: what lies in render/ uses nothing outside it but three.js */
   const DRAW = 'src/view3d/render/'; if (f.startsWith(DRAW)) for (const t of from[f] || []) if (!t.startsWith(DRAW) && t !== 'three.js') bad.push(`${f} 不可以使用 ${t}：render/ 只能使用自己裡面的檔案和 three.js`);
+  /* figures that every shader reads (render/inputs/, kit/mood.js) are changed by the file that holds them and by nobody else */
+  for (const [name, home] of INPUTS) if (f !== home && new RegExp(`\\b${name}\\.\\w+\\.value(\\.\\w+)?\\s*([-+*/]?=[^=]|\\+\\+|--|\\.(set\\w*|copy|add\\w*|sub\\w*|multiply\\w*|normalize|lerp\\w*)\\()`).test(c)) bad.push(`${f} 直接改了 ${name} 的數字，只有 ${home} 可以改`);
   for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);
 }
 

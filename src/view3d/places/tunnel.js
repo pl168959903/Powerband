@@ -5,12 +5,13 @@ import { sign } from '../kit/patterns.js';
 import { every, near } from '../kit/placing.js';
 import { boxG, extrude, rod, rods } from '../kit/shapes.js';
 import { NEAR } from '../math.js';
+import { Lamps } from '../render/inputs/lamps.js';
+import { Vehicle } from '../render/inputs/vehicle.js';
 import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
 import { paintLine, spots } from '../render/matter/patterns.js';
 import { many, solid } from '../render/matter/placing.js';
 import { under } from '../render/shadows/ground.js';
-import { U } from '../render/state.js';
 import { band, chance, sq } from '../render/tools/nodes.js';
 import { noise } from '../render/tools/noise.js';
 import { cell } from '../textures.js';
@@ -78,7 +79,7 @@ function build() {
   for (const s of [1, -1]) hold.push(...near(5, (i, x) => [x, 6.0, C + s * 2.7, 0, .03, .96, .03, 0], 2.5), ...near(10, (i, x) => [[x, 5.45, C + s * 2.7, 0, 1.52, .10, .36, 1], [x - .62, 5.50, C + s * 2.7, 0, .05, .06, .40, 0], [x + .62, 5.50, C + s * 2.7, 0, .05, .06, .40, 0]], 5));
   G.add(many(cube, iron, hold, { loop: NEAR }), many(cube, iron, every(2, (i, x) => [1, -1].flatMap(s => [[x, 1.65, C + s * 5.5, 0, .03, .46, .09, 0], [x, 4.02, C + s * 5.27, 0, .035, .035, .62, 0], [x, 4.42, C + s * 5.08, 0, .035, .035, .66, 0]]), 0, 200), { loop: 200 }));      // the smallest ones are a pixel wide 100 m away
   /* lamps, 0, and cat's eyes, which send the light of the headlamps back (2 amber, 3 white) */
-  const glow = mat(({ P, N, k }) => ({ color: c3(.3, .3, .3).mul(step(.5, k)).mul(step(.5, N.y)), gloss: .3, glow: select(k.lessThan(.5), U.lampC.mul(U.lampM).mul(step(N.y, -.5).add(step(abs(N.y), .5).mul(.10))).add(vec3(.02)), select(k.lessThan(2.5), c3(1.5, .72, .08), c3(1.4, 1.4, 1.3)).mul(step(N.x, -.5).mul(smoothstep(110, 10, P.x)).mul(U.head).mul(1.2).add(.22))) }), { inst: 1 });
+  const glow = mat(({ P, N, k }) => ({ color: c3(.3, .3, .3).mul(step(.5, k)).mul(step(.5, N.y)), gloss: .3, glow: select(k.lessThan(.5), Lamps.colour.mul(Lamps.most).mul(step(N.y, -.5).add(step(abs(N.y), .5).mul(.10))).add(vec3(.02)), select(k.lessThan(2.5), c3(1.5, .72, .08), c3(1.4, 1.4, 1.3)).mul(step(N.x, -.5).mul(smoothstep(110, 10, P.x)).mul(Vehicle.head).mul(1.2).add(.22))) }), { inst: 1 });
   { const glass = many(cube, glow, every(10, (i, x) => [[x, 5.385, C - 2.7, 0, 1.4, .05, .30, 0], [x, 5.385, C + 2.7, 0, 1.4, .05, .30, 0]], 5)); glass.userData.lamp = true; G.add(glass); }
   G.add(many(cube, glow, near(10, (i, x) => [[x, .008, 2.15, 0, .10, .028, .10, 2], [x, .008, -5.78, 0, .10, .028, .10, 3], [x + 5, .60, 2.94, 0, .03, .09, .05, 2], [x + 5, .60, -6.34, 0, .03, .09, .05, 3]]), { loop: NEAR }));
   /* jet fans: a tube with grilles at its ends, and what holds it */

@@ -25,10 +25,10 @@ import {
   vec3
 } from '../../../../three.js';
 import { cabin } from '../cabin.js';
+import { View } from '../inputs/view.js';
 import { ON_VEHICLE } from '../lights/index.js';
 import { live, seenBehind } from '../mirrors/rear.js';
 import { refl } from '../screen/index.js';
-import { U } from '../state.js';
 import { own } from '../tools/nodes.js';
 
 /* FLAKES: the metal in a paint lies in flakes that do not all face the same way */
@@ -85,8 +85,8 @@ class SkinLight extends T.PhysicalLightingModel {
       so = (this.open = mix(smoothstep(0, 0.75, baked).mul(below), 1, glass).toVar()); // glass: a mirror shows what lies behind the vehicle, however deep it sits in its frame
     L.indirectDiffuse.mulAssign(mix(baked.mul(baked), baked, 0.5).mul(below));
     L.indirectSpecular.mulAssign(so);
-    L.directDiffuse.mulAssign(mix(0.35, 1, so.max(U.inside)));
-    L.directSpecular.mulAssign(so.max(U.inside)); // in the cabin the shadow maps alone decide where the sun and the lamps shine in
+    L.directDiffuse.mulAssign(mix(0.35, 1, so.max(View.inside)));
+    L.directSpecular.mulAssign(so.max(View.inside)); // in the cabin the shadow maps alone decide where the sun and the lamps shine in
     if (this.clearcoat) {
       this.clearcoatSpecularIndirect.mulAssign(so);
       this.clearcoatSpecularDirect.mulAssign(so);

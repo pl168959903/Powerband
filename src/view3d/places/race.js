@@ -4,11 +4,17 @@ import { If, abs, cameraPosition, cross, dot, float, floor, fract, length, max, 
 import { BAY, BRANDS, TEAMS, banner, bar, curved, facing, feet, flags, flank, folks, lampwall, one, pits, plate, prints, rows, said, says, steps, wire } from '../circuit.js';
 import { fronts, storeys } from '../city.js';
 import { dome } from '../dome.js';
+import { Mood } from '../kit/mood.js';
 import { leaves } from '../kit/patterns.js';
 import { every, near } from '../kit/placing.js';
 import { boxG, extrude, join } from '../kit/shapes.js';
 import { LOOP, NEAR, hash, round } from '../math.js';
 import { beyond } from '../render/air/hot.js';
+import { Air } from '../render/inputs/air.js';
+import { Clock } from '../render/inputs/clock.js';
+import { Lamps } from '../render/inputs/lamps.js';
+import { Sky } from '../render/inputs/sky.js';
+import { Way } from '../render/inputs/way.js';
 import { skyAt } from '../render/lights/dome.js';
 import { mat } from '../render/matter/index.js';
 import { paintLine, spots, water } from '../render/matter/patterns.js';
@@ -17,7 +23,6 @@ import { relief } from '../render/matter/relief.js';
 import { pool } from '../render/matter/wet.js';
 import { shadeAt } from '../render/shadows/bridge.js';
 import { under } from '../render/shadows/ground.js';
-import { U } from '../render/state.js';
 import { band, chance, sq } from '../render/tools/nodes.js';
 import { noise } from '../render/tools/noise.js';
 import { both } from '../signs.js';
@@ -42,14 +47,14 @@ const c3 = (...a) => vec3(...a);
 const up = z => z < -80 ? (-80 - z) * .06 : z > 46 ? (z - 46) * .07 : 0;
 /* 1 from a to b, metres along the world */
 const span = (wx, a, b, soft = .1) => smoothstep((b - a) / 2 + soft, (b - a) / 2 - soft, abs(mod(wx.sub((a + b) / 2).add(LOOP / 2), LOOP).sub(LOOP / 2))), some = (wx, list, soft) => list.map(([a, b]) => span(wx, a, b, soft)).reduce((a, b) => a.add(b));
-const night = () => smoothstep(0, 600, U.street);
+const night = () => smoothstep(0, 600, Mood.street);
 /* ROOFS: from, to, the front edge, how high that is, the back, how much the roof falls with every metre towards the back. Below them hang lamps that light nothing else, and by day the sunny ground in front throws light in. Sails hang through, what is below them begins a little lower.  A garage has its own lamps, and little else gets in */
 const ROOFS = [[...MAIN, 14.4, 21.4, 37, .062], ...SAILS.map(q => [...q, 14.6, 19.4, 30, .42])], below = (P, z0, y, fall) => P.z.sub(z0).max(0).mul(-fall).add(y), inside = (P, wx) => smoothstep(-26.9, -27.6, P.z).mul(step(-39.3, P.z)).mul(step(P.y, 3.9)).mul(some(wx, HOUSE.map(([a, l]) => [a, a + l])));
 const GARAGE = c3(1, .97, .92), bright = () => mix(.62, .85, night());
 /* a look (render/matter/matter.js) as it is at P, below one of them or in the open */
 const cover = ({ P, N, wx }, look) => {
   const room = inside(P, wx).toVar(), roof = float(0).toVar(); for (const [a, b, z, y, , fall] of ROOFS) roof.addAssign(span(wx, a, b, .5).mul(smoothstep(z - 2, z + 9, P.z)).mul(step(P.y, below(P, z, y + .5, fall))));
-  const day = U.sunC.mul(.085).mul(max(U.uSun.y, .2)).add(U.skyC.mul(.10)), lamps = U.lampC.mul(U.street).mul(N.y.mul(2).add(1).clamp(.30, 1)).mul(5.2e-4);
+  const day = Sky.sunlight.mul(.085).mul(max(Sky.sun.y, .2)).add(Sky.above.mul(.10)), lamps = Lamps.colour.mul(Mood.street).mul(N.y.mul(2).add(1).clamp(.30, 1)).mul(5.2e-4);
   const shut = roof.mul(.30).oneMinus().mul(room.mul(.88).oneMinus()).toVar(); return { ...look, open: shut.mul(look.open ?? 1), seen: shut.mul(look.seen ?? 1), glow: vec3(look.glow ?? 0).add(vec3(look.color).mul(day.add(lamps).mul(roof).add(GARAGE.mul(room).mul(bright()).mul(N.y.mul(.25).add(.75))))) };
 };
 
@@ -62,7 +67,7 @@ const stuff = (o = {}) => mat(({ P, N: N0, V, wx, k, front }) => {
   const rough = is(1).add(is(6)).toVar(); al.mulAssign(smoothstep(.48, .85, b.g).mul(side).mul(rough).mul(.42).oneMinus()); al.mulAssign(noise(vec2(wx.mul(.9), P.y.mul(.9).add(P.z.mul(.9)))).r.mul(.35).mul(rough).oneMinus()); al.mulAssign(band(mod(wx, 10), 5, .025).mul(side).mul(rough).mul(.6).oneMinus()); al.mulAssign(is(6).mul(side).mul(.25).oneMinus()); al.mulAssign(max(band(mod(P.z, 3.2), 1.6, .20), band(mod(wx, 4), 2, .12)).mul(is(2)).mul(step(N.y, -.5)).mul(.42).oneMinus()); al.mulAssign(step(.5, fract(wx.add(P.z).mul(3))).mul(smoothstep(70, 25, far)).mul(.28).mul(is(8)).oneMinus()); al.mulAssign(band(fract(P.y.mul(4.4)), .5, .32).mul(is(5)).mul(side).mul(.75).oneMinus());
   const gl = is(0).mul(.4).add(is(12).mul(.95)).add(is(2).add(is(3)).mul(.2)).add(step(15.5, k).mul(.35)).add(.05), c = vec3(0).toVar();
   /* light through white cloth; panes with a lit room behind; coloured bulbs at night */
-  const lights = max(night(), smoothstep(0, .6, U.town)).toVar(); c.addAssign(al.mul(c3(1, .82, .58)).mul(is(11)).mul(lights).mul(.32)); c.addAssign(skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(.1), V.z.negate()).add(N))).mul(.22).add(c3(1, .78, .50).mul(lights.mul(.5).add(.10)).mul(chance(floor(vec2(wx.div(2.5), P.y.div(3)))).mul(.7).add(.3)).mul(smoothstep(.06, .1, abs(fract(wx.div(2.5)).sub(.5)).oneMinus().sub(.5)))).mul(is(12)).mul(side)); c.addAssign(mix(c3(1, .25, .12), c3(.2, .5, 1), chance(floor(vec2(P.y.div(4), P.x.add(U.uS).div(6))))).mul(is(13)).mul(lights).mul(.9));
+  const lights = max(night(), smoothstep(0, .6, Mood.town)).toVar(); c.addAssign(al.mul(c3(1, .82, .58)).mul(is(11)).mul(lights).mul(.32)); c.addAssign(skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(.1), V.z.negate()).add(N))).mul(.22).add(c3(1, .78, .50).mul(lights.mul(.5).add(.10)).mul(chance(floor(vec2(wx.div(2.5), P.y.div(3)))).mul(.7).add(.3)).mul(smoothstep(.06, .1, abs(fract(wx.div(2.5)).sub(.5)).oneMinus().sub(.5)))).mul(is(12)).mul(side)); c.addAssign(mix(c3(1, .25, .12), c3(.2, .5, 1), chance(floor(vec2(P.y.div(4), P.x.add(Way.at).div(6))))).mul(is(13)).mul(lights).mul(.9));
   return cover({ P, N, wx }, { color: al, normal: N, gloss: gl, metal: is(0).mul(.5).add(is(8).mul(.6)), through: al, glow: c });
 }, { inst: 1, casts: 1, ...o });
 
@@ -130,7 +135,7 @@ function build() {
       /* dust and small stones where nobody drives, and against the walls */
       const side = min(abs(z.sub(WALL)), abs(z.sub(PITWALL)).add(step(402, px).mul(9))).toVar(), grit = noise(w.mul(.71)).r; al.assign(mix(al, c3(.15, .132, .105).mul(noise(w.mul(.5)).g.mul(.6).add(.6)), smoothstep(1.3, .1, side).mul(grit.mul(.4).add(.22)))); al.mulAssign(smoothstep(.12, 0, side).mul(.4).oneMinus());
       N.assign(r.normal(max(top.flat, room))); oc.assign(under(P)); oc.x.mulAssign(r.low.mul(top.flat.oneMinus()).mul(-.45).add(1));
-      If(U.wet.greaterThan(0), () => { const dry = shadeAt(wx).mul(.7).add(.3).mul(room.oneMinus()).mul(step(z, 13.4)); deep.assign(water(w, float(9)).mul(dry)); al.mulAssign(mix(1, mix(.62, .42, deep), dry)); g.mulAssign(.5); wet.assign(dry); });
+      If(Air.wet.greaterThan(0), () => { const dry = shadeAt(wx).mul(.7).add(.3).mul(room.oneMinus()).mul(step(z, 13.4)); deep.assign(water(w, float(9)).mul(dry)); al.mulAssign(mix(1, mix(.62, .42, deep), dry)); g.mulAssign(.5); wet.assign(dry); });
     }).Else(() => {
       const t = grass(w, smoothstep(26, 4, far)); al.assign(t.al.mul(step(.5, fract(wx.div(12))).mul(smoothstep(60, 40, abs(z))).mul(.16).add(.92))); const e = noise(w.mul(.62)).r, edge = min(min(abs(z.sub(R)), abs(z.sub(L))), min(abs(z.sub(WALL)), abs(abs(d).sub(6.6)))).add(t.d.g.sub(.5).mul(.5)); al.assign(mix(al, c3(.17, .16, .13).mul(e.mul(e).add(.4)), smoothstep(.40, .12, edge)));
       /* beds of gravel, raked */
@@ -139,7 +144,7 @@ function build() {
     });
     const roof = float(0).toVar(); for (const [a, b, z0] of ROOFS) roof.addAssign(span(wx, a, b, 2).mul(smoothstep(z0 - 5, z0 + 3, z))); oc.x.mulAssign(roof.mul(.7).oneMinus()); oc.x.mulAssign(room.mul(.88).oneMinus());
     /* mirage: at a grazing angle the hot road mirrors the sky, but never where the vehicle stands */
-    const hot = beyond(far, length(cameraPosition)).mul(smoothstep(.0125, .0045, V.y.add(noise(vec2(wx.mul(.011), U.uTime.mul(.10))).g.sub(.5).mul(.005)))).mul(.85).mul(track).mul(U.hot).toVar(), rest = hot.oneMinus();
+    const hot = beyond(far, length(cameraPosition)).mul(smoothstep(.0125, .0045, V.y.add(noise(vec2(wx.mul(.011), Clock.now.mul(.10))).g.sub(.5).mul(.005)))).mul(.85).mul(track).mul(Mood.hot).toVar(), rest = hot.oneMinus();
     return { color: al.mul(rest), normal: N, gloss: g, open: oc.x.mul(rest), seen: oc.y.mul(rest), through: green, glow: al.mul(GARAGE).mul(room).mul(bright()).add(skyAt(normalize(vec3(V.x.negate(), .02, V.z.negate()))).mul(.8).mul(hot)), film: pool(P, V, deep, wet) };
   }, { kind: 'leaf' })));
 
@@ -180,7 +185,7 @@ function build() {
   const tarp = curved(11, 6, (u, v) => { const x = u * 4.7 - 2.35, top = .22 + .40 * Math.sin(Math.PI * Math.min(1, u * 1.15 + .1)) ** .5 + .62 * Math.exp(-(((u - .46) / .20) ** 2)) + .1 * u, w = .99 * Math.min(1, 6 * Math.min(u, 1 - u) + .25) ** .4, a = Math.PI * v, s = q => Math.sign(q) * Math.abs(q) ** .55; return [x, Math.max(0, top * s(Math.sin(a)) * (u === 0 || u === 1 ? .5 : 1) + .02), -w * s(Math.cos(a))]; }); G.add(many(tarp, post, P));
   const HOMES = [[132, 0, -36, 0, 30, storeys(26, 0)[1], 17, 0], [930, 0, -82, 0, 74, storeys(23, 2)[1], 17, 2], [1004, 0, -88, 0, 40, storeys(34, 1)[1], 17, 1], [700, 0, -44, 0, 44, storeys(7, 4)[1], 14, 4], [1900, 0, -66, 0, 96, storeys(11, 9)[1], 30, 9], [2560 - 60, 0, -70, 0, 60, storeys(10, 8)[1], 18, 8]];
   C.push(box(132, storeys(26, 0)[1], -36, 32, .5, 19, K.white), box(132, 0, -27.2, .8, 27.6, .5, K.red)); screens.push(facing(116.6, 20, -32.4, 8.4, 4.2, 'order'), [132, 22.5, -27.35, 0, 8.4, 4.2, 1, said('lap')]); printed.push(banner(132, 27.8, -27.0, 20, 2.5, 'ring', -1)); C.push(...[-6, 6].map(d => box(132 + d, 26, -27.3, .14, 2.4, .14, K.steel)));
-  G.add(fronts(HOMES, { more: (al, N, P) => al.mul(U.lampC).mul(U.street).mul(1.1e-4) }));
+  G.add(fronts(HOMES, { more: (al, N, P) => al.mul(Lamps.colour).mul(Mood.street).mul(1.1e-4) }));
 
   /* ---------- the stands ---------- */
   const A1 = { z: 14, y: 1.6, n: 12, deep: .82, rise: .40 }, A2 = { z: 24.2, y: 9.3, n: 14, deep: .82, rise: .52 }, B = { z: 14, y: 1.4, n: 17, deep: .82, rise: .46 }, S = { z: 19.5, y: 1.9, n: 14, deep: .80, rise: .42 };
@@ -218,7 +223,7 @@ function build() {
   G.add(many(girder, post, [GATE, ...GATES].map(x => [x, 0, 0, 0, 1, 1, 1, K.steel])), many(leg0, post, [GATE, ...GATES].flatMap(x => [Z0, Z1].map(z => [x, 0, z, 0, 1, 1, 1, K.steel]))));
   printed.push(facing(GATE - .56, 7.75, -1.5, 16, 2.0, 'start'), ...GATES.flatMap((x, i) => [facing(x - .56, 7.6, -5.4, 7.6, 1.9, BRANDS[i * 3 + 1]), facing(x - .56, 7.6, 2.4, 7.6, 1.9, BRANDS[i * 3 + 1])]), [GATE + .56, 7.6, -1.5, Math.PI / 2, 16, 2, 1, said('ring')]);
   /* the lights of the start: red as long as the vehicle stands */
-  C.push(...[-2, -1, 0, 1, 2].map(i => box(GATE - .55, 5.25, i * 1.35 - 3, .28, 1.45, .95, K.dark))); G.add(many(new T.PlaneGeometry(1, 1), mat(({ uv }) => { const q = vec2(uv.x.mul(2), uv.y.mul(3)), i = floor(q), r = length(fract(q).sub(.5)), on = step(i.y, 1.5).mul(smoothstep(1.2, .3, U.uV)); return { glow: mix(c3(.012, .012, .013), c3(1, .035, .02).mul(on.mul(5).add(.06)).add(.004), smoothstep(.36, .30, r)) }; }, { inst: 1, kind: 'light' }), [-2, -1, 0, 1, 2].map(i => [GATE - .70, 5.975, i * 1.35 - 3, -Math.PI / 2, .86, 1.36, 1, 0])));
+  C.push(...[-2, -1, 0, 1, 2].map(i => box(GATE - .55, 5.25, i * 1.35 - 3, .28, 1.45, .95, K.dark))); G.add(many(new T.PlaneGeometry(1, 1), mat(({ uv }) => { const q = vec2(uv.x.mul(2), uv.y.mul(3)), i = floor(q), r = length(fract(q).sub(.5)), on = step(i.y, 1.5).mul(smoothstep(1.2, .3, Way.speed)); return { glow: mix(c3(.012, .012, .013), c3(1, .035, .02).mul(on.mul(5).add(.06)).add(.004), smoothstep(.36, .30, r)) }; }, { inst: 1, kind: 'light' }), [-2, -1, 0, 1, 2].map(i => [GATE - .70, 5.975, i * 1.35 - 3, -Math.PI / 2, .86, 1.36, 1, 0])));
   /* footbridges, with stairs at both ends; what they carry can be read from the road */
   for (const [i, x] of BRIDGES.entries()) { C.push(box(x, 6.0, 1, 8.6, .55, 58, K.stone), ...[-4.2, 4.2].flatMap(d => [box(x + d, 6.5, 1, .14, 1.9, 58, K.white), box(x + d, 9.0, 1, .12, .12, 58, K.steel)]), box(x, 9.3, 1, 9.0, .22, 58.6, K.white), ...Array.from({ length: 11 }, (_, j) => [-4.2, 4.2].map(d => box(x + d, 8.4, -27 + 5.6 * j, .10, 1.0, .10, K.steel))).flat(), ...[-15.4, 11.2].map(z => box(x, 0, z, 5, 6, .9, K.stone)), ...[-28.5, 30.5].flatMap(z => [box(x, 0, z, 8.6, 6, 1.2, K.stone), box(x - 7, 0, z, 5.6, 4.4, 2.4, K.stone), box(x - 11, 0, z, 3.6, 2.4, 2.4, K.stone)])); for (const z of [-4, 6.5, -14.5]) printed.push(facing(x - 4.3, 7.46, z, 10, 1.85, z === -4 ? 'welcome' : BRANDS[i * 2 + 4]), [x + 4.3, 7.46, z, Math.PI / 2, 10, 1.85, 1, said(BRANDS[i * 2 + 5])]); persons.push(...Array.from({ length: 12 }, (_, j) => one(x - 3.4 + 6.8 * hash(j), 7.3, -10 + 24 * hash(j + 40 * i + .5), 'visitor', 700 + j + 20 * i))); }
   /* how far it is to where one has to brake; posts of the marshals with their lit panel; boards on the walls */
@@ -233,7 +238,7 @@ function build() {
   /* flood lights: on masts, on the roof of the pits, below the front edge of the roofs */
   const masts = [], heads = every(LAMP.every, (i, x) => [[x, LAMP.middle + LAMP.side, 1], [x, LAMP.middle - LAMP.side, -1]].filter(([x, z, s]) => !(s < 0 && Math.abs(Math.abs(x - LINK) - 40) < 1)).map(([x, z, s]) => { const at = round(LOOP)(x), roof = s > 0 ? ROOFS.some(([a, b]) => [x, at].some(q => q > a && q < b)) : HOUSE.some(([a, l]) => at > a - 1 && at < a + l + 1); if (!roof) masts.push([x, 0, z, 0, 1, 1, 1, K.steel]); else if (s < 0) C.push(...[-1, 1].map(d => box(x + d, 14.4, z, .12, 5.6, .12, K.steel))); return [x, LAMP.high, z, s > 0 ? 0 : Math.PI, 1, 1, 1, K.dark]; }), LAMP.first);
   const spots8 = Array.from({ length: 8 }, (_, i) => [((i % 4) - 1.5) * .74, i < 4 ? .32 : -.32]), tilt = g => g.rotateX(.62), lampBox = join([...[-.32, .32].map(y => tilt(boxG(2.86, .50, .22)).translate(0, y, y * .3)), boxG(.10, .95, .14, -1.0, 0, .22), boxG(.10, .95, .14, 1.0, 0, .22)]), pane = join(spots8.map(([x, y]) => tilt(new T.PlaneGeometry(.54, .42).rotateY(Math.PI).translate(0, 0, -.115)).translate(x, y, y * .3)));
-  G.add(many(join([new T.CylinderGeometry(.13, .30, 19.8, 10, 1, true).translate(0, 9.9, .35), boxG(1.0, .5, 1.0, 0, .1, .35)]), post, masts), many(lampBox, post, heads)); { const glass = many(pane, mat(({ N, V }) => ({ color: c3(.42, .43, .44), gloss: .6, glow: U.lampC.mul(smoothstep(0, 60, U.street)).mul(max(dot(N, V), 0).mul(16).add(6)) }), { inst: 1 }), heads); glass.userData.lamp = true; G.add(glass); }
+  G.add(many(join([new T.CylinderGeometry(.13, .30, 19.8, 10, 1, true).translate(0, 9.9, .35), boxG(1.0, .5, 1.0, 0, .1, .35)]), post, masts), many(lampBox, post, heads)); { const glass = many(pane, mat(({ N, V }) => ({ color: c3(.42, .43, .44), gloss: .6, glow: Lamps.colour.mul(smoothstep(0, 60, Mood.street)).mul(max(dot(N, V), 0).mul(16).add(6)) }), { inst: 1 }), heads); glass.userData.lamp = true; G.add(glass); }
 
   /* tents, lorries, a big wheel; people everywhere */
   const tent = (() => { const l = [], a = 4; for (const x of [-a, a]) for (const z of [-a, a]) l.push(boxG(.12, 2.8, .12, x, 1.4, z)); return join([...l, curved(4, 4, (u, v) => { const x = (u * 2 - 1), z = (v * 2 - 1), r = Math.max(Math.abs(x), Math.abs(z)); return [x * (a + .15), 2.7 + 3.4 * (1 - r) ** 1.7, z * (a + .15)]; })]); })();

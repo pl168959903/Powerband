@@ -2,9 +2,28 @@
    It shows all there is, but for the lamps of the place: those are worked out (lights/rows.js).
    Neither is polished: a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
 import * as T from '../../../../three.js';
-import { Fn, If, Loop, abs, cos, exp, float, length, log2, max, normalize, pow, screenCoordinate, sin, uv, vec2, vec3, vec4 } from '../../../../three.js';
+import {
+  Fn,
+  If,
+  Loop,
+  abs,
+  cos,
+  exp,
+  float,
+  length,
+  log2,
+  max,
+  normalize,
+  pow,
+  screenCoordinate,
+  sin,
+  texture,
+  uv,
+  vec2,
+  vec3,
+  vec4
+} from '../../../../three.js';
 import { Q } from '../quality.js';
-import { U } from '../state.js';
 import { dither, drawn, shared, sheet, sq } from '../tools/nodes.js';
 
 /* FILM, PUDDLE: how rough the water is, where it is only a film and where it stands, PAINT: how rough a painted floor is.  DOWN, ASIDE: so many looks to one side, up and down and sideways.  BRIGHT: lamps are no brighter than that in it */
@@ -15,6 +34,13 @@ const FILM = 0.085,
   ASIDE = 5,
   BRIGHT = 12,
   TAPS = 8;
+/* pool, poolDepth: the mirror image of what stands on the ground, and its depth, range: its nearest and farthest depth.  scale: size of a pixel (x, y), how much of the picture's height one unit at one unit's distance takes (z; 0: nothing is mirrored), and the shape of the picture (w) */
+const pool = drawn(),
+  poolDepth = texture(new T.DepthTexture(1, 1)),
+  scale = shared(new T.Vector4()),
+  range = shared(new T.Vector2(0.06, 3000));
+/* more than 0 while the ground mirrors */
+export const mirroring = () => scale.z;
 /* spread: the picture as a film of water or the paint shows it, rough: how rough that is.  lens: from a place in the picture to the direction of a line of sight, up, high: which way is up for the camera, and how high it stands */
 const spread = drawn(),
   tall = drawn(),
@@ -25,8 +51,8 @@ const spread = drawn(),
   rows = shared(1);
 
 const deep = at => {
-  const [n, f] = [U.mirN.x, U.mirN.y];
-  return n.mul(f).div(f.sub(f.sub(n).mul(U.mirZ.sample(at).level(0).r)));
+  const [n, f] = [range.x, range.y];
+  return n.mul(f).div(f.sub(f.sub(n).mul(poolDepth.sample(at).level(0).r)));
 };
 /* the point of the road that is seen at q. z: how deep it lies in the picture, less than 0 where there is no road; steep: how steeply one looks down on it */
 const road = q => {
@@ -60,18 +86,24 @@ const gather = (n, far, line) => {
 /* how far the thing at `at` is spread over a road that lies z deep */
 const reach = (at, z, far) => {
   const off = max(deep(at).sub(z), 0).toVar();
-  return off.div(z.add(off)).mul(far).add(U.mirS.y.mul(0.5));
+  return off.div(z.add(off)).mul(far).add(scale.y.mul(0.5));
 };
 const down = sheet(() => {
   const q = uv().toVar(),
-    o = U.mirT.sample(q).level(0).toVar(),
+    o = pool.sample(q).level(0).toVar(),
     { z } = road(q);
   If(z.greaterThan(0), () => {
-    const far = U.mirS.z.mul(rough).mul(2).toVar();
+    const far = scale.z.mul(rough).mul(2).toVar();
     o.assign(
       gather(DOWN, far, (d, wide) => {
         const at = q.add(vec2(0, d)).toVar();
-        return { reach: reach(at, z, far).toVar(), c: U.mirT.sample(at).level(log2(max(wide.mul(rows), 1))).min(vec4(BRIGHT)) };
+        return {
+          reach: reach(at, z, far).toVar(),
+          c: pool
+            .sample(at)
+            .level(log2(max(wide.mul(rows), 1)))
+            .min(vec4(BRIGHT))
+        };
       })
     );
   });
@@ -82,10 +114,10 @@ const aside = sheet(() => {
     o = tall.sample(q).toVar(),
     { z, steep } = road(q);
   If(z.greaterThan(0), () => {
-    const far = U.mirS.z.mul(rough).mul(2).mul(max(steep, 0.07)).toVar();
+    const far = scale.z.mul(rough).mul(2).mul(max(steep, 0.07)).toVar();
     o.assign(
       gather(ASIDE, far, d => {
-        const at = q.add(vec2(d.mul(U.mirS.w), 0)).toVar();
+        const at = q.add(vec2(d.mul(scale.w), 0)).toVar();
         return { reach: reach(at, z, far).toVar(), c: tall.sample(at) };
       })
     );
@@ -100,10 +132,10 @@ const water = Fn(
       const off = max(deep(q).sub(z), 0).toVar(),
         r = off
           .div(z.add(off))
-          .mul(U.mirS.z)
+          .mul(scale.z)
           .mul(2 * PUDDLE)
           .toVar(),
-        wide = vec2(r.mul(U.mirS.w).mul(max(steep, 0.07)), r).toVar(),
+        wide = vec2(r.mul(scale.w).mul(max(steep, 0.07)), r).toVar(),
         l = max(0, log2(r.mul(rows).div(TAPS / 2))).toVar(),
         s = vec4(0).toVar();
       for (let i = 0; i < TAPS; i++) {
@@ -111,7 +143,7 @@ const water = Fn(
         const at = vec2(cos(a), sin(a))
           .mul(wide)
           .mul(Math.sqrt((i + 0.5) / TAPS));
-        s.addAssign(U.mirT.sample(q.add(at)).level(l).min(vec4(BRIGHT)));
+        s.addAssign(pool.sample(q.add(at)).level(l).min(vec4(BRIGHT)));
       }
       o.assign(o.mul(puddle.oneMinus()).add(s.div(TAPS).mul(puddle)));
     });
@@ -127,16 +159,30 @@ export const inPaint = q => spread.sample(q);
 export const waterRough = puddle => puddle.mul(PUDDLE - FILM).add(FILM);
 
 const FLIP = new T.Matrix4().makeScale(1, -1, 1),
-  NONE = [U.mirT.value, U.mirZ.value];
+  NONE = [pool.value, poolDepth.value];
 export class Ground {
   constructor(R) {
     this.R = R;
-    this.cam = Object.assign(new T.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, coordinateSystem: R.coordinateSystem });
+    this.cam = Object.assign(new T.PerspectiveCamera(), {
+      matrixAutoUpdate: false,
+      matrixWorldAutoUpdate: false,
+      coordinateSystem: R.coordinateSystem
+    });
   }
   /* nothing is mirrored */
   none() {
-    [U.mirT.value, U.mirZ.value] = NONE;
-    U.mirS.value.z = 0;
+    [pool.value, poolDepth.value] = NONE;
+    scale.value.z = 0;
+  }
+  /* does f while nothing is mirrored: what is drawn for a mirror does not mirror in its turn */
+  without(f) {
+    const was = scale.value.z;
+    scale.value.z = 0;
+    try {
+      return f();
+    } finally {
+      scale.value.z = was;
+    }
   }
   /* For the picture of cam, which is made on `on` (picture/frames.js). wet: a road, otherwise a painted floor.  all(cam): draws all there is */
   take(on, cam, all, wet) {
@@ -158,11 +204,11 @@ export class Ground {
     all(under);
     const { width, height } = on.A,
       e = cam.projectionMatrix.elements;
-    U.mirT.value = to.texture;
+    pool.value = to.texture;
     /* the angle of the lens is that of the whole picture, also where only a part of it is free */
-    U.mirS.value.set(1 / width, 1 / height, e[5] / 2, height / width);
-    U.mirZ.value = to.depthTexture;
-    U.mirN.value.set(cam.near, cam.far);
+    scale.value.set(1 / width, 1 / height, e[5] / 2, height / width);
+    poolDepth.value = to.depthTexture;
+    range.value.set(cam.near, cam.far);
     lens.value.set(e[0], e[5], e[8], e[9]);
     up.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse);
     high.value = cam.matrixWorld.elements[13];

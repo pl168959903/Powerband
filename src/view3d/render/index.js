@@ -1,5 +1,5 @@
 /* The renderer's light, as the scene (scene.js) sees it. The rest of this folder is not its business:
-     table.js     which lights there are, in figures
+     inputs/      what the world is like at this moment, in figures: where the vehicle is, the sky, lamps, air
      lights/      how each kind of light falls on a surface
      shadows/     what stands in its way: place on vehicle, vehicle on place, both on themselves
      matter/      what surfaces are made of
@@ -17,6 +17,11 @@
    None of these files knows a certain place or vehicle. */
 import { Row } from './bounce/row.js';
 import { cabinMeter } from './cabin.js';
+import { setLight, setMoment } from './inputs/index.js';
+import { Lamps } from './inputs/lamps.js';
+import { Vehicle, setFlash, setThere, setVehicle, withoutFlash } from './inputs/vehicle.js';
+import { View, setView } from './inputs/view.js';
+import { Way } from './inputs/way.js';
 import { paintStones } from './matter/stones.js';
 import { Around } from './mirrors/around.js';
 import { Rear, RearCamera, notBehind } from './mirrors/rear.js';
@@ -26,8 +31,6 @@ import { Q } from './quality.js';
 import { shades } from './shadows/ground.js';
 import { vehicleShadows } from './shadows/vehicle.js';
 import { worldShadows } from './shadows/world.js';
-import { U } from './state.js';
-import { lightTable } from './table.js';
 import { paintNoise } from './tools/noise.js';
 
 export { sharpen } from './detail/crisp.js';
@@ -35,11 +38,20 @@ export { fine } from './detail/fine.js';
 export { drops } from './moving/drops.js';
 export { RAIN } from './moving/rain.js';
 export { Frames, picture } from './picture/index.js';
-export { View } from './inputs/view.js';
 export { quality } from './quality.js';
 export { screen } from './screen/index.js';
 
-/* alone(f): what f draws shows nothing but the place, nothing but the vehicle, or all there is. f gets { place(cam, lamps), vehicle(cam), all(cam) }. The lamps of the place are only in it if lamps is given: otherwise they are worked out (lights/rows.js) */
+/* What is drawn for a mirror does not mirror in its turn, and a flame lights it only where all there is stands in it. Lamps that shine are left out unless they are asked for: their light is worked out (lights/rows.js) */
+const plainly = (draw, floor) => {
+  const dark = () => !Lamps.strength.value;
+  return {
+    place: (cam, lamps) => floor.without(() => withoutFlash(() => draw.place(cam, lamps || dark()))),
+    vehicle: cam => floor.without(() => withoutFlash(() => draw.vehicle(cam))),
+    all: cam => floor.without(() => draw.all(cam, dark()))
+  };
+};
+
+/* alone(f): what f draws shows nothing but the place, nothing but the vehicle, or all there is. f gets { place(cam, lamps), vehicle(cam), all(cam, lamps) }; lamps: also those of the place */
 export function lighting(R, alone) {
   paintNoise();
   paintStones();
@@ -66,31 +78,43 @@ export function lighting(R, alone) {
     /* the place is G now, in the light p */
     place(p, G) {
       light = p;
-      lightTable(p);
+      setLight(p);
       world.place(G);
     },
-    /* the vehicle in the picture is v now */
-    vehicle(v) {
+    /* the vehicle in the picture is v now.  size: half its length, height and width, and where its lamps are (inputs/vehicle.js) */
+    vehicle(v, size) {
       V = v;
+      setVehicle(size);
       car.fit(v);
       if (v) ground.fit(v);
     },
+    /* where the vehicle is now, how fast, and what shines on it: inputs/index.js */
+    moment: setMoment,
+    /* a flame from the exhaust: how strong, and where */
+    flash: setFlash,
+    /* what the camera shows and has shown, for what comes after before(): inputs/view.js */
+    view: setView,
+    /* metres along the way */
+    get at() {
+      return Way.at.value;
+    },
     /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.  there: the vehicle is in the picture.  seat: it is taken from where the driver sits.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
     before({ cam, on, there, seat, every, ground: how, key }) {
-      U.blob.value = there ? 1 : 0;
+      setThere(there);
       world.draw();
       car.draw(there, V ? V.stands() : '');
-      ground.cast(there && U.lampE.value > 0 && Q.shadows.value > 0, key);
-      alone(draw => {
-        const lit = [U.head.value, U.tail.value].join();
+      ground.cast(there && Lamps.strength.value > 0 && Q.shadows.value > 0, key);
+      alone(f => {
+        const draw = plainly(f, floor),
+          lit = [Vehicle.head.value, Vehicle.tail.value].join();
         mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
         mirrors.around.update(R, draw.place, light, lit);
-        if (seat && there && Q.rear.value) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit, every);
+        if (seat && there && Q.rear.value) mirrors.rear.update(V, cam, Way.at.value, draw, light, lit, every);
         else notBehind();
         if (how && Q.floor.value) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();
       });
-      if (U.inside.value) cabin.measure();
+      if (View.inside.value) cabin.measure();
     },
     /* The maps may be wrong from here on: something else has been drawn meanwhile.  all: and so may be what is mirrored, because a picture was only gone through, not drawn (ahead.js). Before that it is called as well: what is still good is not drawn, and its shaders would be missed */
     forget(all) {
