@@ -1,5 +1,5 @@
 /* What the ground mirrors of everything that stands on it: a picture taken by a camera as far below the ground as the true one stands above it, looking up. It is upside down, and half as large.
-   A painted floor shows the vehicle alone in it: what else there is in a garage is worked out there (places/garage.js). A wet road shows all there is, but for its lamps: those are worked out as well (surface.js, lights/rows.js).
+   It shows all there is, but for the lamps of the place: those are worked out (lights/rows.js).
    Neither is polished: a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, abs, cos, exp, float, length, log2, max, normalize, pow, screenCoordinate, sin, uv, vec2, vec3, vec4 } from '../../../../three.js';
@@ -137,8 +137,8 @@ export class Ground {
     [U.mirT.value, U.mirZ.value] = NONE;
     U.mirS.value.z = 0;
   }
-  /* For the picture of cam, which is made on `on` (picture/frames.js). wet: a road, otherwise a painted floor.  draw: { vehicle(cam), all(cam) } */
-  take(on, cam, draw, wet) {
+  /* For the picture of cam, which is made on `on` (picture/frames.js). wet: a road, otherwise a painted floor.  all(cam): draws all there is */
+  take(on, cam, all, wet) {
     const { R, cam: under } = this,
       to = on.other('pool', 2, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
     under.matrixWorld.multiplyMatrices(FLIP, cam.matrixWorld).multiply(FLIP);
@@ -152,7 +152,7 @@ export class Ground {
     R.setRenderTarget(to);
     R.setClearColor(0, 0);
     R.clear();
-    (wet ? draw.all : draw.vehicle)(under);
+    all(under);
     const { width, height } = on.A,
       e = cam.projectionMatrix.elements;
     U.mirT.value = to.texture;

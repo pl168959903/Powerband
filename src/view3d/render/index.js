@@ -76,7 +76,7 @@ export function lighting(R, alone) {
         mirrors.around.update(R, draw.place, light, lit);
         if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit, every);
         else notBehind();
-        if (how) floor.take(on, cam, draw, how === 'wet');
+        if (how) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();
       });
       if (U.inside.value) cabin.measure();
