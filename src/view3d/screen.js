@@ -26,7 +26,7 @@ export function screen(R) {
   const gpu = R.coordinateSystem === T.WebGPUCoordinateSystem, first = new T.RenderTarget(2, 2, NEAR), occ = new T.RenderTarget(2, 2, HALF), rough = new T.RenderTarget(2, 2, NEAR), refl = new T.RenderTarget(2, 2, HALF), past = [0, 1].map(() => new T.RenderTarget(2, 2, HALF)); first.depthBuffer = true; first.depthTexture = new T.DepthTexture(2, 2);
   const Z = texture(first.depthTexture), F = texture(first.texture), old = texture(past[0].texture), proj = shared(new T.Matrix4()), back = shared(new T.Matrix4()), far = shared(new T.Matrix4()), px = shared(new T.Vector2()), turn = shared(0), fresh = shared(1), steady = shared(1), whole = shared(1), least = shared(.07), shift = new T.Matrix4(), plain = new T.Matrix4(); let n = 0, k = 0, held = '', shows = 0, calm = 0, lays = true, last = past[0].texture;      // last: the finished picture before
   /* a point of the picture and its depth: where that is, seen from the camera */
-  const clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1), place = (u, z) => { const q = back.mul(clip(u, z)); return q.xyz.div(q.w); }, normal = u => { const q = F.sample(u).xy; return unfold(vec2(q.x.sub(step(2, q.x).add(step(6, q.x)).mul(APART)), q.y)); }, deep = u => Z.sample(u).r;
+  const clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1), place = (u, z) => { const q = back.mul(clip(u, z)); return q.xyz.div(q.w); }, normal = u => { const q = F.sample(u); return unfold(vec2(q.x.sub(step(2, q.x).add(step(6, q.x)).mul(APART)), q.y)); }, deep = u => Z.sample(u).r;
 
   /* occlusion after Jimenez and others, "Practical Realtime Strategies for Accurate Indirect Occlusion" (GTAO): how far up the horizon stands, looking along three lines both ways.  REACH: metres, less close to the camera, where it would span half of the picture and get blotchy; THICK: things further in front hide nothing */
   const REACH = .55, THICK = .9, WAYS = 3, STEPS = 6;
@@ -63,13 +63,13 @@ export function screen(R) {
       Loop({ start: 0, end: MARCH, type: 'int', condition: '<' }, ({ i }) => {
         If(float(i).greaterThanEqual(num), () => { Break(); }); const t = float(i).add(j.mul(.9).add(.1)).add(select(long.lessThan(2), float(.9), float(0))).div(num).min(1).toVar(), q = a.add(g.mul(t)).toVar(), d = deep(q.xy).toVar();
         If(d.lessThan(q.z).and(d.lessThan(1)), () => {
-          const s = place(q.xy, d).toVar(), r = place(q.xy, q.z).toVar(), b = place(a.xy.add(g.xy.mul(t0)), a.z.add(g.z.mul(t0))).toVar();
+          const s = place(q, d).toVar(), r = place(q, q.z).toVar(), b = place(a.xy.add(g.xy.mul(t0)), a.z.add(g.z.mul(t0))).toVar();
           If(s.z.sub(r.z).lessThan(max(THIN, abs(r.z.sub(b.z)).mul(1.5))).and(dot(D, normal(q.xy)).lessThan(0)), () => { hit.assign(t); Break(); });
         }); t0.assign(t);
       });
       If(hit.greaterThan(0), () => {
         const lo = t0.toVar(), hi = hit.toVar(); Loop(4, () => { const m = lo.add(hi).mul(.5).toVar(), q = a.add(g.mul(m)).toVar(); If(deep(q.xy).lessThan(q.z), () => { hi.assign(m); }).Else(() => { lo.assign(m); }); });
-        const q = a.add(g.mul(hi)).toVar(), s = place(q.xy, deep(q.xy)).toVar(), way = dot(s.sub(P), N).toVar(), v = F.sample(q.xy).zw.toVar(), h = q.xy.sub(select(v.x.greaterThan(LOST / 2), vec2(0), v)).toVar(), c = old.sample(h).toVar();
+        const q = a.add(g.mul(hi)).toVar(), s = place(q, deep(q.xy)).toVar(), way = dot(s.sub(P), N).toVar(), v = F.sample(q.xy).zw.toVar(), h = q.xy.sub(select(v.x.greaterThan(LOST / 2), vec2(0), v)).toVar(), c = old.sample(h).toVar();
         const sure = sq(clamp(way.div(MOST).oneMinus(), 0, 1)).mul(step(.004, way)).mul(smoothstep(1.4, .8, luma(c.rgb))).mul(step(abs(h.x.sub(.5)), .5)).mul(step(abs(h.y.sub(.5)), .5)).mul(smoothstep(0, .06, min(min(q.x, q.x.oneMinus()), min(q.y, q.y.oneMinus())))); out.assign(vec4(c.rgb.mul(sure), sure));
       });
     }); return out;
