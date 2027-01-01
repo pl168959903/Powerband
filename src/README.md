@@ -75,7 +75,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | 欄位 | 意思 |
 |---|---|
 | `id`、`name` | 代號（會存進使用者的設定，之後不要改）、選單上的名稱 |
-| `settings`、`light(值)` | 都可以不寫。同樣的設定值要傳回同一個物件（車身的反射圖照它存起來） |
+| `settings`、`light(值)` | 都可以不寫。同樣的設定值要傳回同一個物件（換了物件就當成換了光線，反射圖和影子會全部重畫） |
 | `sound` | `dry` 直接音、`wet` 迴音量、`tail` 殘響秒數、`echo` 早期反射 `[[毫秒, 強度], …]`（隧道、車庫）。開闊的地方用 `echo: []`；路旁有房子或看台時加 `sides`：最多三面牆，每面 `[牆在車右邊幾公尺（左邊是負的）, 彈回來多少, 沿路不平均多少]` |
 | **光線的欄位** | |
 | `sun` 或 `lamps` | 露天的寫 `sun`（路燈另外加 `lamps`），屋頂下的只寫 `lamps`。這兩種的著色器不同，同一個場景不能換來換去 |
@@ -87,7 +87,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `fog`、`haze` | 霧的濃度、室內霧的顏色 |
 | `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧（只有 `shared` 的場景）。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有 |
 | `back`、`exposure` | 背景色、曝光 |
-| `mirror` | `true`：地板映出車子 |
+| `mirror` | `true`：地板映出車子。地板的材質用 `inPaint` 讀倒影（`view3d/render/mirrors/road.js`） |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
 | `shared` | `true`：用共用的光影（`view3d/render/`）。新場景一定要寫；沒寫的是還沒搬過來的舊場景 |
 | `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`asphalt` 瀝青、`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，寫法見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`。長度見下面「場景有多長」 |
@@ -184,9 +184,10 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
 | `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
 | `screen.js` | 三個效果：角落的陰影（AO）、車身映出旁邊的東西（SSR）、時間抗鋸齒（TAA） |
-| `scene.js` 的 `develop()` | 一張畫面的順序：地板倒影 → 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 畫面處理（`render/picture/`） |
+| `glasses.js` | 後照鏡的鏡面：找出左右和車內各一面，轉向駕駛的眼睛 |
+| `scene.js` 的 `develop()` | 一張畫面的順序：影子、反射圖、反彈光、倒影（`shine.before`）→ 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 畫面處理（`render/picture/`） |
 
-畫質寫在一張總表（`render/quality.js` 的 `TABLE`）：每種效果在高、中、低各用多少，和太慢時先放棄哪一個。依序是反射、角落的陰影、光束和薄霧的細緻程度、模糊的取樣點數、影子重畫的次數、燈的倒影，最後才降低解析度，不降張數；目標張數是「幀率上限」和瀏覽器能給的（`S.hz`，`app.js` 量的）較小的那個。只有「高」固定不變。設定裡的選項怎麼對到這張表，寫在 `ui/pages/listen/picture.js` 的 `tune()`。程式自己沒有上限：瀏覽器給幾張就畫幾張，`app.js` 的 `loop` 照「幀率上限」跳過多的。
+畫質寫在一張總表（`render/quality.js` 的 `TABLE`）：每種效果在高、中、低各用多少，和太慢時先放棄哪一個。依序看表的列，最後才降低解析度，不降張數；目標張數是「幀率上限」和瀏覽器能給的（`S.hz`，`app.js` 量的）較小的那個。只有「高」固定不變。設定裡的選項怎麼對到這張表，寫在 `ui/pages/listen/picture.js` 的 `tune()`。程式自己沒有上限：瀏覽器給幾張就畫幾張，`app.js` 的 `loop` 照「幀率上限」跳過多的。
 
 **容易出錯的地方**
 - `ColorManagement` 是關的，顏色都是線性的數字；寫網頁色碼要用 `C('#…')`。最後轉成螢幕的數值由 `render/picture/film.js` 的 `shown` 做，渲染器不會做。
@@ -196,20 +197,20 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 螢幕反射不包含燈管：又細又亮，會變成一顆顆白點。燈管的倒影由 `render/lights/rows.js` 算。
 - 模型已經烤過一層陰影，角落的陰影在車上只用一部分，否則輪圈全黑。
 - 沒有指定畫布時不要呼叫 `renderer.clear()`，在 WebGL2 會清掉上一張圖（r188 的問題）。改成 `autoClear`。
-- 反射圖的相機不要放在網格的接縫上（x = 0），會出現壞掉的像素，整台車變黑。
+- 反射圖的相機不要放在網格的接縫上（正中間），會出現壞掉的像素，整台車變黑。
 - WebGPU 不等晶片畫完就回報，量快慢要用 `queue.onSubmittedWorkDone()`。
 
 拍照檢查用 `node dev/look.mjs <車:場景:運鏡> …`（說明在檔頭），`GPU=1` 用軟體跑 WebGPU。在雲端用 WebGPU 時，整頁截圖和 `drawImage` 拍不到 3D 畫布（一片白或全黑），不代表沒畫出來，要從畫布的貼圖讀回畫素。雲端沒有顯示晶片，速度不準，只能請使用者用手機看。
 
 **雨天和夜晚**
 - 時間、天氣、路燈、濕路面都只改數字（`U.*`），不會重編著色器，切換不會卡。
-- 天空由程式算（`skyAt`），車身的反射圖就從場景自己拍（`scene.js` 的 `dress`，最近 6 種光線留著），不用下載圖片。
-- 濕路面把整個場景從路面下方再拍一次（`scene.js` 的 `below`），畫面是上下顛倒的，在 `render/matter/wet.js` 的 `pool` 依距離變模糊。路燈的倒影不在那張圖裡，另外算，所以拍的時候要把燈藏起來。所有東西仍站在不動的路面上，倒影不會讓車腳下扭動。
+- 天空由程式算（`skyAt`），車身的反射圖在開車時從場景自己拍（`render/mirrors/around.js`），不用下載圖片。
+- 濕路面把整個場景從路面下方再拍一次，畫面是上下顛倒的，再依距離抹開（`render/mirrors/road.js`），由 `render/matter/wet.js` 的 `pool` 疊到路面上。路燈的倒影不在那張圖裡，另外算，所以拍的時候要把燈藏起來。所有東西仍站在不動的路面上，倒影不會讓車腳下扭動。
 - 雨不能跟場景畫在一起：抗鋸齒會把前後幾格混合，雨絲很細，會被抹掉。所以雨畫在自己的一張圖上，最後才疊上去（`render/picture/index.js`）。
 - 車在地上的影子分三層：陽光（`render/shadows/vehicle.js`）、天光的接觸陰影和燈光（`render/shadows/ground.js`）。燈光的每盞燈各算一個影子再相加，所以經過兩盞中間時不會跳；車停著就不重算。地面的 `open`、`seen` 用 `under(P)` 才有後兩種。
 - 照在**車身**上的陰影：最近的四盞燈各有一張影子圖，車開過去時慢慢換成下一盞，不會跳。
 - 要藏起車，把 `V.root.visible` 設成 `false`，三層影子和地板倒影都會跟著不見；影子的總開關是 `U.blob`（0 到 1），`develop()` 每格照 `V.root.visible` 設定。
-- 每種倒影用自己的暫存圖（車庫地板是 `glass`，濕路面是 `pool`，要深度）。暫存圖第一次用到才建立，所以錯誤可能只在某個順序出現：v1.28.0 先畫車庫、再畫雨天就會整頁卡住。改完執行 `node dev/turns.mjs`，它把每一種場景和光線互相切換一遍（約 1 分鐘，發版時會自動跑）。
+- 車庫地板和濕路面的倒影共用一張暫存圖（`pool`），兩種不會同時出現。暫存圖第一次用到才建立，所以錯誤可能只在某個順序出現：v1.28.0 先畫車庫、再畫雨天就會整頁卡住。改完執行 `node dev/turns.mjs`，它把每一種場景和光線互相切換一遍（約 1 分鐘，發版時會自動跑）。
 - 3D 連續三格畫不出來，就改用平面圖（`picture.js`），引擎和按鈕不會跟著停。
 - 雨天沒有雨聲：那就是沙沙聲，和「聲音要乾淨」衝突。
 - 改完用 `node dev/look.mjs 'a80:open:out:{"air":{"time":"night","weather":"rain"},"v":28}'` 拍圖，加 `GPU=1` 看 WebGPU 的。欄位有沒有寫齊由 `node dev/cams.mjs` 檢查，存檔由 `node dev/page.mjs` 檢查。

@@ -157,7 +157,7 @@ export async function create(cv, shots, o = {}) {
     if (q.step === 'near') { develop(mine, null, C, cam, F, h, o, dt, fresh); if (!eye.gliding) q.step = 'hold'; return; }
     develop(mine, keep ? b.pic : a.pic, C, cam, F, h, o, dt, fresh); over.note(R, mine.A, cam, keep ? b : a); const sees = [...cam.matrixWorld.elements, cam.fov];
     if (keep) q.sees = sees; else if (q.step !== 'fly' && (q.live ||= q.kind !== 'dip' && (o.v > .01 || sees.some((x, i) => Math.abs(x - q.sees[i]) > 2e-3)))) {
-      const was = q.was || shown, g = gone, s1 = lastS, first = !q.aux; q.aux ||= new Frames(Math.max(2, mine.A.width * .6 | 0), Math.max(2, mine.A.height * .6 | 0)); aside({ v: V, p: placeOf(was.place), set: was.air }, () => { lastS = s0; gone = car && q.step === 'in'; V.root.visible = !gone; dress(o, inside, 0); develop(q.aux, b.pic, C, cam, F, h, o, dt, first); over.note(R, q.aux.A, cam, b); gone = g; }, true); lastS = s1; V.root.visible = !gone;
+      const was = q.was || shown, g = gone, s1 = lastS, first = !q.aux; q.aux ||= new Frames(Math.max(2, mine.A.width * .6 | 0), Math.max(2, mine.A.height * .6 | 0)); aside({ v: V, p: placeOf(was.place), set: was.air }, () => { lastS = s0; gone = car && q.step === 'in'; V.root.visible = !gone; dress(o, inside, 0); develop(q.aux, b.pic, C, cam, F, h, o, dt, first); over.note(R, q.aux.A, cam, b); gone = g; }); lastS = s1; V.root.visible = !gone;
     }
     const { min, max } = q.box || V.box, x = max.x + .2 + (min.x - max.x - .4) * q.x, lit = car ? q.step === 'fly' ? DIM : q.step === 'in' ? DIM * (1 - q.x) : keep ? 0 : DIM * q.x : 0;
     over.blend(R, b, keep ? b : a, car ? { kind: 'car', k: q.step === 'fly' ? -1e5 : keep ? 1e5 : x, from: q.step === 'in' ? -1 : 1, dim: lit, half: q.half } : { kind: q.kind, k: keep ? 0 : q.kind === 'place' ? .7 * (Math.exp(8 * q.x ** 1.5) - 1) : q.x }, cam, null);
@@ -219,9 +219,9 @@ export async function create(cv, shots, o = {}) {
   /* one after the other, and at full speed: no picture is drawn meanwhile */
   const inTurn = f => { full++; const p = row.then(f).then(idle).finally(() => { if (!--full) { fresh = 1; grade.pause(); } }); row = p.catch(() => { }); return p; };
   /* does f with another vehicle or in another place, without the picture in use noticing */
-  function aside(q, f, keep) {
-    const was = here, had = last, v = V, cut = fresh, s0 = lastS; if (q.v !== V) bring(q.v); enter(q.p, q.set); shine.aside(!!keep);
-    try { return f(); } finally { R.setRenderTarget(null); if (v !== V) bring(v); if (was && shown) enter(was, had); shine.aside(); shine.forget(); fresh = cut; lastS = s0; grade.pause(); }      // the time this took says nothing about how fast the device is
+  function aside(q, f) {
+    const was = here, had = last, v = V, cut = fresh, s0 = lastS; if (q.v !== V) bring(q.v); enter(q.p, q.set); shine.aside(true);
+    try { return f(); } finally { R.setRenderTarget(null); if (v !== V) bring(v); if (was && shown) enter(was, had); shine.aside(false); shine.forget(); fresh = cut; lastS = s0; grade.pause(); }      // the time this took says nothing about how fast the device is
   }
   /* everything there is, also what is out of sight at the moment, and flames */
   const bench = { t: new Frames(16, 16), out: new T.RenderTarget(8, 8, { depthBuffer: false }) };
@@ -235,7 +235,7 @@ export async function create(cv, shots, o = {}) {
     try {
       /* What only shows once something else is there, such as shadows, is found by looking again */
       for (let round = 0; round < 5; round++) {
-        await turn(); if (q.off) return; const made = early.made, todo = aside(q, () => early.look(() => whole(q))), n = todo.length; q.all += n;
+        await turn(); if (q.off) return; const made = early.made, todo = aside(q, () => { try { return early.look(() => whole(q)); } finally { shine.forget(true); } }), n = todo.length; q.all += n;
         while (todo.length) {
           const until = performance.now() + (shown && !full ? 7 : 45); aside(q, () => { still(q.seat); do { const t = todo.shift(); q.what = nameOf(t.object, q); early.make(t); q.done++; if (!round) q.part = .95 * (1 - todo.length / n); } while (todo.length && performance.now() < until); });
           await turn(); if (q.off) return;

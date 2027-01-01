@@ -114,7 +114,7 @@ export class Row {
   update(R, draw, key, few) {
     if (!Q.bounce.value) return void (on.value = 0);
     const k0 = Math.round(U.uS.value / EVERY);
-    if (key !== this.key) {
+    if (key !== this.key || (few && this.has[turn(k0, COUNT)] !== turn(k0, ROUND))) {
       this.forget();
       this.key = key;
       this.measure(R, draw, turn(k0, COUNT), k0, true);

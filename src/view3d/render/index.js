@@ -78,16 +78,15 @@ export function lighting(R, alone) {
       });
       if (U.inside.value) cabin.measure();
     },
-    /* The maps may be wrong from here on: something else has been drawn meanwhile, or only gone through (ahead.js) */
-    forget() {
+    /* The maps may be wrong from here on: something else has been drawn meanwhile.  all: and so may be what is mirrored, because a picture was only gone through, not drawn (ahead.js) */
+    forget(all) {
       world.forget();
       car.forget();
+      if (all) for (const m of Object.values(mirrors)) m.forget();
     },
-    /* From here on something is drawn beside the picture in use: with pictures of its surroundings of its own, so that those of the picture in use stay good. keep: they are still those of the last time.  Nothing: back to the picture in use */
-    aside(keep) {
-      const set = sets[keep === undefined ? 0 : 1];
-      if (keep === false) for (const m of Object.values(set)) m.forget();
-      use(set);
+    /* on: from here on something is drawn beside the picture in use, such as the buttons of the menus: with pictures of its surroundings of its own, so that those of the picture in use stay good. Several in the same place and light share them.  Otherwise: back to the picture in use */
+    aside(on) {
+      use(sets[on ? 1 : 0]);
     },
     /* what pictures were made on is given back */
     drop() {
