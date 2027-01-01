@@ -5,7 +5,7 @@
    A release (dev/release.mjs) runs all of them on GitHub. While a computer is not there yet, this one starts with its tests; so a release gets through without GitHub too, only slower. A test that has passed is not run again until something it can see has changed: a file of the web site, the test itself, or this file.
 
    A new test: one row in TESTS, nothing else.
-     on     mac: it draws the 3D view, and a Mac has a graphics card.  linux: it does not, or not much.  here: it needs the vehicles' own repository, which is private
+     on     mac: it draws the 3D view, and a Mac has a graphics card.  linux: it does not, or not much.  here: it needs the vehicles' own repository, which is private, or this computer does it sooner than one of GitHub
      takes  seconds there, about: the long ones are handed out first
      args   what else it is told, from { moved }: the vehicles that are not as they are online */
 import { spawn } from 'child_process';
@@ -34,7 +34,7 @@ export const TESTS = [
   { id: 'model', name: '模型檢查', file: 'check.mjs', on: 'mac', takes: 30 },
   { id: 'page-desk', name: '網頁：電腦', file: 'page.mjs', args: q => ['desk', ...some(q)], on: 'mac', takes: 200 },
   { id: 'page-phone', name: '網頁：手機', file: 'page.mjs', args: q => ['phone', ...some(q)], on: 'mac', takes: 200 },
-  { id: 'page-fit', name: '網頁：各種螢幕', file: 'page.mjs', args: () => ['fit'], on: 'linux', takes: 200 },
+  { id: 'page-fit', name: '網頁：各種螢幕', file: 'page.mjs', args: () => ['fit'], on: 'here', takes: 55 },
   { id: 'cams', name: '鏡頭', file: 'cams.mjs', on: 'linux', takes: 155 },
   { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50 },
   { id: 'pics', name: '選車清單的照片', file: 'pics.mjs', args: () => ['check'], on: 'linux', takes: 50 },
