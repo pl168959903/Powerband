@@ -4,7 +4,8 @@ import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, mod, select, step, uniformArray, vec3, vec4 } from '../../../../three.js';
 import { Lamps } from '../inputs/lamps.js';
 import { Sky } from '../inputs/sky.js';
-import { Way } from '../inputs/way.js';
+import { Origin } from '../inputs/origin.js';
+import { Vehicle } from '../inputs/vehicle.js';
 import { Q } from '../quality.js';
 import { shared } from '../tools/nodes.js';
 import { ShadowMap, soften, thrower } from './map.js';
@@ -165,7 +166,7 @@ export function vehicleShadows(R) {
         },
         k = [key, Sky.sun.value.x, Sky.sun.value.y, Sky.sun.value.z].join(),
         still = held.endsWith(k),
-        fresh = !held || (!still && Way.speed.value < 1);
+        fresh = !held || (!still && Vehicle.speed.value < 1);
       if (Sky.sunlight.value.r > 0 && !(still && held[0] === 's')) {
         pose();
         aimSun();
@@ -173,9 +174,10 @@ export function vehicleShadows(R) {
       }
       if (Lamps.strength.value > 0) {
         const { x: high, y: side, z: every } = Lamps.rows.value,
-          first = Lamps.first.value - Way.at.value,
+          at = Origin.at.value,
+          first = Lamps.first.value - at.x,
           n = Math.round(-first / every),
-          far = Math.max(STEP, Way.speed.value / Q.shadows.value),
+          far = Math.max(STEP, Vehicle.speed.value / Q.shadows.value),
           views = [];
         let any = false;
         for (const r of [0, 1])
@@ -183,7 +185,7 @@ export function vehicleShadows(R) {
             const j = ((((n + i) % 3) + 3) % 3) + 3 * r,
               e = eyes[j],
               tile = [(j % 3) / 3, r / 2, 1 / 3, 1 / 2];
-            p.set((n + i) * every + first, high, Lamps.middle.value + side * (r ? 1 : -1));
+            p.set((n + i) * every + first, high - at.y, Lamps.middle.value + side * (r ? 1 : -1) - at.z);
             if (Math.abs(p.x) > every + V.box.max.x) continue;
             if (fresh || p.distanceTo(e.at) > far) any = true;
             views.push([e, tile, p.clone()]);

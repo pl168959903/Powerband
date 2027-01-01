@@ -4,7 +4,7 @@ import { Fn, If, Loop, abs, cos, dot, exp, float, floor, fract, length, max, min
 import { Air } from '../inputs/air.js';
 import { Clock } from '../inputs/clock.js';
 import { Sky } from '../inputs/sky.js';
-import { LOOP, Way } from '../inputs/way.js';
+import { PERIOD, shorter, world } from '../inputs/origin.js';
 import { skyAt } from '../lights/dome.js';
 import { Q } from '../quality.js';
 import { sunPastWorld } from '../shadows/world.js';
@@ -88,7 +88,7 @@ function wakes(w, { list, speed }, rough) {
   for (const [x, z, turn, long] of list) {
     const c = Math.cos(turn),
       s = Math.sin(turn),
-      dx = mod(w.x.sub(x).sub(Clock.now.mul(speed * c)).add(LOOP / 2), LOOP).sub(LOOP / 2).toVar(),
+      dx = shorter(w.x.sub(x).sub(Clock.now.mul(speed * c))).toVar(),
       dz = w.y.sub(z),
       u = dx.mul(-c).add(dz.mul(s)).add(long / 2).toVar(),
       v = dx.mul(s).add(dz.mul(c)).toVar();
@@ -112,16 +112,16 @@ function wakes(w, { list, speed }, rough) {
   return { slope, foam };
 }
 
-/* How the surface is tilted at w.  far: metres from the eye.  wind: how high the waves of the wind go, 1: a fresh day at sea.  short: how many times shorter than there they are, a whole number: the road closes on itself after LOOP metres, and so must they.  ships: see wakes()
+/* How the surface is tilted at w.  far: metres from the eye.  wind: how high the waves of the wind go, 1: a fresh day at sea.  short: how many times shorter than there they are, a whole number: they have to fit into PERIOD (inputs/origin.js).  ships: see wakes()
    Gives slope, rough: what is too small to be seen as waves, foam: 0 .. 1, and the noise it came from, wide, big, mid, small */
 export function heave(w, far, { wind = 1, short = 1, ships } = {}) {
-  /* k / LOOP and a: along x and z towards where they go, j / LOOP and b: along the crests, longer across the wind than along it. The squares of the noise are pushed about (warp), or one would see them side by side from above */
+  /* k / PERIOD and a: along x and z towards where they go, j / PERIOD and b: along the crests, longer across the wind than along it. The squares of the noise are pushed about (warp), or one would see them side by side from above */
   const t = Clock.now,
     { x, y: z } = w,
-    wide = noise(vec2(x.mul(2 / LOOP).add(z.mul(0.0011)).add(t.mul(0.0004)), z.mul(0.0006).sub(x.mul(1 / LOOP)))).toVar(),
-    warp = noise(vec2(x.mul(4 / LOOP).sub(z.mul(0.0017)), z.mul(0.0014).add(x.mul(3 / LOOP)))).gb.sub(0.5).toVar(),
+    wide = noise(vec2(x.mul(2 / PERIOD).add(z.mul(0.0011)).add(t.mul(0.0004)), z.mul(0.0006).sub(x.mul(1 / PERIOD)))).toVar(),
+    warp = noise(vec2(x.mul(4 / PERIOD).sub(z.mul(0.0017)), z.mul(0.0014).add(x.mul(3 / PERIOD)))).gb.sub(0.5).toVar(),
     at = (k, a, j, b, u, v, push) =>
-      noise(vec2(x.mul((k * short) / LOOP).add(z.mul(a * short)).add(t.mul(u * Math.sqrt(short))), z.mul(b * short).sub(x.mul((j * short) / LOOP)).add(t.mul(v * Math.sqrt(short)))).add(warp.mul(push))).toVar(),
+      noise(vec2(x.mul((k * short) / PERIOD).add(z.mul(a * short)).add(t.mul(u * Math.sqrt(short))), z.mul(b * short).sub(x.mul((j * short) / PERIOD)).add(t.mul(v * Math.sqrt(short)))).add(warp.mul(push))).toVar(),
     big = at(21, 0.0094, 20, 0.005, -0.065, 0.005, 0.7),
     mid = at(69, 0.0172, 40, 0.0178, -0.1, -0.011, 1),
     small = at(205, 0.0215, 41, 0.0435, -0.157, 0.016, 1.5),
@@ -147,10 +147,10 @@ export function heave(w, far, { wind = 1, short = 1, ships } = {}) {
   return { slope, rough, foam, wide, big, mid, small, close };
 }
 
-/* What a wide water looks like at P, seen from V (far metres away): the sky in it, its own colour from below, foam, and the sun on all those slopes.  Seen flatter than its waves are steep it mirrors the sky from higher up, and that is why the sea is darker than the sky at the horizon.
+/* What a wide water looks like at P (W: in the world, inputs/origin.js), seen from V (far metres away): the sky in it, its own colour from below, foam, and the sun on all those slopes.  Seen flatter than its waves are steep it mirrors the sky from higher up, and that is why the sea is darker than the sky at the horizon.
    depth: the colour that comes back from below.  shaded: what stands along the road keeps the sun from it.  For the rest see heave().  Gives the light that comes from it, to be changed by the place (the lights of a coast), and all that heave() gives */
-export function wideWater({ P, V, wx, far }, { depth, shaded, ...o }) {
-  const h = heave(vec2(wx, P.z), far, o),
+export function wideWater({ P, W, V, far }, { depth, shaded, ...o }) {
+  const h = heave(W.xz, far, o),
     { slope, rough, foam } = h,
     N = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar(),
     nv = max(dot(N, V), 0).add(rough.mul(0.9)).toVar(),
@@ -187,7 +187,7 @@ export const puddle = (P, far, much) => {
   const s = vec2(0).toVar(),
     k = much.mul(smoothstep(NEAR[1], NEAR[0], far)).mul(Q.rings).toVar();
   If(k.greaterThan(0.02), () => {
-    s.assign(rings(vec2(P.x.add(Way.at), P.z)).mul(k));
+    s.assign(rings(world(P).xz).mul(k));
   });
   return s;
 };

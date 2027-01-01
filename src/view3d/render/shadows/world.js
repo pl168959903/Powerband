@@ -1,27 +1,27 @@
 /* The shadows of what stands along the road: bridges, signs, posts, trees, rails. Place and vehicle take them alike.
-   The road runs under a vehicle that stays in one spot, but nothing on it changes. So a map is drawn once and then goes along with the road; only after some metres (step) is it drawn anew, a bit further on. There are two, a fine one around the vehicle and a coarse one for the distance. three.js has its own way for wide views (SunLight, two maps that follow the camera): there everything is drawn twice more in every picture.
+   All of that stands still. So a map is drawn once and then used from where it was drawn (moved); only after some metres (step) is it drawn anew, a bit further on. There are two, a fine one around the vehicle and a coarse one for the distance. three.js has its own way for wide views (SunLight, two maps that follow the camera): there everything is drawn twice more in every picture.
    sky: how much of the sky is open above the road: a picture of what hangs over it, seen from below, from which the share that it hides is worked out */
 import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, min, mix, screenUV, select, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
 import { Sky } from '../inputs/sky.js';
-import { LOOP, Way, asIfAt } from '../inputs/way.js';
+import { asIfAt, origin, since, world } from '../inputs/origin.js';
 import { Q } from '../quality.js';
-import { round } from '../tools/math.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 import { shadeAt } from './bridge.js';
 import { ShadowMap, soften } from './map.js';
 
-/* long: metres of road to either side, wide, high: how far to the side and up things are that take a shadow, step: metres until it is drawn anew; points; lift: metres a point is moved off its surface */
+/* long: metres to either side along x, wide: along z, high: how far up things are that take a shadow, step: metres along x, y and z until it is drawn anew; points; lift: metres a point is moved off its surface */
 const LEVELS = [
-  { long: 68, wide: 44, high: 13, step: 26, size: [2048, 1024], lift: 0.07 },
-  { long: 520, wide: 90, high: 16, step: 230, size: [2048, 1024], lift: 0.5 }
+  { long: 68, wide: 44, high: 13, step: [26, 2, 6], size: [2048, 1024], lift: 0.07 },
+  { long: 520, wide: 90, high: 16, step: [230, 4, 14], size: [2048, 1024], lift: 0.5 }
 ];
-const levels = LEVELS.map(l => ({ ...l, map: new ShadowMap(...l.size), moved: shared(0), at: NaN })),
+const levels = LEVELS.map(l => ({ ...l, map: new ShadowMap(...l.size), moved: shared(new T.Vector3()), at: null })),
   on = shared(0), // there is a place
-  shines = shared(0), // and its shadows in the sun are wanted
-  ring = round(LOOP);
+  shines = shared(0); // and its shadows in the sun are wanted
+/* whether the origin has gone too far from where a map was drawn.  by: how far it has come since */
+const beyond = (by, step) => Math.abs(by.x) > step[0] || Math.abs(by.y) > step[1] || Math.abs(by.z) > step[2];
 
-const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(vec3(l.moved, 0, 0)), 1)).xyz;
+const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(l.moved), 1)).xyz;
 /* how much of the sun arrives at P */
 export const sunOnWorld = Fn(
   ([P, N]) => {
@@ -44,7 +44,7 @@ export const sunOnWorld = Fn(
 export const sunPastWorld = P => {
   const o = float(1).toVar();
   If(shines.greaterThan(0), () => {
-    const [p, q] = levels.map(l => l.map.matrix.mul(vec4(P.add(vec3(l.moved, 0, 0)), 1)).xyz.toVar()),
+    const [p, q] = levels.map(l => l.map.matrix.mul(vec4(P.add(l.moved), 1)).xyz.toVar()),
       inside = m => max(abs(m.x.sub(0.5)), abs(m.y.sub(0.5))).lessThan(0.49);
     If(inside(p), () => {
       o.assign(levels[0].map.at(p));
@@ -56,9 +56,12 @@ export const sunPastWorld = P => {
 };
 /* whether the bridge lets the light of a street lamp through to P, D: the way to the lamp. Its underside is ROOF metres up */
 const ROOF = 6.5;
-export const bridge = (P, D) => shadeAt(P.x.add(Way.at).add(D.x.div(max(0.05, D.y)).mul(max(0, float(ROOF).sub(P.y)))));
+export const bridge = (P, D) => {
+  const W = world(P);
+  return shadeAt(W.x.add(D.x.div(max(0.05, D.y)).mul(max(0, float(ROOF).sub(W.y)))));
+};
 
-/* the sky: FIELD metres of road and land, seen from LOW metres up (what is lower hides none of it), HIGH: how high to look, NONE: so high hangs what is not there. x of the result: how much of the sky is open at the ground, y: how high the thing hangs that is above */
+/* the sky: FIELD metres of land along x and z, seen from LOW metres up (what is lower hides none of it), HIGH: how high to look, NONE: so high hangs what is not there. x of the result: how much of the sky is open at the ground, y: how high the thing hangs that is above */
 const FIELD = [2 * 68, 2 * 24],
   LOW = 2.6,
   HIGH = 22,
@@ -66,7 +69,7 @@ const FIELD = [2 * 68, 2 * 24],
   SKY = [136, 48],
   ABOVE = new ShadowMap(544, 192, true),
   openT = drawn(),
-  skyMoved = shared(0);
+  skyMoved = shared(new T.Vector3());
 const open = sheet(() => {
   const at = vec2(screenUV.x, screenUV.y).toVar(),
     roof = q => ABOVE.node.sample(q).r.toVar(),
@@ -95,13 +98,14 @@ export const skyOver = Fn(
   ([P]) => {
     const o = float(1).toVar();
     If(on.greaterThan(0), () => {
-      const q = vec2(P.x.add(skyMoved), P.z)
+      const there = P.add(skyMoved).toVar(),
+        q = there.xz
           .div(vec2(...FIELD))
           .add(0.5)
           .toVar(),
         edge = max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))),
         s = openT.sample(q).toVar();
-      o.assign(mix(1, s.x, smoothstep(0.5, 0.46, edge).mul(select(P.y.lessThan(min(s.y, 90).sub(0.6)), float(1), smoothstep(8.4, 7, P.y)))));
+      o.assign(mix(1, s.x, smoothstep(0.5, 0.46, edge).mul(select(there.y.lessThan(min(s.y, 90).sub(0.6)), float(1), smoothstep(8.4, 7, there.y)))));
       o.assign(mix(DARK, 1, o));
     });
     return o;
@@ -114,7 +118,8 @@ export const underSky = Fn(
   ([P]) => {
     const o = float(1).toVar();
     If(on.greaterThan(0), () => {
-      const q = vec2(P.x.add(skyMoved), P.z)
+      const there = P.add(skyMoved).toVar(),
+        q = there.xz
           .div(vec2(...FIELD))
           .add(0.5)
           .toVar(),
@@ -123,7 +128,7 @@ export const underSky = Fn(
         select(
           max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5)))
             .lessThan(0.49)
-            .and(P.y.lessThan(high)),
+            .and(there.y.lessThan(high)),
           smoothstep(HIGH * 1.5, NONE * 0.9, high),
           float(1)
         )
@@ -134,9 +139,9 @@ export const underSky = Fn(
   { P: 'vec3', return: 'float' }
 );
 
-/* the camera that sees a stretch of road from the sun. It stands far away, so that trees, which are boards that face the camera, are all seen broadside: x of its picture runs along the road, so that a map drawn further on fits the last one point by point.  TALL: nothing is higher, metres */
+/* the camera that sees a stretch of land from the sun, around the point of the world next to `at` from where the points of the map fall onto those of the map before: gives that.  It stands far away, so that trees, which are boards that face the camera, are all seen broadside: x of its picture runs along x.  TALL: nothing is higher, metres */
 const TALL = 100;
-function aim(cam, l, sun) {
+function aim(cam, l, sun, at) {
   const X = new T.Vector3(1, 0, 0),
     back = sun.clone(),
     side = X.addScaledVector(back, -X.dot(back)).normalize(),
@@ -162,7 +167,12 @@ function aim(cam, l, sun) {
   Object.assign(cam, { left: -half, right: half, bottom: y0, top: y1, near: D - deep - tall, far: D + deep });
   cam.updateProjectionMatrix();
   ShadowMap.toMap(cam, l.map.matrix.value);
-  return (l.long * 2) / l.size[0]; // metres of road that one point of the map stands for
+  /* metres along x that one point of the map stands for, and metres along z (up has no x). A step along z also shifts the picture sideways. With the sun low and straight to the side a point would take too many metres along z */
+  const per1 = (l.long * 2) / l.size[0],
+    deep1 = (y1 - y0) / l.size[1] / up.z,
+    z = Math.abs(up.z) > 0.2 ? Math.round(at.z / deep1) * deep1 : at.z,
+    aside = (z * side.z) / side.x;
+  return new T.Vector3(Math.round((at.x + aside) / per1) * per1 - aside, at.y, z);
 }
 export function worldShadows(R) {
   const cam = new T.OrthographicCamera(),
@@ -171,7 +181,7 @@ export function worldShadows(R) {
     out = new T.RenderTarget(...SKY, { type: T.HalfFloatType, depthBuffer: false });
   let scene = null,
     key = '',
-    skyAt0 = NaN;
+    skyFrom = null;
   cam.coordinateSystem = up.coordinateSystem = R.coordinateSystem;
   up.position.set(0, LOW, 0);
   up.up.set(0, 0, -1);
@@ -205,12 +215,12 @@ export function worldShadows(R) {
       this.forget();
     },
     forget() {
-      for (const l of levels) l.at = NaN;
-      skyAt0 = NaN;
+      for (const l of levels) l.at = null;
+      skyFrom = null;
     },
     /* before a picture: draws what is out of date. key: something that changes with the light */
     draw() {
-      const s = Way.at.value,
+      const now = origin(),
         sun = Sky.sunlight.value.r > 0 && Q.shade.value > 0;
       on.value = scene ? 1 : 0;
       shines.value = scene && sun ? 1 : 0;
@@ -218,29 +228,23 @@ export function worldShadows(R) {
       const k = [Sky.sun.value.x, Sky.sun.value.y, Sky.sun.value.z].join();
       if (k !== key) {
         key = k;
-        for (const l of levels) l.at = NaN;
+        for (const l of levels) l.at = null;
       }
       if (sun)
         for (const l of levels) {
-          if (Math.abs(ring(s - l.at)) <= l.step) {
-            l.moved.value = ring(s - l.at);
-            continue;
-          }
-          const per = aim(cam, l, Sky.sun.value);
-          l.at = Math.round(s / per) * per;
-          l.moved.value = ring(s - l.at);
+          if (l.at && !beyond(since(l.at, l.moved.value), l.step)) continue;
+          l.at = aim(cam, l, Sky.sun.value, now);
+          since(l.at, l.moved.value);
           asIfAt(l.at, () => l.map.draw(R, scene, [[cam]]));
         }
-      if (!(Math.abs(ring(s - skyAt0)) <= levels[0].step)) {
-        skyAt0 = s;
-        asIfAt(s, () => {
-          ABOVE.draw(R, scene, [[up]]);
-          R.setRenderTarget(out);
-          open.render(R);
-          R.setRenderTarget(null);
-        });
+      if (!skyFrom || beyond(since(skyFrom, skyMoved.value), levels[0].step)) {
+        skyFrom = now;
+        ABOVE.draw(R, scene, [[up]]);
+        R.setRenderTarget(out);
+        open.render(R);
+        R.setRenderTarget(null);
+        skyMoved.value.set(0, 0, 0);
       }
-      skyMoved.value = ring(s - skyAt0);
     }
   };
 }

@@ -3,6 +3,7 @@
    A glass is small: its picture is, too. Seen from outside the vehicle, glasses show what the paint does (around.js) */
 import * as T from '../../../../three.js';
 import { Fn, abs, dot, float, max, min, mix, select, smoothstep, uniformArray, uv, vec2, vec3, vec4 } from '../../../../three.js';
+import { origin, since } from '../inputs/origin.js';
 import { Q } from '../quality.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 
@@ -109,8 +110,8 @@ export class Rear {
     this.show();
   }
   forget() {
-    /* at: how far the vehicle had come when the picture of each glass was taken; kept: which glasses have their picture of the vehicle */
-    this.at = Array(MOST).fill(NaN);
+    /* at: where in the world the vehicle was when the picture of each glass was taken, nothing: there is none; kept: which glasses have their picture of the vehicle */
+    this.at = Array(MOST).fill(null);
     this.kept = new Set();
     this.key = '';
     this.due = 0;
@@ -119,8 +120,8 @@ export class Rear {
     this.middle?.forEach((v, i) => middles.array[i].copy(v));
     this.look?.forEach((m, i) => looks.array[i].copy(m));
   }
-  /* Before a picture from the seat (cam). V: the vehicle.  s: how far it has come.  draw: { place(cam, lamps), vehicle(cam) }.  key: another place or another light, lit: something that changes when the lamps of the vehicle do.  every: also glasses that are out of sight */
-  update(V, cam, s, draw, key, lit, every) {
+  /* Before a picture from the seat (cam). V: the vehicle.  draw: { place(cam, lamps), vehicle(cam) }.  key: another place or another light, lit: something that changes when the lamps of the vehicle do.  every: also glasses that are out of sight */
+  update(V, cam, draw, key, lit, every) {
     const list = V.glasses.slice(0, MOST);
     on.value = list.length ? 1 : 0;
     if (!list.length) return;
@@ -135,7 +136,7 @@ export class Rear {
     SIGHT.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem);
     V.root.updateMatrixWorld();
     const body = V.body.matrixWorld,
-      old = i => (Number.isNaN(this.at[i]) ? Infinity : Math.abs(s - this.at[i])),
+      old = i => (this.at[i] ? since(this.at[i], P).length() : Infinity),
       seen = list.map((g, i) => i).filter(i => every || SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), 0.12)));
     for (const i of seen.sort((a, b) => old(b) - old(a))) {
       if (this.due < 1 || !old(i)) break;
@@ -148,7 +149,7 @@ export class Rear {
       }
       vehicle.value = this.own.texture;
       camera.take(g, body, c => draw.place(c, true), laid, this.all, i);
-      this.at[i] = s;
+      this.at[i] = origin();
       this.middle[i].copy(g.at).applyMatrix4(body);
       camera.look(g, this.look[i]);
     }

@@ -6,17 +6,16 @@
    three.js has such pictures, too (PMREMGenerator). Those are made in one go, with 256 looks for every point: too much for a phone several times a second, and they cannot tell distances */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, cos, cross, dot, float, floor, fwidth, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
-import { LOOP, Way } from '../inputs/way.js';
+import { origin, since } from '../inputs/origin.js';
 import { evenly, plainly } from '../lights/dome.js';
 import { Q } from '../quality.js';
-import { round } from '../tools/math.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 import { fromFold, toFold } from './fold.js';
 import { fromSheet, sideOf } from './six.js';
 
 /* CENTRE: where it is taken from, metres. Not at x = 0: surfaces are cut there, and a corner exactly beside the camera spoils the picture on some chips.  SIZE: points of one side; WHOLE: of the unfolded picture; MID, SMALL: of the soft ones
    GLOSS: how rough the surfaces are that the soft pictures are meant for, as three.js counts it. RAYS: how many looks one point of them is made of
-   HASTE: how soon a side is out of date: what is beside the vehicle goes by the fastest */
+   HASTE: how soon a side is out of date: what the vehicle drives towards or away from, what is beside it, and above and below it. What is beside it goes by the fastest */
 const CENTRE = new T.Vector3(0.31, 0.9, 0.013),
   SIZE = 256,
   WHOLE = 512,
@@ -24,15 +23,14 @@ const CENTRE = new T.Vector3(0.31, 0.9, 0.013),
   SMALL = 50,
   GLOSS = [0.34, 0.55, 0.8],
   RAYS = 64,
-  HASTE = [1, 1, 1.6, 0.8, 2, 2],
+  HASTE = { along: 1, beside: 2, up: 1.6, down: 0.8 },
   FAR = 40;
 const sides = drawn(),
   whole = drawn(),
   soft = drawn(),
   middle = drawn(),
-  moved = uniformArray([0, 0, 0, 0, 0, 0], 'float'),
+  moved = uniformArray(Array.from({ length: 6 }, () => new T.Vector3()), 'vec3'),
   on = shared(1), // 0: none of these pictures are wanted, a plain sky and a plain ground stand in for them (Q.around)
-  ring = round(LOOP),
   C = vec3(...CENTRE.toArray());
 
 /* direction D, as seen from the middle now. What was t metres away when its side was taken has come nearer, or has gone by: the point is looked for where it was then. Two tries are enough */
@@ -40,7 +38,7 @@ const unfolded = sheet(() => {
   const D = fromFold(screenUV, WHOLE).toVar(),
     look = Q => {
       const s = sideOf(Q);
-      return { on: fromSheet(sides, s, SIZE).toVar(), by: vec3(moved.element(s.side.toInt()), 0, 0).toVar() };
+      return { on: fromSheet(sides, s, SIZE).toVar(), by: moved.element(s.side.toInt()).toVar() };
     };
   const first = look(D),
     W = D.mul(first.on.a).add(first.by).toVar(),
@@ -160,7 +158,7 @@ export class Around {
     this.whole = target(WHOLE);
     this.mid = target(MID, MID, { minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
     this.soft = target(MID + 2 * SMALL, MID);
-    /* at: how far the vehicle had come when each side was taken; old: sides that show light that has changed since; due: how many sides may be drawn by now */
+    /* at: where in the world the vehicle was when each side was taken, nothing: there is none; old: sides that show light that has changed since; due: how many sides may be drawn by now */
     this.at = SIDES_NONE();
     this.old = new Set();
     this.key = '';
@@ -180,8 +178,7 @@ export class Around {
   update(R, draw, key, lit) {
     on.value = Q.around.value ? 1 : 0;
     if (!on.value) return this.forget();
-    const s = Way.at.value,
-      way = this.at.map(a => Math.abs(ring(s - a)));
+    const way = this.at.map((a, i) => (a ? since(a, WAYS[i]).length() : NaN));
     if (key !== this.key || way.some(w => !(w < FAR))) {
       this.key = key;
       this.at = SIDES_NONE();
@@ -192,16 +189,16 @@ export class Around {
       this.due = Math.min(this.due + Q.around.value, 6);
     }
     this.lit = lit;
-    const ago = i => (Number.isNaN(this.at[i]) ? 1e9 : (Math.abs(ring(s - this.at[i])) + (this.old.has(i) ? 1 : 0)) * HASTE[i]);
+    const ago = i => (this.at[i] ? (since(this.at[i], WAYS[i]).length() + (this.old.has(i) ? 1 : 0)) * haste(i, WAYS[i]) : 1e9);
     while (this.due >= 1) {
       this.due--;
-      const i = [...HASTE.keys()].reduce((a, b) => (ago(b) > ago(a) ? b : a));
+      const i = [0, 1, 2, 3, 4, 5].reduce((a, b) => (ago(b) > ago(a) ? b : a));
       if (!ago(i)) break;
       this.camera.take(this.sheet, i, CENTRE, draw);
-      this.at[i] = s;
+      this.at[i] = origin();
       this.old.delete(i);
     }
-    this.at.forEach((a, i) => (moved.array[i] = ring(s - a)));
+    this.at.forEach((a, i) => since(a, moved.array[i]));
     for (const [step, to] of [[unfolded, this.whole], [halved, this.mid], [blurred, this.soft]]) {
       R.setRenderTarget(to);
       step.render(R);
@@ -209,4 +206,7 @@ export class Around {
     R.setRenderTarget(null);
   }
 }
-const SIDES_NONE = () => Array(6).fill(NaN);
+const SIDES_NONE = () => Array(6).fill(null);
+/* how far the vehicle has come since each side was taken, worked out again and again.  haste: the sides are +x, -x, +y, -y, +z, -z; how soon the i-th one is out of date on the way `by` */
+const WAYS = Array.from({ length: 6 }, () => new T.Vector3());
+const haste = (i, by) => (i === 2 ? HASTE.up : i === 3 ? HASTE.down : HASTE.beside + ((HASTE.along - HASTE.beside) * Math.abs(i < 2 ? by.x : by.z)) / (Math.hypot(by.x, by.z) || 1));

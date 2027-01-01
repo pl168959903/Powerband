@@ -28,12 +28,12 @@ import {
 } from '../../../../three.js';
 import { Sky } from '../inputs/sky.js';
 import { withoutLamps } from '../inputs/vehicle.js';
-import { LOOP, Way } from '../inputs/way.js';
+import { Origin, since, world } from '../inputs/origin.js';
 import { MOST, fromSheet, sideOf } from '../mirrors/six.js';
 import { Q } from '../quality.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 
-/* COUNT points, EVERY metres apart (the whole way, LOOP, must hold a round number of rows), at the height HIGH, a little beside the middle of the road: nothing may stand exactly there.  SIZE: points of one side of a picture, RAYS: looks for each direction
+/* COUNT points, EVERY metres apart along x (a world that comes again must hold a round number of rows), at the height HIGH, a little beside the middle of the road, which is at z = 0: nothing may stand exactly there.  SIZE: points of one side of a picture, RAYS: looks for each direction
    ECHO: under a roof light does not get away: it is thrown to and fro until it has become so many times what one throw gives
    REACH: so far ahead and behind they are used, metres; further on there is the mean of them all.  FIRST: so many sides are drawn at once after everything has changed */
 const COUNT = 10,
@@ -85,13 +85,14 @@ export const thrownBack = Fn(
   ([P, N]) => {
     const o = vec4(0).toVar();
     If(on.greaterThan(0), () => {
-      const row = P.x.add(Way.at).div(EVERY).add(0.5).div(COUNT).toVar(),
+      const W = world(P).toVar(),
+        row = W.x.div(EVERY).add(0.5).div(COUNT).toVar(),
         far = smoothstep(...REACH, P.x.abs()).toVar(),
         n = N.mul(N).toVar();
       for (const [i, k] of ['x', 'y', 'z'].entries()) {
         const at = select(N[k].greaterThanEqual(0), float((2 * i + 0.5) / 6), float((2 * i + 1.5) / 6)).toVar();
         /* the higher up something is, the wider the piece of road is that shines at it from below: more than the nearest point has seen */
-        const wide = k === 'y' ? max(P.y, 0).div(EVERY * COUNT) : null,
+        const wide = k === 'y' ? max(W.y, 0).div(EVERY * COUNT) : null,
           near = d => light.sample(vec2(at, d ? row.add(d) : row)).level(0).rgb,
           here = (wide ? near(wide).add(near(wide.negate())).mul(0.5) : near()).toVar();
         If(far.greaterThan(0), () => {
@@ -107,8 +108,9 @@ export const thrownBack = Fn(
 );
 
 const AT = new T.Vector3(),
-  ROUND = LOOP / EVERY,
-  turn = (a, n) => ((a % n) + n) % n;
+  turn = (a, n) => ((a % n) + n) % n,
+  /* the point k of the way, which is the same as some others in a world that comes again */
+  named = k => (Origin.loop.value ? turn(k, Origin.loop.value / EVERY) : k);
 /* One row; there are two, as of what lies around the vehicle (mirrors/around.js) */
 export class Row {
   static SIZE = SIZE;
@@ -138,8 +140,8 @@ export class Row {
   /* Before a picture.  draw(cam): draws the place.  key: another place or another light.  few: for a picture that is taken only once the nearest point is enough */
   update(R, draw, key, few) {
     if (!Q.bounce.value) return void (on.value = 0);
-    const k0 = Math.round(Way.at.value / EVERY);
-    if (key !== this.key || (few && this.has[turn(k0, COUNT)] !== turn(k0, ROUND))) {
+    const k0 = Math.round(Origin.at.value.x / EVERY);
+    if (key !== this.key || (few && this.has[turn(k0, COUNT)] !== named(k0))) {
       this.forget();
       this.key = key;
       this.measure(R, draw, turn(k0, COUNT), k0, true);
@@ -150,7 +152,7 @@ export class Row {
     this.due = Math.min(this.due + (full ? Q.bounce.value : FIRST), 6);
     while (this.due >= 1) {
       if (!this.now) {
-        const next = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5].map(d => k0 + d).find(k => this.has[turn(k, COUNT)] !== turn(k, ROUND));
+        const next = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5].map(d => k0 + d).find(k => this.has[turn(k, COUNT)] !== named(k));
         if (next === undefined) break;
         this.now = { i: turn(next, COUNT), k: next, done: 0 };
       }
@@ -165,9 +167,8 @@ export class Row {
   }
   /* one side of what is seen from the point k of the way. Without the lamps of the vehicle: those go on, this stays */
   side(R, draw, k, i) {
-    const way = turn(k * EVERY - Way.at.value + LOOP / 2, LOOP) - LOOP / 2;
     on.value = 0;
-    withoutLamps(() => this.camera.take(this.sheet, i, AT.set(way, HIGH, BESIDE), draw));
+    withoutLamps(() => this.camera.take(this.sheet, i, since(AT.set(k * EVERY, HIGH, BESIDE), AT).negate(), draw));
     on.value = 1;
   }
   put(R, i, k, all) {
@@ -175,7 +176,7 @@ export class Row {
     this.light.viewport.set(0, all ? 0 : i, 6, all ? COUNT : 1);
     R.setRenderTarget(this.light);
     added.render(R);
-    if (!all) this.has[i] = turn(k, ROUND);
+    if (!all) this.has[i] = named(k);
     light.value = this.light.texture;
     R.setRenderTarget(this.mean);
     meant.render(R);
@@ -185,6 +186,6 @@ export class Row {
   measure(R, draw, i, k, all) {
     for (let n = 0; n < 6; n++) this.side(R, draw, k, n);
     this.put(R, i, k, all);
-    this.has[i] = turn(k, ROUND);
+    this.has[i] = named(k);
   }
 }

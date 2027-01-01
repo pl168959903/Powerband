@@ -1,7 +1,7 @@
 /* The first drawing of a picture: everything solid, but only what the surfaces are like: which way they face, how they moved since the last picture, and (as its depth) how far away they are. What the other files in this folder work out, they work out from this.
    Four figures: normal (2) and movement in the picture (2).  Where reflections are not wanted the normal is moved by APART, and by twice as much for what moves by itself (shine -1); a movement of LOST says that the picture before is of no use, as on a wheel that turns fast */
 import * as T from '../../../../three.js';
-import { Fn, float, mix, modelWorldMatrix, normalView, positionGeometry, positionWorld, varying, vec2, vec3, vec4 } from '../../../../three.js';
+import { Fn, float, mix, modelWorldMatrix, normalView, positionGeometry, positionWorld, varying, vec2, vec4 } from '../../../../three.js';
 import { View } from '../inputs/view.js';
 import { fold, own, spot } from '../tools/nodes.js';
 
@@ -14,7 +14,7 @@ const now = p => spot(View.now.mul(p)),
 /* what belongs to the place. by: how much further on than the road each point has come since, for what moves by itself */
 export const road = by => ({
   shine: by ? -1 : 0,
-  move: () => now(vec4(positionWorld, 1)).sub(before(vec4(positionWorld.add(vec3(View.moved, 0, 0)).sub(by || 0), 1)))
+  move: () => now(vec4(positionWorld, 1)).sub(before(vec4(positionWorld.add(View.moved).sub(by || 0), 1)))
 });
 /* What belongs to a vehicle. userData of a part: was: where it stood in the picture before, if it moves by itself; shine: whether it mirrors; blurs, of what it hangs on: it turns too fast to be followed */
 const was = own(new T.Matrix4(), ({ object }) => object.userData.was || object.matrixWorld),

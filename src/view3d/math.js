@@ -1,10 +1,9 @@
-/* Small functions for the 3D scene. The page counts the way round a ring of RING metres (sim/core.js: 2 x LOOP), where the listener stands: wrap() is the shorter way on it. The world around it is longer: it only comes again after LOOP metres, a whole number of rings. NEAR: after how many metres small things come again, which nobody sees from further away than half of that; far() tells which way is the shorter one in the world */
-import { LOOP } from './render/inputs/way.js';
+/* Small functions for the 3D scene. The page counts the way round a ring of RING metres (sim/core.js: 2 x LOOP), where the listener stands: wrap() is the shorter way on it. The places with a straight road are longer: theirs only comes again after LOOP metres, a whole number of rings. NEAR: after how many metres small things come again, which nobody sees from further away than half of that */
+import { PERIOD } from './render/inputs/origin.js';
 import { round } from './render/tools/math.js';
 
 export { hash, mix, round, smooth } from './render/tools/math.js';
-export { LOOP };
-export const RING = 600, NEAR = 600, wrap = round(RING), far = round(LOOP);
+export const LOOP = PERIOD, RING = 600, NEAR = 600, wrap = round(RING);
 /* swings hz times a second, good: 1 comes to rest without swinging over. push: an acceleration from outside */
 export class Spring {
   constructor(hz, good) { this.k = (hz * 2 * Math.PI) ** 2; this.c = 2 * good * Math.sqrt(this.k); this.x = this.v = 0; }

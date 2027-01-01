@@ -67,7 +67,7 @@ export function picture(R) {
              cam, lens                     the camera, and what it is set to: soft, blur, clear, fade (focus.js), edge: how dark the corners are
              tall                          how much of the height of the picture is not covered by the page
              dt, time, first               seconds since the picture before, and altogether; first: there was none before
-             speed, vehicle                metres a second; wheels: [front, rear], each { x, r }, between: how far to the side they begin and end
+             speed, way, vehicle           metres a second; the same along x, y and z; wheels: [front, rear], each { x, r }, between: how far to the side they begin and end
              lamps                         that may shine into the camera, each { at, way, bright } (dazzle.js)
              pipes, warm                   where the exhaust comes out, each { p, dir }, and how hot it is, 0 to 1
              hot, exposure, rain           whether the air above the road is hot, how long to expose, and the picture of the rain, if it rains

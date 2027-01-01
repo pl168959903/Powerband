@@ -27,7 +27,7 @@ import {
 } from '../../../../three.js';
 import { Lamps } from '../inputs/lamps.js';
 import { Sky } from '../inputs/sky.js';
-import { Way } from '../inputs/way.js';
+import { Origin, world } from '../inputs/origin.js';
 import { Q } from '../quality.js';
 import { lampOnVehicle } from '../shadows/vehicle.js';
 import { bridge } from '../shadows/world.js';
@@ -37,8 +37,8 @@ import { lamp } from './lamp.js';
 const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = Lamps.rows,
   SIDES = [-1, 1];
 /* which lamp is the nearest to P, and the way from P to the i-th one after it, in row r */
-export const nearest = P => floor(P.x.add(Way.at).sub(Lamps.first).div(EVERY).add(0.5)).toVar();
-export const toLamp = (P, k, r) => vec3(k.mul(EVERY).add(Lamps.first).sub(Way.at).sub(P.x), HIGH.sub(P.y), Lamps.middle.add(SIDE.mul(r)).sub(P.z)).toVar();
+export const nearest = P => floor(world(P).x.sub(Lamps.first).div(EVERY).add(0.5)).toVar();
+export const toLamp = (P, k, r) => vec3(k.mul(EVERY).add(Lamps.first), HIGH, Lamps.middle.add(SIDE.mul(r))).sub(Origin.at).sub(P).toVar();
 
 /* how bright one lamp makes a surface that faces N. D: the way to it, which is one metre long after this. lampS: how much it also shines to the side. Nothing goes up from a street lamp: a bridge that hangs above it is lit by the road alone */
 const from = (D, N) => {
@@ -134,7 +134,7 @@ export const conesAlong = (eye, way, near, far, thick) => {
 /* The same on the vehicle, where each lamp has a shadow of its own. The two lamps between which P lies are enough; they fade out before others take their place. x: how bright, y: how much of the light gets past the vehicle at all */
 const lampsOnVehicle = Fn(
   ([P, N]) => {
-    const k = floor(P.x.add(Way.at).sub(Lamps.first).div(EVERY)).toVar(),
+    const k = floor(world(P).x.sub(Lamps.first).div(EVERY)).toVar(),
       got = float(0).toVar(),
       all = float(1e-5).toVar(),
       light = float(0).toVar();
@@ -165,12 +165,13 @@ const share = x => x.div(sqrt(x.mul(x).add(1))).mul(0.5),
 const glint = Fn(
   ([P, N, V, rough]) => {
     const R = reflect(V.negate(), N).toVar(),
+      W = world(P).toVar(),
       up = max(R.y, 0.03).toVar(),
-      t = max(0, HIGH.sub(P.y)).div(up).toVar(),
+      t = max(0, HIGH.sub(W.y)).div(up).toVar(),
       nv = max(dot(N, V), 0.06),
       lobe = sq(rough).mul(1.7).toVar();
-    const x = P.x.add(R.x.mul(t)).add(Way.at).sub(Lamps.first).toVar(),
-      z = P.z.add(R.z.mul(t)).sub(Lamps.middle).toVar();
+    const x = P.x.add(R.x.mul(t)).add(Origin.at.x).sub(Lamps.first).toVar(),
+      z = W.z.add(R.z.mul(t)).sub(Lamps.middle).toVar();
     /* e1, e2: the two ways in which the lobe is wide; what that makes on the ceiling */
     const e1 = normalize(N.sub(R.mul(dot(N, R))).add(vec3(1e-4, 0, 2e-4))).toVar(),
       e2 = cross(R, e1).toVar(),
@@ -188,7 +189,7 @@ const glint = Fn(
     for (const i of [-1, 0, 1]) along.addAssign(between(px.add(EVERY.mul(i)), half, wide.x));
     along.assign(mix(along, LONG.div(EVERY), smoothstep(EVERY.mul(0.4), EVERY.mul(1.2), wide.x)));
     const across = between(z.sub(SIDE), 0.15, wide.y).add(between(z.add(SIDE), 0.15, wide.y));
-    return along.mul(across).mul(smoothstep(0, 0.05, R.y)).mul(smoothstep(0, 0.4, HIGH.sub(P.y))); // from above the lamps nothing is seen of them
+    return along.mul(across).mul(smoothstep(0, 0.05, R.y)).mul(smoothstep(0, 0.4, HIGH.sub(W.y))); // from above the lamps nothing is seen of them
   },
   { P: 'vec3', N: 'vec3', V: 'vec3', rough: 'float', return: 'float' }
 );
@@ -201,8 +202,8 @@ const NEARER = 3,
 const streaks = Fn(
   ([P, V, rough]) => {
     const nv = max(V.y, 0.02).toVar(),
-      t = max(0, HIGH.sub(P.y)).div(nv),
-      at = P.x.sub(V.x.mul(t)).add(Way.at).sub(Lamps.first).div(EVERY).toVar(),
+      t = max(0, HIGH.sub(world(P).y)).div(nv),
+      at = P.x.sub(V.x.mul(t)).add(Origin.at.x).sub(Lamps.first).div(EVERY).toVar(),
       on = select(V.x.lessThan(0), float(1), float(-1)).toVar(),
       first = floor(at.mul(on)).sub(NEARER - 1).toVar(),
       a2 = sq(sq(rough)).toVar(),

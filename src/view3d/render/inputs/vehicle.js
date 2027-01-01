@@ -1,10 +1,12 @@
-/* The vehicle in the picture: how large it is, and the lights it carries. */
+/* The vehicle in the picture: how large it is, how fast it goes, and the lights it carries. */
 import * as T from '../../../../three.js';
 import { shared } from '../tools/nodes.js';
 
 export const Vehicle = {
   /* 1: it is in the picture, 0: it is not, and throws no shade */
   there: shared(1),
+  /* metres a second */
+  speed: shared(0),
   /* half its length, its height, half its width */
   half: shared(new T.Vector3(2.2, 0.95, 0.9)),
   /* its headlamps, its tail lamps and a flame from the exhaust: how strong, and where */
@@ -25,6 +27,9 @@ export function setVehicle({ half, head, tail }) {
 }
 export function setThere(there) {
   Vehicle.there.value = there ? 1 : 0;
+}
+export function setSpeed(speed) {
+  Vehicle.speed.value = speed;
 }
 export function setLit(head, tail) {
   Vehicle.head.value = head;

@@ -9,7 +9,7 @@ places/<場景>.js                          車（veh.js）
   表面：mat(看起來怎樣)                         │
         └────────────┬────────────────────────┘
 render/index.js      ▼  唯一的入口：lighting(R)、screen(R)、picture(R)、quality()，scene.js 只用它
-  inputs/      現在的世界，寫成數字，一件事一個檔：車開到哪（Way）、時間（Clock）、鏡頭（View）、天空（Sky）、路燈（Lamps）、空氣（Air）、水（Water）、車（Vehicle）。換時間、天氣只改這裡，不重編著色器
+  inputs/      現在的世界，寫成數字，一件事一個檔：原點在世界的哪裡（Origin）、時間（Clock）、鏡頭（View）、天空（Sky）、路燈（Lamps）、空氣（Air）、水（Water）、車（Vehicle：多大、多快、燈亮不亮）。換時間、天氣只改這裡，不重編著色器
   lights/      燈怎麼照：sun、dome（天空是什麼顏色）、sky（天空照下來的光）、rows（成排的路燈和頂燈）、beams（車燈）、sparks（火光）、ripples（水面反上來的光紋）
   shadows/     什麼擋住光：world（場景投到車和路上、遮住天空）、vehicle（車擋太陽和燈）、ground（車在路面的影子）
   matter/      表面是什麼做的：Matter（場景）、Skin（車）、KINDS（種類）、relief（凹凸）、asphalt（柏油路）、wet（積水）、coat（漆面地板）、patterns（斑點、裂縫、標線）、stones（石子的圖）、placing（同一個東西放很多個、怎麼跟著路走）
@@ -37,14 +37,28 @@ three.js：物理材質、光線公式、著色器        meshoptimizer：把車
   - 影子圖由我們決定什麼時候重畫（車停著不畫）。three.js 的 `ShadowNode` 每張都畫，而且會在畫到一半時觸發另一次繪圖。
 
 ## 現在的世界：`inputs/`
-每個著色器都讀這些數字，例如 `Sky.sun`（太陽的方向）、`Way.at`（車開到路的哪裡）。**一個檔管一件事，只有那個檔自己的函式可以改它的數字**，其他檔只讀（`dev/files.mjs` 會擋），所以數字不對時只要看一個檔。
+每個著色器都讀這些數字，例如 `Sky.sun`（太陽的方向）、`Origin.at`（原點在世界的哪裡）。**一個檔管一件事，只有那個檔自己的函式可以改它的數字**，其他檔只讀（`dev/files.mjs` 會擋），所以數字不對時只要看一個檔。
 
 從外面改只有三步，都在 `lighting(R)`：
-- `place(光線, 場景)`：換了地點、時間或天氣。光線的欄位見 `src/README.md` 的「加一個場景」。
+- `place(光線, 場景, loop)`：換了地點、時間或天氣。光線的欄位見 `src/README.md` 的「加一個場景」。`loop`：這個世界沿著 x 幾公尺重複一次，不寫就是不重複。
 - `vehicle(車, { half, head, tail })`：換了車。
-- `moment({ at, speed, time, head, tail, inside, bridge })`：每一張畫面。另外有 `flash`（排氣管的火光）和 `view`（鏡頭這張和上一張看到哪裡）。
+- `moment({ at: [x, y, z], speed, time, head, tail, inside, bridge })`：每一張畫面。另外有 `flash`（排氣管的火光）和 `view`（鏡頭這張和上一張看到哪裡）。
 
 只有場景自己要用的數字（遠方的燈、熱的路面、雲）不在這裡，在外面的 `kit/mood.js`。只有一個檔要用的數字（地上的影子圖、地面倒影的圖）就留在那個檔裡，不拿出來。
+
+## 世界座標和畫面座標（`inputs/origin.js`）
+世界有自己的座標（公尺，x 沿著路往前，y 往上，z 往右），東西站在那裡不動。但離世界中間幾公里的地方，顯示晶片的數字不夠細，小東西會抖。所以有一個**原點**跟著正在看的東西走，畫面都以它為中心來畫。同一個位置因此有兩種說法：
+
+| | 從哪裡量 | 用在 |
+|---|---|---|
+| `P` | 原點（three.js 的 `positionWorld`、`cameraPosition` 也是） | 和眼睛、附近的燈、影子圖有關的 |
+| `W`、`world(P)` | 世界 | 留在原地的：那裡的地面長什麼樣、哪一盞燈最近 |
+
+兩種只差在位置，方向相同（原點只移動，不轉）。弄錯時畫面上看得到：該用 `W` 卻用了 `P`，花紋會跟著車一起跑。
+
+- **世界要不要重複由場景說**（`loop`）。不規則的花紋（`tools/noise.js`）每 `PERIOD`（3000 公尺）接得起來一次，所以 `loop` 只能是 3000 的倍數。「往前、往後哪邊比較近」一律用 `shorter()`、`since()`，兩種世界都對，不要自己取餘數。
+- 場景裡的東西由 `matter/placing.js` 從世界搬到畫面。整條路都一樣的（路面、牆、護欄）跟著原點沿 x 走，所以一段就夠長；只站在一個地方的寫 `userData.stands = true`；四面八方都一樣的（平地、海）寫 `userData.endless = true`；天空寫 `userData.sky = true`。
+- 上一張畫面到這一張，原點走了多少是 `View.moved`（三個數字），殘影和動態模糊靠它。
 
 ## 加東西
 | 想加 | 做法 |
@@ -70,8 +84,10 @@ three.js：物理材質、光線公式、著色器        meshoptimizer：把車
 
 ## 場景的表面怎麼寫
 ```js
-mat(({ P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'steel', casts: 1, … })
+mat(({ W, P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'steel', casts: 1, … })
 ```
+`W` 是世界上的位置，`wx` 就是 `W.x`（沿路幾公尺），`P` 是同一點在畫面裡的位置。花紋用 `W`，離鏡頭或離車多遠用 `P`。
+
 回傳的欄位（`matter.js`）：`color`、`gloss`（0 霧面到 1 濕石頭）、`metal`、`normal`、`open`（環境光有多少進得來）、`seen`（燈光有多少照得到）、`through`（透過來的顏色）、`glow`（自己發的光）、`film`（積水或漆面，`pool()`、`coat()` 給的）。**不要在這裡算光**，連「被太陽照到所以亮一點」也不要。
 
 ## 柏油路（`matter/asphalt.js`、`relief.js`）
@@ -109,7 +125,7 @@ mat(({ P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'steel',
 - three.js 的 `compute_cloth` 只能用 WebGPU。
 
 ## 映出來的東西（`mirrors/`）
-三種鏡子共用一個原則：**車停在原點，世界往後滑**。場景只有 4 到 12 萬個三角形，車卻有兩百多萬，所以盡量只重畫場景，不重畫車。
+三種鏡子共用一個原則：**車停在原點附近，世界往後滑**。場景只有 4 到 12 萬個三角形，車卻有兩百多萬，所以盡量只重畫場景，不重畫車。
 
 | 檔案 | 做什麼 |
 |---|---|

@@ -1,4 +1,4 @@
-/* What stands along a race track: stands and the people in them, boards, screens, flags, fences, the pit building, and the simple shapes all this is made of. Where it stands says the place (places/race.js). It also hands over `cover`, which changes a look (render/matter/matter.js) where a roof hangs above: cover({ P, N, wx }, look). */
+/* What stands along a race track: stands and the people in them, boards, screens, flags, fences, the pit building, and the simple shapes all this is made of. Where it stands says the place (places/race.js). It also hands over `cover`, which changes a look (render/matter/matter.js) where a roof hangs above: cover({ W, N }, look). */
 import * as T from '../../three.js';
 import { Fn, abs, attribute, dot, exp, float, floor, fract, fwidth, length, log2, max, min, mix, mod, normalize, pow, select, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../three.js';
 import { Mood } from './kit/mood.js';
@@ -7,7 +7,6 @@ import { extrude } from './kit/shapes.js';
 import { hash } from './math.js';
 import { crisp } from './render/detail/crisp.js';
 import { Air } from './render/inputs/air.js';
-import { Way } from './render/inputs/way.js';
 import { skyAt } from './render/lights/dome.js';
 import { mat } from './render/matter/index.js';
 import { many } from './render/matter/placing.js';
@@ -77,18 +76,18 @@ export function rows(list, cover) {
     const n = mix(select(here.greaterThan(.5), floor(s.mul(13.99)), floor(s.mul(1.99)).add(14)), select(s.lessThan(.72), floor(s.mul(6.9)), floor(s.sub(.72).mul(10.6)).add(13)), stand), f1 = mix(f, f.oneMinus(), step(.5, fract(s.mul(17)))), l = max(log2(max(fwidth(x), 1e-5).div(wide).mul(128)).add(log2(max(fwidth(uv.y), 1e-5).mul(256))).mul(.5).sub(.3), 0).toVar();
     const t = crowd().sample(vec2(n.add(f1.mul(.97).add(.015)).div(16), mix(uv.y.mul(.5).add(.5), uv.y.mul(.5), stand))).level(l).toVar(); t.a.mulAssign(mix(1, here, stand)); /* the way up between the seats */ t.a.mulAssign(mix(smoothstep(1.0, 1.02, mod(x.add(7), 15)), 1, stand)); return { t, r, s, row, tone, stand, l, x, blur: smoothstep(3.4, 5.6, l) };
   };
-  return many(face, mat(({ P, N, wx, k, uv }) => {
+  return many(face, mat(({ W, N, k, uv }) => {
     const { t, r, s, row, tone, blur, x } = what({ k, uv }), team = by(mod(floor(x.add(row.mul(.6)).div(13)).add(floor(row.div(5)).mul(3)), 8), TEAMS.map(q => vec3(...q))), own = mix(shirt(fract(s.mul(23.7))), team, step(.76, fract(r.mul(31.3)))).toVar();
     /* in the rain many wear a cape */
     own.assign(mix(own, mix(c3(.42, .46, .50), by(floor(fract(r.mul(7.7)).mul(3.99)), [vec3(.10, .24, .50), vec3(.55, .50, .12), vec3(.50, .52, .54), vec3(.12, .34, .22)]), .55), Air.wet.mul(step(fract(s.mul(5.3)), .62))));
-    const al = key(vec4(t.rgb.div(max(t.a, .12)), 1), r, own, by(tone, SEATS.map(q => vec3(...q)))).mul(s.mul(.35).add(.78)); al.assign(mix(vec3(dot(al, vec3(.3, .55, .15))), al, .80)); return cover({ P, N, wx }, { color: al, normal: normalize(vec3(0, .45, N.z)), open: uv.y.mul(.55).add(.38) });
+    const al = key(vec4(t.rgb.div(max(t.a, .12)), 1), r, own, by(tone, SEATS.map(q => vec3(...q)))).mul(s.mul(.35).add(.78)); al.assign(mix(vec3(dot(al, vec3(.3, .55, .15))), al, .80)); return cover({ W, N }, { color: al, normal: normalize(vec3(0, .45, N.z)), open: uv.y.mul(.55).add(.38) });
   }, { inst: 1, cut: q => { const { t, blur } = what(q); return t.a.lessThan(mix(.5, .16, blur)); } }), list);
 }
 /* single ones, who turn towards whoever looks. list: [x, y, z, 0, .9, 1.8, 1, kind], see one() */
 export const one = (x, y, z, what, n, tall = 1) => { const [a, l] = STANDS[what], h = tall * (.94 + .1 * hash(n + .3)); return [x, y, z, 0, .9 * h * (hash(n + .7) > .5 ? 1 : -1), 1.8 * h, 1, a + Math.floor(hash(n + .1) * l) + 16 * Math.floor(hash(n + .5) * 48)]; };
 export function folks(list, cover) {
   const pic = ({ k: k0, uv }) => { const k = floor(k0.add(.5)).toVar(), l = max(log2(max(max(fwidth(uv.x).mul(128), fwidth(uv.y).mul(256)), 1)).sub(.4), 0); return [crowd().sample(vec2(mod(k, 16).add(uv.x.mul(.97).add(.015)).div(16), uv.y.mul(.5))).level(l).toVar(), floor(k.div(16)).toVar()]; };
-  return many(new T.PlaneGeometry(1, 1).translate(0, .5, 0), mat(({ P, N, wx, k, uv }) => { const [t, n] = pic({ k, uv }), r = fract(n.mul(.381)), crew = step(6.5, mod(floor(k.add(.5)), 16)).mul(step(mod(floor(k.add(.5)), 16), 10.5)), al = key(vec4(t.rgb.div(max(t.a, .12)), 1), r, mix(shirt(fract(n.mul(.618))), by(mod(n, 8), TEAMS.map(q => vec3(...q))), crew), vec3(0)); return cover({ P, N, wx }, { color: al, normal: normalize(vec3(N.x.mul(.6), .55, N.z.mul(.6))), open: uv.y.mul(.35).add(.6) }); }, { inst: 1, tall: 1, side: T.DoubleSide, cut: q => pic(q)[0].a.lessThan(.42) }), list);
+  return many(new T.PlaneGeometry(1, 1).translate(0, .5, 0), mat(({ W, N, k, uv }) => { const [t, n] = pic({ k, uv }), r = fract(n.mul(.381)), crew = step(6.5, mod(floor(k.add(.5)), 16)).mul(step(mod(floor(k.add(.5)), 16), 10.5)), al = key(vec4(t.rgb.div(max(t.a, .12)), 1), r, mix(shirt(fract(n.mul(.618))), by(mod(n, 8), TEAMS.map(q => vec3(...q))), crew), vec3(0)); return cover({ W, N }, { color: al, normal: normalize(vec3(N.x.mul(.6), .55, N.z.mul(.6))), open: uv.y.mul(.35).add(.6) }); }, { inst: 1, tall: 1, side: T.DoubleSide, cut: q => pic(q)[0].a.lessThan(.42) }), list);
 }
 
 /* ---------- boards and screens ----------
@@ -131,7 +130,7 @@ function painted() {
 }
 let page = null; export const says = (k, uv) => sign(k, uv, page ||= texture(painted()));
 /* printed ones: painted sheet in front, bare metal behind.  And those made of lamps */
-export const prints = cover => mat(({ P, N, wx, k, uv, front }) => { const t = says(k, uv).toVar(), n = both(N, front), dirt = noise(vec2(wx.add(P.z).mul(.23), P.y.mul(.31))).g.mul(.28).add(.80); return cover({ P, N: n, wx }, { color: select(front, t.mul(.72).mul(dirt), c3(.26, .265, .26)), normal: n, gloss: .22, open: .9 }); }, { inst: 1, side: T.DoubleSide, casts: 1 });
+export const prints = cover => mat(({ W, N, wx, k, uv, front }) => { const t = says(k, uv).toVar(), n = both(N, front), dirt = noise(vec2(wx.add(W.z).mul(.23), W.y.mul(.31))).g.mul(.28).add(.80); return cover({ W, N: n }, { color: select(front, t.mul(.72).mul(dirt), c3(.26, .265, .26)), normal: n, gloss: .22, open: .9 }); }, { inst: 1, side: T.DoubleSide, casts: 1 });
 export const lampwall = () => mat(({ k, uv }) => ({ glow: says(k, uv).mul(mix(2.2, 1.15, smoothstep(0, 90, Mood.street))).add(float(.004)) }), { inst: 1, kind: 'light' });
 /* one on a wall along the road, w wide and h high: s 1 on the right of the road, -1 on the left */
 export const banner = (x, y, z, w, h, n, s) => [x, y, z, s > 0 ? Math.PI : 0, w, h, 1, said(n)];
@@ -140,32 +139,32 @@ export const facing = (x, y, z, w, h, n) => [x, y, z, -Math.PI / 2, w, h, 1, sai
 /* ---------- a fence of wire ----------
    list: [x, y, z, turn, long, high, 1, 0]. Close by one sees every wire, from further away only a veil, the denser the more one looks along it; and the cables that hold it */
 export function wire(list) {
-  const share = Fn(([P, V]) => { const x = P.x.add(Way.at).add(P.z), y = P.y, cell = .075, u = vec2(x.add(y), x.sub(y)).div(cell).toVar(), px = max(fwidth(u.x), fwidth(u.y)).toVar(), f = abs(fract(u).sub(.5)), w = float(.045).add(px.mul(.5)), one = max(smoothstep(w, w.mul(.4), f.x), smoothstep(w, w.mul(.4), f.y)).mul(float(.045).div(w).mul(.6).add(.4)), much = float(.115), along = max(abs(V.z), .09), veil = mix(one, much, smoothstep(.25, .9, px)), rope = max(band(mod(y, .52), .26, .022), band(y, 1.02, .05)); return min(max(pow(veil.oneMinus(), float(1).div(along).min(5)).oneMinus(), rope.mul(.9)), .92); });
-  return many(extrude([[0, 0], [0, .78], [-.62, 1]], 0, 1), mat(({ N, V }) => ({ color: c3(.30, .305, .30), normal: normalize(select(dot(N, V).greaterThan(0), N, N.negate()).mul(.4).add(vec3(0, .7, 0))), gloss: .3, open: .9 }), { inst: 1, side: T.DoubleSide, share: ({ P, V }) => share(P, V) }), list);
+  const share = Fn(([W, V]) => { const x = W.x.add(W.z), y = W.y, cell = .075, u = vec2(x.add(y), x.sub(y)).div(cell).toVar(), px = max(fwidth(u.x), fwidth(u.y)).toVar(), f = abs(fract(u).sub(.5)), w = float(.045).add(px.mul(.5)), one = max(smoothstep(w, w.mul(.4), f.x), smoothstep(w, w.mul(.4), f.y)).mul(float(.045).div(w).mul(.6).add(.4)), much = float(.115), along = max(abs(V.z), .09), veil = mix(one, much, smoothstep(.25, .9, px)), rope = max(band(mod(y, .52), .26, .022), band(y, 1.02, .05)); return min(max(pow(veil.oneMinus(), float(1).div(along).min(5)).oneMinus(), rope.mul(.9)), .92); });
+  return many(extrude([[0, 0], [0, .78], [-.62, 1]], 0, 1), mat(({ N, V }) => ({ color: c3(.30, .305, .30), normal: normalize(select(dot(N, V).greaterThan(0), N, N.negate()).mul(.4).add(vec3(0, .7, 0))), gloss: .3, open: .9 }), { inst: 1, side: T.DoubleSide, share: ({ W, V }) => share(W, V) }), list);
 }
 
 /* ---------- flags ---------- [x, y, z, turn, long, high, 1, kind]: kind below 100 a colour with a stripe, else a sign of the picture above. How they fly: render/moving/cloth.js */
 export function flags(list, cover) {
-  return many(sheet(), mat(({ P, N, wx, k, uv, front }) => {
+  return many(sheet(), mat(({ W, N, k, uv, front }) => {
     const r = floor(k.add(.5)), a = by(mod(r, 8), TEAMS.map(q => vec3(...q))), b = by(mod(floor(r.div(8)), 3), [vec3(.62, .62, .60), vec3(.05, .055, .065), vec3(.60, .44, .04)]), al = select(r.greaterThan(99.5), says(k, uv).mul(.7), mix(a, b, step(abs(uv.y.sub(.5)), .17))).toVar(), n = both(N, front);
-    return cover({ P, N: n, wx }, { color: al, normal: n, gloss: .05, open: .95, through: al });
+    return cover({ W, N: n }, { color: al, normal: n, gloss: .05, open: .95, through: al });
   }, { inst: 1, kind: 'cloth', side: T.DoubleSide, shape: flying() }), list);
 }
 
 /* ---------- the pit building ----------
    list: [x, 0, 0, 0, long, 1, 1, number of its first garage]. SHELL: from the back of the roof over the road down to the back wall of the garages, which are real rooms, BAY wide */
 export const BAY = 16, SHELL = [[-45, 13.4], [-21.6, 14.7], [-21.4, 14.0], [-28.6, 13.0], [-28.6, 9.4], [-24.6, 9.4], [-24.6, 8.8], [-27.8, 8.8], [-27.8, 5.1], [-23.8, 5.1], [-23.8, 4.3], [-27, 4.3], [-27, 3.7], [-39, 3.7], [-39, 0]];
-export const pits = (list, cover) => many(extrude(SHELL, 0, 1), mat(({ P, N, V, wx, k, uv }) => {
-  const x = uv.x.mul(size.x).toVar(), y = P.y, up = step(.5, N.y), down = step(N.y, -.5).toVar(), front = step(.5, N.z).toVar(), team = floor(x.div(BAY)).add(floor(k.add(.5))).toVar(), hue = by(mod(team, 8), TEAMS.map(q => vec3(...q))), a = noise(vec2(x.mul(.11), y.mul(.3).add(P.z.mul(.2)))).toVar(), deep = step(P.z, -27.02).mul(step(y, 3.75)).toVar();
-  const al = mix(c3(.56, .565, .56), c3(.30, .305, .31), up).mul(a.g.mul(.16).add(.88)).toVar(); al.mulAssign(band(mod(x, 2), 1, .02).mul(.35).mul(max(front, down)).oneMinus()); al.mulAssign(band(mod(P.z, 1.2), .6, .02).mul(.3).mul(down).oneMinus());
+export const pits = (list, cover) => many(extrude(SHELL, 0, 1), mat(({ W, N, V, k, uv }) => {
+  const x = uv.x.mul(size.x).toVar(), y = W.y, up = step(.5, N.y), down = step(N.y, -.5).toVar(), front = step(.5, N.z).toVar(), team = floor(x.div(BAY)).add(floor(k.add(.5))).toVar(), hue = by(mod(team, 8), TEAMS.map(q => vec3(...q))), a = noise(vec2(x.mul(.11), y.mul(.3).add(W.z.mul(.2)))).toVar(), deep = step(W.z, -27.02).mul(step(y, 3.75)).toVar();
+  const al = mix(c3(.56, .565, .56), c3(.30, .305, .31), up).mul(a.g.mul(.16).add(.88)).toVar(); al.mulAssign(band(mod(x, 2), 1, .02).mul(.35).mul(max(front, down)).oneMinus()); al.mulAssign(band(mod(W.z, 1.2), .6, .02).mul(.3).mul(down).oneMinus());
   /* the back wall of a garage: the colour of the team, white above, cupboards */
   const box = step(y, chance(vec2(floor(x.div(1.6)), team)).mul(.9).add(.85)), wall = mix(mix(c3(.60, .61, .61), hue.mul(.8), step(y, 2.75).mul(step(1.0, y))), mix(c3(.10, .105, .11), hue.mul(.55), step(.5, fract(x.div(3.2)))), box).mul(band(mod(x, 1.6), .8, .02).mul(.5).oneMinus()); al.assign(mix(al, wall, deep.mul(front)));
   const c = vec3(0).toVar(), dim = mix(1, .48, smoothstep(0, 90, Mood.street)).toVar();
   /* lamps under the ceilings: bright lines in the garages, small ones below the roof and the floors */
-  const line = band(mod(P.z, 3), 1.5, .22).mul(step(abs(mod(x, BAY).sub(BAY / 2)), 6.4)); c.addAssign(c3(1, .98, .94).mul(line).mul(deep).mul(down).mul(3.4).mul(dim)); const spot = smoothstep(.16, .12, length(vec2(mod(x, 4).sub(2), mod(P.z.add(25.6), 2.4).sub(1.2)))); c.addAssign(c3(1, .84, .62).mul(spot).mul(down).mul(deep.oneMinus()).mul(max(Mood.town, smoothstep(0, 60, Mood.street))).mul(3));
+  const line = band(mod(W.z, 3), 1.5, .22).mul(step(abs(mod(x, BAY).sub(BAY / 2)), 6.4)); c.addAssign(c3(1, .98, .94).mul(line).mul(deep).mul(down).mul(3.4).mul(dim)); const spot = smoothstep(.16, .12, length(vec2(mod(x, 4).sub(2), mod(W.z.add(25.6), 2.4).sub(1.2)))); c.addAssign(c3(1, .84, .62).mul(spot).mul(down).mul(deep.oneMinus()).mul(max(Mood.town, smoothstep(0, 60, Mood.street))).mul(3));
   /* the lounges: glass from floor to ceiling, a warm room behind it */
-  const glass = front.mul(step(P.z, -27.7)).mul(step(5, y)).toVar(), foot = select(y.lessThan(9), float(5.1), float(9.4)).toVar(), ceil = select(y.lessThan(9), float(3.7), float(3.6)).toVar(), h = y.sub(foot).toVar(), D = V.negate(), into = max(.03, dot(D, N).negate()).toVar(), al2 = D.x.toVar(), W = 16, rx = mod(x, W).toVar(), tb = float(8).div(into), ts = select(al2.greaterThan(0), float(W).sub(rx), rx).div(max(abs(al2), .001)), tu = select(D.y.greaterThan(0), ceil.sub(h), h).div(max(abs(D.y), .001)).toVar(), t = min(tb, min(ts, tu)).toVar(), hx = rx.add(al2.mul(t)).toVar(), hy = h.add(D.y.mul(t)).toVar(), hz = into.mul(t).toVar(), flat = step(tu, t.add(.001)).toVar(), top = flat.mul(step(0, D.y)).toVar(), id = floor(x.div(W)).add(foot).toVar();
+  const glass = front.mul(step(W.z, -27.7)).mul(step(5, y)).toVar(), foot = select(y.lessThan(9), float(5.1), float(9.4)).toVar(), ceil = select(y.lessThan(9), float(3.7), float(3.6)).toVar(), h = y.sub(foot).toVar(), D = V.negate(), into = max(.03, dot(D, N).negate()).toVar(), al2 = D.x.toVar(), ROOM = 16, rx = mod(x, ROOM).toVar(), tb = float(8).div(into), ts = select(al2.greaterThan(0), float(ROOM).sub(rx), rx).div(max(abs(al2), .001)), tu = select(D.y.greaterThan(0), ceil.sub(h), h).div(max(abs(D.y), .001)).toVar(), t = min(tb, min(ts, tu)).toVar(), hx = rx.add(al2.mul(t)).toVar(), hy = h.add(D.y.mul(t)).toVar(), hz = into.mul(t).toVar(), flat = step(tu, t.add(.001)).toVar(), top = flat.mul(step(0, D.y)).toVar(), id = floor(x.div(ROOM)).add(foot).toVar();
   const lamp = smoothstep(.42, .30, length(vec2(mod(hx, 2.6).sub(1.3), mod(hz, 2.2).sub(1.1)))).mul(4).add(.55), wood = mix(c3(.62, .46, .30), c3(.55, .54, .52), step(.5, chance(vec2(id, 2.3)))), folk = smoothstep(.30, .22, length(vec2(mod(hx, 1.3).sub(.65), hy.sub(chance(vec2(floor(hx.div(1.3)), id)).mul(.25).add(1.3)).mul(.8)))).add(step(abs(mod(hx, 1.3).sub(.65)), .26).mul(step(hy, 1.3))).min(1).mul(step(chance(vec2(floor(hx.div(1.3)), id.add(7))), .6)).mul(flat.oneMinus()), room = mix(mix(wood.mul(hy.div(ceil).mul(.4).add(.35)).mul(folk.mul(.75).oneMinus()), wood.mul(.30), flat), vec3(lamp.mul(.8)), top).mul(exp(hz.mul(-.05)));
   const fr = pow(max(0, dot(N, V)).oneMinus(), 4), sky = skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(.06), V.z.negate()).add(N.mul(1.2)))).mul(fr.mul(.6).add(.20)).mul(.8), lights = room.mul(mix(.34, .52, max(Mood.town, smoothstep(0, 90, Mood.street)))), frame = max(band(mod(x, 2), 1, .07), max(smoothstep(.12, .10, h), smoothstep(ceil.sub(.14), ceil.sub(.12), h))); c.assign(mix(c, sky.add(lights.mul(fr.oneMinus())), glass.mul(frame.oneMinus())));
-  return cover({ P, N, wx }, { color: al.mul(mix(1, frame.mul(.55), glass)), gloss: .15, open: mix(1, .8, down), glow: c });
+  return cover({ W, N }, { color: al.mul(mix(1, frame.mul(.55), glass)), gloss: .15, open: mix(1, .8, down), glow: c });
 }, { inst: 1, casts: 1 }), list);

@@ -6,7 +6,7 @@
      settle       smooth edges, by putting several pictures together (temporal anti-aliasing). From a single picture: picture/edges.js
    Without any of the last three nothing is drawn here at all */
 import { Vehicle } from '../inputs/vehicle.js';
-import { Way } from '../inputs/way.js';
+import { Origin } from '../inputs/origin.js';
 import { Q } from '../quality.js';
 import { corners } from './corners.js';
 import { reflections } from './reflections.js';
@@ -37,7 +37,7 @@ export function screen(R) {
         ssr = Q.mirrors.value,
         taa = Q.edges.value > 1,
         /* changes when the vehicle drives, and when its lamps, brake lamps or flames do */
-        state = [Way.at, Vehicle.head, Vehicle.tail, Vehicle.flash, Vehicle.there].map(u => u.value).join();
+        state = [...Origin.at.value, ...[Vehicle.head, Vehicle.tail, Vehicle.flash, Vehicle.there].map(u => u.value)].join();
       shade.none();
       shine.none();
       edges.begin(cam, { on: taa, start, state, hands });

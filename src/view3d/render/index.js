@@ -21,7 +21,7 @@ import { setLight, setMoment } from './inputs/index.js';
 import { Lamps } from './inputs/lamps.js';
 import { Vehicle, setFlash, setThere, setVehicle, withoutFlash } from './inputs/vehicle.js';
 import { View, setView } from './inputs/view.js';
-import { Way } from './inputs/way.js';
+import { origin, since } from './inputs/origin.js';
 import { paintStones } from './matter/stones.js';
 import { Around } from './mirrors/around.js';
 import { Rear, RearCamera, notBehind } from './mirrors/rear.js';
@@ -75,10 +75,10 @@ export function lighting(R, alone) {
   };
   use(sets[0]);
   return {
-    /* the place is G now, in the light p */
-    place(p, G) {
+    /* the place is G now, in the light p.  loop: after how many metres along x it comes again, nothing: it does not */
+    place(p, G, loop) {
       light = p;
-      setLight(p);
+      setLight(p, loop);
       world.place(G);
     },
     /* the vehicle in the picture is v now.  size: half its length, height and width, and where its lamps are (inputs/vehicle.js) */
@@ -94,10 +94,11 @@ export function lighting(R, alone) {
     flash: setFlash,
     /* what the camera shows and has shown, for what comes after before(): inputs/view.js */
     view: setView,
-    /* metres along the way */
+    /* where the vehicle is in the world, and how far it has come from another place there, by the shorter way where the world comes again (inputs/origin.js) */
     get at() {
-      return Way.at.value;
+      return origin();
     },
+    since,
     /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.  there: the vehicle is in the picture.  seat: it is taken from where the driver sits.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
     before({ cam, on, there, seat, every, ground: how, key }) {
       setThere(there);
@@ -109,7 +110,7 @@ export function lighting(R, alone) {
           lit = [Vehicle.head.value, Vehicle.tail.value].join();
         mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
         mirrors.around.update(R, draw.place, light, lit);
-        if (seat && there && Q.rear.value) mirrors.rear.update(V, cam, Way.at.value, draw, light, lit, every);
+        if (seat && there && Q.rear.value) mirrors.rear.update(V, cam, draw, light, lit, every);
         else notBehind();
         if (how && Q.floor.value) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();

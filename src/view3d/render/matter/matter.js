@@ -1,6 +1,6 @@
 /* The material of everything that is not the vehicle. It is the one of three.js (MeshSSSNodeMaterial, a physical material that also lets light through); what is ours is only that a place describes a surface with one function, its look:
-     look({ P, N, V, wx, k, uv, front }) => { color, gloss, … }
-   P: where, N: which way it faces, V: towards the camera, wx: metres along the road, k: the kind of a thing in many(), uv, front: seen from the front.
+     look({ W, P, N, V, wx, k, uv, front }) => { color, gloss, … }
+   W: where in the world, wx: W.x, the metres along a straight road.  P: the same place in the picture, for what has to do with the camera or the vehicle (inputs/origin.js).  N: which way it faces, V: towards the camera, k: the kind of a thing in many(), uv, front: seen from the front.
    What it may give, all but the colour can be left out:
      color    how it is coloured in white light
      gloss    0 dull .. 1 like a wet stone.  Or rough, as three.js takes it
@@ -34,7 +34,7 @@ import {
 } from '../../../../three.js';
 import { haze } from '../air/haze.js';
 import { Air } from '../inputs/air.js';
-import { Way } from '../inputs/way.js';
+import { world } from '../inputs/origin.js';
 import { skyAt } from '../lights/dome.js';
 import { ON_PLACE } from '../lights/index.js';
 import { occ } from '../screen/index.js';
@@ -94,9 +94,9 @@ export class Matter extends T.MeshSSSNodeMaterial {
     if (dark) this.lights = false;
     else this.lightsNode = ON_PLACE;
     const seen = o.nohaze ? output.rgb : haze(output.rgb, positionWorld);
-    const all = o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld })) : seen;
+    const all = o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld, W: world(positionWorld) })) : seen;
     /* the alpha of the picture stays 0: picture/ and screen/ keep figures of their own there */
-    this.outputNode = vec4(all, o.share ? o.share({ P: positionWorld, V: normalize(cameraPosition.sub(positionWorld)), uv: uv(), k: o.inst ? kind : float(0) }) : 0);
+    this.outputNode = vec4(all, o.share ? o.share({ P: positionWorld, W: world(positionWorld), V: normalize(cameraPosition.sub(positionWorld)), uv: uv(), k: o.inst ? kind : float(0) }) : 0);
     if (o.share) Object.assign(this, THIN);
     Object.assign(this, o.set);
   }
@@ -110,9 +110,10 @@ export class Matter extends T.MeshSSSNodeMaterial {
     const at = { k: this._inst ? kind : float(0), uv: uv(), front: frontFacing };
     if (this._cut) this._cut(at).discard();
     const P = positionWorld.toVar(),
+      W = world(P).toVar(),
       V = normalize(cameraPosition.sub(P)).toVar(),
       N = normalize(this._turned).toVar();
-    const s = this._look({ ...at, P, V, N, wx: P.x.add(Way.at).toVar() }),
+    const s = this._look({ ...at, P, W, V, N, wx: W.x }),
       faces = normalize(vec3(s.normal || N)).toVar();
     diffuseColor.assign(vec4(vec3(s.color ?? 0).mul(mix(1, SOAKED, Air.wet)), 1));
     METAL.assign(s.metal ?? this._metal);

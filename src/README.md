@@ -77,6 +77,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | 欄位 | 意思 |
 |---|---|
 | `id`、`name` | 代號（會存進使用者的設定，之後不要改）、選單上的名稱 |
+| `loop` | 沿路幾公尺重複一次，只能是 3000 的倍數，現在的場景都寫 `LOOP`。不寫就不重複：東西只站在清單上的地方 |
 | `settings`、`light(值)` | 都可以不寫。同樣的設定值要傳回同一個物件（換了物件就當成換了光線，反射圖和影子會全部重畫） |
 | `sound` | `dry` 直接音、`wet` 迴音量、`tail` 殘響秒數、`echo` 早期反射 `[[毫秒, 強度], …]`（隧道、車庫）。開闊的地方用 `echo: []`；路旁有房子或看台時加 `sides`：最多三面牆，每面 `[牆在車右邊幾公尺（左邊是負的）, 彈回來多少, 沿路不平均多少]` |
 | **光線的欄位** | |
@@ -92,11 +93,11 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `back`、`exposure` | 背景色、曝光 |
 | `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`view3d/render/matter/coat.js`），倒影要淡、要糊 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
-| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`。長度見下面「場景有多長」 |
+| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`。長度見下面「場景有多長」 |
 
 顏色都是線性的 `[紅, 綠, 藍]`，可以大於 1。
 
-**場景有多長**（`math.js`）：聲音和路邊的人在一圈 `RING`（600 公尺）的路上，車每圈經過他一次。畫面的世界有 `LOOP`（3000 公尺，五圈）才重複，`scene.js` 的 `frame` 數車跑了幾圈（`laps`）。
+**場景有多長**（`math.js`）：聲音和路邊的人在一圈 `RING`（600 公尺）的路上，車每圈經過他一次。畫面的世界有 `LOOP`（3000 公尺，五圈）才重複（場景的 `loop`），`scene.js` 的 `frame` 數車跑了幾圈（`laps`）。
 - `every` 的間隔要能整除 3000。沿路的花紋用 `spots`，它會把頻率湊到剛好接得起來。
 - 只有近處看得到的小東西（螺栓、支架、草）用 `near` 和 `many(…, { loop: NEAR })`，每 600 公尺重複；要從遠處也看得到的，另外做一份簡單的，用 `{ from: NEAR / 2 }` 只在 300 公尺外出現。
 - 路邊的人在世界的 0、600、1200…都會站，靠他那一側的柱子要離這些位置 150 公尺以上（`node dev/cams.mjs` 會檢查）。
@@ -192,7 +193,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 **容易出錯的地方**
 - `ColorManagement` 是關的，顏色都是線性的數字；寫網頁色碼要用 `C('#…')`。最後轉成螢幕的數值由 `render/picture/film.js` 的 `shown` 做，渲染器不會做。
 - 材質不可以自己讀陰影貼圖或還沒畫完的圖，會在畫到一半時觸發另一次繪圖。
-- 移動的東西要讓 `render/screen/` 知道它上一張在哪裡，不然會留下殘影：場景跟著 `Way.at` 往後移的已經算好；車上會轉的零件由 `veh.js` 的 `moved()` 記錄。自己會動的布（`shape`）由 `road()` 記錄，經過的地方留一個記號，露出來的背景重新開始。其他用 `positionNode` 自己移動的東西（船）沒有。
+- 移動的東西要讓 `render/screen/` 知道它上一張在哪裡，不然會留下殘影：場景隨著原點移動（`View.moved`）的已經算好；車上會轉的零件由 `veh.js` 的 `moved()` 記錄。自己會動的布（`shape`）由 `road()` 記錄，經過的地方留一個記號，露出來的背景重新開始。其他用 `positionNode` 自己移動的東西（船）沒有。
 - 車停著、燈沒變時才不裁切舊畫面（細的燈桿才留得住，畫面才完全靜止）。車在跑時不裁切，天空會留下燈桿的殘影。
 - 螢幕反射不包含燈管：又細又亮，會變成一顆顆白點。燈管的倒影由 `render/lights/rows.js` 算。
 - 模型已經烤過一層陰影，角落的陰影在車上只用一部分，否則輪圈全黑。
@@ -219,7 +220,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 屋頂、看台、圍牆的影子由影子圖算，也會落在車身上。所以這裡的太陽比別處更靠直線的方向（`MORE`），看台的影子才不會蓋到路和車。
 - 看台和車庫裡面有自己的燈，範圍在 `ROOFS` 和 `inside`，搬動或加看台時要一起改（`cover`）。
 - 白色的帆是布（`canvas`）：陽光會透過來，也看得到繩索的影子。
-- 觀眾是一張圖：畫成純洋紅的地方換成衣服的顏色，純青換成座椅的顏色。起跑燈看車速 `Way.speed`：停著是紅燈，一動就熄。
+- 觀眾是一張圖：畫成純洋紅的地方換成衣服的顏色，純青換成座椅的顏色。起跑燈看車速 `Vehicle.speed`：停著是紅燈，一動就熄。
 - 泛光燈又高又遠，`strong` 比路燈大得多；倒影最亮到哪裡由燈光表的 `DAZZLE` 限制。
 
 ### 騎手

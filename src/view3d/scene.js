@@ -1,5 +1,5 @@
 /* The scene around the vehicle: places, vehicle, cameras, flames, and the finished picture.
-   Everything is drawn relative to the vehicle: it stays at the origin pointing to +x, and the world slides past. s = metres past the listener. */
+   Everything is drawn around an origin that goes through the world with the vehicle (render/inputs/origin.js). s = metres past the listener, at = where that is in the world. */
 import * as T from '../../three.js';
 import { positionGeometry, vec4 } from '../../three.js';
 import * as Veh from './veh.js';
@@ -12,7 +12,7 @@ import { camera } from './camera.js';
 import { chassis } from './chassis.js';
 import { steady } from './lens.js';
 import { flames } from './flame.js';
-import { RING, far } from './math.js';
+import { RING, round } from './math.js';
 import { own, shared } from './render/tools/nodes.js';
 import { PLACES } from './places/index.js';
 import { setMood } from './kit/mood.js';
@@ -50,7 +50,7 @@ export async function create(cv, shots, o = {}) {
   /* place: build once. set: its settings, by name; air: the light that follows from them */
   const lightOf = (p, set) => p.light ? p.light(set) : p;
   function enter(p, set) {
-    const l = lightOf(p, set); if (here === p && air === l) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); setMood(l); shine.place(l, G); back.value.setRGB(...l.back); fresh = 1;
+    const l = lightOf(p, set); if (here === p && air === l) return; if (here && here !== p) S.remove(built[here.id]); here = p; air = l; const G = built[p.id] ||= p.build(); if (G.parent !== S) S.add(G); setMood(l); shine.place(l, G, p.loop); back.value.setRGB(...l.back); fresh = 1;
   }
   /* The place by itself, or the vehicle, or all there is, for pictures that are taken from elsewhere (render/mirrors/). f gets { place(cam, lamps), vehicle(cam), all(cam, lamps) }. Without `lamps` those of the place are left out. Things move between two pictures, not while these are drawn: so they are put in their places once */
   function alone(f) {
@@ -89,12 +89,16 @@ export async function create(cv, shots, o = {}) {
   const heads = [1, -1].map(side => ({ side, at: new T.Vector3(), way: new T.Vector3(1, 0, 0), bright: 0 })); let lamps = [];
   function glare(lit) { lamps = lit && V.lamp ? heads.filter(h => h.side > 0 || Math.abs(V.lamp.z) > .03) : []; for (const h of lamps) { V.at(V.lamp, h.at); h.at.x += .06; h.at.z *= h.side; h.bright = air.dark ? 2.6 : .9; } }
 
-  /* the one of these places along the way that is nearest to `at` */
-  const nearest = (at, places) => at - places.map(x => far(at - x)).reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a);
+  /* x metres along the road of the place p, by the shorter way where it comes again */
+  const along = (p, x) => p.loop ? round(p.loop)(x) : x;
+  /* the one of these places along x that is nearest to `at` */
+  const nearest = (at, places) => at - places.map(x => along(here, at - x)).reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a);
+  /* how the vehicle goes, metres a second along x, y and z */
+  const course = new T.Vector3(), STILL = new T.Vector3();
   /* light on the vehicle and on the place, for a view from outside or inside. dt: 0 leaves alone what moves by itself, such as lamps that fold out */
   function dress(o, inside, dt) {
-    const m = V.meta, lit = (air.dark || air.wet || m.bike) && o.on ? 1 : 0, brakes = o.brk > .05 ? 1 : 0, at = o.x ?? o.s;
-    shine.moment({ at, speed: o.v, time, head: gone ? 0 : lit * (air.beam || 0), tail: gone ? 0 : (lit ? .5 : 0) + 1.6 * brakes, inside: inside && !m.bike, bridge: air.sun?.bridge && nearest(at, air.sun.bridge) });
+    const m = V.meta, lit = (air.dark || air.wet || m.bike) && o.on ? 1 : 0, brakes = o.brk > .05 ? 1 : 0, at = o.at || [o.s, 0, 0]; course.set(o.v, 0, 0);
+    shine.moment({ at, speed: o.v, time, head: gone ? 0 : lit * (air.beam || 0), tail: gone ? 0 : (lit ? .5 : 0) + 1.6 * brakes, inside: inside && !m.bike, bridge: air.sun?.bridge && nearest(at[0], air.sun.bridge) });
     V.lights(lit, brakes, o.on); if (dt) { V.move(dt, lit, o.v); lit0 = lit; }
     V.driver(inside); return lit;
   }
@@ -106,9 +110,9 @@ export async function create(cv, shots, o = {}) {
     now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     inv.copy(now).invert();
     if (first) was.copy(now);
-    shine.view({ now, was, moved: first ? 0 : far((o.x ?? o.s) - lastS), since: first ? 0 : time - lastTime });
+    shine.view({ now, was, moved: first ? STILL : shine.since(lastAt), since: first ? 0 : time - lastTime });
     lastTime = time;
-    lastS = o.x ?? o.s;
+    lastAt = shine.at;
     if (live) seen.before(S, cam, { start: !!first, hands: C.use.inside && o.rpm });
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
@@ -123,7 +127,7 @@ export async function create(cv, shots, o = {}) {
     if (air.wet && Q.drops.value && (!o.calm || o.still)) {
       const wet = on.other('rain');
       raining.draw(R, wet, A, {
-        cam, time: o.still ? 3 : hand, speed: o.v, rides: C.use.rig !== 'road', all: o.all,
+        cam, time: o.still ? 3 : hand, speed: o.v, way: course, rides: C.use.rig !== 'road', all: o.all,
         vehicle: { long: m.L / 2, high: V.top, wide: V.half, axles: m.ax, track: m.bike ? 0 : m.z?.[1] || V.half * .82, tyre: m.R[0] || .33 }
       });
       rain = wet.texture;
@@ -133,7 +137,7 @@ export async function create(cv, shots, o = {}) {
       now, back: inv, was,
       cam, lens: { soft: C.soft, blur: C.blur, clear: C.clear, fade: C.fade, edge: C.use.edge }, tall: F.h / h,
       dt, time, first: !!first,
-      speed: o.v, vehicle: { wheels: [0, 1].map(i => ({ x: m.ax[i], r: m.R[i] })), between: m.bike ? [0, .11] : [V.half * .62, V.half * 1.02] },
+      speed: o.v, way: course, vehicle: { wheels: [0, 1].map(i => ({ x: m.ax[i], r: m.R[i] })), between: m.bike ? [0, .11] : [V.half * .62, V.half * 1.02] },
       lamps: there ? lamps : [], pipes: fire.list, warm: C.hot,
       hot: air.hot, exposure: air.exposure, rain,
       inside, calm: o.calm, rough: live && Q.edges.value === 1
@@ -165,11 +169,11 @@ export async function create(cv, shots, o = {}) {
   function finish() { if (!tr) return; const q = tr; tr = null; gone = false; for (const t of q.sheets || []) { t.pic.dispose(); t.spot.dispose(); } if (q.aux) { q.aux.dispose(); shine.drop(); } if (q.pose && q.pose !== placeOf(shown.place)) eye.leap(GLIDE); fresh = 1; }
   /* The picture before is kept as it was while nothing moves. When the vehicle drives or the camera is turned it has to go on as well, and is drawn a second time, smaller */
   function between(o, F, h, dt, inside) {
-    const q = tr, car = q.kind === 'car', s0 = lastS, sheets = q.sheets ||= over.sheets(mine.A.width, mine.A.height), [b, a] = sheets, keep = q.step === 'hold', d = Math.min(dt, 1 / 24);
+    const q = tr, car = q.kind === 'car', at0 = lastAt, sheets = q.sheets ||= over.sheets(mine.A.width, mine.A.height), [b, a] = sheets, keep = q.step === 'hold', d = Math.min(dt, 1 / 24);
     if (q.step === 'near') { develop(mine, null, C, cam, F, h, o, dt, fresh); if (!eye.gliding) q.step = 'hold'; return; }
     develop(mine, keep ? b.pic : a.pic, C, cam, F, h, o, dt, fresh); over.note(R, mine.A, cam, keep ? b : a); const sees = [...cam.matrixWorld.elements, cam.fov];
     if (keep) q.sees = sees; else if (q.step !== 'fly' && (q.live ||= q.kind !== 'dip' && (o.v > .01 || sees.some((x, i) => Math.abs(x - q.sees[i]) > 2e-3)))) {
-      const was = q.was || shown, g = gone, s1 = lastS, first = !q.aux; q.aux ||= new Frames(Math.max(2, mine.A.width * .6 | 0), Math.max(2, mine.A.height * .6 | 0)); aside({ v: V, p: placeOf(was.place), set: was.air }, () => { lastS = s0; gone = car && q.step === 'in'; V.root.visible = !gone; dress(o, inside, 0); develop(q.aux, b.pic, C, cam, F, h, o, dt, first); over.note(R, q.aux.A, cam, b); gone = g; }); lastS = s1; V.root.visible = !gone;
+      const was = q.was || shown, g = gone, at1 = lastAt, first = !q.aux; q.aux ||= new Frames(Math.max(2, mine.A.width * .6 | 0), Math.max(2, mine.A.height * .6 | 0)); aside({ v: V, p: placeOf(was.place), set: was.air }, () => { lastAt = at0; gone = car && q.step === 'in'; V.root.visible = !gone; dress(o, inside, 0); develop(q.aux, b.pic, C, cam, F, h, o, dt, first); over.note(R, q.aux.A, cam, b); gone = g; }); lastAt = at1; V.root.visible = !gone;
     }
     const { min, max } = q.box || V.box, x = max.x + .2 + (min.x - max.x - .4) * q.x, lit = car ? q.step === 'fly' ? DIM : q.step === 'in' ? DIM * (1 - q.x) : keep ? 0 : DIM * q.x : 0;
     over.blend(R, b, keep ? b : a, car ? { kind: 'car', k: q.step === 'fly' ? -1e5 : keep ? 1e5 : x, from: q.step === 'in' ? -1 : 1, dim: lit, half: q.half } : { kind: q.kind, k: keep ? 0 : q.kind === 'place' ? .7 * (Math.exp(8 * q.x ** 1.5) - 1) : q.x }, cam, null);
@@ -198,8 +202,8 @@ export async function create(cv, shots, o = {}) {
       if (tr) o = underWay(o);
       else if (frame.fixed || v.known.has(k)) { const to = { place: o.place, air: o.air, seat: o.seat, set: o.set }; if (begin(o, p)) o = underWay(o); else { if (next) change(); shown = to; } }
       else { if (!job || job.v !== v || job.k !== k) prepare({ v, p, set: o.air, seat: o.seat, k }); job.main = true; if (!shown || !V) { go(); return true; } o = { ...o, ...shown }; } }
-    /* s runs round the ring; x is the same place in the world, which is several rings long */
-    laps += Math.round(((frame.s ?? o.s) - o.s) / RING); o = { ...o, x: far(o.s + laps * RING) }; mild = !!o.calm; steady(o.calm); last = o.air; if (eye.pick(o.seat)) fresh = 1; enter(placeOf(o.place), o.air); const m = V.meta, inside = !!C.use.inside && !!m.eye; dt = clamp(dt, .001, .1); if (o.on || o.v > .001 || C.hot > .05) time += dt; if (!tr) hand += dt;      // with the engine off and nothing moving the scene stands still; only the hand that holds the camera goes on
+    /* s runs round the ring; the road through the world goes along x, and is several rings long */
+    laps += Math.round(((frame.s ?? o.s) - o.s) / RING); o = { ...o, at: [along(placeOf(o.place), o.s + laps * RING), 0, 0] }; mild = !!o.calm; steady(o.calm); last = o.air; if (eye.pick(o.seat)) fresh = 1; enter(placeOf(o.place), o.air); const m = V.meta, inside = !!C.use.inside && !!m.eye; dt = clamp(dt, .001, .1); if (o.on || o.v > .001 || C.hot > .05) time += dt; if (!tr) hand += dt;      // with the engine off and nothing moving the scene stands still; only the hand that holds the camera goes on
     if (Math.abs(o.s - (frame.s === undefined ? o.s : frame.s)) > 20) fresh = 1; frame.s = o.s;
     /* on its springs: chassis.js */
     const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); springs.go(V, o, dt, C.ax, fresh); C.pit = V.body.rotation.z; V.turn(o.s); if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside });
@@ -232,8 +236,8 @@ export async function create(cv, shots, o = {}) {
   const inTurn = f => { full++; const p = row.then(f).then(idle).finally(() => { if (!--full) { fresh = 1; grade.pause(); } }); row = p.catch(() => { }); return p; };
   /* does f with another vehicle or in another place, without the picture in use noticing */
   function aside(q, f) {
-    const was = here, had = last, v = V, cut = fresh, s0 = lastS; if (q.v !== V) bring(q.v); enter(q.p, q.set); shine.aside(true);
-    try { return f(); } finally { R.setRenderTarget(null); if (v !== V) bring(v); if (was && shown) enter(was, had); shine.aside(false); shine.forget(); fresh = cut; lastS = s0; grade.pause(); }      // the time this took says nothing about how fast the device is
+    const was = here, had = last, v = V, cut = fresh, at0 = lastAt; if (q.v !== V) bring(q.v); enter(q.p, q.set); shine.aside(true);
+    try { return f(); } finally { R.setRenderTarget(null); if (v !== V) bring(v); if (was && shown) enter(was, had); shine.aside(false); shine.forget(); fresh = cut; lastAt = at0; grade.pause(); }      // the time this took says nothing about how fast the device is
   }
   /* everything there is, also what is out of sight at the moment, and flames */
   const bench = { t: new Frames(16, 16), out: new T.RenderTarget(8, 8, { depthBuffer: false }) };
@@ -267,11 +271,11 @@ export async function create(cv, shots, o = {}) {
   const report = () => { const m = lacks(); return tr ? { step: 'make', part: 1, ...m, quiet: true } : m; }, lacks = () => state === 'loading' ? { step: 'read', ...read } : job && job.main ? { step: 'make', part: job.part, done: job.done, all: job.all, what: job.what, place: job.p.name } : drawn && !next ? null : { step: 'wait' };
   /* tune: how good and how fluent the picture is to be: render/quality.js, set(). cap: for tests, a small share of the pixels and nothing that takes long; fix: the same with everything, and nothing changes by itself */
   const tune = o => { grade.set(o); fresh = 1; };
-  let laps = 0, dialT = 1, lastS = 0, lastTime = 0, last;
+  let laps = 0, dialT = 1, lastAt = new T.Vector3(), lastTime = 0, last;
   /* busy: something is changing or being made ready. alive: something in the picture moves though the vehicle stands: rain, the hand that holds the camera beside the road, or the rider and the springs that have not come to rest yet */
   const busy3 = () => !!(tr || entry || job || next || full || !drawn || eye.gliding || state === 'loading'), alive = () => !mild && (!!air?.wet || C.use?.rig === 'road' || springs.moves || !!V?.rider?.moves);
   /* one picture, and what it costs. A shader that only shows to be missing while the picture is drawn holds it up */
   let told = 0; const shoot = (...a) => { const n = drawn; let ok = false; cost.picture(() => { ok = frame(...a); return drawn > n; }); if (early.late.length > told) { say('warn', '畫到一半才發現少了著色器', { 缺的: early.late.slice(told, told + 8).join('、'), 共: early.late.length - told, 場景: here?.id, 視角: a[0].seat }); told = early.late.length; } return ok; };
   const stats = () => { const { level, pixels, down, own } = grade.given; return { ...cost.figures, shaders: early.made, size: mine ? `${mine.A.width}×${mine.A.height}` : '', level, share: pixels, down, own, shapes: shapes.now, eye: cam.matrixWorld.elements.slice(12, 15) }; };
-  return { load, spare, frame: shoot, stats, clock: cost.clock, snap, stock, report, busy: busy3, alive, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap: x => grade.cap(x), tune, gpu, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, at: shine.at, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, shine: shine.debug, flames: fire.list, quality: grade.given, info: R.info.render, late: early.late, made: early.made }), pause() { grade.pause(); fresh = 1; if (next && tr) change(); finish(); }, /* whether that vehicle stands there, all of it, and nothing is on its way any more */ stands: id => !!V && V.id === id && !next && !tr && !!shown && drawn > 0, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x) { grade.fix(x); frame.fixed = true; } };
+  return { load, spare, frame: shoot, stats, clock: cost.clock, snap, stock, report, busy: busy3, alive, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastAt.x }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap: x => grade.cap(x), tune, gpu, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, at: shine.at, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, shine: shine.debug, flames: fire.list, quality: grade.given, info: R.info.render, late: early.late, made: early.made }), pause() { grade.pause(); fresh = 1; if (next && tr) change(); finish(); }, /* whether that vehicle stands there, all of it, and nothing is on its way any more */ stands: id => !!V && V.id === id && !next && !tr && !!shown && drawn > 0, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x) { grade.fix(x); frame.fixed = true; } };
 }

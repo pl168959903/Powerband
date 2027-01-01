@@ -1,4 +1,5 @@
-/* Where things stand: once (solid), or again and again along the road (many). The road runs, the vehicle stays: everything is moved by the metres it has come. */
+/* Where things stand: one thing (solid), or a whole list of them (many). Their places are those of the world; drawn they are around the origin (inputs/origin.js).
+   A thing that is solid goes along with the origin in x, as it is the same all along: a road, a wall, a rail. What is not, but stands in one place, says so (userData.stands); what is the same everywhere, goes along in z as well: a plain (userData.endless), and the sky in y, too (userData.sky) */
 import * as T from '../../../../three.js';
 import {
   abs,
@@ -11,7 +12,6 @@ import {
   max,
   min,
   mix,
-  mod,
   normalGeometry,
   normalize,
   positionGeometry,
@@ -24,16 +24,16 @@ import {
   vec3
 } from '../../../../three.js';
 import { Clock } from '../inputs/clock.js';
-import { LOOP, Way } from '../inputs/way.js';
+import { Origin, shorter } from '../inputs/origin.js';
 import { own } from '../tools/nodes.js';
 
-/* things that stand again and again along the road: iP place and turn, iS size and kind. They go round with the road, or face the camera (boards: trees). turnsAt: after how many metres a set comes again (LOOP, or less for small things that are only seen nearby); from: nearer than that they are left out, because something finer stands there.  shut: 1 for doors that hang down: they are open where the vehicle is, where the camera is, and everywhere between the two */
-const turnsAt = own(LOOP, ({ object }) => object.userData.loop || LOOP),
+/* many: iP place and turn, iS size and kind. They stand as they are turned, or face the camera (boards: trees). again: after how many metres along x the list comes again: as the world does, or sooner for small things that are only seen nearby; from: nearer than that they are left out, because something finer stands there.  shut: 1 for doors that hang down: they are open where the vehicle is, where the camera is, and everywhere between the two */
+const again = own(0, ({ object }) => object.userData.loop || Origin.loop.value),
   from = own(0, ({ object }) => object.userData.from || 0),
   shut = own(0, ({ object }) => object.userData.shut || 0);
 const iP = attribute('iP', 'vec4'),
   iS = attribute('iS', 'vec4'),
-  stands = x => vec3(mod(x.sub(Way.at).add(turnsAt.mul(0.5)), turnsAt).sub(turnsAt.mul(0.5)), iP.yz),
+  stands = x => vec3(shorter(x.sub(Origin.at.x), again), iP.yz.sub(Origin.at.yz)),
   base = stands(iP.x),
   twist = q => {
     const c = cos(iP.w),
@@ -59,7 +59,12 @@ const facing = normalize(cameraPosition.xz.sub(base.xz)),
       )
     ),
   size = sized(positionGeometry);
-const SOLID = [null, varying(normalGeometry)],
+const back = new T.Vector3(),
+  moved = own(new T.Vector3(), ({ object: { userData: o } }) => {
+    const { x, y, z } = Origin.at.value;
+    return back.set(o.stands ? -x : 0, o.sky ? 0 : -y, o.sky || o.endless ? 0 : -z);
+  }),
+  SOLID = [positionGeometry.add(moved), varying(normalGeometry)],
   above = q => vec3(q.x, select(cameraPosition.y.lessThan(0), max(q.y, 0), q.y), q.z),
   turnedN = varying(twist(normalGeometry)),
   BLOCK = [above(twist(size).add(base)), turnedN],
@@ -98,7 +103,7 @@ export const slender = (r, at) => {
   return { wide, share: pow(float(r).div(max(wide, 1e-4)), 0.75).min(1) };
 };
 
-/* list = [x, y, z, turn, sx, sy, sz, kind].  o: { loop, from }, see turnsAt */
+/* list = [x, y, z, turn, sx, sy, sz, kind].  o: { loop, from }, see again */
 export function many(g, m, list, o_) {
   const o = new T.InstancedBufferGeometry();
   o.index = g.index;

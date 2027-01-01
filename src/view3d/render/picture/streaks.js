@@ -11,21 +11,21 @@ const OPEN = 0.5,
 
 export function streaks(view) {
   const { now, place, pixel } = view,
-    /* before: where the camera stood when the shutter opened. road: metres the road has moved since. longest: pixels. turn: how far the wheels have turned since.
+    /* before: where the camera stood when the shutter opened. road: how far the vehicle has come since, metres along x, y and z. longest: pixels. turn: how far the wheels have turned since.
        wheels: where the front one is and how large, then the rear one. between: how far to the side they begin and end */
     before = uniform(new T.Matrix4()),
-    road = uniform(0),
+    road = uniform(new T.Vector3()),
     longest = uniform(80),
     turn = uniform(0),
     wheels = uniform(new T.Vector4()),
     between = uniform(new T.Vector2());
   return {
-    set({ now, was, first, dt, speed, vehicle: v, width, height }) {
+    set({ now, was, first, dt, speed, way, vehicle: v, width, height }) {
       const on = Q.streaks.value,
         open = on ? (OPEN * Math.min(SHUTTER, dt)) / dt : 0,
         m = before.value.elements;
       for (let i = 0; i < 16; i++) m[i] = mix(now.elements[i], was.elements[i], open);
-      road.value = first ? 0 : speed * dt * open;
+      road.value.copy(way).multiplyScalar(first ? 0 : dt * open);
       turn.value = on ? speed * (v.wheels[0].r || 0.33) ** -1 * OPEN * SHUTTER : 0;
       wheels.value.set(v.wheels[0].x, v.wheels[0].r, v.wheels[1].x, v.wheels[1].r);
       between.value.set(...v.between);
@@ -47,7 +47,7 @@ export function streaks(view) {
           If(on(wheels.x, wheels.y), it(wheels.x, wheels.y)).ElseIf(on(wheels.z, wheels.w), it(wheels.z, wheels.w));
         });
       });
-      const way = q.sub(place(before, at.add(vec3(road.mul(behind), 0, 0)))).toVar(),
+      const way = q.sub(place(before, at.add(road.mul(behind)))).toVar(),
         long = length(way.div(pixel)).toVar();
       way.mulAssign(select(long.greaterThan(1), min(1, longest.div(long)), float(0)));
       /* A wheel turns, and goes along with the vehicle. go: that way in metres, as far as it lies in the plane of the wheel; seen edge on, all of it is left to the picture */

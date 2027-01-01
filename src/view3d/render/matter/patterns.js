@@ -1,18 +1,18 @@
 /* What a road is made of: asphalt with its wear, its cracks and the paint on it, and the water that stands on it. This gives colour and gloss, and knows nothing of light. */
 import { If, abs, cameraPosition, exp, float, floor, fract, length, max, mix, mod, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { LOOP, Way } from '../inputs/way.js';
+import { Origin, PERIOD } from '../inputs/origin.js';
 import { band, chance, sq } from '../tools/nodes.js';
 import { noise } from '../tools/noise.js';
 import { stones } from './stones.js';
 
-/* the noise for something that goes along the road, w: metres along and across. The road closes on itself after LOOP metres, so the noise has to fit into that */
-export const spots = (w, x, y = x, off = 0) => noise(w.mul(vec2(Math.round(x * LOOP) / LOOP, y)).add(off));
+/* the noise for something that goes along the road, w: metres along and across. All of it comes again after PERIOD metres (inputs/origin.js), so the noise has to fit into that */
+export const spots = (w, x, y = x, off = 0) => noise(w.mul(vec2(Math.round(x * PERIOD) / PERIOD, y)).add(off));
 
 /* Cracks in asphalt, every 25 m one across, and some along the lane. Most are filled with tar, the others stand open.  x, y: metres from the one across and from the one along; r: which kind that across is, on: whether there is one along. Only where one is close enough to see them */
 export function cracks(w, row = float(0)) {
   const c = vec4(9, 9, 0, 0).toVar();
-  If(length(vec3(w.x.sub(Way.at), 0, w.y).sub(cameraPosition)).lessThan(110), () => {
-    const i = mod(floor(w.x.div(25)), LOOP / 25),
+  If(length(vec3(w.x, 0, w.y).sub(Origin.at).sub(cameraPosition)).lessThan(110), () => {
+    const i = mod(floor(w.x.div(25)), PERIOD / 25),
       r = chance(vec2(i, 5.1)).toVar(),
       x = mod(w.x, 25)
         .sub(r.mul(14).add(5))
@@ -64,7 +64,7 @@ export function asphalt(w, lane, row = float(0), a = stones(w).toConst(), c0 = c
   al.mulAssign(mix(1, 0.72, smoothstep(0.62, 0.68, c.g).mul(0.8)));
   /* a piece laid anew in every third stretch of 40 m: darker, finer, with tar around it */
   {
-    const i = vec2(mod(floor(w.x.div(40)), LOOP / 40), row).toVar(),
+    const i = vec2(mod(floor(w.x.div(40)), PERIOD / 40), row).toVar(),
       r = chance(i).toVar(),
       e = chance(i.add(1.3)).toVar(),
       q = abs(vec2(mod(w.x, 40).sub(e.mul(20).add(10)), lane.sub(e.sub(0.5).mul(0.5))))
@@ -93,7 +93,7 @@ export function asphalt(w, lane, row = float(0), a = stones(w).toConst(), c0 = c
   }
   /* somebody braked: two black tracks that grow darker and end at once */
   {
-    const i = vec2(mod(floor(w.x.div(75)), LOOP / 75), row.add(9.2)),
+    const i = vec2(mod(floor(w.x.div(75)), PERIOD / 75), row.add(9.2)),
       r = chance(i).toVar(),
       t = mod(w.x, 75).sub(r.mul(30).add(5)).div(r.mul(18).add(9)).toVar(),
       k = smoothstep(0.13, 0.06, abs(side.sub(0.74)))

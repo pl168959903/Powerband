@@ -87,10 +87,10 @@ export function drops(table) {
     Z = texture(new T.DepthTexture(1, 1)),
     range = shared(new T.Vector2(0.06, 3000)),
     far = range.x.mul(range.y).div(range.y.sub(range.y.sub(range.x).mul(Z.sample(screenUV).r))); // how far away what stands there is
-  /* FLY: what put() gets.  seed: four random figures between 0 and 1.  clock: seconds.  past: metres a second at which the road goes by, seen from the camera: 0 where the camera stands beside it.  ahead: a point some metres in front of the camera.  open: seconds that the shutter is open.
+  /* FLY: what put() gets.  seed: four random figures between 0 and 1.  clock: seconds.  past: how fast the camera goes through the world, metres a second along x, y and z.  ahead: a point some metres in front of the camera.  open: seconds that the shutter is open.
      axles: where the front and the rear one are, half the track, and the radius of a tyre.  outside(p): 1 but inside the vehicle and under it.  rained(p): 1 but where something hangs over the road */
   const clock = shared(0),
-    past = shared(0),
+    past = shared(new T.Vector3()),
     ahead = shared(new T.Vector3()),
     axles = shared(new T.Vector4()),
     size = shared(new T.Vector3());
@@ -140,13 +140,13 @@ export function drops(table) {
   });
   return {
     /* Onto the picture `to`, as large as the scene A (with what it knows of distances).
-       shot: cam; time in seconds; speed of the vehicle, metres a second; rides: the camera goes along with it.  vehicle: { long, high, wide } from its middle, axles: [front, rear], track: half of it, tyre: radius.  all: also what there is none of now, to make everything ready */
-    draw(R, to, A, { cam, time, speed, rides, vehicle: v, all }) {
+       shot: cam; time in seconds; speed of the vehicle, metres a second; way: the same along x, y and z; rides: the camera goes along with it.  vehicle: { long, high, wide } from its middle, axles: [front, rear], track: half of it, tyre: radius.  all: also what there is none of now, to make everything ready */
+    draw(R, to, A, { cam, time, speed, way, rides, vehicle: v, all }) {
       const f = cam.matrixWorld.elements,
         { x, y, z } = cam.position,
         level = Math.hypot(f[8], f[10]) || 1;
       clock.value = time % AGAIN;
-      past.value = rides ? speed : 0;
+      past.value.copy(way).multiplyScalar(rides ? 1 : 0);
       ahead.value.set(x - (f[8] / level) * 7, y, z - (f[10] / level) * 5);
       Z.value = A.depthTexture;
       range.value.set(cam.near, cam.far);

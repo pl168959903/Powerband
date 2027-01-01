@@ -22,5 +22,5 @@ export function dome({ hills, shore }) {
     /* the lights of a town at the foot of the hills */
     If(Mood.town.greaterThan(0).and(d.y.greaterThan(-.002)).and(d.y.lessThan(.03)), () => { const q = vec2(az.mul(230), d.y.mul(420)).toVar(), i = floor(q).toVar(), r = chance(i).toVar(), s = chance(i.add(.37)); c.addAssign(mix(c3(1, .62, .28), c3(.8, .9, 1), step(.7, s)).mul(step(.90, r)).mul(smoothstep(.34, .08, length(fract(q).sub(.5)))).mul(smoothstep(h2.add(.004), h2.mul(.3), d.y)).mul(Mood.town).mul(s.mul(.5).add(.2))); });
     return { glow: c };
-  }, { kind: 'light', side: T.BackSide, nohaze: 1, far: 1, set: { depthWrite: false } })); sky.renderOrder = -5; return sky;
+  }, { kind: 'light', side: T.BackSide, nohaze: 1, far: 1, set: { depthWrite: false } })); sky.renderOrder = -5; sky.userData.sky = true; return sky;
 }
