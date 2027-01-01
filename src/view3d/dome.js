@@ -12,7 +12,6 @@ import { solid } from './render/matter/placing.js';
 import { chance } from './render/tools/nodes.js';
 import { noise } from './render/tools/noise.js';
 
-const c3 = (...a) => vec3(...a);
 /* hills: true, or else the city goes all the way round.  shore: f({ c, d, az, hz, clear }) puts something else there: c: the colour so far, to be changed, d: the direction, az: its angle along the horizon, hz: the colour of the air down there, clear: how far one can see, 0 .. 1 */
 export function dome({ hills, shore }) {
   const sky = solid(
@@ -51,11 +50,11 @@ export function dome({ hills, shore }) {
             .add(0.004)
             .add(noise(vec2(az.mul(3.3), 0.2)).g.mul(0.004)),
           e = max(fwidth(d.y), 2e-4).toVar();
-        c.assign(mix(c, hz.mul(c3(0.5, 0.56, 0.68)), smoothstep(h1.add(e), h1.sub(e), d.y).mul(clear)));
+        c.assign(mix(c, hz.mul(vec3(0.5, 0.56, 0.68)), smoothstep(h1.add(e), h1.sub(e), d.y).mul(clear)));
         If(d.y.lessThan(0.08), () => {
           skyline(c, d, az, hz, clear.mul(0.85));
         });
-        c.assign(mix(c, hz.mul(c3(0.27, 0.31, 0.33)), smoothstep(h2.add(e), h2.sub(e), d.y).mul(clear)));
+        c.assign(mix(c, hz.mul(vec3(0.27, 0.31, 0.33)), smoothstep(h2.add(e), h2.sub(e), d.y).mul(clear)));
         /* the lights of a town at the foot of the hills */
         If(Mood.town.greaterThan(0).and(d.y.greaterThan(-0.002)).and(d.y.lessThan(0.03)), () => {
           const q = vec2(az.mul(230), d.y.mul(420)).toVar(),
@@ -63,7 +62,7 @@ export function dome({ hills, shore }) {
             r = chance(i).toVar(),
             s = chance(i.add(0.37));
           c.addAssign(
-            mix(c3(1, 0.62, 0.28), c3(0.8, 0.9, 1), step(0.7, s))
+            mix(vec3(1, 0.62, 0.28), vec3(0.8, 0.9, 1), step(0.7, s))
               .mul(step(0.9, r))
               .mul(smoothstep(0.34, 0.08, length(fract(q).sub(0.5))))
               .mul(smoothstep(h2.add(0.004), h2.mul(0.3), d.y))

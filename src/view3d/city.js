@@ -35,7 +35,6 @@ import { many } from './render/matter/placing.js';
 import { band, chance, sq } from './render/tools/nodes.js';
 import { noise } from './render/tools/noise.js';
 
-const c3 = (...a) => vec3(...a);
 /* k0: a whole number that comes with a grain of error from between the corners; chance() would make a speck of it */
 /* how many of the windows are lit: from the lamps along the road and the lights of the town */
 const evening = () => max(Mood.town, smoothstep(0, 90, Mood.street).mul(0.55));
@@ -43,7 +42,7 @@ const evening = () => max(Mood.town, smoothstep(0, 90, Mood.street).mul(0.55));
 export const inside = (i, much) => {
   const r = chance(i).toVar(),
     s = chance(i.add(0.37)).toVar();
-  return mix(c3(1, 0.66, 0.34), c3(0.74, 0.88, 1), step(0.72, s))
+  return mix(vec3(1, 0.66, 0.34), vec3(0.74, 0.88, 1), step(0.72, s))
     .mul(step(r, much))
     .mul(s.mul(0.9).add(0.35));
 };
@@ -76,7 +75,7 @@ export function towers(list, { street = 0, ...o } = {}) {
             .toVar();
         pane.assign(mix(pane, m.x.mul(-2).add(1).mul(m.y.mul(-2).add(1)), smoothstep(0.35, 0.9, blur)));
         const a = noise(vec2(across.mul(0.013), high.mul(0.021))),
-          wall = mix(mix(c3(0.34, 0.33, 0.31), c3(0.2, 0.21, 0.23), step(0.4, r)), c3(0.42, 0.36, 0.3), step(0.8, r))
+          wall = mix(mix(vec3(0.34, 0.33, 0.31), vec3(0.2, 0.21, 0.23), step(0.4, r)), vec3(0.42, 0.36, 0.3), step(0.8, r))
             .mul(a.g.mul(0.35).add(0.75))
             .toVar();
         wall.mulAssign(
@@ -85,7 +84,7 @@ export function towers(list, { street = 0, ...o } = {}) {
             .mul(smoothstep(0.5, 0.1, blur))
             .oneMinus()
         );
-        wall.assign(mix(wall, c3(0.12, 0.12, 0.12), top));
+        wall.assign(mix(wall, vec3(0.12, 0.12, 0.12), top));
         const low = smoothstep(0, 14, high).mul(0.45).add(0.55),
           glass = pane.mul(top.oneMinus()).toVar(),
           R = normalize(vec3(V.x.negate(), abs(V.y).add(0.08), V.z.negate()).add(N.mul(1.2))),
@@ -97,14 +96,14 @@ export function towers(list, { street = 0, ...o } = {}) {
             .mul(smoothstep(0, 0.6, some)),
           on = inside(i, much);
         c.addAssign(
-          mix(on, c3(0.86, 0.76, 0.62).mul(much.mul(0.75)), smoothstep(0.35, 0.9, blur))
+          mix(on, vec3(0.86, 0.76, 0.62).mul(much.mul(0.75)), smoothstep(0.35, 0.9, blur))
             .mul(glass)
             .mul(some)
             .mul(0.85)
         );
         /* shops at the foot, and the lamps on the roof: slowly on and off */
         c.addAssign(
-          mix(c3(0.9, 0.55, 0.3), c3(0.4, 0.6, 0.9), step(0.5, fract(r.mul(9))))
+          mix(vec3(0.9, 0.55, 0.3), vec3(0.4, 0.6, 0.9), step(0.5, fract(r.mul(9))))
             .mul(smoothstep(5, 3.5, high))
             .mul(some)
             .mul(0.32)
@@ -129,10 +128,10 @@ export const beacons = (list, o) =>
     boxG(1, 1, 1),
     mat(
       ({ k }) => ({
-        glow: c3(2.6, 0.1, 0.05)
+        glow: vec3(2.6, 0.1, 0.05)
           .mul(smoothstep(0.2, 0.9, abs(fract(Clock.now.mul(0.33).add(k.mul(0.17))).sub(0.5)).mul(2)))
           .mul(evening().mul(2.2))
-          .add(c3(0.05, 0.01, 0.01))
+          .add(vec3(0.05, 0.01, 0.01))
       }),
       { inst: 1, kind: 'light' }
     ),
@@ -147,7 +146,7 @@ export const beacons = (list, o) =>
 /* What the city throws up at night on everything that stands in it: strongest down in the streets. al: colour, street: how high they lie */
 export const aglow = (al, W, street) =>
   al
-    .mul(c3(0.15, 0.108, 0.078))
+    .mul(vec3(0.15, 0.108, 0.078))
     .mul(evening())
     .mul(exp(max(0, W.y.sub(street)).mul(-0.045)).add(0.1));
 
@@ -256,7 +255,7 @@ export function fronts(list, { street = 0, more = none, ...o } = {}) {
             .oneMinus()
         );
         wall.mulAssign(smoothstep(size.y.sub(2.2), size.y, h).mul(run.b).mul(0.45).oneMinus());
-        wall.assign(mix(wall, c3(0.15, 0.15, 0.145).mul(g.b.mul(0.6).add(0.6)), top));
+        wall.assign(mix(wall, vec3(0.15, 0.15, 0.145).mul(g.b.mul(0.6).add(0.6)), top));
         const low = smoothstep(street, street + 26, W.y)
             .mul(0.5)
             .add(0.5)
@@ -331,7 +330,7 @@ export function fronts(list, { street = 0, more = none, ...o } = {}) {
         room.assign(mix(room, 0.4, smoothstep(0.25, 0.7, blur)));
         const much = mix(0.46, 0.55, office).add(r.sub(0.5).mul(0.2)),
           on = mix(step(luck, much), much, smoothstep(0.6, 1.3, blur)),
-          tint = mix(mix(c3(1, 0.66, 0.34), c3(1, 0.86, 0.66), step(0.6, other)), mix(c3(0.78, 0.9, 1), c3(1, 0.9, 0.74), step(0.55, other)), office),
+          tint = mix(mix(vec3(1, 0.66, 0.34), vec3(1, 0.86, 0.66), step(0.6, other)), mix(vec3(0.78, 0.9, 1), vec3(1, 0.9, 0.74), step(0.55, other)), office),
           lights = tint.mul(room).mul(on).mul(evening()).mul(1.25);
         const fr = pow(max(0, dot(N, V)).oneMinus(), 4),
           sky = skyAt(normalize(vec3(V.x.negate(), abs(V.y).add(0.08), V.z.negate()).add(N.mul(1.2))))
@@ -385,7 +384,7 @@ export const balconies = (list, { from, to, more = none }) =>
             floor(r.mul(5.99)),
             STONE.map(q => vec3(...q))
           ),
-          al = mix(mix(stone.mul(0.8).add(0.05), c3(0.34, 0.33, 0.3), step(0.35, what)), c3(0.3, 0.37, 0.36), step(0.7, what))
+          al = mix(mix(stone.mul(0.8).add(0.05), vec3(0.34, 0.33, 0.3), step(0.35, what)), vec3(0.3, 0.37, 0.36), step(0.7, what))
             .mul(g.g.mul(0.35).add(0.76))
             .toVar();
         const bar = step(0.35, what).mul(step(what, 0.7)).mul(front),
@@ -448,7 +447,7 @@ export const neons = list =>
               HUES.map(q => vec3(...q))
             ),
           base = mix(hue(one), hue(r), step(0.62, s)).toVar(),
-          ink = mix(c3(0.95, 0.93, 0.86), hue(fract(r.add(0.41))), step(0.75, r)).toVar(),
+          ink = mix(vec3(0.95, 0.93, 0.86), hue(fract(r.add(0.41))), step(0.75, r)).toVar(),
           l = length(f).toVar(),
           e = max(fwidth(q), 0.004).mul(1.5).toVar(),
           on = d => smoothstep(e, e.negate(), d),
@@ -463,11 +462,11 @@ export const neons = list =>
           on(abs(abs(f.x).sub(0.15)).sub(0.07)).mul(on(abs(f.y).sub(0.28)))
         ]);
         const rim = step(0.465, box),
-          al = mix(mix(base, ink, shape), c3(0.05, 0.05, 0.055), rim).toVar(),
+          al = mix(mix(base, ink, shape), vec3(0.05, 0.05, 0.055), rim).toVar(),
           side = step(short.mul(0.7), a)
             .mul(step(abs(N.y), 0.5))
             .toVar();
-        al.assign(mix(c3(0.1, 0.1, 0.105), al, side));
+        al.assign(mix(vec3(0.1, 0.1, 0.105), al, side));
         return {
           color: al.mul(0.42),
           gloss: 0.25,
@@ -554,7 +553,7 @@ export function mast([x, y, z], high) {
   const steel = mat(
     ({ N, uv, front }) => {
       const v = uv.y,
-        al = mix(c3(0.52, 0.54, 0.55), c3(0.58, 0.1, 0.05), step(0.8, v).mul(step(0.5, fract(v.mul(15))))),
+        al = mix(vec3(0.52, 0.54, 0.55), vec3(0.58, 0.1, 0.05), step(0.8, v).mul(step(0.5, fract(v.mul(15))))),
         n = select(front, N, N.negate()),
         up = exp(fract(v.mul(3.2)).mul(-1.6));
       return {
@@ -563,7 +562,7 @@ export function mast([x, y, z], high) {
         gloss: 0.3,
         open: 0.9,
         glow: al
-          .mul(c3(1, 0.84, 0.62))
+          .mul(vec3(1, 0.84, 0.62))
           .mul(up.mul(1.1).add(0.22))
           .mul(select(front, float(1), float(0.55)))
           .mul(evening())
@@ -578,14 +577,14 @@ export function mast([x, y, z], high) {
         .mul(step(abs(N.y), 0.5))
         .mul(k);
       return {
-        color: c3(0.5, 0.5, 0.48).mul(pane.oneMinus()),
+        color: vec3(0.5, 0.5, 0.48).mul(pane.oneMinus()),
         gloss: 0.3,
         open: 0.9,
         glow: mix(
-          c3(0.1, 0.13, 0.2).mul(evening()),
+          vec3(0.1, 0.13, 0.2).mul(evening()),
           skyAt(N)
             .mul(0.3)
-            .add(c3(0.45, 0.72, 1).mul(evening()).mul(1.5)),
+            .add(vec3(0.45, 0.72, 1).mul(evening()).mul(1.5)),
           pane
         )
       };
@@ -638,7 +637,7 @@ export function skyline(c, d, az, hz, clear, round) {
       mix(
         c,
         hz
-          .mul(c3(0.8, 0.9, 1.04))
+          .mul(vec3(0.8, 0.9, 1.04))
           .mul(tint)
           .add(on.mul(evening()).mul(0.55)),
         body.mul(clear)
