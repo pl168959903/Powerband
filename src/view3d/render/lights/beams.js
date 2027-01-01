@@ -24,25 +24,25 @@ export const beamsAt = Fn(
     const o = vec3(0).toVar();
     each((m, i) => {
       If(m.head.greaterThan(0).and(i.notEqual(but)), () => {
-      const p = m.to(P).toVar(),
-        n = m.turned(N).toVar(),
-        e = float(0).toVar();
-      for (const side of [-1, 1]) {
-        const { D, k } = fan(m, p, side),
-          v = D.y;
-        e.addAssign(
-          k
-            .mul(smoothstep(0.02, -0.02, v))
-            .mul(smoothstep(-0.35, -0.03, v).mul(0.65).add(0.35))
-            .mul(smoothstep(-0.85, -0.3, v)) // nothing right below the lamp: the light meets the road a little way ahead
-            .mul(max(0, dot(D, n).negate()).add(0.12))
+        const p = m.to(P).toVar(),
+          n = m.turned(N).toVar(),
+          e = float(0).toVar();
+        for (const side of [-1, 1]) {
+          const { D, k } = fan(m, p, side),
+            v = D.y;
+          e.addAssign(
+            k
+              .mul(smoothstep(0.02, -0.02, v))
+              .mul(smoothstep(-0.35, -0.03, v).mul(0.65).add(0.35))
+              .mul(smoothstep(-0.85, -0.3, v)) // nothing right below the lamp: the light meets the road a little way ahead
+              .mul(max(0, dot(D, n).negate()).add(0.12))
+          );
+        }
+        o.addAssign(
+          COLOUR.mul(e)
+            .mul(m.head)
+            .mul(smoothstep(75, 20, p.x))
         );
-      }
-      o.addAssign(
-        COLOUR.mul(e)
-          .mul(m.head)
-          .mul(smoothstep(75, 20, p.x))
-      );
       });
     });
     return o;

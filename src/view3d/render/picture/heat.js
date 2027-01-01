@@ -1,24 +1,6 @@
 /* Hot air bends the view: above a road in the sun, and behind the pipes. It only moves where the picture is looked at. */
 import * as T from '../../../../three.js';
-import {
-  If,
-  abs,
-  clamp,
-  dot,
-  exp,
-  float,
-  length,
-  max,
-  min,
-  mix,
-  normalize,
-  smoothstep,
-  sqrt,
-  step,
-  uniform,
-  uniformArray,
-  vec2
-} from '../../../../three.js';
+import { If, abs, clamp, dot, exp, float, length, max, min, mix, normalize, smoothstep, sqrt, step, uniform, uniformArray, vec2 } from '../../../../three.js';
 import { beyond } from '../air/hot.js';
 import { Q } from '../quality.js';
 import { smooth } from '../tools/math.js';
@@ -67,7 +49,12 @@ export function heat(view) {
         fine = tall / 2 / Math.tan((cam.fov * Math.PI) / 360), // how much of the picture one metre takes, one metre away
         on = Q.heat.value;
       time.value = shot.time % 10;
-      road.value.set(!on || !shot.hot || calm ? 0 : Math.min(0.02, 1.5e-3 * fine) * smooth(...ROLLS, speed), 26 / fine, cam.position.y, cam.position.distanceTo(shot.about));
+      road.value.set(
+        !on || !shot.hot || calm ? 0 : Math.min(0.02, 1.5e-3 * fine) * smooth(...ROLLS, speed),
+        26 / fine,
+        cam.position.y,
+        cam.position.distanceTo(shot.about)
+      );
       if (on) blow(shot, fine);
       else plume.value = 0;
     },

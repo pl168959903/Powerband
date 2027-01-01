@@ -22,7 +22,8 @@ export function glasses(parts, eye) {
       const first = points.length,
         { position, ao } = g.attributes,
         ix = g.index.array;
-      for (let i = 0; i < position.count; i++) points.push({ p: new T.Vector3().fromBufferAttribute(position, i).multiply(new T.Vector3(1, 1, s)), ao: ao.getX(i) });
+      for (let i = 0; i < position.count; i++)
+        points.push({ p: new T.Vector3().fromBufferAttribute(position, i).multiply(new T.Vector3(1, 1, s)), ao: ao.getX(i) });
       for (let i = 0; i < ix.length; i += 3) faces.push(ix[i] + first, ix[i + (s > 0 ? 1 : 2)] + first, ix[i + (s > 0 ? 2 : 1)] + first);
     }
   if (!points.length) return { geometry: null, list: [] };
@@ -66,10 +67,16 @@ function aim(points, eye) {
     y = [Infinity, -Infinity];
     for (const q of points) {
       d.copy(q.p).sub(at);
-      q.n = n.clone().addScaledVector(d.addScaledVector(n, -d.dot(n)), 1 / radius).normalize();
+      q.n = n
+        .clone()
+        .addScaledVector(d.addScaledVector(n, -d.dot(n)), 1 / radius)
+        .normalize();
       d.copy(q.p).sub(eye).normalize().reflect(q.n);
       const f = d.dot(way);
-      for (const [on, a] of [[x, d.dot(right) / f], [y, d.dot(up) / f]]) {
+      for (const [on, a] of [
+        [x, d.dot(right) / f],
+        [y, d.dot(up) / f]
+      ]) {
         on[0] = Math.min(on[0], a);
         on[1] = Math.max(on[1], a);
       }

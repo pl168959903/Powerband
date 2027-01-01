@@ -1,6 +1,31 @@
 /* The surface of water, the sea as well as a puddle. One function says how it is tilted at a spot (heave): the waves of the wind, the waves behind ships, and the rings that raindrops make. What is seen in it follows from that.
    Waves of the wind are read from the noise, as slopes: three sizes of them, each on its way with the speed that belongs to its length. three.js has a true ocean (webgpu_ocean), but that one is worked out by compute shaders, which WebGL 2 does not have. */
-import { Fn, If, Loop, abs, cos, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, reflect, select, sin, smoothstep, sqrt, vec2, vec3 } from '../../../../three.js';
+import {
+  Fn,
+  If,
+  Loop,
+  abs,
+  cos,
+  dot,
+  exp,
+  float,
+  floor,
+  fract,
+  length,
+  max,
+  min,
+  mix,
+  mod,
+  normalize,
+  pow,
+  reflect,
+  select,
+  sin,
+  smoothstep,
+  sqrt,
+  vec2,
+  vec3
+} from '../../../../three.js';
 import { Air } from '../inputs/air.js';
 import { Clock } from '../inputs/clock.js';
 import { Sky } from '../inputs/sky.js';
@@ -30,11 +55,18 @@ export const rings = Fn(
         /* from where this drop fell */
         d = fract(q)
           .sub(0.5)
-          .sub(vec2(chance(cell.add(turn.mul(0.37))), chance(cell.yx.add(turn.mul(0.73)))).sub(0.5).mul(0.4))
+          .sub(
+            vec2(chance(cell.add(turn.mul(0.37))), chance(cell.yx.add(turn.mul(0.73))))
+              .sub(0.5)
+              .mul(0.4)
+          )
           .mul(CELL)
           .toVar(),
         far = length(d).toVar(),
-        x = far.sub(age.mul(LIFE * FAST)).div(THIN).toVar();
+        x = far
+          .sub(age.mul(LIFE * FAST))
+          .div(THIN)
+          .toVar();
       s.addAssign(
         d
           .div(max(far, 1e-4))
@@ -63,14 +95,26 @@ const kelvin = Fn(
         /* the tangents of the two directions */
         across = side.mul(-2).div(u.add(r)).toVar(),
         away = u.add(r).div(side).mul(-0.25).toVar(),
-        wave = t => cos(float(PULL).div(speed.mul(speed)).mul(u.add(side.mul(t))).mul(sqrt(t.mul(t).add(1)))),
+        wave = t =>
+          cos(
+            float(PULL)
+              .div(speed.mul(speed))
+              .mul(u.add(side.mul(t)))
+              .mul(sqrt(t.mul(t).add(1)))
+          ),
         weak = inv => inv.add(1).sqrt().reciprocal(),
         edge = smoothstep(0, 0.12, r.div(u)).toVar(), // where the two become one, at the edge of the wedge
         calm = weak(u.div(ship)).mul(edge).toVar(),
         high = wave(away).toVar(),
         a = wave(across).mul(0.06).mul(calm),
-        b = high.mul(0.17).mul(calm).mul(smoothstep(7, 1.5, away.mul(away))), // very short ones die soon
-        lean = (t, much) => vec2(1, t).div(sqrt(t.mul(t).add(1))).mul(much);
+        b = high
+          .mul(0.17)
+          .mul(calm)
+          .mul(smoothstep(7, 1.5, away.mul(away))), // very short ones die soon
+        lean = (t, much) =>
+          vec2(1, t)
+            .div(sqrt(t.mul(t).add(1)))
+            .mul(much);
       o.assign(vec3(lean(across, a).add(lean(away, b)), high.mul(calm).mul(smoothstep(0.75, 0.1, r.div(u)))));
       o.y.mulAssign(select(z.lessThan(0), float(-1), float(1)));
     });
@@ -90,12 +134,22 @@ function wakes(w, { list, speed }, rough) {
       s = Math.sin(turn),
       dx = shorter(w.x.sub(x).sub(Clock.now.mul(speed * c))).toVar(),
       dz = w.y.sub(z),
-      u = dx.mul(-c).add(dz.mul(s)).add(long / 2).toVar(),
+      u = dx
+        .mul(-c)
+        .add(dz.mul(s))
+        .add(long / 2)
+        .toVar(),
       v = dx.mul(s).add(dz.mul(c)).toVar();
-    If(u.greaterThan(0).and(u.lessThan(long * BACK)).and(abs(v).lessThan(u.mul(WEDGE).add(long * 0.1))), () => {
-      at.assign(vec3(u, v, long));
-      way.assign(vec2(-c, s));
-    });
+    If(
+      u
+        .greaterThan(0)
+        .and(u.lessThan(long * BACK))
+        .and(abs(v).lessThan(u.mul(WEDGE).add(long * 0.1))),
+      () => {
+        at.assign(vec3(u, v, long));
+        way.assign(vec2(-c, s));
+      }
+    );
   }
   If(at.x.greaterThan(0), () => {
     const { x: u, y: v, z: long } = at,
@@ -104,7 +158,9 @@ function wakes(w, { list, speed }, rough) {
       end = smoothstep(BACK, BACK * 0.5, on).toVar(),
       k = kelvin(u, v, long, float(speed)).toVar();
     slope.assign(way.mul(k.x).add(vec2(way.y.negate(), way.x).mul(k.y)).mul(end));
-    const churned = smoothstep(on.mul(0.018).add(0.085), 0.02, side).mul(smoothstep(0.9, 1.05, on)).mul(exp(on.sub(1).mul(-0.75))),
+    const churned = smoothstep(on.mul(0.018).add(0.085), 0.02, side)
+        .mul(smoothstep(0.9, 1.05, on))
+        .mul(exp(on.sub(1).mul(-0.75))),
       hull = smoothstep(0.03, 0, abs(side.sub(min(on.mul(0.3), 0.095)))).mul(smoothstep(1.3, 0.1, on)),
       broken = smoothstep(0.25, 0.7, k.z).mul(exp(on.mul(-0.8)));
     foam.assign(churned.mul(rough.mul(1.1).add(0.3)).add(hull.mul(rough).mul(0.9)).add(broken.mul(rough).mul(0.8)).mul(end));
@@ -118,10 +174,31 @@ export function heave(w, far, { wind = 1, short = 1, ships } = {}) {
   /* k / PERIOD and a: along x and z towards where they go, j / PERIOD and b: along the crests, longer across the wind than along it. The squares of the noise are pushed about (warp), or one would see them side by side from above */
   const t = Clock.now,
     { x, y: z } = w,
-    wide = noise(vec2(x.mul(2 / PERIOD).add(z.mul(0.0011)).add(t.mul(0.0004)), z.mul(0.0006).sub(x.mul(1 / PERIOD)))).toVar(),
-    warp = noise(vec2(x.mul(4 / PERIOD).sub(z.mul(0.0017)), z.mul(0.0014).add(x.mul(3 / PERIOD)))).gb.sub(0.5).toVar(),
+    wide = noise(
+      vec2(
+        x
+          .mul(2 / PERIOD)
+          .add(z.mul(0.0011))
+          .add(t.mul(0.0004)),
+        z.mul(0.0006).sub(x.mul(1 / PERIOD))
+      )
+    ).toVar(),
+    warp = noise(vec2(x.mul(4 / PERIOD).sub(z.mul(0.0017)), z.mul(0.0014).add(x.mul(3 / PERIOD))))
+      .gb.sub(0.5)
+      .toVar(),
     at = (k, a, j, b, u, v, push) =>
-      noise(vec2(x.mul((k * short) / PERIOD).add(z.mul(a * short)).add(t.mul(u * Math.sqrt(short))), z.mul(b * short).sub(x.mul((j * short) / PERIOD)).add(t.mul(v * Math.sqrt(short)))).add(warp.mul(push))).toVar(),
+      noise(
+        vec2(
+          x
+            .mul((k * short) / PERIOD)
+            .add(z.mul(a * short))
+            .add(t.mul(u * Math.sqrt(short))),
+          z
+            .mul(b * short)
+            .sub(x.mul((j * short) / PERIOD))
+            .add(t.mul(v * Math.sqrt(short)))
+        ).add(warp.mul(push))
+      ).toVar(),
     big = at(21, 0.0094, 20, 0.005, -0.065, 0.005, 0.7),
     mid = at(69, 0.0172, 40, 0.0178, -0.1, -0.011, 1),
     small = at(205, 0.0215, 41, 0.0435, -0.157, 0.016, 1.5),
@@ -133,12 +210,19 @@ export function heave(w, far, { wind = 1, short = 1, ships } = {}) {
     },
     gust = wide.g.mul(1.1).add(0.38).mul(wind).toVar(),
     close = smoothstep(1500 / short, 250 / short, far).toVar();
-  const slope = size(big, 0.6, 0.8, 0.13, 0.07).add(size(mid, 0.8, 0.6, 0.21, 0.12)).add(size(small, 0.954, 0.3, 0.28, 0.22).mul(close)).mul(gust).toVar(),
+  const slope = size(big, 0.6, 0.8, 0.13, 0.07)
+      .add(size(mid, 0.8, 0.6, 0.21, 0.12))
+      .add(size(small, 0.954, 0.3, 0.28, 0.22).mul(close))
+      .mul(gust)
+      .toVar(),
     rough = mix(0.04, 0.125, smoothstep(80 / short, 1500 / short, far))
       .mul(gust.mul(0.5).add(0.55))
       .add(Air.wet.mul(0.03)) // rain
       .toVar(),
-    foam = smoothstep(0.7, 0.86, mid.g.mul(0.55).add(small.b.mul(0.45)).add(wide.g.sub(0.5).mul(0.25))).mul(close).mul(0.38 * wind).toVar();
+    foam = smoothstep(0.7, 0.86, mid.g.mul(0.55).add(small.b.mul(0.45)).add(wide.g.sub(0.5).mul(0.25)))
+      .mul(close)
+      .mul(0.38 * wind)
+      .toVar();
   if (ships) {
     const behind = wakes(w, ships, mid.b.mul(0.5).add(small.g.mul(0.6)));
     slope.addAssign(behind.slope.mul(smoothstep(1500, 500, far)));
@@ -174,8 +258,16 @@ export function wideWater({ P, W, V, far }, { depth, shaded, ...o }) {
       q = H.xz.div(max(H.y, 0.05)).negate().sub(slope).toVar(),
       w = sq(rough).mul(1.1).add(0.0016).toVar(),
       p = exp(dot(q, q).div(w.mul(2)).negate()).div(w.mul(6.2832)),
-      f = pow(max(0, dot(V, H)).oneMinus(), 5).mul(0.98).add(0.02),
-      spark = mix(1, smoothstep(0.3, 0.85, h.mid.r.add(h.small.r.mul(0.8))).mul(2.6).add(0.15), smoothstep(1700, 300, far));
+      f = pow(max(0, dot(V, H)).oneMinus(), 5)
+        .mul(0.98)
+        .add(0.02),
+      spark = mix(
+        1,
+        smoothstep(0.3, 0.85, h.mid.r.add(h.small.r.mul(0.8)))
+          .mul(2.6)
+          .add(0.15),
+        smoothstep(1700, 300, far)
+      );
     c.addAssign(Sky.sunlight.mul(sun).mul(p.mul(f).div(nv.add(0.05).mul(4)).mul(spark).min(9)));
   }
   return { ...h, light: c };
@@ -185,7 +277,10 @@ export function wideWater({ P, W, V, far }, { depth, shaded, ...o }) {
 const NEAR = [6, 16];
 export const puddle = (P, far, much) => {
   const s = vec2(0).toVar(),
-    k = much.mul(smoothstep(NEAR[1], NEAR[0], far)).mul(Q.rings).toVar();
+    k = much
+      .mul(smoothstep(NEAR[1], NEAR[0], far))
+      .mul(Q.rings)
+      .toVar();
   If(k.greaterThan(0.02), () => {
     s.assign(rings(world(P).xz).mul(k));
   });

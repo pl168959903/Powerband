@@ -21,8 +21,14 @@ const all = drawn(),
   vehicle = drawn(),
   on = shared(0),
   which = shared(0),
-  middles = uniformArray(Array.from({ length: MOST }, () => new T.Vector3()), 'vec3'),
-  looks = uniformArray(Array.from({ length: MOST }, () => new T.Matrix4()), 'mat4');
+  middles = uniformArray(
+    Array.from({ length: MOST }, () => new T.Vector3()),
+    'vec3'
+  ),
+  looks = uniformArray(
+    Array.from({ length: MOST }, () => new T.Matrix4()),
+    'mat4'
+  );
 const tile = (i, at) => vec2(at.x.add(i).div(MOST), at.y);
 
 /* middles, looks: as the vehicle sees them: it turns, and they with it */
@@ -38,7 +44,10 @@ export const seenBehind = Fn(
     };
     const [a, b, c] = [0, 1, 2].map(i => far(float(i).toInt()).toVar()),
       i = select(a.lessThan(min(b, c)), float(0), select(b.lessThan(c), float(1), float(2))).toVar(),
-      q = looks.element(i.toInt()).mul(vec4(way.add(p.sub(middles.element(i.toInt())).div(AWAY)), 0)).toVar(),
+      q = looks
+        .element(i.toInt())
+        .mul(vec4(way.add(p.sub(middles.element(i.toInt())).div(AWAY)), 0))
+        .toVar(),
       at = q.xy.div(max(q.w, 1e-3)).toVar(),
       edge = max(abs(at.x), abs(at.y)),
       there = on.mul(smoothstep(1, 0.97, edge)).mul(select(q.w.greaterThan(0), float(1), float(0)));
@@ -62,7 +71,13 @@ const laid = sheet(() => {
 export class RearCamera {
   constructor(R) {
     this.R = R;
-    this.cam = Object.assign(new T.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, coordinateSystem: R.coordinateSystem, near: NEAR, far: FAR });
+    this.cam = Object.assign(new T.PerspectiveCamera(), {
+      matrixAutoUpdate: false,
+      matrixWorldAutoUpdate: false,
+      coordinateSystem: R.coordinateSystem,
+      near: NEAR,
+      far: FAR
+    });
     /* made like the picture itself (picture/frames.js), so that the same shaders will do */
     this.one = new T.RenderTarget(W, H, { type: T.HalfFloatType, depthBuffer: true, depthTexture: new T.DepthTexture(W, H) });
   }
@@ -147,7 +162,8 @@ export class Rear {
     const body = V.body.matrixWorld,
       place = V.place.elements,
       ahead = [place[0], place[2], stirs].join(),
-      old = i => (this.at[i] ? since(FROM.copy(this.at[i]).sub(AT.setFromMatrixPosition(V.place)), P).length() + (this.way[i] === ahead ? 0 : TURNED) : Infinity),
+      old = i =>
+        this.at[i] ? since(FROM.copy(this.at[i]).sub(AT.setFromMatrixPosition(V.place)), P).length() + (this.way[i] === ahead ? 0 : TURNED) : Infinity,
       seen = list.map((g, i) => i).filter(i => every || SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), 0.12)));
     for (const i of seen.sort((a, b) => old(b) - old(a))) {
       if (this.due < 1 || !old(i)) break;

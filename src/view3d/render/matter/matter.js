@@ -96,7 +96,12 @@ export class Matter extends T.MeshSSSNodeMaterial {
     const seen = o.nohaze ? output.rgb : haze(output.rgb, positionWorld);
     const all = o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld, W: world(positionWorld) })) : seen;
     /* the alpha of the picture stays 0: picture/ and screen/ keep figures of their own there */
-    this.outputNode = vec4(all, o.share ? o.share({ P: positionWorld, W: world(positionWorld), V: normalize(cameraPosition.sub(positionWorld)), uv: uv(), k: o.inst ? kind : float(0) }) : 0);
+    this.outputNode = vec4(
+      all,
+      o.share
+        ? o.share({ P: positionWorld, W: world(positionWorld), V: normalize(cameraPosition.sub(positionWorld)), uv: uv(), k: o.inst ? kind : float(0) })
+        : 0
+    );
     if (o.share) Object.assign(this, THIN);
     Object.assign(this, o.set);
   }

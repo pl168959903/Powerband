@@ -6,12 +6,30 @@ import { drawn, sheet } from '../tools/nodes.js';
 
 /* which way each side looks, and what is up in its picture */
 const SIDES = [
-    [[1, 0, 0], [0, 1, 0]],
-    [[-1, 0, 0], [0, 1, 0]],
-    [[0, 1, 0], [1, 0, 0]],
-    [[0, -1, 0], [1, 0, 0]],
-    [[0, 0, 1], [0, 1, 0]],
-    [[0, 0, -1], [0, 1, 0]]
+    [
+      [1, 0, 0],
+      [0, 1, 0]
+    ],
+    [
+      [-1, 0, 0],
+      [0, 1, 0]
+    ],
+    [
+      [0, 1, 0],
+      [1, 0, 0]
+    ],
+    [
+      [0, -1, 0],
+      [1, 0, 0]
+    ],
+    [
+      [0, 0, 1],
+      [0, 1, 0]
+    ],
+    [
+      [0, 0, -1],
+      [0, 1, 0]
+    ]
   ],
   NEAR = 0.1,
   FAR = 3000;
@@ -27,8 +45,12 @@ export const sideOf = D => {
     on = pick(D.x, D.y, D.z).toVar(),
     s = select(on.greaterThanEqual(0), float(1), float(-1)).toVar();
   return {
-    side: pick(float(0), float(2), float(4)).add(select(s.greaterThan(0), float(0), float(1))).toVar(),
-    at: vec2(pick(D.z, D.z.negate(), D.x.negate()).mul(s), pick(D.y, D.x, D.y)).div(abs(on)).toVar()
+    side: pick(float(0), float(2), float(4))
+      .add(select(s.greaterThan(0), float(0), float(1)))
+      .toVar(),
+    at: vec2(pick(D.z, D.z.negate(), D.x.negate()).mul(s), pick(D.y, D.x, D.y))
+      .div(abs(on))
+      .toVar()
   };
 };
 /* what the sheet (a texture node, its sides `size` points wide) shows there */

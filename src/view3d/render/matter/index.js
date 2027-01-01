@@ -19,18 +19,19 @@ export function dress(m, o) {
   const [place, turned] = placed(o),
     { side } = m;
   const cut = o.cut && (() => o.cut({ k: o.inst ? kind : float(0), uv: uv(), front: frontFacing }));
-  m.userData.surface = o.far || o.share
-    ? null
-    : surface(
-        Fn(() => {
-          if (cut) cut().discard();
-          const n = normalize(cameraViewMatrix.mul(vec4(turned, 0)).xyz);
-          return side === T.DoubleSide ? select(frontFacing, n, n.negate()) : n;
-        })(),
-        road(moving(o)),
-        side,
-        place
-      );
+  m.userData.surface =
+    o.far || o.share
+      ? null
+      : surface(
+          Fn(() => {
+            if (cut) cut().discard();
+            const n = normalize(cameraViewMatrix.mul(vec4(turned, 0)).xyz);
+            return side === T.DoubleSide ? select(frontFacing, n, n.negate()) : n;
+          })(),
+          road(moving(o)),
+          side,
+          place
+        );
   if (o.casts) m.userData.thrower = thrower({ ...(place && { positionNode: place }), ...(cut && { maskNode: cut().not() }) });
   return m;
 }

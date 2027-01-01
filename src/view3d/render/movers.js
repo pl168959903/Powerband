@@ -69,7 +69,15 @@ export function slots() {
       for (const m of list) m?.stand(first);
       const near = m => at.setFromMatrixPosition(m.place).distanceTo(cam.position) * (taken.includes(m) ? LOYAL : 1),
         most = Math.min(MOST, Q.movers.value) - 1,
-        chosen = new Set(others.length > most ? others.map(m => [near(m), m]).sort((a, b) => a[0] - b[0]).slice(0, most).map(q => q[1]) : others);
+        chosen = new Set(
+          others.length > most
+            ? others
+                .map(m => [near(m), m])
+                .sort((a, b) => a[0] - b[0])
+                .slice(0, most)
+                .map(q => q[1])
+            : others
+        );
       give(0, main);
       for (let i = 1; i < MOST; i++) if (taken[i] && !chosen.delete(taken[i])) give(i, null);
       for (const m of chosen) give(taken.indexOf(null, 1), m);

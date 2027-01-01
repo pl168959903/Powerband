@@ -4,7 +4,27 @@
    Both lie on the ground as it is seen from the mover, and go and turn with it.
    How the ground takes them: under(). Where the sun shines there is a true shadow map besides (movers.js) */
 import * as T from '../../../../three.js';
-import { If, Loop, clamp, dot, float, length, log2, max, min, mix, renderGroup, screenCoordinate, smoothstep, step, texture, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
+import {
+  If,
+  Loop,
+  clamp,
+  dot,
+  float,
+  length,
+  log2,
+  max,
+  min,
+  mix,
+  renderGroup,
+  screenCoordinate,
+  smoothstep,
+  step,
+  texture,
+  uniformArray,
+  vec2,
+  vec3,
+  vec4
+} from '../../../../three.js';
 import { Lamps } from '../inputs/lamps.js';
 import { MOST, each } from '../inputs/movers.js';
 import { origin } from '../inputs/origin.js';
@@ -107,8 +127,7 @@ function heights(mover, x0, z0, dx, dz) {
         cx = P[c] - ax,
         cy = P[c + 1] - ay,
         cz = P[c + 2] - az,
-        N =
-          Math.min(400, Math.ceil(Math.max(Math.abs(bx), Math.abs(bz), Math.abs(cx), Math.abs(cz), Math.abs(bx - cx), Math.abs(bz - cz)) * 1.2)) || 1;
+        N = Math.min(400, Math.ceil(Math.max(Math.abs(bx), Math.abs(bz), Math.abs(cx), Math.abs(cz), Math.abs(bx - cx), Math.abs(bz - cz)) * 1.2)) || 1;
       for (let j = 0; j <= N; j++)
         for (let k = 0; k <= N - j; k++) {
           const x = (ax + (bx * j + cx * k) / N) | 0,
@@ -220,7 +239,10 @@ export function shades(R) {
   const held = Array.from({ length: MOST }, () => ({ mover: null, by: '' }));
   let out = target(1);
   const lamps = sheet(() => {
-    const at = screenCoordinate.xy.sub(vec2(0, slot.mul(HIGH))).div(vec2(WIDE, HIGH)).toVar(),
+    const at = screenCoordinate.xy
+        .sub(vec2(0, slot.mul(HIGH)))
+        .div(vec2(WIDE, HIGH))
+        .toVar(),
       P = vec3(at.x.div(lampsAt.z).add(lampsAt.x), 0, at.y.div(lampsAt.w).add(lampsAt.y)).toVar(),
       here = back.mul(vec4(P, 1)).xyz.toVar(),
       { x: high, w: long } = Lamps.rows,
@@ -284,7 +306,11 @@ export function shades(R) {
     places[i * 2 + 1].set(f.at.x - wider / 2, f.at.y - wider / 2, 1 / (w + wider), 1 / (h + wider));
   }
   function draw(m, i) {
-    const { at, size: [w, h], slices: own } = m.print;
+    const {
+      at,
+      size: [w, h],
+      slices: own
+    } = m.print;
     own.forEach((t, k) => {
       slices[k].value = t;
     });

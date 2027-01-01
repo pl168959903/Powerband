@@ -25,13 +25,25 @@ export function relief(w, P, V, { much = float(1), holes } = {}) {
   If(near.greaterThan(0).and(Q.relief.greaterThan(0)), () => {
     /* metres to the side for one down */
     const way = V.xz.negate().div(max(V.y, FLAT)).toVar(),
-      level = max(log2(length(dx).mul(length(dy)).sqrt().mul(512 / STONES)), 0).toVar(),
+      level = max(
+        log2(
+          length(dx)
+            .mul(length(dy))
+            .sqrt()
+            .mul(512 / STONES)
+        ),
+        0
+      ).toVar(),
       /* of the last step: how far down, and by how much the surface still lay deeper */
       t0 = float(0).toVar(),
       gap0 = float(1).toVar();
     Loop(Q.relief.toInt(), ({ i }) => {
       const t = float(i).add(1).div(Q.relief).toVar(),
-        gap = stones(w.add(way.mul(t.mul(k)))).level(level).r.oneMinus().sub(t).toVar();
+        gap = stones(w.add(way.mul(t.mul(k))))
+          .level(level)
+          .r.oneMinus()
+          .sub(t)
+          .toVar();
       If(gap.lessThanEqual(0), () => {
         t0.assign(mix(t0, t, gap0.div(gap0.sub(gap).max(1e-4))));
         Break();

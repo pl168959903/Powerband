@@ -90,7 +90,13 @@ const splashes = {
     return {
       at: p.add(vec3(0, 0.05, 0)),
       clip,
-      cover: old.oneMinus().mul(much).mul(smoothstep(0.6, 1.4, clip.w)).mul(smoothstep(15, 6, clip.w)).mul(outside(p)).mul(rained(p)),
+      cover: old
+        .oneMinus()
+        .mul(much)
+        .mul(smoothstep(0.6, 1.4, clip.w))
+        .mul(smoothstep(15, 6, clip.w))
+        .mul(outside(p))
+        .mul(rained(p)),
       keep: vec4(old, ring, 0, 0)
     };
   },
@@ -125,19 +131,29 @@ const spray = {
       side = mod(wheel, 2).mul(2).sub(1),
       speed = its.speed.toVar(),
       fast = speed.div(30).toVar(),
-      r = old.mul(0.85).mul(clamp(fast, 0.4, 1.3)).add(0.12).toVar(),
-      p = its.from(vec3(
-        mix(its.wheels.x, its.wheels.z, rear).sub(its.wheels.y.mul(0.75)).sub(speed.mul(old).mul(LAST * STAY)),
-        r
-          .mul(0.55)
-          .add(0.03)
-          .add(
-            sin(old.mul(2.6))
-              .mul(k.mul(k).mul(RISE[1]).add(RISE[0]))
-              .mul(clamp(fast, 0, 1.2))
-          ),
-        side.mul(its.track).add(k.sub(0.5).mul(old.mul(2.2).add(0.22)))
-      )).toVar(),
+      r = old
+        .mul(0.85)
+        .mul(clamp(fast, 0.4, 1.3))
+        .add(0.12)
+        .toVar(),
+      p = its
+        .from(
+          vec3(
+            mix(its.wheels.x, its.wheels.z, rear)
+              .sub(its.wheels.y.mul(0.75))
+              .sub(speed.mul(old).mul(LAST * STAY)),
+            r
+              .mul(0.55)
+              .add(0.03)
+              .add(
+                sin(old.mul(2.6))
+                  .mul(k.mul(k).mul(RISE[1]).add(RISE[0]))
+                  .mul(clamp(fast, 0, 1.2))
+              ),
+            side.mul(its.track).add(k.sub(0.5).mul(old.mul(2.2).add(0.22)))
+          )
+        )
+        .toVar(),
       clip = along(p, r, 1.6, its.back(vec3(1, 0, 0))).toVar();
     return {
       at: p,

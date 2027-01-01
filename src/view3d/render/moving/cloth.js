@@ -57,7 +57,9 @@ function fly(frames, f) {
   const ends = Int32Array.from(threads.flatMap(q => q.slice(0, 2))),
     long = Float64Array.from(threads.flatMap(q => q.slice(2))),
     loose = Float64Array.from(now, (_, p) => (((p / 3) | 0) % COLUMNS ? 1 : 0));
-  const wind = (x, y, t) => GUSTS.reduce((s, [a, k, l, fast, from]) => s + a * Math.sin(k * (x - WIND * fast * t) + l * y + from + 0.9 * Math.sin(t * 0.7 + from)), 0) * (0.75 + 0.25 * Math.sin((t * 2 * Math.PI) / 4.5)),
+  const wind = (x, y, t) =>
+      GUSTS.reduce((s, [a, k, l, fast, from]) => s + a * Math.sin(k * (x - WIND * fast * t) + l * y + from + 0.9 * Math.sin(t * 0.7 + from)), 0) *
+      (0.75 + 0.25 * Math.sin((t * 2 * Math.PI) / 4.5)),
     blow = 0.5 * PUSH * (1 / (WEIGHT * dx * dy)); // a triangle has half of a square, and gives a third of it to each corner
   const push = (o, x, y, z) => {
     force[o] += x;
@@ -151,7 +153,9 @@ function picture() {
         const o = (n * POINTS * 2 + at(i, j)) * 4;
         p(a, i, j);
         out.set([half(a.x / SIZE[0]), half(a.y / SIZE[1]), half(a.z / SIZE[0]), half(1)], o);
-        const along = p(a, i + 1, j).sub(p(b, i - 1, j)).clone(),
+        const along = p(a, i + 1, j)
+            .sub(p(b, i - 1, j))
+            .clone(),
           up = p(a, i, j + 1).sub(p(b, i, j - 1));
         along.cross(up).normalize();
         out.set([half(along.x), half(along.y), half(along.z), half(1)], o + POINTS * 4);

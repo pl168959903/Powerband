@@ -6,7 +6,32 @@
      soft         the same less and less sharp, for paint that is not polished: GLOSS, and last of all the light that falls on a dull surface
    three.js has such pictures, too (PMREMGenerator). Those are made in one go, with 256 looks for every point: too much for a phone several times a second, and they cannot tell distances */
 import * as T from '../../../../three.js';
-import { Fn, If, Loop, cos, cross, dot, float, floor, fwidth, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
+import {
+  Fn,
+  If,
+  Loop,
+  cos,
+  cross,
+  dot,
+  float,
+  floor,
+  fwidth,
+  length,
+  max,
+  min,
+  mix,
+  normalize,
+  screenCoordinate,
+  screenUV,
+  select,
+  sin,
+  smoothstep,
+  sqrt,
+  uniformArray,
+  vec2,
+  vec3,
+  vec4
+} from '../../../../three.js';
 import { origin, since } from '../inputs/origin.js';
 import { evenly, plainly } from '../lights/dome.js';
 import { Q } from '../quality.js';
@@ -30,7 +55,10 @@ const sides = drawn(),
   whole = drawn(),
   soft = drawn(),
   middle = drawn(),
-  moved = uniformArray(Array.from({ length: 6 }, () => new T.Vector3()), 'vec3'),
+  moved = uniformArray(
+    Array.from({ length: 6 }, () => new T.Vector3()),
+    'vec3'
+  ),
   on = shared(1), // 0: none of these pictures are wanted, a plain sky and a plain ground stand in for them (Q.around)
   C = shared(CENTRE.clone()); // where that is in the picture
 
@@ -52,7 +80,8 @@ const unfolded = sheet(() => {
 const halved = sheet(() => {
   const o = vec4(0).toVar(),
     by = 1.4 / MID;
-  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) o.addAssign(whole.sample(toFold(fromFold(screenUV.add(vec2(x, y).mul(by / 2.8)), MID), WHOLE)).level(0));
+  for (const x of [-1, 0, 1])
+    for (const y of [-1, 0, 1]) o.addAssign(whole.sample(toFold(fromFold(screenUV.add(vec2(x, y).mul(by / 2.8)), MID), WHOLE)).level(0));
   return o.div(9);
 });
 /* the sheet of soft pictures: on the left the smaller edition, next to it those for GLOSS and the one for dull surfaces. Each of their points takes RAYS looks, close together or far apart as such a surface would send the light (GGX); where they are far apart, at an even smaller edition, or there would be gaps between them */
@@ -75,11 +104,23 @@ const blurred = sheet(() => {
     Loop(RAYS, ({ i }) => {
       const u = float(i).add(0.5).div(RAYS).toVar(),
         a = float(i).mul(2.39996).toVar(),
-        up = select(dull, sqrt(u.oneMinus()), u.oneMinus().div(u.mul(a2.sub(1)).add(1)).mul(2).sub(1)).toVar(),
+        up = select(
+          dull,
+          sqrt(u.oneMinus()),
+          u
+            .oneMinus()
+            .div(u.mul(a2.sub(1)).add(1))
+            .mul(2)
+            .sub(1)
+        ).toVar(),
         w = select(dull, float(1), max(up, 0)).toVar(),
         flat = sqrt(max(up.mul(up).oneMinus(), 0));
       const L = N.mul(up)
-        .add(A.mul(cos(a)).add(B.mul(sin(a))).mul(flat))
+        .add(
+          A.mul(cos(a))
+            .add(B.mul(sin(a)))
+            .mul(flat)
+        )
         .toVar();
       o.addAssign(middle.sample(toFold(L, MID)).level(fine).mul(w));
       all.addAssign(w);
@@ -92,7 +133,14 @@ const blurred = sheet(() => {
 /* the soft picture number k in the direction d: 0 the smaller edition, 1 to 3 those for GLOSS, 4 the dull one */
 const softly = (k, d) => {
   const [x, y, size] = k ? [MID + SMALL * ((k - 1) % 2), SMALL * ((k - 1) >> 1), SMALL] : [0, 0, MID];
-  return soft.sample(toFold(d, size).mul(size).add(vec2(x, y)).div(vec2(MID + 2 * SMALL, MID))).level(0);
+  return soft
+    .sample(
+      toFold(d, size)
+        .mul(size)
+        .add(vec2(x, y))
+        .div(vec2(MID + 2 * SMALL, MID))
+    )
+    .level(0);
 };
 /* how bright a white surface gets from all around that faces N */
 export const lightFrom = Fn(
@@ -204,7 +252,11 @@ export class Around {
       this.old.delete(i);
     }
     this.at.forEach((_, i) => gone(i, moved.array[i]));
-    for (const [step, to] of [[unfolded, this.whole], [halved, this.mid], [blurred, this.soft]]) {
+    for (const [step, to] of [
+      [unfolded, this.whole],
+      [halved, this.mid],
+      [blurred, this.soft]
+    ]) {
       R.setRenderTarget(to);
       step.render(R);
     }
@@ -215,4 +267,5 @@ const SIDES_NONE = () => Array(6).fill(null);
 /* how far it has come since each side was taken, worked out again and again.  haste: the sides are +x, -x, +y, -y, +z, -z; how soon the i-th one is out of date on the way `by` */
 const WAYS = Array.from({ length: 6 }, () => new T.Vector3()),
   FROM = new T.Vector3();
-const haste = (i, by) => (i === 2 ? HASTE.up : i === 3 ? HASTE.down : HASTE.beside + ((HASTE.along - HASTE.beside) * Math.abs(i < 2 ? by.x : by.z)) / (Math.hypot(by.x, by.z) || 1));
+const haste = (i, by) =>
+  i === 2 ? HASTE.up : i === 3 ? HASTE.down : HASTE.beside + ((HASTE.along - HASTE.beside) * Math.abs(i < 2 ? by.x : by.z)) / (Math.hypot(by.x, by.z) || 1);

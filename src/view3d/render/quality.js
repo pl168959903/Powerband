@@ -19,7 +19,7 @@ const NAMES = Object.keys(OPTIONS).filter(name => name !== 'pixels'),
 export const Q = Object.fromEntries(NAMES.map(name => [name, shared(figure(name, 'high'))]));
 
 /* tell({ down: a row, pixels: the share of them }): what has just been given up, and how much is left of the picture.  idle(row): it makes no difference now, so nothing is gained by giving it up */
-export function quality(tell = () => { }, idle = () => false) {
+export function quality(tell = () => {}, idle = () => false) {
   /* own: the steps that the user has chosen, by effect. down: the rows that were given up. share: of the pixels, likewise. goal: so many pictures a second are wanted.  exact: a share of the pixels for tests */
   let level = 'high',
     firm = false,

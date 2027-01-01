@@ -42,22 +42,23 @@ const iP = attribute('iP', 'vec4'),
   };
 /* above: seen from below the road, as in a puddle (scene.js, below), nothing hangs down under it: it would hide what stands on the road */
 const facing = normalize(cameraPosition.xz.sub(base.xz)),
-  sized = p => p
-    .mul(iS.xyz)
-    .mul(step(from, abs(base.x)))
-    .mul(
-      vec3(
-        1,
-        mix(
+  sized = p =>
+    p
+      .mul(iS.xyz)
+      .mul(step(from, abs(base.x)))
+      .mul(
+        vec3(
           1,
-          smoothstep(45, 100, max(base.x.sub(max(cameraPosition.x, 0)), min(cameraPosition.x, 0).sub(base.x)))
-            .mul(0.985)
-            .add(0.015),
-          shut
-        ),
-        1
-      )
-    ),
+          mix(
+            1,
+            smoothstep(45, 100, max(base.x.sub(max(cameraPosition.x, 0)), min(cameraPosition.x, 0).sub(base.x)))
+              .mul(0.985)
+              .add(0.015),
+            shut
+          ),
+          1
+        )
+      ),
   size = sized(positionGeometry);
 const back = new T.Vector3(),
   moved = own(new T.Vector3(), ({ object: { userData: o } }) => {

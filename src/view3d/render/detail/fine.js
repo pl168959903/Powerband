@@ -18,7 +18,7 @@ const own = a => (a.byteLength < a.buffer.byteLength ? a.slice() : a),
 const lists = g => (g.userData.lists ||= { made: g.index });
 
 /* say: where to tell that something went wrong */
-export function fine(say = () => { }) {
+export function fine(say = () => {}) {
   let thing = null,
     figure = 0,
     left = [], // the parts that have not been changed yet

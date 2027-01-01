@@ -32,7 +32,11 @@ export function mover(i) {
     /* from the picture to the mover, a place and a direction; and back again */
     to: P => vec3(dot(a.xyz, P).add(a.w), dot(b.xyz, P).add(b.w), dot(c.xyz, P).add(c.w)),
     turned: D => vec3(dot(a.xyz, D), dot(b.xyz, D), dot(c.xyz, D)),
-    from: p => a.xyz.mul(p.x.sub(a.w)).add(b.xyz.mul(p.y.sub(b.w))).add(c.xyz.mul(p.z.sub(c.w))),
+    from: p =>
+      a.xyz
+        .mul(p.x.sub(a.w))
+        .add(b.xyz.mul(p.y.sub(b.w)))
+        .add(c.xyz.mul(p.z.sub(c.w))),
     back: d => a.xyz.mul(d.x).add(b.xyz.mul(d.y)).add(c.xyz.mul(d.z)),
     half: row(3).xyz,
     there: row(3).w,

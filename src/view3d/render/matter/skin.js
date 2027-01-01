@@ -99,7 +99,10 @@ class SkinLight extends T.PhysicalLightingModel {
       this.clearcoatSpecularDirect.mulAssign(so);
     }
     /* No open sky at all is baked into what lies inside a car: there the light of the cabin takes its place, and corners are dark only as far as the picture shows it (screen/corners.js) */
-    const within = isMain.mul(smoothstep(0.6, 0.15, baked)).mul(b.context.ambientOcclusion).toVar();
+    const within = isMain
+      .mul(smoothstep(0.6, 0.15, baked))
+      .mul(b.context.ambientOcclusion)
+      .toVar();
     L.indirectDiffuse.addAssign(cabin(normalWorld).mul(diffuseContribution).mul(within));
     L.indirectSpecular.addAssign(cabin(this.away).mul(specularColorBlended).mul(within).mul(glass.oneMinus()));
   }

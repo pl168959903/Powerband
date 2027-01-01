@@ -38,7 +38,11 @@ const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = Lamps.rows,
   SIDES = [-1, 1];
 /* which lamp is the nearest to P, and the way from P to the i-th one after it, in row r */
 export const nearest = P => floor(world(P).x.sub(Lamps.first).div(EVERY).add(0.5)).toVar();
-export const toLamp = (P, k, r) => vec3(k.mul(EVERY).add(Lamps.first), HIGH, Lamps.middle.add(SIDE.mul(r))).sub(Origin.at).sub(P).toVar();
+export const toLamp = (P, k, r) =>
+  vec3(k.mul(EVERY).add(Lamps.first), HIGH, Lamps.middle.add(SIDE.mul(r)))
+    .sub(Origin.at)
+    .sub(P)
+    .toVar();
 
 /* how bright one lamp makes a surface that faces N. D: the way to it, which is one metre long after this. lampS: how much it also shines to the side. Nothing goes up from a street lamp: a bridge that hangs above it is lit by the road alone */
 const from = (D, N) => {
@@ -189,7 +193,10 @@ const glint = Fn(
     for (const i of [-1, 0, 1]) along.addAssign(between(px.add(EVERY.mul(i)), half, wide.x));
     along.assign(mix(along, LONG.div(EVERY), smoothstep(EVERY.mul(0.4), EVERY.mul(1.2), wide.x)));
     const across = between(z.sub(SIDE), 0.15, wide.y).add(between(z.add(SIDE), 0.15, wide.y));
-    return along.mul(across).mul(smoothstep(0, 0.05, R.y)).mul(smoothstep(0, 0.4, HIGH.sub(W.y))); // from above the lamps nothing is seen of them
+    return along
+      .mul(across)
+      .mul(smoothstep(0, 0.05, R.y))
+      .mul(smoothstep(0, 0.4, HIGH.sub(W.y))); // from above the lamps nothing is seen of them
   },
   { P: 'vec3', N: 'vec3', V: 'vec3', rough: 'float', return: 'float' }
 );
@@ -205,7 +212,9 @@ const streaks = Fn(
       t = max(0, HIGH.sub(world(P).y)).div(nv),
       at = P.x.sub(V.x.mul(t)).add(Origin.at.x).sub(Lamps.first).div(EVERY).toVar(),
       on = select(V.x.lessThan(0), float(1), float(-1)).toVar(),
-      first = floor(at.mul(on)).sub(NEARER - 1).toVar(),
+      first = floor(at.mul(on))
+        .sub(NEARER - 1)
+        .toVar(),
       a2 = sq(sq(rough)).toVar(),
       two = step(0.05, SIDE).toVar(),
       e = float(0).toVar();
@@ -246,8 +255,17 @@ export const rows = lamp('Rows', s => {
     s.diffuse(Lamps.colour.mul(e.x).mul(s.seen));
     /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */
     const [top, ...below] = [...s.mirrors].reverse(),
-      seenIn = m => (m.level ? select(Sky.open.greaterThan(0), streaks(P, V, m.rough), glint(P, m.N, V, m.rough).mul(Lamps.shine)) : glint(P, m.N, V, m.rough).mul(Lamps.shine)),
-      add = m => () => m.add(Lamps.colour.mul(min(seenIn(m), Lamps.most)).mul(e.y).mul(s.seen));
+      seenIn = m =>
+        m.level
+          ? select(Sky.open.greaterThan(0), streaks(P, V, m.rough), glint(P, m.N, V, m.rough).mul(Lamps.shine))
+          : glint(P, m.N, V, m.rough).mul(Lamps.shine),
+      add = m => () =>
+        m.add(
+          Lamps.colour
+            .mul(min(seenIn(m), Lamps.most))
+            .mul(e.y)
+            .mul(s.seen)
+        );
     const some = Q.glint.greaterThan(0),
       more = Q.glint.greaterThan(1);
     If(top.when ? some.and(top.when) : some, add(top));

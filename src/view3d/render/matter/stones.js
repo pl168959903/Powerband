@@ -69,10 +69,7 @@ function paint() {
         r = ((x + 1) % n) + y * n,
         u = x + ((y + n - 1) % n) * n,
         v = x + ((y + 1) % n) * n;
-      d.set(
-        [255 * H[o], 255 * clamp(L[o] * k, 0, 1), 255 * clamp(0.5 + (H[r] - H[l]) * 0.5, 0, 1), 255 * clamp(0.5 + (H[v] - H[u]) * 0.5, 0, 1)],
-        o * 4
-      );
+      d.set([255 * H[o], 255 * clamp(L[o] * k, 0, 1), 255 * clamp(0.5 + (H[r] - H[l]) * 0.5, 0, 1), 255 * clamp(0.5 + (H[v] - H[u]) * 0.5, 0, 1)], o * 4);
     }
   const t = new T.DataTexture(d, n, n, T.RGBAFormat);
   t.wrapS = t.wrapT = T.RepeatWrapping;

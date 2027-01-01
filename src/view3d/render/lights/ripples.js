@@ -32,8 +32,32 @@ export const ripples = lamp('Ripples', ({ P, N, seen, vehicle, diffuse }) => {
       high = up.div(REACH).toVar(),
       along = lap(from.x).toVar(),
       there = step(Water.along.x, along).mul(step(along, Water.along.y)),
-      net = pow(max(0, abs(a.sub(b)).mul(mix(THIN[0], THIN[1], high)).oneMinus()), 3).mul(MUCH),
-      faces = max(0, N.x.mul(sun.x).sub(N.y.mul(sun.y)).add(N.z.mul(sun.z))).mul(1 - AROUND).add(AROUND).mul(smoothstep(0.9, 0.3, N.y));
-    diffuse(Sky.sunlight.mul(BACK(sun.y)).mul(net.mul(faces).mul(exp(high.mul(-2.5))).mul(smoothstep(1, 0.7, high))).mul(STRONG).mul(there).mul(sunPastWorld(from.sub(Origin.at))).mul(seen));
+      net = pow(
+        max(
+          0,
+          abs(a.sub(b))
+            .mul(mix(THIN[0], THIN[1], high))
+            .oneMinus()
+        ),
+        3
+      ).mul(MUCH),
+      faces = max(0, N.x.mul(sun.x).sub(N.y.mul(sun.y)).add(N.z.mul(sun.z)))
+        .mul(1 - AROUND)
+        .add(AROUND)
+        .mul(smoothstep(0.9, 0.3, N.y));
+    diffuse(
+      Sky.sunlight
+        .mul(BACK(sun.y))
+        .mul(
+          net
+            .mul(faces)
+            .mul(exp(high.mul(-2.5)))
+            .mul(smoothstep(1, 0.7, high))
+        )
+        .mul(STRONG)
+        .mul(there)
+        .mul(sunPastWorld(from.sub(Origin.at)))
+        .mul(seen)
+    );
   });
 });

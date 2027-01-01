@@ -1,5 +1,21 @@
 /* Water on a road, as a part of its surface: what is mirrored in it, and how much of that. The picture it shows is taken from below the road (mirrors/road.js); how the raindrops disturb it comes from moving/water.js. */
-import { If, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, length, max, normalize, pow, screenUV, vec2, vec3, vec4 } from '../../../../three.js';
+import {
+  If,
+  cameraPosition,
+  cameraProjectionMatrix,
+  cameraViewMatrix,
+  clamp,
+  dot,
+  float,
+  length,
+  max,
+  normalize,
+  pow,
+  screenUV,
+  vec2,
+  vec3,
+  vec4
+} from '../../../../three.js';
 import { skyAt } from '../lights/dome.js';
 import { inWater, mirroring, waterRough } from '../mirrors/road.js';
 import { puddle } from '../moving/water.js';
@@ -29,7 +45,12 @@ export function pool(P, V, deep, much) {
       bent = straight.add(vec3(tilt.x.mul(V.y).mul(-2), dot(tilt, V.xz).mul(2), tilt.y.mul(V.y).mul(-2))).toVar();
     If(mirroring().greaterThan(0), () => {
       const off = inPicture(bent).sub(inPicture(straight)),
-        s = inWater(vec2(screenUV.x.add(off.x), screenUV.y.add(off.y).oneMinus()).clamp(0.001, 0.999), cameraViewMatrix.mul(vec4(P, 1)).z.negate(), deep, V.y).toVar();
+        s = inWater(
+          vec2(screenUV.x.add(off.x), screenUV.y.add(off.y).oneMinus()).clamp(0.001, 0.999),
+          cameraViewMatrix.mul(vec4(P, 1)).z.negate(),
+          deep,
+          V.y
+        ).toVar();
       o.assign(s.rgb);
       gone.assign(clamp(s.a, 0, 1));
     }).Else(() => {

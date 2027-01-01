@@ -37,7 +37,10 @@ export function cracks(w, row = float(0)) {
 /* How deep an open crack is, metres, o metres beside the point at which c was taken */
 const SEALED = 0.42;
 export const CRACK = 0.014;
-export const openCrack = (c, o) => smoothstep(0.0055, 0.0025, abs(c.x.add(o.x))).mul(step(c.z, SEALED)).mul(CRACK);
+export const openCrack = (c, o) =>
+  smoothstep(0.0055, 0.0025, abs(c.x.add(o.x)))
+    .mul(step(c.z, SEALED))
+    .mul(CRACK);
 
 /* asphalt: stones, wear, polished wheel tracks, oil, skid marks, cracks, pieces that were laid anew. Gives colour and gloss, and flat: how much lies over the stones, so that they do not stand out.  lane: metres from the middle of the lane, row: which lane.  a: the stones there, c: the cracks, where they are known already */
 export function asphalt(w, lane, row = float(0), a = stones(w).toConst(), c0 = cracks(w, row)) {

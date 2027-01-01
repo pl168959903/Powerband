@@ -11,7 +11,27 @@
      light, hides how bright it is, in parts of the light that falls on it, and how much of what is behind it that takes away
      soft         metres over which it fades where it meets something solid. 0: it is cut off there */
 import * as T from '../../../../three.js';
-import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, float, length, max, mix, min, positionGeometry, screenUV, select, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../../../three.js';
+import {
+  Fn,
+  attribute,
+  cameraProjectionMatrix,
+  cameraViewMatrix,
+  float,
+  length,
+  max,
+  mix,
+  min,
+  positionGeometry,
+  screenUV,
+  select,
+  smoothstep,
+  step,
+  texture,
+  varying,
+  vec2,
+  vec3,
+  vec4
+} from '../../../../three.js';
 import { inAir } from '../air/lit.js';
 import { MOST, each, mover } from '../inputs/movers.js';
 import { Q } from '../quality.js';
@@ -81,7 +101,13 @@ function sheets(count, n) {
   g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
   g.setIndex([0, 1, 2, 2, 1, 3]);
   g.setAttribute('seed', new T.InstancedBufferAttribute(a, 4));
-  g.setAttribute('number', new T.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1));
+  g.setAttribute(
+    'number',
+    new T.InstancedBufferAttribute(
+      Float32Array.from({ length: n }, (_, i) => i),
+      1
+    )
+  );
   g.instanceCount = n;
   return g;
 }
