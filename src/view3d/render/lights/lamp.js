@@ -1,5 +1,5 @@
 /* What all lights have in common. A light is one of three.js (T.Light), so materials take it in like any other; what is ours is only how it falls on a surface: shine().
-   shine(s) gets the surface: P where it is, N which way it faces, V towards the camera (all in the world), seen: how much of the lamps arrives there at all, moves: whether it belongs to a mover, mover: to which (inputs/movers.js), -1: to none of those that shaders know. nearer: so many metres closer to the sun it is asked whether that gets there.  It says what arrives there:
+   shine(s) gets the surface: P where it is, N which way it faces, V towards the camera (all in the world), seen: how much of the lamps arrives there at all, moves: whether it belongs to a mover, itself: for sure to the one that the picture is about, because there is no other, mover: to which (inputs/movers.js), -1: to none of those that shaders know. nearer: so many metres closer to the sun it is asked whether that gets there.  It says what arrives there:
      s.direct(way, colour)     light from one direction, the sun: three.js works out all the rest
      s.diffuse(E)              light that was added up already, as from rows of lamps. E: how bright it makes a white surface
      s.mirrors                 the layers of the surface that mirror, such as paint and the clear coat on it, or a road and the water on that. Each has rough and N, add(L) for what is seen in it, when, if it is not always there, and level: it always lies flat, as water does
@@ -7,6 +7,7 @@
    Colours are linear, E and L in the same unit as the picture */
 import * as T from '../../../../three.js';
 import { cameraPosition, cameraViewMatrix, diffuseContribution, int, normalWorld, normalize, positionWorld, vec3, vec4 } from '../../../../three.js';
+import { alone } from '../inputs/movers.js';
 
 const NOBODY = int(-1);
 function surface(builder) {
@@ -25,6 +26,7 @@ function surface(builder) {
     mirrors: material.mirrors(builder, N),
     nearer: material.apart || 0,
     moves: !!material.isMover,
+    itself: !!material.isMover && alone(),
     mover: material.isMover ? material.mover : NOBODY,
     direct: (way, colour) =>
       lightingModel.direct({ lightDirection: cameraViewMatrix.mul(vec4(way, 0)).xyz, lightColor: colour.mul(Math.PI), reflectedLight }, builder),

@@ -6,7 +6,7 @@ import { Fn, If, abs, float, max, mod, renderGroup, select, step, uniformArray, 
 import { Lamps } from '../inputs/lamps.js';
 import { Sky } from '../inputs/sky.js';
 import { Origin } from '../inputs/origin.js';
-import { MOST, each } from '../inputs/movers.js';
+import { MOST, each, eachOnThis, twofold } from '../inputs/movers.js';
 import { Q } from '../quality.js';
 import { rooms } from '../tools/math.js';
 import { shared } from '../tools/nodes.js';
@@ -39,9 +39,9 @@ const sunMap = new ShadowMap(SUN, SUN),
   on = shared(0);
 const material = thrower();
 
-/* f(look) for every mover whose tile holds the point P: look(d) is how much of the sun gets there, d: a little aside */
-const casters = (P, f) =>
-  each((m, i) => {
+/* f(look) for every mover whose tile holds the point P: look(d) is how much of the sun gets there, d: a little aside.  go: how to go through them (inputs/movers.js) */
+const casters = (go, P, f) =>
+  go((m, i) => {
     const row = k => sunAt.element(i.toInt().mul(4).add(k)),
       q = vec3(...[0, 1, 2].map(k => dotted(row(k), P))).toVar();
     If(max(abs(q.x.sub(0.5)), abs(q.y.sub(0.5))).lessThan(0.5), () => {
@@ -51,26 +51,28 @@ const casters = (P, f) =>
   });
 const dotted = (row, P) => row.x.mul(P.x).add(row.y.mul(P.y)).add(row.z.mul(P.z)).add(row.w);
 /* how much of the sun gets past them to P */
-export const sunOnMovers = Fn(
-  ([P, N]) => {
-    const o = float(1).toVar(),
-      at = P.add(N.mul(LIFT)).add(Sky.sun.mul(LIFT)).toVar();
-    If(on.greaterThan(0), () => {
-      casters(at, (look, coarse) => {
-        const wide = coarse.mul(SOFT).toVar();
-        o.mulAssign(soften(d => look(d.mul(wide))));
+export const sunOnMovers = twofold(() =>
+  Fn(
+    ([P, N]) => {
+      const o = float(1).toVar(),
+        at = P.add(N.mul(LIFT)).add(Sky.sun.mul(LIFT)).toVar();
+      If(on.greaterThan(0), () => {
+        casters(eachOnThis, at, (look, coarse) => {
+          const wide = coarse.mul(SOFT).toVar();
+          o.mulAssign(soften(d => look(d.mul(wide))));
+        });
       });
-    });
-    return o;
-  },
-  { P: 'vec3', N: 'vec3', return: 'float' }
+      return o;
+    },
+    { P: 'vec3', N: 'vec3', return: 'float' }
+  )
 );
 
 /* the same in the air (air/shafts.js) */
 export const sunPastMovers = P => {
   const o = float(1).toVar();
   If(on.greaterThan(0), () => {
-    casters(P, look => o.mulAssign(look()));
+    casters(each, P, look => o.mulAssign(look()));
   });
   return o;
 };

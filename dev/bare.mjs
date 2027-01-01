@@ -67,11 +67,20 @@ const shoot = o =>
       };
       const sun = new T.Vector3(...LIGHT[light].sun.at),
         points = X.movers.map(({ mover }) => {
-          const high = mover.size.half[1] * 0.85,
+          const [long, high, wide] = mover.size.half,
             root = mover.root.matrixWorld,
-            shade = new T.Vector3(-mover.size.half[0] * 0.3, high, 0).applyMatrix4(root).addScaledVector(sun, -high / sun.y),
-            ahead = new T.Vector3(mover.size.half[0] + 2.6, 0, 0).applyMatrix4(root);
-          return { shade: bright(shade), ahead: bright(ahead) };
+            within = root.clone().invert(),
+            /* whether it stands between the camera and a point of the ground */
+            hidden = P =>
+              Array.from({ length: 30 }, (_, i) => P.clone().lerp(cam.position, (i * high) / 29 / cam.position.y).applyMatrix4(within)).some(
+                q => Math.abs(q.x) < long + 0.1 && Math.abs(q.z) < wide + 0.1
+              ),
+            /* where the shadow of points high on it falls, as far as that can be seen from above */
+            shade = [-0.6, -0.3, 0, 0.3, 0.6]
+              .flatMap(x => [-0.6, 0, 0.6].map(z => new T.Vector3(long * x, high * 0.85, wide * z).applyMatrix4(root).addScaledVector(sun, (-high * 0.85) / sun.y)))
+              .filter(P => !hidden(P)),
+            ahead = new T.Vector3(long + 2.6, 0, 0).applyMatrix4(root);
+          return { shade: shade.map(bright), ahead: [bright(ahead)] };
         });
       return { points, png: c.toDataURL('image/png').split(',')[1] };
     },
@@ -89,8 +98,9 @@ try {
         keep(`${light}-${spin}-${there}`, png);
         if (before) {
           const i = there - 1,
-            [a, z] = [before[i][what], points[i][what]];
-          if (light === 'day' ? z > a * 0.75 : z < a * 1.25) bad.push(`${light === 'day' ? '白天' : '晚上'}，第 ${there} 個（轉到 ${spin}）：${light === 'day' ? '影子' : '車燈前面'}沒有變${light === 'day' ? '暗' : '亮'}，${a.toFixed(0)} → ${z.toFixed(0)}`);
+            pairs = before[i][what].map((a, j) => [a, points[i][what][j]]).sort(([a, z], [c, y]) => z / a - y / c),
+            [a, z] = pairs.at(light === 'day' ? 0 : -1) || [0, 0]; // the point that has changed most
+          if (light === 'day' ? !(z < a * 0.75) : !(z > a * 1.25)) bad.push(`${light === 'day' ? '白天' : '晚上'}，第 ${there} 個（轉到 ${spin}）：${light === 'day' ? '影子' : '車燈前面'}沒有變${light === 'day' ? '暗' : '亮'}，${a.toFixed(0)} → ${z.toFixed(0)}`);
         }
         before = points;
       }

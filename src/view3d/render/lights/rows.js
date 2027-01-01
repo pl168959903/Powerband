@@ -250,7 +250,8 @@ export const rows = lamp('Rows', s => {
   If(Lamps.strength.greaterThan(0), () => {
     const e = vec2(0, 1).toVar(),
       plain = () => e.assign(vec2(lampsAt(P, N), 1));
-    if (s.moves) If(s.mover.equal(0), () => e.assign(lampsOnIt(P, N))).Else(plain);
+    if (s.itself) e.assign(lampsOnIt(P, N));
+    else if (s.moves) If(s.mover.equal(0), () => e.assign(lampsOnIt(P, N))).Else(plain);
     else plain();
     s.diffuse(Lamps.colour.mul(e.x).mul(s.seen));
     /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */

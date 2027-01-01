@@ -44,7 +44,7 @@ export function streaks(view) {
       If(behind.lessThan(0.5), () => {
         If(Movers.count.greaterThan(1), () => {
           each((one, i) => {
-            const d = one.to(at).abs().sub(one.half).toVar();
+            const d = one.to(at).abs().sub(one.half.xyz).toVar();
             If(max(d.x, max(d.y, d.z)).lessThan(ROOM), () => {
               who.assign(i);
             });

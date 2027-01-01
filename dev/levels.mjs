@@ -41,7 +41,7 @@ async function look(gpu) {
   await still(); X.debug().late.length = 0;
   X.tune({ level: 'high', own: {}, goal }); await draw(40); if (given().down.length || given().pixels !== 1) bad.push(`最高畫質自己降了：${JSON.stringify(given())}`); const best = await still();
   X.tune({ level: 'auto', own: { glint: 'high', shadows: 'low' }, goal }); const enough = gpu ? () => given().down.length : () => given().pixels <= .4; for (let t = performance.now(), was = ''; !enough() && performance.now() - t < 6e4;) { await draw(); const is = JSON.stringify(given()); if (is !== was) [was, t] = [is, performance.now()]; }      // gives up when nothing was lowered for a minute: how long all of it takes depends on the computer
-  const { down, pixels } = given(), all = rows.filter(n => figure(n, 'least') < figure(n, 'high') && !['glint', 'shadows'].includes(n)), want = gpu ? all.slice(0, Math.max(1, down.length)) : all; if (down.join() !== want.join()) bad.push(`自動降級的順序是 ${down}，應該是 ${want}`); if (!gpu && pixels !== .4) bad.push(`自動降級停在 ${pixels} 的畫素`);
+  const { down, pixels } = given(), all = rows.filter(n => figure(n, 'least') < figure(n, 'high') && !['glint', 'shadows', 'movers'].includes(n)), want = gpu ? all.slice(0, Math.max(1, down.length)) : all; if (down.join() !== want.join()) bad.push(`自動降級的順序是 ${down}，應該是 ${want}`); if (!gpu && pixels !== .4) bad.push(`自動降級停在 ${pixels} 的畫素`);
   if (Q.glint.value !== OPTIONS.glint.steps.high || Q.shadows.value !== OPTIONS.shadows.steps.low) bad.push('自動降級動到使用者自己調過的項目');
   X.tune({ level: 'auto', own: { pixels: 'mid' }, goal }); if (given().pixels !== OPTIONS.pixels.steps.mid) bad.push(`自己選的解析度沒有用上，是 ${given().pixels}`);
   /* the pictures on surfaces are the one exception: see best() in render/quality.js */

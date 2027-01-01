@@ -13,7 +13,7 @@
      9     its wheels: how far to the side they begin and end, and where they touch the road
      10-12 how far each of its points has come in the picture since the one before: the three rows of a matrix, from a point on the mover to metres */
 import * as T from '../../../../three.js';
-import { If, Loop, dot, renderGroup, uniformArray, vec3 } from '../../../../three.js';
+import { If, Loop, dot, int, renderGroup, uniformArray, vec3 } from '../../../../three.js';
 import { shared } from '../tools/nodes.js';
 
 export const MOST = 8;
@@ -38,18 +38,19 @@ export function mover(i) {
         .add(b.xyz.mul(p.y.sub(b.w)))
         .add(c.xyz.mul(p.z.sub(c.w))),
     back: d => a.xyz.mul(d.x).add(b.xyz.mul(d.y)).add(c.xyz.mul(d.z)),
-    half: row(3).xyz,
+    /* whole rows, of which the shader takes what it needs: a part of a part, as in .xyz.x, of a list of figures is more than Chrome 153 can compile with WebGPU */
+    half: row(3),
     there: row(3).w,
-    headAt: row(4).xyz,
+    headAt: row(4),
     head: row(4).w,
-    tailAt: row(5).xyz,
+    tailAt: row(5),
     tail: row(5).w,
-    flashAt: row(6).xyz,
+    flashAt: row(6),
     flash: row(6).w,
-    flashColour: row(7).rgb,
+    flashColour: row(7),
     speed: row(7).w,
     wheels: row(8),
-    between: row(9).xy,
+    between: row(9),
     track: row(9).z,
     /* p: a point on it. In metres along x, y and z of the picture */
     moved: p => vec3(...[10, 11, 12].map(k => dot(row(k).xyz, p).add(row(k).w)))
@@ -64,6 +65,42 @@ export const each = f =>
       f(m, k);
     });
   });
+
+/* The same for the shader of a surface. A loop makes a shader slow to make, and there are hundreds of those: with loops the start took twice as long. So as long as there is nobody but the one in slot 0, they know only that one; when others come they are all made anew.
+     alone         nobody else is there: whatever moves belongs to the one in slot 0
+     eachOnThis    each(), for a surface
+     twofold       a function for shaders that has eachOnThis() in it: it is written once for either case
+     surface       a material whose shader has: three.js makes it anew when its version is another, and keeps those with another name apart */
+let others = false,
+  turns = 0;
+export function setOthers(on) {
+  if (on !== others) turns++;
+  others = on;
+}
+export const alone = () => !others;
+export const eachOnThis = f => {
+  if (others) return each(f);
+  const m = mover(0);
+  If(m.there.greaterThan(0), () => {
+    f(m, int(0));
+  });
+};
+export const twofold = make => {
+  const made = {};
+  return (...a) => (made[others] ||= make())(...a);
+};
+export function surface(material) {
+  let own = 0;
+  const name = material.customProgramCacheKey;
+  Object.defineProperties(material, {
+    version: { get: () => own + turns, set: v => (own = v - turns) },
+    customProgramCacheKey: {
+      value() {
+        return name.call(this) + (others ? ' others' : '');
+      }
+    }
+  });
+}
 
 const put = (i, k, ...q) => rows[i * ROWS + k].set(...q);
 const matrix = (i, k, m, by = 1) => {

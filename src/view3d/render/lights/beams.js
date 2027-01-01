@@ -1,6 +1,6 @@
 /* The headlamps of the movers: of each, two flat fans of light on what lies ahead of it. */
 import { Fn, If, atan, dot, exp, float, max, smoothstep, sqrt, step, vec3 } from '../../../../three.js';
-import { each } from '../inputs/movers.js';
+import { eachOnThis, twofold } from '../inputs/movers.js';
 import { lamp } from './lamp.js';
 
 const COLOUR = vec3(1, 0.97, 0.9);
@@ -19,35 +19,37 @@ const fan = (m, p, side) => {
   };
 };
 /* how bright a surface at P gets that faces N.  but: the number of the mover that it belongs to, which does not light itself, or -1 */
-export const beamsAt = Fn(
-  ([P, N, but]) => {
-    const o = vec3(0).toVar();
-    each((m, i) => {
-      If(m.head.greaterThan(0).and(i.notEqual(but)), () => {
-        const p = m.to(P).toVar(),
-          n = m.turned(N).toVar(),
-          e = float(0).toVar();
-        for (const side of [-1, 1]) {
-          const { D, k } = fan(m, p, side),
-            v = D.y;
-          e.addAssign(
-            k
-              .mul(smoothstep(0.02, -0.02, v))
-              .mul(smoothstep(-0.35, -0.03, v).mul(0.65).add(0.35))
-              .mul(smoothstep(-0.85, -0.3, v)) // nothing right below the lamp: the light meets the road a little way ahead
-              .mul(max(0, dot(D, n).negate()).add(0.12))
+export const beamsAt = twofold(() =>
+  Fn(
+    ([P, N, but]) => {
+      const o = vec3(0).toVar();
+      eachOnThis((m, i) => {
+        If(m.head.greaterThan(0).and(i.notEqual(but)), () => {
+          const p = m.to(P).toVar(),
+            n = m.turned(N).toVar(),
+            e = float(0).toVar();
+          for (const side of [-1, 1]) {
+            const { D, k } = fan(m, p, side),
+              v = D.y;
+            e.addAssign(
+              k
+                .mul(smoothstep(0.02, -0.02, v))
+                .mul(smoothstep(-0.35, -0.03, v).mul(0.65).add(0.35))
+                .mul(smoothstep(-0.85, -0.3, v)) // nothing right below the lamp: the light meets the road a little way ahead
+                .mul(max(0, dot(D, n).negate()).add(0.12))
+            );
+          }
+          o.addAssign(
+            COLOUR.mul(e)
+              .mul(m.head)
+              .mul(smoothstep(75, 20, p.x))
           );
-        }
-        o.addAssign(
-          COLOUR.mul(e)
-            .mul(m.head)
-            .mul(smoothstep(75, 20, p.x))
-        );
+        });
       });
-    });
-    return o;
-  },
-  { P: 'vec3', N: 'vec3', but: 'int', return: 'vec3' }
+      return o;
+    },
+    { P: 'vec3', N: 'vec3', but: 'int', return: 'vec3' }
+  )
 );
 /* how much light of m goes past p, a point as m sees it: for what floats in the air */
 export const beamsPast = (m, p) => {
@@ -60,5 +62,5 @@ export const beamsPast = (m, p) => {
 };
 
 export const beams = lamp('Beams', s => {
-  s.diffuse(beamsAt(s.P, s.N, s.mover));
+  if (!s.itself) s.diffuse(beamsAt(s.P, s.N, s.mover));
 });

@@ -36,6 +36,7 @@ import { haze } from '../air/haze.js';
 import { Air } from '../inputs/air.js';
 import { world } from '../inputs/origin.js';
 import { skyAt } from '../lights/dome.js';
+import { surface } from '../inputs/movers.js';
 import { ON_PLACE } from '../lights/index.js';
 import { occ } from '../screen/index.js';
 import { KINDS, roughOf } from './kinds.js';
@@ -93,6 +94,7 @@ export class Matter extends T.MeshSSSNodeMaterial {
       });
     if (dark) this.lights = false;
     else this.lightsNode = ON_PLACE;
+    surface(this);
     const seen = o.nohaze ? output.rgb : haze(output.rgb, positionWorld);
     const all = o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld, W: world(positionWorld) })) : seen;
     /* the alpha of the picture stays 0: picture/ and screen/ keep figures of their own there */

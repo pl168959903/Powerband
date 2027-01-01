@@ -1,6 +1,6 @@
 /* What moves through the world by itself, as the scene tells of it, and who of them gets one of the slots that shaders know (inputs/movers.js). */
 import * as T from '../../../three.js';
-import { MOST, setCount, setMover } from './inputs/movers.js';
+import { MOST, setCount, setMover, setOthers } from './inputs/movers.js';
 import { Q } from './quality.js';
 
 const NONE = new T.Matrix4().multiplyScalar(0);
@@ -66,6 +66,7 @@ export function slots() {
     /* Before a picture.  list: all movers, the one that the picture is about first, or nothing in its place.  cam: those next to it come first; there are as many as Q.movers says */
     pick(list, cam, first) {
       const [main = null, ...others] = list;
+      setOthers(others.length > 0);
       for (const m of list) m?.stand(first);
       const near = m => at.setFromMatrixPosition(m.place).distanceTo(cam.position) * (taken.includes(m) ? LOYAL : 1),
         most = Math.min(MOST, Q.movers.value) - 1,

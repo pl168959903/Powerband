@@ -10,6 +10,8 @@ const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 async function go(gpu) {
   const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { PLACES } = await import('./src/view3d/places/index.js'), bad = [], X = await create(document.getElementById('c'), SHOTS, { webgl: !gpu });
+  /* a part of a part of a variable or of a list of figures (q.xy.x): some versions of Chrome (153) cannot compile that, and the surface is missing (src/view3d/render/README.md) */
+  if (gpu) { const P = GPUDevice.prototype, make = P.createShaderModule, told = new Set(); P.createShaderModule = function (d) { const [what] = /(nodeVar\d+|\])\.[xyzwrgba]{2,4}\.[xyzwrgba]+/.exec(d.code) || [], line = what && d.code.split('\n').find(l => l.includes(what)).trim().slice(0, 160); if (line && !told.has(line)) { told.add(line); bad.push(`著色器裡有 ${what}，Chrome 153 編不出來：${line}`); } return make.call(this, d); }; }
   if (gpu && !X.debug().gpu) return [['這裡沒有 WebGPU'], 0]; X.fix(1); if (!await X.load('c125')) return [['讀不到模型'], 0];
   const all = PLACES.flatMap(p => (p.settings || []).reduce((l, q) => l.flatMap(a => q.options.map(o => ({ ...a, [q.id]: o[0] }))), [{}]).map(air => ({ p, air, l: p.light ? p.light(air) : p, name: [p.name, ...Object.values(air)].join(' ') })));
   /* one of each kind: with a floor that mirrors, with a wet road, and neither, under a roof and in the open: the first of each, later places have far more in them */

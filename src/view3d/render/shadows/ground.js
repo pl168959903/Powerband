@@ -26,7 +26,7 @@ import {
   vec4
 } from '../../../../three.js';
 import { Lamps } from '../inputs/lamps.js';
-import { MOST, each } from '../inputs/movers.js';
+import { MOST, eachOnThis } from '../inputs/movers.js';
 import { origin } from '../inputs/origin.js';
 import { nearest, toLamp } from '../lights/rows.js';
 import { rooms } from '../tools/math.js';
@@ -46,7 +46,7 @@ const WIDE = 128,
 /* x: how much light from all around arrives at P on the ground, y: how much from the lamps */
 export const under = P => {
   const o = vec2(1).toVar();
-  each((m, i) => {
+  eachOnThis((m, i) => {
     const p = m.to(P).toVar(),
       on = k => {
         const at = placeAt.element(i.toInt().mul(2).add(k));

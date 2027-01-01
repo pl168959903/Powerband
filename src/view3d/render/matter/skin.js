@@ -9,6 +9,7 @@ import {
   clearcoatRoughness,
   diffuseContribution,
   float,
+  int,
   metalness,
   mix,
   normalView,
@@ -27,7 +28,7 @@ import {
   vec3
 } from '../../../../three.js';
 import { cabin } from '../cabin.js';
-import { mover } from '../inputs/movers.js';
+import { alone, mover, surface } from '../inputs/movers.js';
 import { View } from '../inputs/view.js';
 import { ON_MOVERS } from '../lights/index.js';
 import { live, seenBehind } from '../mirrors/rear.js';
@@ -40,8 +41,9 @@ const FLAKES = 0.6,
   mirrors = own(1, ({ material }) => material.envMapIntensity),
   /* which mover it belongs to (inputs/movers.js), -1: none that shaders know */
   slot = own(-1, ({ material }) => material.slot),
-  isMain = step(slot.abs(), 0.5),
-  height = select(slot.lessThan(0), positionWorld.y, mover(slot.max(0)).to(positionWorld).y),
+  /* 1: it is the one that the picture is about.  how high a point lies above what it stands on */
+  isMain = () => (alone() ? SEEN : step(slot.abs(), 0.5)),
+  height = () => (alone() ? mover(0).to(positionWorld).y : select(slot.lessThan(0), positionWorld.y, mover(slot.max(0)).to(positionWorld).y)),
   baked = varying(attribute('ao', 'float'));
 
 class SkinLight extends T.PhysicalLightingModel {
@@ -72,7 +74,7 @@ class SkinLight extends T.PhysicalLightingModel {
     c.irradiance.mulAssign(mirrors);
     if (this.looking) {
       const behind = seenBehind(positionWorld, away).toVar();
-      c.radiance.assign(mix(c.radiance, behind.rgb, behind.a.mul(isMain)));
+      c.radiance.assign(mix(c.radiance, behind.rgb, behind.a.mul(isMain())));
     }
     for (const layer of [c.radiance, ...(this.clearcoat ? [this.clearcoatRadiance] : [])]) {
       layer.mulAssign(mirrors);
@@ -84,7 +86,7 @@ class SkinLight extends T.PhysicalLightingModel {
     super.ambientOcclusion(b);
     const L = b.context.reflectedLight,
       below = smoothstep(0.2, 0.85, normalWorld.y.negate())
-        .mul(smoothstep(0.6, 0.25, height))
+        .mul(smoothstep(0.6, 0.25, height()))
         .mul(-0.8)
         .add(1)
         .toVar(),
@@ -92,14 +94,14 @@ class SkinLight extends T.PhysicalLightingModel {
       so = (this.open = mix(smoothstep(0, 0.75, baked).mul(below), 1, glass).toVar()); // glass: a mirror shows what lies behind the vehicle, however deep it sits in its frame
     L.indirectDiffuse.mulAssign(mix(baked.mul(baked), baked, 0.5).mul(below));
     L.indirectSpecular.mulAssign(so);
-    L.directDiffuse.mulAssign(mix(0.35, 1, so.max(View.inside.mul(isMain))));
-    L.directSpecular.mulAssign(so.max(View.inside.mul(isMain))); // in the cabin the shadow maps alone decide where the sun and the lamps shine in
+    L.directDiffuse.mulAssign(mix(0.35, 1, so.max(View.inside.mul(isMain()))));
+    L.directSpecular.mulAssign(so.max(View.inside.mul(isMain()))); // in the cabin the shadow maps alone decide where the sun and the lamps shine in
     if (this.clearcoat) {
       this.clearcoatSpecularIndirect.mulAssign(so);
       this.clearcoatSpecularDirect.mulAssign(so);
     }
     /* No open sky at all is baked into what lies inside a car: there the light of the cabin takes its place, and corners are dark only as far as the picture shows it (screen/corners.js) */
-    const within = isMain
+    const within = isMain()
       .mul(smoothstep(0.6, 0.15, baked))
       .mul(b.context.ambientOcclusion)
       .toVar();
@@ -120,6 +122,7 @@ export class Skin extends T.MeshPhysicalNodeMaterial {
     this.looking = looking;
     this.through = through;
     this.lightsNode = ON_MOVERS;
+    surface(this);
   }
   setupLightingModel() {
     return new SkinLight(this);
@@ -129,12 +132,12 @@ export class Skin extends T.MeshPhysicalNodeMaterial {
     return SEEN;
   }
   get mover() {
-    return slot.toInt();
+    return alone() ? int(0) : slot.toInt();
   }
   mirrors({ context }, N) {
     const model = context.lightingModel,
       coat = this.useClearcoat,
-      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(this.looking ? share.mul(live.mul(isMain).oneMinus()) : share)) });
+      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(this.looking ? share.mul(live.mul(isMain()).oneMinus()) : share)) });
     const own = layer(
       coat ? roughness.max(metalness.mul(2).min(1).mul(FLAKES)) : roughness,
       N,
