@@ -71,8 +71,11 @@ export const thrownBack = Fn(
         /* the higher up something is, the wider the piece of road is that shines at it from below: more than the nearest point has seen */
         const wide = k === 'y' ? max(P.y, 0).div(EVERY * COUNT) : null,
           near = d => light.sample(vec2(at, d ? row.add(d) : row)).level(0).rgb,
-          here = wide ? near(wide).add(near(wide.negate())).mul(0.5) : near();
-        o.addAssign(vec4(mix(here, mean.sample(vec2(at, 0.5)).level(0).rgb, far).mul(n[k]), 0));
+          here = (wide ? near(wide).add(near(wide.negate())).mul(0.5) : near()).toVar();
+        If(far.greaterThan(0), () => {
+          here.assign(mix(here, mean.sample(vec2(at, 0.5)).level(0).rgb, far));
+        });
+        o.addAssign(vec4(here.mul(n[k]), 0));
       }
       o.assign(vec4(o.rgb.mul(mix(ECHO, 1, U.sky)), 1));
     });

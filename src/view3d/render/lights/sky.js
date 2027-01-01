@@ -28,9 +28,9 @@ const upwards = (open, d) => mix(1, open, smoothstep(-0.3, 0.6, d.y));
 export const sky = lamp('Sky', s => {
   const open = skyOver(s.P).toVar();
   /* a dull surface mirrors a wide piece of the sky, which is as bright as its mean; seen at a flat angle its own grains hide most of that */
+  const back = thrownBack(s.P, s.N).toVar(); // looked up once: a dull surface mirrors about what falls on it
   const light = N => {
-    const part = upwards(open, N).toVar(),
-      back = thrownBack(s.P, N).toVar();
+    const part = upwards(open, N).toVar();
     return above(N, part)
       .mul(mix(1, U.sky, back.a))
       .add(mix(below(N, part), back.rgb, back.a));
