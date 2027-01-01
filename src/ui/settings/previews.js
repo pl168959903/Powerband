@@ -1,7 +1,7 @@
 /* 預覽圖: the pictures on the buttons of the menus are taken by the device when they are needed (ui/pages/listen/previews.js). Here all of them can be taken in one go, which takes a while. A part of the settings, see sections.js */
 import { albums } from '../../io/pictures.js';
 import { S, emit, on } from '../../state.js';
-import { $, enter, leave, make } from '../frame/dom.js';
+import { $, enter, make } from '../frame/dom.js';
 import { every } from '../frame/thumbs.js';
 
 const HOT = '渲染期間裝置可能會發燙', html = `<button id="preGo" type="button">預先渲染全部預覽圖</button><p class="note" id="preNote" style="margin-top:8px"></p>`, MB = n => (n / 1048576).toFixed(n < 1e7 ? 1 : 0);
@@ -13,7 +13,7 @@ async function paint() {
 }
 function open() {
   if (sheet) return sheet; sheet = make('dialog', '', `<h2 id="preT">正在渲染預覽圖</h2><output class="num"></output><div class="rail"><i></i></div><p role="status"></p><p class="note">${HOT}。請讓這個畫面開著，已經做好的會保留。</p><button type="button">停止</button>`); sheet.id = 'render'; sheet.setAttribute('aria-labelledby', 'preT'); document.body.append(sheet);
-  sheet.querySelector('button').onclick = () => sheet.close(); sheet.addEventListener('close', leave); on('back', () => { if (sheet.open) sheet.close(); }); return sheet;
+  sheet.querySelector('button').onclick = () => sheet.close(); sheet.addEventListener('close', enter); on('back', () => { if (sheet.open) sheet.close(); }); return sheet;
 }
 async function run() {
   const d = open(), [out, line] = [d.querySelector('output'), d.querySelector('p')], t0 = performance.now(); let first = null, last = '', awake = null;

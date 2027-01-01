@@ -33,7 +33,7 @@ if (fs.existsSync(CARS + '/tools/compile.js')) {
 if (!dry) {
   const fresh = files.map(f => f.match(/^m\/(.+)\.bin$/)?.[1]).filter(id => id && fs.existsSync(`m/${id}.bin`));
   const day = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), row = `| ${next} | ${day} | ${note} |`, head = '| 版本 | 日期 | 內容 |\n|---|---|---|\n';
-  fs.writeFileSync('src/version.js', text('src/version.js').replace(/VERSION = '[^']*'/, `VERSION = '${next}'`));
+  fs.writeFileSync('src/version.js', text('src/version.js').replace(/VERSION = '[^']*'/, `VERSION = '${next}'`).replace(/TRIAL = \d+/, 'TRIAL = 0'));
   const R = lines(text('README.md').split(head)[1] || '').length ? text('README.md').split('\n').filter(l => !l.startsWith(`| ${next} |`)).join('\n') : stop('README.md 找不到版本紀錄的表格'); fs.writeFileSync('README.md', R.replace(head, () => head + row + '\n'));
   fs.writeFileSync('PROGRESS.md', text('PROGRESS.md').replace(/更新：[\d-]+｜線上版本：\*\*v[\d.]+\*\*/, `更新：${day}｜線上版本：**v${next}**`)); log(`版號 v${next}${fresh.length ? `，有新模型的車：${fresh.length > 12 ? fresh.length + ' 台' : fresh.join(' ')}` : ''}`);
 }

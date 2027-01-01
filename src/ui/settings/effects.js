@@ -8,9 +8,9 @@ import { $ } from '../frame/dom.js';
 export const wanted = () => S.gfx !== 'off' && S.look.own;
 /* how many effects of a group, or of all, go their own way */
 const own = group => Object.keys(S.look.fx).filter(k => OPTIONS[k] && (!group || OPTIONS[k].group === group)).length;
-export const count = group => (n => n ? `已調 ${n} 項` : '預設')(own(group));
+export const count = group => (n => n ? `自訂 ${n} 項` : '預設')(own(group));
 
-const html = '<button id="fxBack" type="button">全部還原成預設</button>';
+const html = '<button id="fxBack" type="button">還原預設值</button>';
 function paint() { $('fxBack').hidden = !wanted() || !own(); }
 function start() {
   $('fxBack').parentElement.append($('fxBack'));
@@ -19,5 +19,5 @@ function start() {
   paint();
 }
 export default { html, start };
-/* one section for each group, folded: only whoever wants to see them does */
+/* one section for each group, on a page of its own */
 export const groups = rows => Object.entries(GROUPS).map(([id, name]) => ({ id: 'fx-' + id, tab: 'look', name, now: () => count(id), rows: rows[id], of: 'fx', only: wanted }));

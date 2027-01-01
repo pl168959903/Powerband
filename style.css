@@ -56,11 +56,12 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 .step{display:flex;align-items:center;gap:4px}.step button{width:52px;padding:0;font-size:var(--t4)}.step output{min-width:52px;text-align:center;font-size:var(--t4);font-weight:700}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .head{display:flex;gap:var(--gap);align-items:center}.head h2{margin-right:auto}
-/* something that unfolds below the line that is pressed */
-.fold{border-top:1px solid var(--grid);scroll-margin:6px 0}.fold:first-child{border-top:0}
-.fold>h3 button{display:flex;width:100%;min-height:50px;align-items:center;gap:10px;padding:0 2px;border:0;background:none;clip-path:none;color:var(--ink);text-align:left}.fold>h3 button:active{transform:none;opacity:.6}
-.fold>h3 b{flex:none;font-weight:500;transition:font-weight var(--quick)}.fold.open>h3 b{font-weight:700}.fold>h3 small{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}.fold>h3 .ic{color:var(--cy);transition:transform var(--move) var(--ease)}.fold.open>h3 .ic{transform:scaleY(-1)}
-.fold>.in{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows var(--move) var(--ease),visibility var(--move),opacity var(--move)}.fold.open>.in{grid-template-rows:1fr;visibility:visible;opacity:1}.fold>.in>div{min-height:0;overflow:hidden}.fold>.in>div::after{content:"";display:block;height:12px}.fold p+p{margin-top:8px}
+/* the settings. lead: a line that leads to another page, with a few words on what is there. part: what belongs together on one page, below its name */
+:is(.lead,.part):not([hidden])~:is(.lead,.part):not(h4+*){border-top:1px solid var(--grid)}
+.lead button{display:flex;width:100%;min-height:54px;align-items:center;gap:10px;padding:0 2px;border:0;background:none;clip-path:none;color:var(--ink);text-align:left}.lead button:active{transform:none;opacity:.6}
+.lead b{flex:none;font-weight:500}.lead small{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lead .ic{flex:none;color:var(--cy);transform:rotate(-90deg)}
+.front button{flex-wrap:wrap;align-content:center;row-gap:0;min-height:66px;padding-right:30px;position:relative}.front b{flex:1 0 100%;font-size:var(--t3);font-weight:700;line-height:1.35}.front small{text-align:left}.front .ic{position:absolute;right:2px;top:calc(50% - .5em)}
+.part h3{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:12px 2px 2px;color:var(--cy);font-size:var(--t1)}.in{padding-bottom:10px}.in p+p{margin-top:8px}.in>p:first-child{margin-top:10px}
 /* a small menu: its frame unfolds from the button that it belongs to (--from), then what is in it lights up */
 .pop{--cut:14px;position:absolute;bottom:calc(100% + var(--gap));z-index:3;max-width:100%;padding:6px 14px;border:1px solid var(--edge);background:var(--slant) border-box,var(--menu);transition:clip-path .2s var(--ease),display .2s allow-discrete}
 .pop>*{transition:opacity .16s .08s}.pop[hidden]>*{opacity:0;transition-delay:0s}
@@ -78,8 +79,8 @@ table{border-collapse:collapse;width:100%;font-family:var(--num);font-variant-nu
 kbd{font:600 var(--t1) var(--num);border:1px solid var(--dim);padding:1px 7px;background:var(--p2)}.keys{line-height:2}
 .ver{font:500 var(--t1)/1 var(--num);color:var(--mut);white-space:nowrap}
 /* a page or a pane that comes to the front */
-@keyframes come{from{opacity:0;transform:translateY(8px)}}@keyframes fade{from{opacity:0}}
-.pane.on,figure.on,#cfgBody>.on{animation:come var(--move) var(--ease)}
+@keyframes come{from{opacity:0;transform:translateY(8px)}}@keyframes slip{from{opacity:0;transform:translateX(var(--dx))}}@keyframes fade{from{opacity:0}}
+.pane.on,figure.on{animation:come var(--move) var(--ease)}#cfgBody{--dx:28px}#cfgBody.back{--dx:-28px}#cfgBody>.on{animation:slip var(--move) var(--ease)}
 
 /* ---------- one screen, never scrolls: bar, view, deck ----------
    The deck has the engine speed and the controls of the driver. It is the same on every page and never changes: whatever else opens stands above it.
@@ -164,18 +165,18 @@ svg text{font-family:var(--num);font-size:var(--t1);fill:var(--mut)}svg text.k{f
 /* ---------- settings and the list of vehicles: on a phone they come down over the screen from the button at the top, on a wide screen they stand beside the picture or in its middle ---------- */
 #cfg,dialog{transition:clip-path var(--move) var(--ease),opacity var(--quick),overlay var(--move) allow-discrete,display var(--move) allow-discrete}
 #cfg,dialog[open]{clip-path:inset(0);opacity:1}#cfg[hidden],dialog:not([open]){clip-path:inset(0 0 100% 0);opacity:0}@starting-style{#cfg:not([hidden]),dialog[open]{clip-path:inset(0 0 100% 0);opacity:0}}
-#cfg{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) var(--gut) calc(12px + env(safe-area-inset-bottom,0px))}
-#cfgBody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}#cfgBody>div{display:none;border:1px solid var(--dim);background:var(--p1);padding:2px 14px}#cfgBody>div.on{display:block}#cfgBody p a{color:var(--ink)}
+#cfg{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) var(--gut) calc(12px + env(safe-area-inset-bottom,0px))}
+#cfgBack .ic{transform:rotate(90deg)}#cfgBody{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin}#cfgBody>div{display:none;border:1px solid var(--dim);background:var(--p1);padding:2px 14px}#cfgBody>div.on{display:block}#cfgBody p a{color:var(--ink)}
 #cfg:not(:has(.on[data-tools])) :is(footer,#undo){display:none}#cfgBody h4{margin:14px 0 2px;color:var(--cy);font-size:var(--t1);font-weight:700}#cfgBody h4:first-child{margin-top:10px}
 /* the plate for whoever looks for a fault (ui/dev/): as such things have always looked. Yellow: slow, red: it stutters */
 #meter{position:fixed;z-index:6;width:110px;right:max(var(--gut),env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + var(--h) + 14px);padding:3px 7px;font:500 10px/1.25 ui-monospace,Menlo,Consolas,"Droid Sans Mono",monospace;color:#3dff7c;background:rgba(0,0,0,.6);pointer-events:none}
 #meter p{display:flex;justify-content:space-between;gap:6px;margin:0;white-space:nowrap}#meter b{font-weight:500;opacity:.7}#meter [data-lv="1"]{color:#ffd400}#meter [data-lv="2"]{color:#ff5b55}#meter [data-lv=none]{color:var(--mut)}#meter canvas{display:block;width:96px;height:22px;margin:1px 0}#meter button{pointer-events:auto;width:100%;min-height:var(--h);margin:4px 0 2px}#meter [hidden]{display:none}
-.tick{display:flex;align-items:center;gap:12px;min-height:48px;line-height:1.25;cursor:pointer}.tick small{display:block}.tick input{appearance:none;flex:none;display:grid;width:22px;height:22px;margin:0;border:1px solid var(--edge);background:var(--p2);cursor:inherit}.tick input:checked{background:var(--cy);border-color:var(--cy)}.tick input:checked::before{content:"";place-self:center;width:6px;height:11px;margin-top:-3px;border:solid var(--dark);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}#s-watch .in>div{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#s-watch .in>div::after{grid-column:1/-1}
+.tick{display:flex;align-items:center;gap:12px;min-height:48px;line-height:1.25;cursor:pointer}.tick small{display:block}.tick input{appearance:none;flex:none;display:grid;width:22px;height:22px;margin:0;border:1px solid var(--edge);background:var(--p2);cursor:inherit}.tick input:checked{background:var(--cy);border-color:var(--cy)}.tick input:checked::before{content:"";place-self:center;width:6px;height:11px;margin-top:-3px;border:solid var(--dark);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}#cfgBody>[data-p$=watch] .in{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .acts{display:flex;gap:10px;margin:8px 0}.acts button{flex:1 1 0;white-space:nowrap}#devList{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:var(--t1)}#devList dt{color:var(--mut)}#devList dd{margin:0;overflow-wrap:anywhere}
 #ign.going{--edge:var(--pk);color:#fff;background-color:var(--pk);animation:nudge2 .7s infinite alternate}@keyframes nudge2{to{background-color:#7d1c4f}}
 #cfg footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--gap)}#rev2{touch-action:none;user-select:none;-webkit-user-select:none}#rev2.held{--edge:var(--pk);background-color:var(--pk);color:#fff;font-weight:700}
 /* what the design check has found: amber is questionable, red would break; always with words */
-[data-lv="1"]{--lv:var(--warn)}[data-lv="2"]{--lv:var(--bad)}.fold[data-lv="1"]>h3 small,.fold[data-lv="2"]>h3 small,.why{color:var(--lv)}.fold[data-lv="1"]:not(#s-check)>h3 b::after,.fold[data-lv="2"]:not(#s-check)>h3 b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 2px 7px;border-radius:50%;background:var(--lv)}
+[data-lv="1"]{--lv:var(--warn)}[data-lv="2"]{--lv:var(--bad)}.lead[data-lv="1"] small,.lead[data-lv="2"] small,.why{color:var(--lv)}.lead[data-lv="1"]:not(#s-check) b::after,.lead[data-lv="2"]:not(#s-check) b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 0 2px 7px;border-radius:50%;background:var(--lv)}
 .why{grid-column:1/-1;margin:0 0 6px!important;font-size:var(--t1)}[data-lv="1"]>input[type=number],[data-lv="2"]>input[type=number]{border-color:var(--lv)}
 #cfgOpen{position:relative}#cfgOpen[data-lv="1"]::after,#cfgOpen[data-lv="2"]::after{content:"!";position:absolute;right:-5px;top:-5px;width:19px;height:19px;border-radius:50%;background:var(--lv);color:#000;font:700 var(--t1)/19px var(--num);text-align:center}
 #gate{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}#gate p{flex:1 0 100%;margin:0}#gate button{flex:1}
@@ -212,7 +213,7 @@ dialog[open]{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:10
 .scene #sceneCv{position:fixed;inset:0;height:100%}.scene #v-listen>#roadCv{left:0;width:100%;bottom:8px}
 #deck,#pads{display:contents}#gauge,.pad,#shift{position:relative;z-index:1}#gauge{grid-area:gauge;padding:6px;align-items:center}#p-drive{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 64px);z-index:4}
 .scene #gauge,.scene .pad,.scene #ign:not(.off),.scene #gearBtn:not([aria-expanded=true]),.scene #shift button:not(.hint){background-color:var(--glass)}
-#v-engine .kit{bottom:0}#cfg{grid-template:var(--h) minmax(0,1fr)/auto minmax(0,1fr) auto auto auto;gap:8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}#cfg .head,#cfg footer{display:contents}#cfg h2{margin-right:12px;align-self:center}#cfgTabs{grid-area:1/2}#undo{grid-area:1/3}#reset{grid-area:1/4}#cfgClose{grid-area:1/5}#cfgBody{grid-area:2/1/3/-1}#rev2{display:none}
+#v-engine .kit{bottom:0}#cfg{grid-template:var(--h) minmax(0,1fr)/auto minmax(0,1fr) auto auto auto;gap:8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}#cfg .head,#cfg footer{display:contents}#cfg h2{align-self:center}#cfgBack{grid-area:1/1}#cfg h2{grid-area:1/2}#undo{grid-area:1/3}#cfgBody>.front.on{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.front .lead:nth-child(2){border-top:0}#reset{grid-area:1/4}#cfgClose{grid-area:1/5}#cfgBody{grid-area:2/1/3/-1}#rev2{display:none}
 .pane .note,#appChip{display:none}#app .brand{left:0;top:2px;font-size:var(--t1)}#newVer{top:calc(60px + env(safe-area-inset-top,0px))}.live{grid-template-columns:repeat(3,1fr);gap:0 16px}.live div{padding:4px 0}.absorb{margin-top:-6px}.kit .pictures{width:min(100%,360px)}.thumbs:has(:nth-child(5)) button{flex-basis:72px}}
 
 /* ---------- wide screen ---------- */

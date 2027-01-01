@@ -9,7 +9,7 @@ import { read, whenReady } from './io/store.js';
 import { log } from './log.js';
 import { S, begin, byId, emit, on } from './state.js';
 import { calm, moves } from './util.js';
-import { VERSION } from './version.js';
+import { NAME } from './version.js';
 
 import nodata from './ui/nodata.js';
 import tree from './ui/index.js';
@@ -43,7 +43,7 @@ function loop(now) {
 export default id => vehicles.then(({ cars, first }) => new Promise(ok => {
   begin(cars, first, PLACES, SHOTS); beginSound(); for (const panel of PANELS) panel();
   whenReady(d => {
-    restore(read(d, byId), id); motion(); if (S.gfx !== 'off') { S.view = 'listen'; emit('view'); } for (const e of document.querySelectorAll('.ver')) e.textContent = 'v' + VERSION;
+    restore(read(d, byId), id); motion(); if (S.gfx !== 'off') { S.view = 'listen'; emit('view'); } for (const e of document.querySelectorAll('.ver')) e.textContent = NAME;
     firstPaint(); last = performance.now(); requestAnimationFrame(loop); ok({ S, on, emit, loadCar });
   });
   const ro = new ResizeObserver(() => { emit('resize'); emit('refresh'); }); for (const id of ['view', 'charts', 'scope', 'revTicks']) ro.observe(document.getElementById(id));

@@ -23,12 +23,6 @@ export function seg(id, items, get, set) {
   const paint = () => { const v = String(get()); for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.v === v); if (v !== now) { mark(box, now === undefined); now = v; } };
   box.replaceChildren(...items.map(([v, t]) => { const b = make('button'); b.dataset.v = v; b.textContent = t; b.onclick = () => { set(v); paint(); }; return b; })); for (const b of box.children) sizes.observe(b); paint(); return paint;
 }
-/* panes behind such a row: the children of root with data-p. Returns what brings one to the front */
-export function tabs(id, items, root, first) {
-  let cur = first; const show = () => { for (const e of root.querySelectorAll(':scope > [data-p]')) e.classList.toggle('on', e.dataset.p === cur); };
-  const go = v => { cur = v; show(); root.scrollTop = 0; emit('refresh'); }, paint = seg(id, items, () => cur, go); show(); return v => { if (v !== cur) { go(v); paint(); } };
-}
-
 /* ---------- one thing that can be set, on one line ----------
    Each returns its element and what brings it up to date. get, set: the value as it is shown. */
 const now = x => typeof x === 'function' ? x() : x;

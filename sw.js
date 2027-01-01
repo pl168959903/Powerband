@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.36.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.37.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -50,7 +50,7 @@ const FILES = /* files */ [
   'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '整個 3D 畫面換成一套共用的光影：所有場景的東西都會投影子、天色和牆面的光會互相反彈，車身和後照鏡映出當下的周圍；路燈和霧裡看得見光束，路面的石子看得出高低，海浪、船的尾流、雨的漣漪和旗子都重做';
+const NOTE = /* note */ '設定改成兩層：先選大項，再點進去調細項，用語也改成遊戲常見的說法；畫質可以逐項自訂：抗鋸齒、陰影、反射、光照、特效等 23 項，都能自己選要開到哪一檔；GT-R 和 H2 可以調低模型細節，手機畫起來比較輕鬆；新增開發者選項的效能監視：FPS、1% 和 0.1% Low、CPU、GPU 和幀時間圖，顯示在右上角；新增除錯日誌：一鍵匯出，當掉之後重開也找得到當掉前發生什麼事';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

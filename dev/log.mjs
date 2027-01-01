@@ -46,7 +46,8 @@ async function open() {
   return p;
 }
 const upTo = async (p, what, f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { if (await p.evaluate(f)) return true; await p.waitForTimeout(100); } bad.push(what); return false; };
-const page = (p, tab) => p.evaluate(tab => { if (document.getElementById('cfg').hidden) document.getElementById('cfgOpen').click(); document.querySelector(`#cfgTabs [data-v=${tab}]`).click(); }, tab);
+/* to: a place in the settings, as its line there has it (data-go) */
+const page = (p, to) => p.evaluate(to => { if (document.getElementById('cfg').hidden) document.getElementById('cfgOpen').click(); document.querySelector(`#cfgBody [data-go="${to}"]`).click(); }, to);
 
 /* what is in a .zip, by name */
 function unzip(z) {
@@ -59,7 +60,7 @@ function unzip(z) {
   return out;
 }
 async function take(p) {
-  await page(p, 'dev');
+  await page(p, 'dev/log');
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('#logOut')]), data = fs.readFileSync(await d.path()), name = d.suggestedFilename();
   if (OUT) fs.writeFileSync(path.join(OUT, name), data);
   const files = name.endsWith('.zip') ? unzip(data) : { [name]: data }, key = Object.keys(files).find(k => k.endsWith('.txt'));
@@ -85,7 +86,7 @@ try {
   p = await open();
   if (!await p.$eval('#meter', e => e.hidden)) bad.push('什麼都沒有打開，畫面上就有效能監視');
   await page(p, 'dev');
-  if (await p.isVisible('#logOut')) bad.push('總開關沒開，就看得到下面的項目');
+  if (await p.isVisible('#s-log')) bad.push('開發者選項沒開，就看得到下面的項目');
   await p.click('#f-on + .seg [data-v=true]');
   const first = await take(p), [, before = '', now = ''] = first.text.split('\n==========').map((t, i, l) => i && i < l.length - 1 ? t : i ? t : '');
   const has = (t, r, what) => { if (!r.test(t)) bad.push(`日誌裡沒有${what}`); };
@@ -100,7 +101,7 @@ try {
   say.push(`日誌 ${(first.text.length / 1024).toFixed(0)} KB`);
 
   /* ---------- the plate ---------- */
-  await p.evaluate(() => { for (const e of document.querySelectorAll('#s-watch input')) if (!e.checked) e.click(); });
+  await p.evaluate(() => { for (const e of document.querySelectorAll('#cfgBody [data-p="dev/watch"] input')) if (!e.checked) e.click(); });
   if (OUT) { await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/log-settings.png` }); }
   await p.evaluate(() => { document.getElementById('cfgClose').click(); M.useCam('out'); M.emit('ear'); M.startUp(); });
   await upTo(p, '引擎沒有發動', () => M.running() && !M.cranking() && M.S.snap.rpm > 300, 20000);
@@ -140,6 +141,7 @@ try {
   if (await p.evaluate(() => M.diary.total()) < 1000) bad.push('按一下「清除」就清掉了');
   await p.click('#logClear');
   await upTo(p, '日誌清不掉', () => M.diary.sessions().length === 1 && M.diary.total() < 2e5, 5000);
+  await page(p, 'dev');
   await p.click('#f-on + .seg [data-v=false]');
   if (await p.isVisible('#meter')) bad.push('總開關關了，效能監視還在');
 

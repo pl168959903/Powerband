@@ -8,7 +8,7 @@ import { lows } from './lows.js';
 import { wave } from './wave.js';
 
 /* EVERY: so often the figures are written.  SETTLE: so long after a change the pictures do not count among the slowest: what was made for it says nothing about how it runs */
-const EVERY = 500, SETTLE = 2000, NONE = '不提供';
+const EVERY = 500, SETTLE = 2000, NONE = '不支援';
 const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
 
 export default function () {

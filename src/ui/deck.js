@@ -10,7 +10,7 @@ import { clamp, nf } from '../util.js';
 const DRIVE = {
   id: 'drive', name: '駕駛', settings: [
     { id: 'auto', name: '換檔', kind: 'pick', options: [[0, '手排'], [1, '自排']], when: () => !S.cfg.cvt, get: () => S.auto, set: v => { setAuto(v); save(); } },
-    { id: 'latch', name: '放開油門', kind: 'pick', options: [[0, '回彈'], [1, '定住']], get: () => +S.latch, set: v => { latch(v); save(); } }
+    { id: 'latch', name: '油門鎖定', kind: 'pick', options: [[0, '關閉'], [1, '開啟']], get: () => +S.latch, set: v => { latch(v); save(); } }
   ]
 };
 
@@ -46,7 +46,7 @@ export default function () {
   { const b = $('rev2'); const on = v => { b.classList.toggle('held', v); if (v) ensureRunning(); floor(v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(true); }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => on(false)); b.addEventListener('contextmenu', e => e.preventDefault()); }
   $('undo').onclick = undo; $('reset').onclick = reset;
   const typing = e => /^(INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(e.target.tagName) || $('picker').open;
-  addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape' && !$('cfg').hidden) return emit('opencfg', false); if (k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) floor(true); } else if (k === 'ArrowDown') { e.preventDefault(); if (!e.repeat) setBrk(1); } else if (e.repeat) return; else if (k === 'ArrowRight') step(1); else if (k === 'ArrowLeft') step(-1); else if (/^e$/i.test(k)) ignition(); else if (/^m$/i.test(k)) $('do-sound').click(); });
+  addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; if (k === 'Escape' && !$('cfg').hidden) return emit('back'); if (k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) floor(true); } else if (k === 'ArrowDown') { e.preventDefault(); if (!e.repeat) setBrk(1); } else if (e.repeat) return; else if (k === 'ArrowRight') step(1); else if (k === 'ArrowLeft') step(-1); else if (/^e$/i.test(k)) ignition(); else if (/^m$/i.test(k)) $('do-sound').click(); });
   addEventListener('keyup', e => { if (e.key === 'ArrowUp') floor(false); if (e.key === 'ArrowDown') setBrk(0); }); addEventListener('blur', () => { floor(false); setBrk(0); });
   on('cfg', () => { paintSpec(); paintGear(); paintRev(); }); on('resize', paintRev); on('gear', paintGear); on('auto', () => { paintDrive(); paintGear(); }); for (const e of ['latch', 'boot']) on(e, () => { paintDrive(); $('thr').classList.toggle('held', S.latch); }); on('cfg', paintDrive); on('dock', paintDock); on('thr', paintThr);
   on('brk', v => $('brk').style.setProperty('--v', v)); on('set', () => $('reset').disabled = untouched()); on('hist', can => $('undo').disabled = !can);

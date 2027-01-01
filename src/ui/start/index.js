@@ -11,7 +11,7 @@ import { calm } from '../../util.js';
 export function begin({ version, road, share = 0, quiet, stands, open, shut }) {
   const box = $('start'), app = $('app'), q = s => box.querySelector(s), out = { all: q('.whole'), now: q('.now'), fun: q('.fun'), pct: q('.pct'), what: q('.what'), count: q('.count'), say: q('.say'), news: q('.news'), tap: q('.tap'), tag: q('.tag'), stage: q('.stage') }, wait = ms => new Promise(ok => setTimeout(ok, ms));
   let plan = [], whole = 0, over = false, done = false, land = null, settled = null, gone, lit = -1, shown = null, coming = null; const entered = new Promise(ok => { gone = ok; });
-  const set = (e, s) => { if (e.textContent !== s) e.textContent = s; }; q('.ver').textContent = 'v' + version;
+  const set = (e, s) => { if (e.textContent !== s) e.textContent = s; }; q('.ver').textContent = version;
 
   /* ---------- the lines behind ---------- */
   const size = () => { const r = out.stage.getBoundingClientRect(); return { size: [innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)], zone: { x: r.left, y: r.top, w: r.width, h: Math.max(90, r.height) } }; };

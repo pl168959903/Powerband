@@ -13,7 +13,7 @@ let seen = false, sure = 0, busy = false, word = '';
 function paint() {
   const many = `${size(total())}／${S.dev.most} MB`;
   $('s-log').querySelector('h3 small').textContent = many;
-  $('logNote').textContent = word || `目前用了 ${many}。${lasting() ? '' : '這裡不能存到裝置，關掉頁面就沒有了。'}`;
+  $('logNote').textContent = word || `已使用 ${many}。${lasting() ? '' : '這裡不能存到裝置，關掉頁面就沒有了。'}`;
   $('logMark').hidden = !S.dev.deep;
   $('logMark').disabled = marking();
   $('logMark').textContent = marking() ? '標記中' : '標記';

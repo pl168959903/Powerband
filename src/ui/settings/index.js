@@ -1,9 +1,10 @@
-/* The page of the settings: opening and closing it, its tabs, and the sections that unfold below the line that was pressed. What there is to set is written in sections.js and fields.js; nothing is named here. */
+/* The page of the settings. It has a front page with one line for each tab; that leads to the page of the tab, and some lines there to a page of their own. A way back stands at the top, and the back button of the phone takes the same one.
+   What there is to set is written in sections.js and fields.js; nothing is named here. */
 import { send, setOut } from '../../audio/host.js';
 import { latch, setAuto } from '../../drive.js';
 import { changed, save, touched } from '../../edit.js';
 import { S, emit, on } from '../../state.js';
-import { $, choice, enter, icon, leave, make, slider, tabs, tick } from '../frame/dom.js';
+import { $, choice, enter, icon, leave, make, slider, tick } from '../frame/dom.js';
 import { show } from '../frame/menus.js';
 import { SECTIONS, TABS } from './sections.js';
 import { wideMq } from '../../util.js';
@@ -20,40 +21,125 @@ const STORES = {
 };
 const say = x => typeof x === 'function' ? x(S.cfg) : x;
 
-/* one line. Its element, the field it shows, and what brings it up to date */
+/* one thing to set. Its element, the field it shows, and what brings it up to date */
 function line(q, of) {
   const [get, set] = STORES[of], m = q.scale, id = 'f-' + q.key, name = say(q.name);
-  const [e, paint] = q.tick ? tick({ ...q, id, name }, () => get(q.key), v => set(q.key, v)) : q.options ? choice({ ...q, id, name }, () => get(q.key), v => set(q.key, v)) : slider({ ...q, id, name }, () => +((get(q.key) ?? q.min / m) * m).toFixed(3), v => set(q.key, +(v / m).toFixed(5)), true);
+  const [e, paint] = q.tick ? tick({ ...q, id, name }, () => get(q.key), v => set(q.key, v))
+    : q.options ? choice({ ...q, id, name }, () => get(q.key), v => set(q.key, v))
+      : slider({ ...q, id, name }, () => +((get(q.key) ?? q.min / m) * m).toFixed(3), v => set(q.key, +(v / m).toFixed(5)), true);
   return { e, q, paint };
 }
-/* one section: a line with its name and present state, and below it, unfolded, what is in it */
+
+/* A place is written as a path: '' is the front page, 'tune' a tab, 'tune/block' a section of it. A page carries its own in data-p, a line that leads to it in data-go */
+const up = at => at.includes('/') ? at.split('/')[0] : '';
+const sheet = at => { const e = make('div'); e.dataset.p = at; return e; };
+const lead = (to, name = '', about = '') => make('div', 'lead', `<h3><button type="button" data-go="${to}"><b>${name}</b><small>${about}</small>${icon('chev', 's')}</button></h3>`);
+
+/* one section. open: all of it stands on the page of its tab, below its name. Otherwise only a line stands there, with its name and present state, and leads to a page of its own */
 function section(s) {
-  const e = make('section', 'fold', `<h3><button type="button" aria-expanded="false" aria-controls="s-${s.id}-in"><b></b><small></small>${icon('chev', 's')}</button></h3><div class="in" id="s-${s.id}-in"><div></div></div>`); e.id = 's-' + s.id; e.hidden = !!s.hidden;
-  const head = e.querySelector('button'), box = e.querySelector('.in > div'), now = s.now || s.part?.now; box.innerHTML = s.html || s.part?.html || ''; const lines = (s.rows || []).map(q => line(q, q.of || s.of)); box.append(...lines.map(l => l.e));
-  const fold = open => { head.setAttribute('aria-expanded', open); e.classList.toggle('open', open); if (open) follow(e); }; head.onclick = () => fold(!e.classList.contains('open')); if (s.open) { e.classList.add('open'); head.setAttribute('aria-expanded', true); }
-  const tell = () => { head.children[0].textContent = say(s.name); head.children[1].textContent = now ? now(S.cfg) : ''; for (const l of lines) l.e.hidden = !!l.q.only && !l.q.only(S.cfg); if (lines.length && !box.children[lines.length]) e.hidden = lines.every(l => l.e.hidden); if (s.only) e.hidden = !s.only(); };      // with nothing in it the section goes as well
+  const at = s.open ? s.tab : `${s.tab}/${s.id}`,
+    e = s.open ? make('section', 'part', '<h3><b></b><small></small></h3>') : lead(at),
+    page = s.open ? null : sheet(at),
+    box = make('div', 'in', s.html || s.part?.html || ''),
+    lines = (s.rows || []).map(q => line(q, q.of || s.of)),
+    [name, state] = e.querySelectorAll('b, small'),
+    now = !s.open && (s.now || s.part?.now);
+  e.id = 's-' + s.id;
+  e.hidden = !!s.hidden;
+  box.append(...lines.map(l => l.e));
+  (page || e).append(box);
+  const tell = () => {
+    name.textContent = say(s.name);
+    if (now) state.textContent = now(S.cfg);
+    for (const l of lines) l.e.hidden = !!l.q.only && !l.q.only(S.cfg);
+    if (lines.length && !box.children[lines.length]) e.hidden = lines.every(l => l.e.hidden);      // with nothing in it the section goes as well
+    if (s.only) e.hidden = !s.only();
+  };
   const paint = () => { for (const l of lines) { if (typeof l.q.name === 'function') l.e.firstChild.firstChild.data = say(l.q.name); l.paint(); } };
-  return { ...s, e, fold, tell, paint };
+  return { ...s, at, e, page, box, tell, paint };
 }
-/* while a section unfolds, the page moves up just as far as it takes to see it */
-function follow(e) { const end = performance.now() + 300; (function f() { e.scrollIntoView({ block: 'nearest' }); if (performance.now() < end) requestAnimationFrame(f); })(); }
 
 export default function () {
-  const body = $('cfgBody'), all = SECTIONS.map(section); for (const [id, , tools] of TABS) { const d = make('div'); d.dataset.p = id; if (tools) d.dataset.tools = ''; d.append(...all.filter(s => s.tab === id).flatMap(s => s.head ? [make('h4', '', s.head), s.e] : [s.e])); body.append(d); }
-  const go = tabs('cfgTabs', TABS, body, TABS[0][0]); for (const s of all) s.part?.start();
+  const body = $('cfgBody'), back = $('cfgBack'), all = SECTIONS.map(section), front = sheet(''), ways = {};
+  front.className = 'front';
+  body.append(front);
+  for (const [id, name, about, tools] of TABS) {
+    const page = sheet(id), mine = all.filter(s => s.tab === id);
+    front.append(ways[id] = lead(id, name, about));
+    page.append(...mine.flatMap(s => s.head ? [make('h4', '', s.head), s.e] : [s.e]));
+    const pages = [page, ...mine.map(s => s.page).filter(Boolean)];
+    if (tools) for (const e of pages) e.dataset.tools = '';
+    body.append(...pages);
+  }
+  for (const s of all) s.part?.start();
 
-  function open(on) { if ($('cfg').hidden === !on) return; $('cfg').hidden = !on; $('cfgOpen').setAttribute('aria-expanded', on); if (on) { show(); enter(); if (!wideMq.matches) $('cfgClose').focus(); } else { leave(); $('cfgOpen').focus(); } }
-  $('cfgOpen').onclick = () => open($('cfg').hidden); $('cfgClose').onclick = () => open(false); on('back', () => { if (!document.querySelector('dialog[open]')) open(false); });      // what lies above it goes first
+  /* ---------- from page to page ---------- */
+  let at = null;
+  const left = {};      // how far down each page was when it was left
+  const name = () => { const s = all.find(s => s.page && s.at === at); return s ? say(s.name) : (TABS.find(t => t[0] === at) || ['', '設定'])[1]; };
+  function title() { $('cfgName').textContent = name(); }
+  function go(to) {
+    if (to === at) return;
+    const from = at, home = from !== null && up(from) === to && from !== '';
+    if (from !== null) left[from] = body.scrollTop;
+    at = to;
+    body.classList.toggle('back', home);
+    for (const e of body.children) e.classList.toggle('on', e.dataset.p === to);
+    back.hidden = !to;
+    $('cfg').querySelector('.ver').hidden = !!to;
+    title();
+    body.scrollTop = home ? left[to] || 0 : 0;
+    /* the finger or the keyboard goes on from where it was */
+    if (from !== null && (body.contains(document.activeElement) || document.activeElement === back || document.activeElement === document.body)) (home ? body.querySelector(`[data-go="${from}"]`) : back).focus({ preventScroll: true });
+    emit('refresh');
+  }
+  body.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+  back.onclick = () => go(up(at));
+  go('');
+
+  /* ---------- opening and closing ---------- */
+  function open(on) {
+    if ($('cfg').hidden === !on) return;
+    $('cfg').hidden = !on;
+    $('cfgOpen').setAttribute('aria-expanded', on);
+    if (!on) { leave(); $('cfgOpen').focus(); return; }
+    go('');
+    show();
+    enter();
+    if (!wideMq.matches) $('cfgClose').focus();
+  }
+  $('cfgOpen').onclick = () => open($('cfg').hidden);
+  $('cfgClose').onclick = () => open(false);
+  /* one page back, and from the front page out. What lies above the settings goes first */
+  on('back', () => { if ($('cfg').hidden || document.querySelector('dialog[open]')) return; if (!at) return open(false); go(up(at)); enter(); });
   /* another part asks for a section, by its id; false closes the page */
-  on('opencfg', id => { open(id !== false); const s = all.find(s => s.id === id); if (s) { go(s.tab); s.fold(true); } });
+  on('opencfg', id => { open(id !== false); const s = all.find(s => s.id === id); if (s) { go(s.at); if (s.open) s.e.scrollIntoView({ block: 'nearest' }); } });
 
-  /* what the design check has found, on the lines and sections that are to blame. A field, by its key, is a line; a part gives the same name to an element of its own */
+  /* What the design check has found, on the lines that are to blame and on all that lead to them. A field, by its key, is a line; a part gives the same name to an element of its own */
   let found = [];
+  const worse = (e, lv) => { e.dataset.lv = Math.max(e.dataset.lv || 0, lv); };
   function blame() {
     for (const e of body.querySelectorAll('[data-lv]')) { delete e.dataset.lv; e.querySelector(':scope > .why')?.remove(); }
-    for (const q of found) for (const k of q.f) { const e = ($('f-' + k) || $(k))?.closest('.gr, .row'); if (!e || e.dataset.lv) continue; e.dataset.lv = q.lv; if (e.matches('.row')) e.append(make('p', 'why', q.title)); const f = e.closest('.fold'); f.dataset.lv = Math.max(f.dataset.lv || 0, q.lv); }
-    const top = found[0]; $('s-check').dataset.lv = top ? top.lv : 0; $('cfgOpen').dataset.lv = top ? top.lv : 0; $('cfgOpen').setAttribute('aria-label', top ? `設定，設計檢查有 ${found.length} 項問題` : '設定');
+    for (const q of found) for (const k of q.f) {
+      const e = ($('f-' + k) || $(k))?.closest('.gr, .row');
+      if (!e || e.dataset.lv) continue;
+      e.dataset.lv = q.lv;
+      if (e.matches('.row')) e.append(make('p', 'why', q.title));
+      const s = all.find(s => s.box.contains(e));
+      worse(s.e, q.lv);
+      worse(ways[s.tab], q.lv);
+    }
+    const top = found[0];
+    $('s-check').dataset.lv = top ? top.lv : 0;
+    if (top) worse(ways[all.find(s => s.id === 'check').tab], top.lv);
+    $('cfgOpen').dataset.lv = top ? top.lv : 0;
+    $('cfgOpen').setAttribute('aria-label', top ? `設定，設計檢查有 ${found.length} 項問題` : '設定');
   }
-  const tell = () => { for (const s of all) s.tell(); }, paint = () => { for (const s of all) s.paint(); };
-  on('issues', l => { found = l; tell(); blame(); }); on('cfg', o => { tell(); if (o.all) paint(); blame(); }); on('boot', () => { tell(); paint(); }); for (const e of ['set', 'unit', 'gfx']) on(e, tell); for (const e of ['auto', 'latch', 'look', 'dev']) on(e, () => { tell(); paint(); });
+  function tell() { for (const s of all) s.tell(); title(); const here = all.find(s => s.page && s.at === at); if (here?.e.hidden) go(up(at)); }
+  const paint = () => { for (const s of all) s.paint(); };
+  on('issues', l => { found = l; tell(); blame(); });
+  on('cfg', o => { tell(); if (o.all) paint(); blame(); });
+  on('boot', () => { tell(); paint(); });
+  for (const e of ['set', 'unit', 'gfx']) on(e, tell);
+  for (const e of ['auto', 'latch', 'look', 'dev']) on(e, () => { tell(); paint(); });
 }
