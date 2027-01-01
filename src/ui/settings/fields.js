@@ -6,6 +6,7 @@ import { Core } from '../../sim/core.js';
 import { MOST, S } from '../../state.js';
 import { asked } from '../../util.js';
 import { ITEMS } from '../dev/items.js';
+import { OPTIONS, choices } from '../../view3d/render/options.js';
 
 const num = (key, name, unit, min, max, step, more) => ({ key, name, unit, min, max, step, scale: 1, ...more }), pick = (key, name, options, more) => ({ key, name, options, ...more }), tick = (key, name, more) => ({ key, name, tick: true, ...more });
 const piston = { only: c => !c.rotors }, rotary = { only: c => !!c.rotors }, banks = c => !c.rotors && Math.max(...Core.groups(c)) > 0, blown = c => c.boost > 0;
@@ -28,13 +29,15 @@ const loud = (key, name, max = 150, more) => num(key, name, '%', 0, max, max > 1
 export const OUTPUT = [loud('vol', '總音量'), pick('spk', '喇叭', [[true, '手機'], [false, '耳機、音響']], { of: 'app' }), pick('dyn', '各車音量', [[1, '有差別'], [0, '一樣大']])];
 export const PARTS = [loud('vEx', '排氣'), loud('vIn', '進氣'), loud('vMech', '機械'), loud('vTur', '渦輪', 200, { only: blown }), pick('bov', '洩氣閥', [[1, '外洩'], [0, '原廠回流'], [2, '沒有裝']], { only: c => blown(c) && !c.blower }), loud('vAir', '氣流聲', 100), loud('vRoll', '胎噪與風切', 200)];
 export const EVENTS = [loud('vSt', '啟動馬達', 200), loud('bark', '啟動聲浪'), loud('popV', '回火音量', 250), num('pops', '回火次數', '%', 0, 200, 5, { scale: 250 })];
-const ON = [[true, '開啟'], [false, '關閉']], in3D = { of: 'look', only: () => S.gfx !== 'off' };
+const ON = [[true, '開啟'], [false, '關閉']];
 export const DRIVE = [pick('auto', '換檔', [[0, '手排'], [1, '自排']], { only: c => !c.cvt }), pick('latch', '放開油門', [[false, '回彈'], [true, '定住']])];
 export const UNITS = [pick('unit', '單位', [['ps', 'PS、N·m'], ['hp', 'hp、lb-ft'], ['kw', 'kW、N·m'], ['kg', 'PS、kg-m']], { wide: true })];
-export const QUALITY = [pick('gfx', '3D 畫質', [['auto', '自動'], ['high', '高'], ['mid', '中'], ['save', '低'], ['off', '關閉']], { wide: true })];
+export const QUALITY = [pick('gfx', '3D 畫質', [['auto', '自動'], ['high', '高'], ['mid', '中'], ['save', '低'], ['off', '關閉']], { wide: true }), pick('own', '自訂各項效果', ON, { of: 'look', only: () => S.gfx !== 'off' })];
 export const RATE = [pick('fps', '幀率上限', [[30, '30'], [60, '60'], [120, '120'], [MOST, '不限']], { of: 'look', wide: true })];
 export const MOTION = [pick('play', '系統關閉時', [[true, '照樣播放'], [false, '跟著關閉']], { of: 'look', wide: true, only: () => asked })];
-export const EFFECTS = [pick('blur', '動態模糊', ON, in3D), pick('focus', '景深', ON, in3D), pick('light', '反射與角落陰影', ON, in3D)];
+/* the effects of the picture, by group: what there is and what can be chosen stands in the table of the renderer. 預設: whatever the level of the whole picture says */
+export const EFFECTS = {};
+for (const [key, { group, name }] of Object.entries(OPTIONS)) (EFFECTS[group] ||= []).push(pick(key, name, [['', '預設'], ...choices(key)]));
 
 /* 開發者選項: the switch for all of it, the figures on the plate (ui/dev/items.js), and the log (diary/) */
 export const DEV = [pick('on', '開發者選項', ON)];

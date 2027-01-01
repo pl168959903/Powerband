@@ -1,5 +1,5 @@
 /* The shadows that the vehicle throws: on itself, into its cabin, and in the sun also on the road. (What the lamps and the sky leave below it on the road is softer and comes from shade.js.)
-   sun: one map.  lamps: a sheet with six small ones, for the three nearest lamps of each row. The lamps stand and the vehicle moves, so these are drawn anew as it drives; when it stands they stay */
+   sun: one map.  lamps: a sheet with six small ones, for the three nearest lamps of each row. The lamps stand and the vehicle moves, so these are drawn anew as it drives; when it stands they stay.  Without Q.shadows nothing here is drawn */
 import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, mod, select, step, uniformArray, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
@@ -154,8 +154,8 @@ export function vehicleShadows(R) {
     },
     /* there: whether the vehicle is in the picture. key: something that changes when it moves on its springs or its wheels turn: at speed the shadows of the lamps are too soft to show that */
     draw(there, key) {
-      on.value = there && V ? 1 : 0;
-      if (!on.value) return;
+      on.value = there && V && Q.shadows.value && Q.shade.value ? 1 : 0;
+      if (!on.value) return void (held = '');
       let moved = false;
       const pose = () => {
           if (!moved) follow();

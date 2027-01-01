@@ -8,7 +8,8 @@ import { noise, sign } from './kit/patterns.js';
 import { many } from './kit/placing.js';
 import { extrude } from './kit/shapes.js';
 import { U } from './kit/state.js';
-import { skyAt } from './render/lights/sky.js';
+import { skyAt } from './render/lights/dome.js';
+import { crisp } from './render/detail/crisp.js';
 import { mat } from './render/matter/index.js';
 import { flying, sheet } from './render/moving/cloth.js';
 
@@ -60,7 +61,7 @@ function people() {
     for (const s of [-1, 1]) { const sx = x + s * (a - 3), sy = Y(1.40), [ex, ey, wx, wy] = glad && (s > 0 || i === 14) ? [sx + s * 13, Y(1.50), sx + s * 9, Y(1.74)] : photo ? [sx + s * 9, Y(1.18), x + s * 9, Y(1.50)] : crew && i % 2 ? [sx + s * 10, Y(1.12), x + s * 4, Y(1.10)] : [sx + s * 7, Y(1.12), sx + s * (3 + r() * 5), Y(.86)]; limb(sx, sy, ex, ey, 8.5, 7, tint(s < 0 ? .95 : .60)); limb(ex, ey, wx, wy, 6.5, 5, marshal || crew ? tint(s < 0 ? .88 : .54) : dark(skin, s < 0 ? 1 : .75)); g.fillStyle = marshal || crew ? '#16181b' : skin; g.beginPath(); g.arc(wx, wy, 5.6, 0, 7); g.fill(); }
     head(x + (r() - .5) * 4, Y(1.635), 15.5, skin, crew ? i === 10 ? 1 : 3 : marshal ? 1 : [0, 1, 2][Math.floor(r() * 3)]); if (photo) { g.fillStyle = '#101113'; g.fillRect(x - 15, Y(1.68), 30, 17); g.fillStyle = i === 12 ? '#d9d6cc' : '#1c1d20'; g.beginPath(); g.arc(x, Y(1.61), i === 12 ? 12 : 9, 0, 7); g.fill(); g.fillStyle = '#05070c'; g.beginPath(); g.arc(x, Y(1.61), i === 12 ? 9 : 6.5, 0, 7); g.fill(); } g.restore();
   }
-  const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+  const t = new T.CanvasTexture(c); crisp(t, 4); return t;
 }
 let folk = null; const crowd = () => folk ||= texture(people());
 export const TEAMS = [[.60, .035, .025], [.03, .10, .42], [.62, .60, .56], [.02, .30, .27], [.70, .22, .02], [.045, .05, .06], [.05, .30, .62], [.60, .44, .04]];
@@ -97,7 +98,7 @@ const SAY = {
 export const BRANDS = ['varnolex', 'korvant', 'zolpha', 'heliqor', 'mirendo', 'ostreva', 'tulvara', 'pyxenda'];
 export const said = n => { const [x, y, w, h] = SAY[n]; return x + 32 * (y + 16 * (w + 32 * h)); };
 function painted() {
-  const Q = 64, c = document.createElement('canvas'); c.width = 32 * Q; c.height = 16 * Q; const g = c.getContext('2d'), t = new T.CanvasTexture(c), F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif'; t.anisotropy = 8; g.lineJoin = g.lineCap = 'round';
+  const Q = 64, c = document.createElement('canvas'); c.width = 32 * Q; c.height = 16 * Q; const g = c.getContext('2d'), t = new T.CanvasTexture(c), F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif'; crisp(t, 8); g.lineJoin = g.lineCap = 'round';
   const text = (q, x, y, px, { at = 0, wide = .03, ink = '#fff', bold = 700, most = 1e4, slant = 0, tall = 1 } = {}) => { g.font = `${bold} ${px}px ${F}`; g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const gap = px * wide, w = [...q].reduce((a, l) => a + g.measureText(l).width + gap, -gap), k = Math.min(1.25, most / w); g.save(); g.translate(x - w * k * at, y); g.transform(k, 0, -slant, tall, 0, 0); let to = 0; for (const l of q) { g.fillText(l, to, 0); to += g.measureText(l).width + gap; } g.restore(); };
   const on = (n, bg, f) => { const [x, y, w, h] = SAY[n].map(q => q * Q); g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = bg; g.fillRect(0, 0, w, h); f(w, h); g.restore(); }, poly = (l, ink) => { g.fillStyle = ink; g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); }, arc = (x, y, r, a, b, ink, w) => { g.strokeStyle = ink; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); }, disc = (x, y, r, ink) => { g.fillStyle = ink; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   /* small squares of light, as on a wall of lamps */

@@ -16,7 +16,8 @@ import { U } from './kit/state.js';
 import { RING, far } from './math.js';
 import { own, shared } from './nodes.js';
 import { PLACES } from './places/index.js';
-import { Frames, Q, RAIN, drops, lighting, picture, quality } from './render/index.js';
+import { Frames, RAIN, drops, fine, lighting, picture, quality, sharpen } from './render/index.js';
+import { Q } from './render/quality.js';
 import { S as SEEN, screen } from './screen.js';
 import { noiseTex, signTex, stoneTex, treeTex } from './textures.js';
 import { turnover } from './turnover.js';
@@ -32,7 +33,7 @@ const aloud = (level, what, data) => { if (level === 'error' || level === 'warn'
 export async function create(cv, shots, o = {}) {
   const say = o.say || aloud; let R; try { R = new T.WebGPURenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', forceWebGL: !!o.webgl }); await R.init(); } catch (e) { say('error', '繪圖晶片打不開', e); return null; } const gpu = R.backend.isWebGPUBackend === true; if (!gpu && !R.getContext().getExtension('EXT_color_buffer_float')) { say('error', '繪圖晶片太舊，少了浮點數的畫布'); R.dispose(); return null; }
   R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping;
-  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), way = arrival(gpu), over = turnover(gpu), seen = screen(R), early = ahead(R), shine = lighting(R, alone), photo = picture(R), cost = watch(R, gpu), grade = quality(what => say('warn', '跟不上，自動降低', what));
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), way = arrival(gpu), over = turnover(gpu), seen = screen(R), early = ahead(R), shine = lighting(R, alone), photo = picture(R), cost = watch(R, gpu), grade = quality(what => say('warn', '跟不上，自動降低', what)), shapes = fine(say);
   say(gpu || o.webgl ? 'note' : 'warn', gpu ? '用 WebGPU 畫' : '沒有 WebGPU，改用 WebGL 畫', { 晶片: cost.figures.chip, 量得到時間: cost.figures.gpu !== undefined });
   U.nz.value = noiseTex(); U.stone.value = stoneTex(); U.tree.value = treeTex(); U.sign.value = signTex();
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
@@ -109,7 +110,7 @@ export async function create(cv, shots, o = {}) {
     SEEN.dt.value = first ? 0 : time - lastTime;
     lastTime = time;
     lastS = o.x ?? o.s;
-    if (live) seen.before(S, cam, !!first, { ao: Q.corners.value, ssr: Q.mirrors.value }, [o.s, U.head.value, U.tail.value, U.flash.value, U.blob.value].join(), C.use.inside && o.rpm);
+    if (live) seen.before(S, cam, !!first, { ao: Q.corners.value, ssr: Q.mirrors.value, taa: Q.edges.value > 1 }, [o.s, U.head.value, U.tail.value, U.flash.value, U.blob.value].join(), C.use.inside && o.rpm);
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
     R.clear();
@@ -120,7 +121,7 @@ export async function create(cv, shots, o = {}) {
     C.hot += ((o.on ? .35 + .65 * o.thr * Math.min(1, o.rpm / (o.max || 8000)) : 0) - C.hot) * (1 - Math.exp(-dt / (o.on ? .8 : 5)));
     /* rain goes on falling while the vehicle stands, but not when the device is set to less motion */
     let rain = null;
-    if (air.wet && (!o.calm || o.still)) {
+    if (air.wet && Q.drops.value && (!o.calm || o.still)) {
       const wet = on.other('rain');
       raining.draw(R, wet, A, {
         cam, time: o.still ? 3 : hand, speed: o.v, rides: C.use.rig !== 'road', all: o.all,
@@ -136,7 +137,7 @@ export async function create(cv, shots, o = {}) {
       speed: o.v, vehicle: { wheels: [0, 1].map(i => ({ x: m.ax[i], r: m.R[i] })), between: m.bike ? [0, .11] : [V.half * .62, V.half * 1.02] },
       lamps: there ? lamps : [], pipes: fire.list, warm: C.hot,
       hot: air.hot, exposure: air.exposure, rain,
-      inside, calm: o.calm
+      inside, calm: o.calm, rough: live && Q.edges.value === 1
     });
     was.copy(now);
   }
@@ -203,7 +204,7 @@ export async function create(cv, shots, o = {}) {
     if (Math.abs(o.s - (frame.s === undefined ? o.s : frame.s)) > 20) fresh = 1; frame.s = o.s;
     /* on its springs: chassis.js */
     const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); springs.go(V, o, dt, C.ax, fresh); C.pit = V.body.rotation.z; V.turn(o.s); if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside });
-    const lit = dress(o, inside, dt);
+    const lit = dress(o, inside, dt); shapes.use(V.root, Q.shape.value); sharpen(Q.maps.value);
     if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here: tr?.pose || here, time: hand, fresh, busy: !!tr, W, H }); if (C.cut) fresh = 1; if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam, V); glare(lit);
     /* the way in: until it has begun there is nothing but white */
     if (entry && !entry.fit) { entry.fit = true; way.fit(cam, V.box, inside, W, H); } const whiteout = entry && mine.other('way in', 1, { light: false });
@@ -239,7 +240,7 @@ export async function create(cv, shots, o = {}) {
   const bench = { t: new Frames(16, 16), out: new T.RenderTarget(8, 8, { depthBuffer: false }) };
   function whole(q) {
     const cut = []; S.traverse(m => { if (m.isMesh && m.frustumCulled) { cut.push(m); m.frustumCulled = false; } }); const hid = fire.list.map(f => f.mesh);
-    try { still(q.seat, bench.t, bench.out, 8, 8, () => { for (const m of hid) m.visible = true; seen.rehearse(S, cam2); }); if (!shown) { photo.rehearse(); way.fit(cam2, V.box, false, 1, 1); way.draw(R, bench.out.texture, bench.t.A, .5, null); const [a, b] = bench.over ||= over.sheets(8, 8); over.note(R, bench.t.A, cam2, a); over.blend(R, a, b, { kind: 'car', k: 0 }, cam2, null); over.lines(R, cam2, { a: 0, b: 0, beam: 0, part: 1, on: a, W: 8, H: 8, fine: 1 }, null); } } finally { for (const m of cut) m.frustumCulled = true; for (const m of hid) m.visible = false; }
+    try { still(q.seat, bench.t, bench.out, 8, 8, () => { for (const m of hid) m.visible = true; seen.rehearse(S, cam2); }); if (!shown) { photo.rehearse(bench.out); way.fit(cam2, V.box, false, 1, 1); way.draw(R, bench.out.texture, bench.t.A, .5, null); const [a, b] = bench.over ||= over.sheets(8, 8); over.note(R, bench.t.A, cam2, a); over.blend(R, a, b, { kind: 'car', k: 0 }, cam2, null); over.lines(R, cam2, { a: 0, b: 0, beam: 0, part: 1, on: a, W: 8, H: 8, fine: 1 }, null); } } finally { for (const m of cut) m.frustumCulled = true; for (const m of hid) m.visible = false; }
   }
   const nameOf = (m, q) => { if (m.isQuadMesh) return 'film'; let r = m; while (r.parent && r !== q.v.root) r = r.parent; return r === q.v.root ? m.name : 'place'; };
   async function prepare(q) {
@@ -272,6 +273,6 @@ export async function create(cv, shots, o = {}) {
   const busy3 = () => !!(tr || entry || job || next || full || !drawn || eye.gliding || state === 'loading'), alive = () => !mild && (!!air?.wet || C.use?.rig === 'road' || springs.moves || !!V?.rider?.moves);
   /* one picture, and what it costs. A shader that only shows to be missing while the picture is drawn holds it up */
   let told = 0; const shoot = (...a) => { const n = drawn; let ok = false; cost.picture(() => { ok = frame(...a); return drawn > n; }); if (early.late.length > told) { say('warn', '畫到一半才發現少了著色器', { 缺的: early.late.slice(told, told + 8).join('、'), 共: early.late.length - told, 場景: here?.id, 視角: a[0].seat }); told = early.late.length; } return ok; };
-  const stats = () => { const { level, pixels, down } = grade.given; return { ...cost.figures, shaders: early.made, size: mine ? `${mine.A.width}×${mine.A.height}` : '', level, share: pixels, down, eye: cam.matrixWorld.elements.slice(12, 15) }; };
+  const stats = () => { const { level, pixels, down, own } = grade.given; return { ...cost.figures, shaders: early.made, size: mine ? `${mine.A.width}×${mine.A.height}` : '', level, share: pixels, down, own, shapes: shapes.now, eye: cam.matrixWorld.elements.slice(12, 15) }; };
   return { load, spare, frame: shoot, stats, clock: cost.clock, snap, stock, report, busy: busy3, alive, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap: x => grade.cap(x), tune, gpu, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, shine: shine.debug, flames: fire.list, quality: grade.given, info: R.info.render, late: early.late, made: early.made }), pause() { grade.pause(); fresh = 1; if (next && tr) change(); finish(); }, /* whether that vehicle stands there, all of it, and nothing is on its way any more */ stands: id => !!V && V.id === id && !next && !tr && !!shown && drawn > 0, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x) { grade.fix(x); frame.fixed = true; } };
 }

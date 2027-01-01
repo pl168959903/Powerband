@@ -1,12 +1,13 @@
 /* The second kind of model file: a .glb made by check/pack.js from what a modeller handed in. io/unpack.js makes the same list of parts of it as of the first kind; here it gets the materials and pictures of its own.
    A part has n: the place, m: what it does (body, glass, stop …, or the name of one of the site's own materials), own: which of its own materials, once: not to be mirrored, side: 1 or -1, only that wheel, needle: which one, rider */
 import * as T from '../../three.js';
+import { crisp } from './render/detail/crisp.js';
 
 const WRAP = { 33071: T.ClampToEdgeWrapping, 33648: T.MirroredRepeatWrapping };
 export function unpack({ meta, look, parts, glb: G }) {
   const made = new Map();
   /* light: figures of colour, not of roughness or direction */
-  const picture = (t, light) => { if (!t) return null; const k = `${t.index}${light ? 'c' : ''}`; if (!made.has(k)) { const d = G.textures[t.index], s = G.samplers[d.sampler] || {}, q = new T.Texture(G.pictures[d.source]); Object.assign(q, { flipY: false, anisotropy: 4, wrapS: WRAP[s.wrapS] || T.RepeatWrapping, wrapT: WRAP[s.wrapT] || T.RepeatWrapping, colorSpace: light ? T.SRGBColorSpace : T.NoColorSpace, needsUpdate: true }); made.set(k, q); } return made.get(k); };
+  const picture = (t, light) => { if (!t) return null; const k = `${t.index}${light ? 'c' : ''}`; if (!made.has(k)) { const d = G.textures[t.index], s = G.samplers[d.sampler] || {}, q = new T.Texture(G.pictures[d.source]); Object.assign(q, { flipY: false, wrapS: WRAP[s.wrapS] || T.RepeatWrapping, wrapT: WRAP[s.wrapT] || T.RepeatWrapping, colorSpace: light ? T.SRGBColorSpace : T.NoColorSpace, needsUpdate: true }); made.set(k, crisp(q)); } return made.get(k); };
   const own = G.materials.map(m => {
     if (m.extras.site) return null; const p = m.pbrMetallicRoughness || {}, x = m.extensions || {}, c = x.KHR_materials_clearcoat, base = p.baseColorFactor || [1, 1, 1, 1], see = Math.max(m.alphaMode === 'BLEND' ? 1 - base[3] : 0, x.KHR_materials_transmission?.transmissionFactor * .85 || 0), lamp = m.extras.role in LAMP, rgb = a => new T.Color().setRGB(a[0], a[1], a[2]), glow = m.emissiveFactor || [0, 0, 0], lit = glow.some(v => v > 0), rough = p.roughnessFactor ?? 1;
     const o = { color: rgb(base), metalness: p.metallicFactor ?? 1, roughness: rough, side: m.doubleSided ? T.DoubleSide : T.FrontSide, map: picture(p.baseColorTexture, 1), roughnessMap: picture(p.metallicRoughnessTexture), metalnessMap: picture(p.metallicRoughnessTexture), normalMap: picture(m.normalTexture), aoMap: picture(m.occlusionTexture) };

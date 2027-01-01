@@ -15,6 +15,7 @@ export function read(d, byId) {
   if (s && s.v === 5) { s.v = 6; if (s.mix && s.mix.vol === .7) s.mix.vol = 1; }      // the old starting volume
   if (s && s.v === 6 && !s.opt) s.opt = s.d ? { 'flyby.d': +s.d } : {};                // before 1.18 the distance from the road was the only setting of a view that was kept
   if (s && s.v === 6) { s.v = 7; s.own = s.cfg?.cyl ? { [s.id]: { cfg: s.cfg } } : {}; delete s.cfg; }      // before 1.32 only the settings of the last vehicle were kept
+  if (s?.look && !s.look.fx) { const l = s.look, fx = l.fx = {}; if (l.blur === false) fx.streaks = 'off'; if (l.focus === false) fx.focus = 'off'; if (l.light === false) fx.mirrors = fx.corners = 'off'; l.own = Object.keys(fx).length > 0; }      // before every effect could be chosen by itself, only these three had a switch
   if (s?.v !== 7) return null; for (const id in s.own) if (!byId(id)) delete s.own[id]; return s;
 }
 /* calls f with that state, as soon as it is there */

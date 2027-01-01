@@ -1,7 +1,7 @@
 /* The page of the settings: its tabs, and under each the sections that unfold one below the other.
      id, tab, name    the name may be a function of c (S.cfg)
      now(c)           a few words on the present state, shown beside the name
-     rows, of         lines from fields.js, and where they are kept: car (S.cfg), mix (S.mix), look (S.look), dev (S.dev) or app (S)
+     rows, of         lines from fields.js, and where they are kept: car (S.cfg), mix (S.mix), look (S.look), fx (S.look.fx), dev (S.dev) or app (S)
      part             a file with content of its own: { html, start(), now(c) }
      html             plain text
      only()           whether it is there at all
@@ -12,6 +12,7 @@ import checks from './checks.js';
 import crank from './crank.js';
 import device from './device.js';
 import diary from './diary.js';
+import effects, { count, groups, wanted } from './effects.js';
 import previews from './previews.js';
 import rate from './rate.js';
 import version from './version.js';
@@ -26,9 +27,9 @@ export const SECTIONS = [
   { id: 'drive', tab: 'game', name: '駕駛', now: c => `${c.cvt ? '無段' : named(F.DRIVE, 'auto', S.auto)}，${named(F.DRIVE, 'latch', S.latch)}`, rows: F.DRIVE, of: 'app', open: true },
   { id: 'units', tab: 'game', name: '顯示', now: () => named(F.UNITS, 'unit', S.unit), rows: F.UNITS, of: 'app', open: true },
   { id: 'motion', tab: 'look', name: '動畫', now: () => named(F.MOTION, 'play', S.look.play), rows: F.MOTION, of: 'look', open: true },      // only there where the device asks for less movement
-  { id: 'quality', tab: 'look', name: '畫質', now: () => named(F.QUALITY, 'gfx', S.gfx), rows: F.QUALITY, of: 'app', open: true },
+  { id: 'quality', tab: 'look', name: '畫質', now: () => named(F.QUALITY, 'gfx', S.gfx) + (wanted() ? `，${count()}` : ''), part: effects, rows: F.QUALITY, of: 'app', open: true },
+  ...groups(F.EFFECTS),
   { id: 'rate', tab: 'look', name: '幀率', part: rate, rows: F.RATE, of: 'look', open: true },
-  { id: 'effects', tab: 'look', name: '特效', now: () => S.gfx === 'off' ? '3D 已關閉' : `${F.EFFECTS.filter(q => S.look[q.key]).length}／${F.EFFECTS.length} 開啟`, rows: F.EFFECTS, of: 'look', open: true },
   { id: 'previews', tab: 'look', name: '預覽圖', part: previews, open: true },
   { id: 'check', tab: 'tune', head: '引擎', name: '設計檢查', part: checks },
   { id: 'crank', tab: 'tune', name: c => c.rotors ? '轉子' : '汽缸與曲軸', part: crank },

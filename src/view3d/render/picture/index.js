@@ -6,7 +6,8 @@
      glow     around what is very bright
      dazzle   lamps that shine into the camera
      film     exposure, the curve of film, grain
-   All of it is one shader (last), because a phone pays for every picture that is drawn in between. Some effects need smaller pictures of their own before that.
+     edges    smooths them, where the picture was not put together from several (screen.js): in a shader of its own, as it needs the finished picture
+   All of the others are one shader (last), because a phone pays for every picture that is drawn in between. Some effects need smaller pictures of their own before that.
    An effect is made of: set(shot) or draw(on, run, shot), before each picture, for its figures and its own small pictures; and a part of the shader, under any name.
    shot, from scene.js: what the picture shows, in plain figures. Its list stands above finish() */
 import * as T from '../../../../three.js';
@@ -14,6 +15,7 @@ import { If, max, screenCoordinate, screenUV, uniform, vec4 } from '../../../../
 import { dither, drawn, sheet } from '../../nodes.js';
 import { shafts } from '../air/shafts.js';
 import { dazzle } from './dazzle.js';
+import { edges } from './edges.js';
 import { film } from './film.js';
 import { focus } from './focus.js';
 import { gather } from './gather.js';
@@ -33,6 +35,7 @@ export function picture(R) {
     shine = glow(),
     stars = dazzle(seen),
     print = film(),
+    even = edges(),
     rain = drawn(),
     rains = uniform(0);
 
@@ -68,7 +71,8 @@ export function picture(R) {
              lamps                         that may shine into the camera, each { at, way, bright } (dazzle.js)
              pipes, warm                   where the exhaust comes out, each { p, dir }, and how hot it is, 0 to 1
              hot, exposure, rain           whether the air above the road is hot, how long to expose, and the picture of the rain, if it rains
-             inside, calm                  seen from inside the vehicle; nothing is to move by itself */
+             inside, calm                  seen from inside the vehicle; nothing is to move by itself
+             rough                         its edges have not been smoothed yet, and are to be */
     finish(on, to, shot) {
       seen.set(shot);
       hot.set(shot);
@@ -80,11 +84,15 @@ export function picture(R) {
       stars.draw(on, run, shot);
       rains.value = shot.rain ? 1 : 0;
       if (shot.rain) rain.value = shot.rain;
-      run(last, to);
+      if (!shot.rough) return run(last, to);
+      const plain = on.other('print', 1, { light: false });
+      run(last, plain);
+      even.draw(plain, run, to);
     },
-    /* the last step once more, straight onto the page, and what is not always drawn, so that ahead.js sees what they need */
-    rehearse() {
+    /* the last step once more, straight onto the page, and what is not always drawn, so that ahead.js sees what they need. out: a picture like those that are made on the way to the page */
+    rehearse(out) {
       stars.rehearse(run);
+      even.rehearse(run, out);
       run(last, null);
     }
   };

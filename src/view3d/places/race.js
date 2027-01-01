@@ -13,7 +13,7 @@ import { leaves, noise, paintLine, spots, water } from '../kit/patterns.js';
 import { every, many, near, solid } from '../kit/placing.js';
 import { boxG, extrude, join } from '../kit/shapes.js';
 import { U, beyond } from '../kit/state.js';
-import { skyAt } from '../render/lights/sky.js';
+import { skyAt } from '../render/lights/dome.js';
 import { mat } from '../render/matter/index.js';
 import { relief } from '../render/matter/relief.js';
 import { pool } from '../render/matter/wet.js';

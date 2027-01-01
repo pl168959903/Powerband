@@ -26,12 +26,12 @@ export default function () {
     /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
     rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s + off - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = near(s.s + off); rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
   }
-  /* The settings of the picture: the level, and what the user does not want, by the names in view3d/render/quality.js. goal: so many pictures a second; more than the browser gives is no use trying */
-  const EFFECTS = { blur: ['streaks'], focus: ['focus'], light: ['mirrors', 'corners'] }; let seen = 0;
+  /* The settings of the picture: the level, and the effects that are set by hand (view3d/render/options.js). goal: so many pictures a second; more than the browser gives is no use trying */
+  let seen = 0;
   function tune() {
     if (!scene3 || S.gfx === 'off') return;
-    const without = Object.keys(EFFECTS).filter(k => !S.look[k]).flatMap(k => EFFECTS[k]), { fps } = S.look;
-    scene3.tune({ level: S.gfx, without, goal: () => Math.min(fps < MOST ? fps : 60, S.hz) });
+    const { fps, own, fx } = S.look;
+    scene3.tune({ level: S.gfx, own: own ? fx : {}, goal: () => Math.min(fps < MOST ? fps : 60, S.hz) });
   }
   const sceneCv = $('sceneCv'), app = $('app'), LOOP2 = Core.LOOP * 2, near = x => ((x + Core.LOOP) % LOOP2 + LOOP2) % LOOP2 - Core.LOOP;
   function setScene(on) { if (!on) through(); if (app.classList.contains('scene') !== on) { app.classList.toggle('scene', on); tBox = 0; if (!on && scene3) scene3.pause(); } app.classList.toggle('turns', !!cam().shot.turn); }

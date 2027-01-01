@@ -10,7 +10,7 @@ import { boxG, extrude, join, rod } from '../kit/shapes.js';
 import { U } from '../kit/state.js';
 import { LOOP, NEAR, hash, round } from '../math.js';
 import { band, chance } from '../nodes.js';
-import { skyAt } from '../render/lights/sky.js';
+import { skyAt } from '../render/lights/dome.js';
 import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
 import { pool } from '../render/matter/wet.js';

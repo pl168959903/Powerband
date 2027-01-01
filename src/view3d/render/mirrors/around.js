@@ -8,7 +8,8 @@ import * as T from '../../../../three.js';
 import { Fn, If, Loop, cos, cross, dot, float, floor, fwidth, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { LOOP, round } from '../../math.js';
-import { drawn, sheet } from '../../nodes.js';
+import { drawn, shared, sheet } from '../../nodes.js';
+import { evenly, plainly } from '../lights/dome.js';
 import { Q } from '../quality.js';
 import { fromFold, toFold } from './fold.js';
 import { SixCamera, fromSheet, sideOf } from './six.js';
@@ -30,6 +31,7 @@ const sides = drawn(),
   soft = drawn(),
   middle = drawn(),
   moved = uniformArray([0, 0, 0, 0, 0, 0], 'float'),
+  on = shared(1), // 0: none of these pictures are wanted, a plain sky and a plain ground stand in for them (Q.around)
   ring = round(LOOP),
   C = vec3(...CENTRE.toArray());
 
@@ -94,7 +96,16 @@ const softly = (k, d) => {
   return soft.sample(toFold(d, size).mul(size).add(vec2(x, y)).div(vec2(MID + 2 * SMALL, MID))).level(0);
 };
 /* how bright a white surface gets from all around that faces N */
-export const lightFrom = N => softly(4, N).rgb;
+export const lightFrom = Fn(
+  ([N]) => {
+    const o = evenly(N).toVar();
+    If(on.greaterThan(0), () => {
+      o.assign(softly(4, N).rgb);
+    });
+    return o;
+  },
+  { N: 'vec3', return: 'vec3' }
+);
 /* What a surface at P mirrors in the direction R. It is not in the middle of the vehicle, so what is near is seen from there in another direction: first it is asked how far away the thing is.  spread: by how much R turns from one point of the picture to the next: on a small round part all around is seen at once, which would glitter */
 const mirrored = Fn(
   ([P, R, rough, spread]) => {
@@ -125,7 +136,19 @@ const mirrored = Fn(
   },
   { P: 'vec3', R: 'vec3', rough: 'float', spread: 'float', return: 'vec3' }
 );
-export const mirroredAt = (P, R, rough) => mirrored(P, R, rough, length(fwidth(R)));
+const mirroredOrPlain = Fn(
+  ([P, R, rough, spread]) => {
+    const o = vec3(0).toVar();
+    If(on.greaterThan(0), () => {
+      o.assign(mirrored(P, R, rough, spread));
+    }).Else(() => {
+      o.assign(plainly(R, rough));
+    });
+    return o;
+  },
+  { P: 'vec3', R: 'vec3', rough: 'float', spread: 'float', return: 'vec3' }
+);
+export const mirroredAt = (P, R, rough) => mirroredOrPlain(P, R, rough, length(fwidth(R)));
 
 /* One set of pictures. There are two: one for the picture in use, one for whatever is drawn beside it, such as the buttons of the menus; neither spoils the other */
 export class Around {
@@ -155,6 +178,8 @@ export class Around {
   }
   /* Before a picture.  draw(cam): draws the place.  key: another place or another light, lit: something that changes when the lamps of the vehicle do */
   update(R, draw, key, lit) {
+    on.value = Q.around.value ? 1 : 0;
+    if (!on.value) return this.forget();
     const s = U.uS.value,
       way = this.at.map(a => Math.abs(ring(s - a)));
     if (key !== this.key || way.some(w => !(w < FAR))) {

@@ -7,6 +7,7 @@ import { U } from '../../kit/state.js';
 import { shadeAt } from '../../kit/bridge.js';
 import { LOOP, round } from '../../math.js';
 import { drawn, shared, sheet } from '../../nodes.js';
+import { Q } from '../quality.js';
 import { ShadowMap, soften } from './map.js';
 
 /* long: metres of road to either side, wide, high: how far to the side and up things are that take a shadow, step: metres until it is drawn anew; points; lift: metres a point is moved off its surface */
@@ -15,7 +16,8 @@ const LEVELS = [
   { long: 520, wide: 90, high: 16, step: 230, size: [2048, 1024], lift: 0.5 }
 ];
 const levels = LEVELS.map(l => ({ ...l, map: new ShadowMap(...l.size), moved: shared(0), at: NaN })),
-  on = shared(0),
+  on = shared(0), // there is a place
+  shines = shared(0), // and its shadows in the sun are wanted
   ring = round(LOOP);
 
 const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(vec3(l.moved, 0, 0)), 1)).xyz;
@@ -23,7 +25,7 @@ const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(vec3(l.
 export const sunOnWorld = Fn(
   ([P, N]) => {
     const o = float(1).toVar();
-    If(on.greaterThan(0), () => {
+    If(shines.greaterThan(0), () => {
       const [a, b] = levels,
         p = look(a, P, N).toVar(),
         q = look(b, P, N).toVar(),
@@ -40,7 +42,7 @@ export const sunOnWorld = Fn(
 /* The same in the air, where P lies on no surface. One look at the map is enough: many points are taken together (air/shafts.js) */
 export const sunPastWorld = P => {
   const o = float(1).toVar();
-  If(on.greaterThan(0), () => {
+  If(shines.greaterThan(0), () => {
     const [p, q] = levels.map(l => l.map.matrix.mul(vec4(P.add(vec3(l.moved, 0, 0)), 1)).xyz.toVar()),
       inside = m => max(abs(m.x.sub(0.5)), abs(m.y.sub(0.5))).lessThan(0.49);
     If(inside(p), () => {
@@ -209,8 +211,9 @@ export function worldShadows(R) {
     /* before a picture: draws what is out of date. key: something that changes with the light */
     draw() {
       const s = U.uS.value,
-        sun = U.sunC.value.r > 0;
+        sun = U.sunC.value.r > 0 && Q.shade.value > 0;
       on.value = scene ? 1 : 0;
+      shines.value = scene && sun ? 1 : 0;
       if (!scene) return;
       const k = [U.uSun.value.x, U.uSun.value.y, U.uSun.value.z].join();
       if (k !== key) {

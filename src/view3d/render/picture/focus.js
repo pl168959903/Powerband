@@ -42,7 +42,7 @@ export function focus(view) {
   return {
     draw(on, run, shot) {
       const { soft, blur, clear, fade } = shot.lens,
-        k = Q.focus.value * shot.tall * shot.height;
+        k = Q.focus.value ? shot.tall * shot.height : 0;
       lens.value.set(soft * k, blur * k, clear, fade);
       widest.value = Math.min(shot.width, shot.height) * WIDEST;
       if (!lens.value.x && !lens.value.y) return;

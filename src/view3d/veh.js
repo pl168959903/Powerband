@@ -9,6 +9,7 @@ import { LAMP, needles, unpack } from './packed.js';
 import { glasses } from './glasses.js';
 import { lowest, panels } from './panel.js';
 import { sit } from './rider.js';
+import { crisp } from './render/detail/crisp.js';
 import { KINDS } from './render/matter/kinds.js';
 import { Skin } from './render/matter/skin.js';
 import { ready as slimmer, slim } from './render/shadows/slim.js';
@@ -20,7 +21,7 @@ function shape({ pos, nor, ao, uv, ix, box, ball }) {
   const g = new T.BufferGeometry(), put = (k, a, n, unit) => g.setAttribute(k, new T.BufferAttribute(a, n, unit)); put('position', pos, 3); put('normal', nor, 4, true); put('ao', ao, 1); if (uv) put('uv', uv, 2); g.setIndex(new T.BufferAttribute(ix, 1));
   g.boundingBox = new T.Box3(new T.Vector3(...box[0]), new T.Vector3(...box[1])); g.boundingSphere = new T.Sphere(new T.Vector3(ball[0], ball[1], ball[2]), ball[3]); return g;
 }
-const ready = async raw => { await slimmer(); for (const p of raw.parts) { p.g = shape(p); p.g.userData.slim = slim(p.g); for (const k of ['pos', 'nor', 'ao', 'uv', 'ix']) delete p[k]; } return raw.glb ? unpack(raw) : raw; };
+const ready = async raw => { await slimmer(); for (const p of raw.parts) { p.g = shape(p); p.g.userData.slim = slim(p.g); p.g.userData.rigid = true; for (const k of ['pos', 'nor', 'ao', 'uv', 'ix']) delete p[k]; } return raw.glb ? unpack(raw) : raw; };
 /* one that says where to sit gets the rider that all share, in place of the one that is part of its own model */
 const seated = async h => { if (h.meta.sit) { h.figure = await rider(); h.parts = h.parts.filter(p => !p.rider); } return h; };
 /* tell: how much of the file is here, see io/models.js. The last few are kept */
@@ -78,7 +79,7 @@ function dials(body, m, p, eye) {
 /* round instruments with real needles.  list = [x, y, z, radius, tilt, 'v' speed | 'n' engine speed, top of the scale, sweep from, to, lift, inner radius, width, small window: 1 gear 2 distance 3 speed, look: f face, i ink, m panel round the hub, h needle].  kind 'l' is a flat display instead */
 function clocks(body, list) {
   const S = 256, F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif', all = list.map(([x, y, z, r, tilt, kind, top, a0, a1, lift, ri, wide, win, st = {}]) => {
-    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; crisp(t, 4);
     const s = Math.sin(tilt * Math.PI / 180), k = Math.cos(tilt * Math.PI / 180), n = new T.Vector3(-k, s, 0), G = new T.Group(); G.matrixAutoUpdate = false; G.matrix.makeBasis(new T.Vector3(0, 0, wide), new T.Vector3(s, k, 0), n).setPosition(x + n.x * lift, y + n.y * lift, z); G.name = 'clock';
     const ao = q => { q.setAttribute('ao', new T.BufferAttribute(new Float32Array(q.attributes.position.count).fill(.92), 1)); return q; }, flat = kind === 'l', face = new T.Mesh(ao(flat ? new T.PlaneGeometry(2 * r, 2 * r) : new T.RingGeometry(Math.max(1e-4, ri * r), r, 48)), M({ map: t, roughness: .5, emissive: C('#ffffff'), emissiveMap: t, emissiveIntensity: .32 }));
     const f = ri || -.16, h = new T.Shape([[-.045, f], [.045, f], [.014, .84], [-.014, .84]].map(q => new T.Vector2(q[0] * r, q[1] * r))), hand = new T.Mesh(ao(new T.ShapeGeometry(h)), M({ color: C('#e8391c'), roughness: .5, emissive: C('#ff3a1c'), emissiveIntensity: .55 })); hand.position.z = .0014; hand.visible = !flat; G.add(face, hand);
@@ -124,7 +125,7 @@ function make(head, col) {
     const P = p.g.attributes.position, uv = new Float32Array(P.count * 2), B = [1, -1].map(s => { const b = new T.Box3(), q = new T.Vector3(); for (let i = 0; i < P.count; i++) if (P.getX(i) * s > 0) b.expandByPoint(q.fromBufferAttribute(P, i)); return b; }), z = b => [b.max.z - b.min.z, b.max.y - b.min.y], a = B.find(b => !b.isEmpty()); if (!a || z(a)[0] < .1 || z(a)[1] < .05) break;
     for (let i = 0; i < P.count; i++) { const f = P.getX(i) > 0, b = B[f ? 0 : 1], u = (P.getZ(i) - b.min.z) / (z(b)[0] || 1); uv[2 * i] = f ? 1 - u : u; uv[2 * i + 1] = (P.getY(i) - b.min.y) / (z(b)[1] || 1); } p.g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     const [text, paper, ink] = col.plate, c = document.createElement('canvas'), h = 128, w = c.width = Math.round(h * Math.min(3.2, z(a)[0] / z(a)[1])); c.height = h; const g = c.getContext('2d'); g.fillStyle = paper; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = ink; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10); g.font = `700 ${h * .74}px "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = Math.min(1, (w - 26) / g.measureText(text).width); g.translate(w / 2, h * .54); g.scale(k, 1); g.fillText(text, 0, 0);
-    const t = mats.plate.map = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; mats.plate.color.set(0xffffff); mats.plate.needsUpdate = true;
+    const t = mats.plate.map = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; crisp(t, 4); mats.plate.color.set(0xffffff); mats.plate.needsUpdate = true;
   }
   /* the shell seen from inside: roof lining, pillars and doors, only for the driver's view */
   for (const m of [mats.glass, ...role('glass')]) { m.userData.surface = BODIES[2]; m.transparent = true; } const lining = M({ color: C('#3a3b3e'), roughness: .95, side: T.BackSide }), inner = []; for (const m of [...body.children]) if (/^(paint\d?|gloss|black|carbon|chrome|grey|alu|gap|body)$/.test(m.name)) { const q = new T.Mesh(m.geometry, lining); q.scale.copy(m.scale); q.visible = false; q.name = 'lining'; body.add(q); inner.push(q); } mats.lining = lining;

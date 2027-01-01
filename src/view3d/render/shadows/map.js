@@ -1,21 +1,22 @@
 /* One shadow map: what a light sees, kept as distances. It is drawn before the picture, on purpose and by itself (draw), from a scene that holds nothing but what throws shadows; after that every shader may look things up in it (at).
    Not the shadow maps that three.js makes for a light by itself: those are drawn anew in every picture, in the middle of it, with all that is in the scene. Here a map stays as it is until something has changed. */
 import * as T from '../../../../three.js';
-import { Loop, float, texture, vec2 } from '../../../../three.js';
+import { Loop, float, max, step, texture, vec2 } from '../../../../three.js';
 import { shared } from '../../nodes.js';
+import { Q } from '../quality.js';
 
 /* from clip space to a place in the picture */
 const FIT = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1),
   HALF = new T.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-/* A soft edge: the mean of what at(d) finds at four points d around the middle, each a quarter turn further than the last. A loop, not four lines: the lookup then stands in the shader once, and shaders take long to build */
+/* A soft edge: the mean of what at(d) finds at four points d around the middle, each a quarter turn further than the last, or only in the middle (Q.shade). A loop, not four lines: the lookup then stands in the shader once, and shaders take long to build */
 export const soften = at => {
   const sum = float(0).toVar(),
-    d = vec2(-0.7, -0.3).toVar();
-  Loop(4, () => {
+    d = vec2(-0.7, -0.3).mul(step(2, Q.shade)).toVar();
+  Loop(Q.shade.toInt(), () => {
     sum.addAssign(at(d));
     d.assign(vec2(d.y.negate(), d.x));
   });
-  return sum.mul(0.25);
+  return sum.div(max(Q.shade, 1));
 };
 /* what every thrower of shadows is drawn with: nothing but its place counts */
 export function thrower(set) {

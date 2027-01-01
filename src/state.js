@@ -7,7 +7,7 @@ import { copy, touch } from './util.js';
 export const S = {
   cars: [], places: [], cams: [], first: '',          // what there is to choose from
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
-  look: { fps: 60, blur: true, focus: true, light: true, play: true }, hz: 60,      // the picture: at most so many a second (MOST: as many as there can be), streaks of what moves, depth of field, reflections and shade in corners, and whether all moves even though the device asks for less of it (util.js). hz: how many the browser gives at best, measured in app.js
+  look: { fps: 60, own: false, fx: {}, play: true }, hz: 60,      // the picture: at most so many a second (MOST: as many as there can be), whether single effects are set by hand and to which step each, { effect: step } by the names in view3d/render/options.js, and whether all moves even though the device asks for less of it (util.js). hz: how many the browser gives at best, measured in app.js
   dev: { on: false, rate: true, time: false, wave: false, cpu: false, gpu: false, calls: false, tris: false, assets: false, mem: false, quality: false, deep: false, most: 50 },      // 開發者選項: whether any of it is shown; which figures (ui/dev/items.js); whether the log is kept in every detail, and how many MB of it at most (diary/)
   latch: false,                                       // the throttle stays where it is let go
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,

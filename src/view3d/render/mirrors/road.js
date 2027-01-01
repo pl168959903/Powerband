@@ -1,10 +1,11 @@
-/* What the ground mirrors of everything that stands on it: a picture taken by a camera as far below the ground as the true one stands above it, looking up. It is upside down, and half as large.
+/* What the ground mirrors of everything that stands on it: a picture taken by a camera as far below the ground as the true one stands above it, looking up. It is upside down, and half as large, or smaller (Q.floor).
    It shows all there is, but for the lamps of the place: those are worked out (lights/rows.js).
    Neither is polished: a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, abs, cos, exp, float, length, log2, max, normalize, pow, screenCoordinate, sin, uv, vec2, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { dither, drawn, shared, sheet, sq } from '../../nodes.js';
+import { Q } from '../quality.js';
 
 /* FILM, PUDDLE: how rough the water is, where it is only a film and where it stands, PAINT: how rough a painted floor is.  DOWN, ASIDE: so many looks to one side, up and down and sideways.  BRIGHT: lamps are no brighter than that in it */
 const FILM = 0.085,
@@ -140,7 +141,9 @@ export class Ground {
   /* For the picture of cam, which is made on `on` (picture/frames.js). wet: a road, otherwise a painted floor.  all(cam): draws all there is */
   take(on, cam, all, wet) {
     const { R, cam: under } = this,
-      to = on.other('pool', 2, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
+      by = Math.round(2 / Q.floor.value), // so many times smaller than the picture
+      name = n => `${n}, ${by}`,
+      to = on.other(name('pool'), by, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
     under.matrixWorld.multiplyMatrices(FLIP, cam.matrixWorld).multiply(FLIP);
     under.matrixWorldInverse.copy(under.matrixWorld).invert();
     under.projectionMatrix.copy(cam.projectionMatrix);
@@ -165,7 +168,7 @@ export class Ground {
     high.value = cam.matrixWorld.elements[13];
     rows.value = to.height;
     rough.value = wet ? FILM : PAINT;
-    const [a, b] = ['tall', 'spread'].map(name => on.other(name, 2));
+    const [a, b] = ['tall', 'spread'].map(n => on.other(name(n), by));
     R.setRenderTarget(a);
     down.render(R);
     tall.value = a.texture;

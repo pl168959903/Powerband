@@ -1,9 +1,9 @@
 /* Streaks and depth of field in one go. Both look at several points around the one in question and take the mean; something that moves and is out of focus does both at once, and it costs only as much as one of them. */
-import { Break, If, Loop, float, min, mix, select, step, vec3 } from '../../../../three.js';
+import { Break, If, Loop, float, max, min, mix, select, step, vec3 } from '../../../../three.js';
 import { Q } from '../quality.js';
 import { see } from './view.js';
 
-/* MOST: the loops end here at the latest; how many points are really looked at is Q.points, and twice as many for wide discs. BRIGHT: no light counts for more */
+/* MOST: the loops end here at the latest; how many points are really looked at is said by Q.streaks and Q.focus, whichever asks for more, and twice as many for wide discs. BRIGHT: no light counts for more */
 const MOST = 14,
   BRIGHT = 24;
 
@@ -11,8 +11,8 @@ const MOST = 14,
 export function gather(view, streaks, p, streak, soft, j) {
   const sum = p.colour.rgb.toVar(),
     n = float(1).toVar(),
-    points = Q.points,
-    all = points.mul(soft.more).toVar();
+    moving = streak.long.greaterThan(1),
+    all = max(select(moving, Q.streaks, float(0)), select(soft.size.greaterThan(0.5), Q.focus.mul(soft.more), float(0))).toVar();
   const loop = (most, many, f) =>
     Loop(most, ({ i }) => {
       const k = float(i).toVar();
@@ -24,12 +24,12 @@ export function gather(view, streaks, p, streak, soft, j) {
   /* on a wheel only what belongs to the vehicle counts */
   If(streak.turns, () => {
     const around = streak.around();
-    loop(MOST, points, (i, k) => {
-      const t = see(view.scene, around(k).add(soft.disc(i, all, j))).toVar();
+    loop(MOST, Q.streaks, (i, k) => {
+      const t = see(view.scene, around(k).add(soft.disc(i, Q.streaks.mul(soft.more), j))).toVar();
       sum.addAssign(t.rgb.mul(t.a.max(0)));
       n.addAssign(t.a.max(0));
     });
-  }).ElseIf(streak.long.greaterThan(1).or(soft.size.greaterThan(0.5)), () => {
+  }).ElseIf(all.greaterThan(0), () => {
     If(soft.size.greaterThan(1), () => {
       n.assign(mix(0.3, 0.01, soft.wide));
       sum.mulAssign(n);

@@ -2,7 +2,7 @@
 import { If, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, length, max, normalize, pow, screenUV, vec2, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { spot } from '../../nodes.js';
-import { skyAt } from '../lights/sky.js';
+import { skyAt } from '../lights/dome.js';
 import { inWater, waterRough } from '../mirrors/road.js';
 import { puddle } from '../moving/water.js';
 

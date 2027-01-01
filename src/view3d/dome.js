@@ -6,7 +6,7 @@ import { chance } from './nodes.js';
 import { noise } from './kit/patterns.js';
 import { solid } from './kit/placing.js';
 import { U } from './kit/state.js';
-import { skyAt } from './render/lights/sky.js';
+import { skyAt } from './render/lights/dome.js';
 import { mat } from './render/matter/index.js';
 
 const c3 = (...a) => vec3(...a);

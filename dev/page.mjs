@@ -25,11 +25,23 @@ const choose = async (p, b, q) => { await p.click(b); await p.click(q); if (awai
 /* the settings: every section of every tab unfolds and has room for what is in it */
 async function settings(p, at) {
   await p.click('#cfgOpen'); if (!await p.isVisible('#cfg')) return at('設定打不開');
-  for (const tab of await p.$$eval('#cfgTabs button', l => l.map(e => e.dataset.v))) { await p.click(`#cfgTabs [data-v=${tab}]`); await p.evaluate(() => { for (const b of document.querySelectorAll('#cfgBody > .on .fold:not([hidden]):not(.open) > h3 button')) b.click(); }); await p.waitForTimeout(420); await p.waitForFunction(() => [...document.querySelectorAll('#cfgBody > .on .fold:not([hidden]) .in')].every(e => e.offsetHeight >= 30), null, { timeout: 4000 }).catch(() => { });
+  for (const tab of await p.$$eval('#cfgTabs button', l => l.map(e => e.dataset.v))) await roomy(p, at, tab);
+  await effects(p, at); await p.click('#cfgClose'); if (await stays(p, '#cfg')) at('設定關不掉');
+}
+async function roomy(p, at, tab) {
+  await p.click(`#cfgTabs [data-v=${tab}]`); await p.evaluate(() => { for (const b of document.querySelectorAll('#cfgBody > .on .fold:not([hidden]):not(.open) > h3 button')) b.click(); }); await p.waitForTimeout(420); await p.waitForFunction(() => [...document.querySelectorAll('#cfgBody > .on .fold:not([hidden]) .in')].every(e => e.offsetHeight >= 30), null, { timeout: 4000 }).catch(() => { });
     for (const m of await p.evaluate(() => { const out = [], box = document.getElementById('cfgBody'), r0 = box.getBoundingClientRect(), touch = matchMedia('(pointer: coarse)').matches, seen = q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility({ visibilityProperty: true })); if (r0.bottom > innerHeight || r0.height < 150) out.push(`內容只有 ${Math.round(r0.height)} 高`);
       for (const f of seen('#cfgBody .fold')) if (!f.classList.contains('open') || f.querySelector('.in').offsetHeight < 30) out.push(`${f.id} 沒有展開`);
-      for (const e of seen('#cfg button, #cfg input, #cfg .row > *')) { const r = e.getBoundingClientRect(), n = '#' + (e.id || e.closest('[id]').id) + ' ' + e.textContent.trim().slice(0, 12); if (r.left < r0.left - 1 && r.right <= r0.right || r.right > innerWidth - 5) out.push(`${n} 超出左右邊`); if (touch && e.matches('button, input') && r.height < 43.5) out.push(`${n} 只有 ${Math.round(r.height)} 像素高`); if (e.matches('.seg') && e.scrollWidth > e.clientWidth + 1) out.push(`${n} 的選項放不下`); } return out; })) at(`設定的 ${tab}：${m}`); }
-  await p.click('#cfgClose'); if (await stays(p, '#cfg')) at('設定關不掉');
+      for (const e of seen('#cfg button, #cfg input, #cfg .row > *')) { const r = e.getBoundingClientRect(), n = '#' + (e.id || e.closest('[id]').id) + ' ' + e.textContent.trim().slice(0, 12); if (r.left < r0.left - 1 && r.right <= r0.right || r.right > innerWidth - 5) out.push(`${n} 超出左右邊`); if (touch && e.matches('button, input') && r.height < 43.5) out.push(`${n} 只有 ${Math.round(r.height)} 像素高`); if (e.matches('.seg') && e.scrollWidth > e.clientWidth + 1) out.push(`${n} 的選項放不下`); } return out; })) at(`設定的 ${tab}：${m}`);
+}
+/* 自訂: a line for each effect of the table, with room for it; a choice is kept and counted, and one button takes all of them back. It only is there with the 3D view: that is said to be on, on a page that has none, so that nothing is drawn */
+async function effects(p, at) {
+  const S = f => p.evaluate(`import('./src/state.js').then(({ S, emit }) => (${f})(S, emit))`), press = (id, v) => p.evaluate(([id, v]) => document.querySelector(`#f-${id} + .seg [data-v="${v}"]`).click(), [id, v]), was = await S("S => S.view");
+  await S("(S, emit) => { S.view = 'data'; S.gfx = 'auto'; emit('look'); }"); if (await p.isVisible('#s-fx-photo')) at('沒有選自訂，各項效果就攤開來了'); await p.evaluate(() => document.querySelector('#f-own + .seg button').click()); await roomy(p, at, 'look');
+  for (const m of await p.evaluate(async () => { const { OPTIONS, choices } = await import('./src/view3d/render/options.js'); return Object.keys(OPTIONS).filter(k => document.querySelector(`#f-${k} + .seg`)?.querySelectorAll('button').length !== choices(k).length + 1); })) at(`自訂裡沒有 ${m}，或選項的數目不對`);
+  await press('focus', 'off'); await press('edges', 'low'); const fx = await S("S => JSON.stringify(S.look.fx)"), said = await p.$eval('#s-fx-photo small', e => e.textContent); if (fx !== '{"focus":"off","edges":"low"}' || !/1/.test(said)) at(`自訂了兩項，記下來的是 ${fx}，標題寫著「${said}」`);
+  await p.click('#fxBack'); const left = await S("S => JSON.stringify(S.look.fx)"); if (left !== '{}' || await p.isVisible('#fxBack')) at(`全部還原成預設之後，還留著 ${left}`);
+  await p.evaluate(() => document.querySelector('#f-own + .seg button:last-child').click()); await S(`(S, emit) => { S.gfx = 'off'; S.view = '${was}'; emit('look'); emit('gfx'); }`);
 }
 /* every page and every menu, on a screen of this size */
 async function fits(p, at) {

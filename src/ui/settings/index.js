@@ -15,6 +15,7 @@ const STORES = {
   mix: [k => S.mix[k], (k, v) => { S.mix[k] = v; send({ ctl: { [k]: v } }); touched(); }],
   app: [k => S[k], (k, v) => { S[k] = v; APP[k](); }],
   look: [k => S.look[k], (k, v) => { S.look[k] = v; emit('look'); save(); }],
+  fx: [k => S.look.fx[k] || '', (k, v) => { if (v) S.look.fx[k] = v; else delete S.look.fx[k]; emit('look'); save(); }],
   dev: [k => S.dev[k], (k, v) => { S.dev[k] = v; emit('dev'); save(); }]
 };
 const say = x => typeof x === 'function' ? x(S.cfg) : x;

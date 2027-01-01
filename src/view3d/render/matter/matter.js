@@ -37,7 +37,7 @@ import { U } from '../../kit/state.js';
 import { S } from '../../screen.js';
 import { haze } from '../air/haze.js';
 import { ON_PLACE } from '../lights/index.js';
-import { skyAt } from '../lights/sky.js';
+import { skyAt } from '../lights/dome.js';
 import { KINDS, roughOf } from './kinds.js';
 
 /* what the look gave, for the steps of three.js that come after it */

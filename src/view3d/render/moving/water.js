@@ -5,7 +5,7 @@ import { noise } from '../../kit/patterns.js';
 import { U } from '../../kit/state.js';
 import { LOOP } from '../../math.js';
 import { chance, sq } from '../../nodes.js';
-import { skyAt } from '../lights/sky.js';
+import { skyAt } from '../lights/dome.js';
 import { Q } from '../quality.js';
 import { sunPastWorld } from '../shadows/world.js';
 

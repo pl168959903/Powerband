@@ -189,7 +189,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `glasses.js` | 後照鏡的鏡面：找出左右和車內各一面，轉向駕駛的眼睛 |
 | `scene.js` 的 `develop()` | 一張畫面的順序：影子、反射圖、反彈光、倒影（`shine.before`）→ 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 畫面處理（`render/picture/`） |
 
-畫質寫在一張總表（`render/quality.js` 的 `TABLE`）：每種效果在高、中、低各用多少，和太慢時先放棄哪一個。依序看表的列，最後才降低解析度，不降張數；目標張數是「幀率上限」和瀏覽器能給的（`S.hz`，`app.js` 量的）較小的那個。只有「高」固定不變。設定裡的選項怎麼對到這張表，寫在 `ui/pages/listen/picture.js` 的 `tune()`。程式自己沒有上限：瀏覽器給幾張就畫幾張，`app.js` 的 `loop` 照「幀率上限」跳過多的。
+畫質寫在一張總表（`render/options.js`）：每種效果叫什麼、可以選哪幾檔、高中低各用哪一檔，和太慢時先放棄哪一個；`render/quality.js` 照著做。依序看表的列，最後才降低解析度，不降張數；目標張數是「幀率上限」和瀏覽器能給的（`S.hz`，`app.js` 量的）較小的那個。只有「高」和使用者自己選的固定不變。設定裡的選項怎麼對到這張表，寫在 `ui/pages/listen/picture.js` 的 `tune()`。程式自己沒有上限：瀏覽器給幾張就畫幾張，`app.js` 的 `loop` 照「幀率上限」跳過多的。
 
 **容易出錯的地方**
 - `ColorManagement` 是關的，顏色都是線性的數字；寫網頁色碼要用 `C('#…')`。最後轉成螢幕的數值由 `render/picture/film.js` 的 `shown` 做，渲染器不會做。

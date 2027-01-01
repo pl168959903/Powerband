@@ -2,13 +2,14 @@
 import * as T from '../../three.js';
 import { clamp } from '../util.js';
 import { hash, mix } from './math.js';
+import { crisp } from './render/detail/crisp.js';
 
 /* noise picture used by every surface: R grains, G soft clouds, B other clouds, A blotches */
 export function noiseTex() {
   const n = 256, d = new Uint8Array(n * n * 4), lay = (cells, seed) => { const g = new Float32Array(cells * cells); for (let i = 0; i < g.length; i++) g[i] = hash(i * 1.37 + seed * 91.7); return (x, y) => { const u = x / n * cells, v = y / n * cells, i = Math.floor(u), j = Math.floor(v), f = u - i, k = v - j, a = f * f * (3 - 2 * f), b = k * k * (3 - 2 * k), G = (p, q) => g[(q % cells) * cells + p % cells]; return mix(mix(G(i, j), G(i + 1, j), a), mix(G(i, j + 1), G(i + 1, j + 1), a), b); }; };
   const A = [4, 8, 16, 32, 64].map((c, i) => lay(c, i + 1)), B = [6, 12, 24, 48, 96].map((c, i) => lay(c, i + 9)), C = [16, 32, 128].map((c, i) => lay(c, i + 21));
   for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) { let a = 0, b = 0, w = .5, t = 0; for (let i = 0; i < 5; i++) { a += w * A[i](x, y); b += w * B[i](x, y); t += w; w *= .55; } const h = hash(x * 3.1 + y * 517.3); d[o] = 255 * clamp(h * h * .75 + .35 * C[2](x, y), 0, 1); d[o + 1] = 255 * clamp((a / t - .5) * 1.9 + .5, 0, 1); d[o + 2] = 255 * clamp((b / t - .5) * 1.9 + .5, 0, 1); d[o + 3] = 255 * clamp((C[0](x, y) * .6 + C[1](x, y) * .4 - .55) * 5, 0, 1); }
-  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; crisp(t, 8); t.needsUpdate = true; return t;
 }
 /* The stones in asphalt, seen from above, STONES metres to each side: of many sizes, close together, worn flat on top, with tar between them; some have come out.  r: how high, g: how light (.425 in the mean, as the first figure of the noise), b, a: how steeply it goes up along x and y, .5: not at all */
 export const STONES = .8;
@@ -22,7 +23,7 @@ export function stoneTex() {
     const e = Math.min(1, (b - a) / (q * q * .55)), up = 1 - (1 - e) ** 2.4, h = hash(x * 3.1 + y * 517.3); H[o] = clamp(A[c] * up + .10 * (h - .5) * (1.1 - up), 0, 1); sum += L[o] = mix(.13, C[c], Math.min(1, e * 2.2)) * (.86 + .28 * h);
   } }
   const d = new Uint8Array(n * n * 4), k = .425 / (sum / n / n); for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o++) { const l = (x + n - 1) % n + y * n, r = (x + 1) % n + y * n, u = x + (y + n - 1) % n * n, v = x + (y + 1) % n * n; d.set([255 * H[o], 255 * clamp(L[o] * k, 0, 1), 255 * clamp(.5 + (H[r] - H[l]) * .5, 0, 1), 255 * clamp(.5 + (H[v] - H[u]) * .5, 0, 1)], o * 4); }
-  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; crisp(t, 8); t.needsUpdate = true; return t;
 }
 /* TREES pictures side by side: four broad-leaved trees, painted leaf by leaf from the shade outwards, a slender one, and a tuft of grass */
 export const TREES = 6;
@@ -35,7 +36,7 @@ export function treeTex() {
     L.sort((a, b) => a[2] - b[2]); for (const [x, y, l] of L) { const v = clamp(l, 0, 1.2), h = 64 + r() * 30 - 8 * v; g.fillStyle = `hsl(${h},${20 + 18 * r()}%,${4 + 20 * v}%)`; g.beginPath(); g.ellipse(clamp(x, k * n + 3, k * n + n - 3), clamp(y, 3, n), 1.2 + 1.5 * r(), .8 + .8 * r(), r() * 3, 0, 7); g.fill(); }
   }
   const X = 5 * n + n / 2; for (let i = 0; i < 230; i++) { const f = i / 230, a = (r() - .5) * 1.3, l = n * (.25 + .72 * r() ** 1.3) * (1 - .25 * Math.abs(a)), x = X + (r() - .5) * n * .66, dry = r() < .3; g.strokeStyle = `hsl(${dry ? 44 + 8 * r() : 66 + 22 * r()},${22 + 20 * r()}%,${7 + 17 * f + 6 * r()}%)`; g.lineWidth = 2 + 1.6 * r(); g.beginPath(); g.moveTo(x, n); g.quadraticCurveTo(x + a * l * .15, n - l * .7, clamp(x + a * l * .6, 5 * n + 4, 6 * n - 4), n - l); g.stroke(); }
-  const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+  const t = new T.CanvasTexture(c); crisp(t, 4); return t;
 }
 /* Signs, all on one picture of 32 by 16 squares: [x, y, wide, high]. The towns are nowhere in particular. A sign is chosen by its number (cell), see sign() in kit/patterns.js */
 const SIGN = {
@@ -44,7 +45,7 @@ const SIGN = {
 };
 export const cell = n => { const [x, y, w, h] = SIGN[n]; return x + 32 * (y + 16 * (w + 32 * h)); };
 export function signTex() {
-  const Q = 64, c = document.createElement('canvas'); c.width = 32 * Q; c.height = 16 * Q; const g = c.getContext('2d'), t = new T.CanvasTexture(c), F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif', GREEN = '#0b5b3b', WHITE = '#f2f5f1'; t.anisotropy = 8; g.textBaseline = 'alphabetic'; g.lineCap = g.lineJoin = 'round';
+  const Q = 64, c = document.createElement('canvas'); c.width = 32 * Q; c.height = 16 * Q; const g = c.getContext('2d'), t = new T.CanvasTexture(c), F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif', GREEN = '#0b5b3b', WHITE = '#f2f5f1'; crisp(t, 8); g.textBaseline = 'alphabetic'; g.lineCap = g.lineJoin = 'round';
   /* letters stand further apart than in a book: that is what makes them readable from far away. at: where the text begins, or its middle or its end; most: how much room it has, for a letter that is wider than ours */
   const text = (q, x, y, size, { at = 0, wide = .05, ink = WHITE, bold = 700, most = 999 } = {}) => { g.font = `${bold} ${size}px ${F}`; g.fillStyle = ink; g.textAlign = 'left'; const gap = size * wide, w = [...q].reduce((a, l) => a + g.measureText(l).width + gap, -gap), k = Math.min(1, most / w); g.save(); g.translate(x - w * k * at, y); g.scale(k, 1); let to = 0; for (const l of q) { g.fillText(l, to, 0); to += g.measureText(l).width + gap; } g.restore(); };
   const path = (l, ink, line) => { g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (line) { g.strokeStyle = ink; g.lineWidth = line; g.stroke(); } else { g.closePath(); g.fillStyle = ink; g.fill(); } }, dot = (x, y, r, ink) => { g.fillStyle = ink; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };

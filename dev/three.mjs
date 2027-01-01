@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { used } from './names.mjs';
 
 const VERSIONS = { three: '0.188.0', meshoptimizer: '1.3.0' };
-const EXTRA = { MeshoptSimplifier: 'meshoptimizer/simplifier' };
+const EXTRA = { MeshoptSimplifier: 'meshoptimizer/simplifier', fxaa: 'three/addons/tsl/display/FXAANode.js' };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), given = process.argv[2];
 const at = given ? path.resolve(given) : fs.mkdtempSync(path.join(os.tmpdir(), 'three-')), mod = path.join(at, 'node_modules');

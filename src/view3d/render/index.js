@@ -9,7 +9,9 @@
      air/         haze, mist, light that is seen in the air
      moving/      small things that fall and fly: rain, splashes, spray
      picture/     what the camera and the film make of the finished scene
-     quality.js   how much of all this the device is given to do
+     detail/      how finely shapes are drawn, how sharp the pictures on them are
+     options.js   all that can be turned up, turned down or left out, as one table
+     quality.js   how much of it the device is given to do
    None of these files knows a certain place or vehicle. */
 import { U } from '../kit/state.js';
 import { Row } from './bounce/row.js';
@@ -21,12 +23,15 @@ import { SixCamera } from './mirrors/six.js';
 import { shades } from './shadows/ground.js';
 import { vehicleShadows } from './shadows/vehicle.js';
 import { worldShadows } from './shadows/world.js';
+import { Q } from './quality.js';
 import { lightTable } from './table.js';
 
+export { sharpen } from './detail/crisp.js';
+export { fine } from './detail/fine.js';
 export { drops } from './moving/drops.js';
 export { RAIN } from './moving/rain.js';
 export { Frames, picture } from './picture/index.js';
-export { Q, quality } from './quality.js';
+export { quality } from './quality.js';
 
 /* alone(f): what f draws shows nothing but the place, nothing but the vehicle, or all there is. f gets { place(cam, lamps), vehicle(cam), all(cam) }. The lamps of the place are only in it if lamps is given: otherwise they are worked out (lights/rows.js) */
 export function lighting(R, alone) {
@@ -67,14 +72,14 @@ export function lighting(R, alone) {
       U.blob.value = there ? 1 : 0;
       world.draw();
       car.draw(there, V ? V.stands() : '');
-      ground.cast(there && U.lampE.value > 0, key);
+      ground.cast(there && U.lampE.value > 0 && Q.shadows.value > 0, key);
       alone(draw => {
         const lit = [U.head.value, U.tail.value].join();
         mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
         mirrors.around.update(R, draw.place, light, lit);
-        if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit, every);
+        if (seat && there && Q.rear.value) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit, every);
         else notBehind();
-        if (how) floor.take(on, cam, draw.all, how === 'wet');
+        if (how && Q.floor.value) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();
       });
       if (U.inside.value) cabin.measure();
