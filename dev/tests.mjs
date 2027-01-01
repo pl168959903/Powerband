@@ -30,6 +30,7 @@ export const TESTS = [
   { id: 'smooth', name: '切換時不停頓', file: 'turns.mjs', args: () => ['smooth'], on: 'mac', takes: 65 },
   { id: 'levels', name: '畫質表', file: 'levels.mjs', on: 'mac', takes: 60 },
   { id: 'log', name: '日誌', file: 'log.mjs', on: 'mac', takes: 60 },
+  { id: 'bare', name: '沒有車和路的示範場景', file: 'bare.mjs', on: 'mac', takes: 30 },
   { id: 'update', name: '更新', file: 'update.mjs', args: () => [online()], on: 'mac', takes: 60 },
   { id: 'model', name: '模型檢查', file: 'check.mjs', on: 'mac', takes: 30 },
   { id: 'page-desk', name: '網頁：電腦', file: 'page.mjs', args: q => ['desk', ...some(q)], on: 'mac', takes: 200 },
