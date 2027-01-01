@@ -1,0 +1,173 @@
+/* What the ground mirrors of everything that stands on it: a picture taken by a camera as far below the ground as the true one stands above it, looking up. It is upside down, and half as large.
+   A painted floor shows the vehicle alone in it, and softens it by itself (places/garage.js). A wet road shows all there is, but for its lamps: those are worked out (surface.js, lights/rows.js).
+   On a wet road a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
+import * as T from '../../../../three.js';
+import { Fn, If, Loop, abs, cos, exp, float, length, log2, max, normalize, pow, screenCoordinate, sin, uv, vec2, vec3, vec4 } from '../../../../three.js';
+import { U } from '../../kit/state.js';
+import { dither, drawn, shared, sheet, sq } from '../../nodes.js';
+
+/* FILM, PUDDLE: how rough the water is, where it is only a film and where it stands.  DOWN, ASIDE: so many looks to one side, up and down and sideways.  BRIGHT: lamps are no brighter than that in it */
+const FILM = 0.085,
+  PUDDLE = 0.014,
+  DOWN = 14,
+  ASIDE = 5,
+  BRIGHT = 12,
+  TAPS = 8;
+/* spread: the picture of a wet road as a film of water shows it.  lens: from a place in the picture to the direction of a line of sight, up, high: which way is up for the camera, and how high it stands */
+const spread = drawn(),
+  tall = drawn(),
+  lens = shared(new T.Vector4()),
+  up = shared(new T.Vector3()),
+  high = shared(0),
+  rows = shared(1);
+
+const deep = at => {
+  const [n, f] = [U.mirN.x, U.mirN.y];
+  return n.mul(f).div(f.sub(f.sub(n).mul(U.mirZ.sample(at).level(0).r)));
+};
+/* the point of the road that is seen at q. z: how deep it lies in the picture, less than 0 where there is no road; steep: how steeply one looks down on it */
+const road = q => {
+  const way = vec3(q.mul(2).sub(1).add(lens.zw).div(lens.xy), -1).toVar(),
+    z = high.negate().div(up.dot(way)).toVar();
+  return { z, steep: high.div(max(z.mul(length(way)), 1e-3)) };
+};
+/* What is seen from a point of the road that does not mirror in one direction only, but in a narrow lobe around it: looks along a line, to both sides, from the middle outwards. What lies `reach` wide at most is met by the part of the lobe that is d / reach off its middle. What was met nearer to the middle stands in front of what comes after it: each look gets only the part of the lobe that is still free.
+   n: so many looks to a side. far: how far the lobe goes at most. line(d, wide): what is seen at the distance d (c), and its reach; wide: how far it is to the next look */
+const lobe = x => exp(sq(x).mul(-2.55)).oneMinus().sqrt();
+const gather = (n, far, line) => {
+  const o = vec4(0).toVar(),
+    all = float(0).toVar();
+  for (const side of [-1, 1]) {
+    const taken = float(0).toVar();
+    Loop(n + 1, ({ i }) => {
+      const x = float(i),
+        at = x => sq(x.div(n)).mul(far), // close together in the middle
+        edge = at(x.add(0.5)).toVar(),
+        wide = edge.sub(at(max(x.sub(0.5), 0))).toVar(),
+        { c, reach } = line(at(x).mul(side), wide),
+        now = max(taken, lobe(edge.div(reach))).toVar(),
+        w = now.sub(taken).toVar();
+      o.addAssign(c.mul(w));
+      all.addAssign(w);
+      taken.assign(now);
+    });
+  }
+  return o.div(max(all, 1e-6));
+};
+/* how far the thing at `at` is spread over a road that lies z deep */
+const reach = (at, z, far) => {
+  const off = max(deep(at).sub(z), 0).toVar();
+  return off.div(z.add(off)).mul(far).add(U.mirS.y.mul(0.5));
+};
+const down = sheet(() => {
+  const q = uv().toVar(),
+    o = U.mirT.sample(q).level(0).toVar(),
+    { z } = road(q);
+  If(z.greaterThan(0), () => {
+    const far = U.mirS.z.mul(2 * FILM).toVar();
+    o.assign(
+      gather(DOWN, far, (d, wide) => {
+        const at = q.add(vec2(0, d)).toVar();
+        return { reach: reach(at, z, far).toVar(), c: U.mirT.sample(at).level(log2(max(wide.mul(rows), 1))).min(vec4(BRIGHT)) };
+      })
+    );
+  });
+  return o;
+});
+const aside = sheet(() => {
+  const q = uv().toVar(),
+    o = tall.sample(q).toVar(),
+    { z, steep } = road(q);
+  If(z.greaterThan(0), () => {
+    const far = U.mirS.z.mul(2 * FILM).mul(max(steep, 0.07)).toVar();
+    o.assign(
+      gather(ASIDE, far, d => {
+        const at = q.add(vec2(d.mul(U.mirS.w), 0)).toVar();
+        return { reach: reach(at, z, far).toVar(), c: tall.sample(at) };
+      })
+    );
+  });
+  return o;
+});
+
+/* What is seen at q (0 .. 1, in the picture from below) on a road that lies z deep. film: how much of it a film of water shows, the rest a puddle. steep: how steeply one looks down.  a: how much of it hides what is behind */
+export const inWater = Fn(
+  ([q, z, puddle, steep]) => {
+    const o = spread.sample(q).toVar();
+    If(puddle.greaterThan(0.02), () => {
+      const off = max(deep(q).sub(z), 0).toVar(),
+        r = off
+          .div(z.add(off))
+          .mul(U.mirS.z)
+          .mul(2 * PUDDLE)
+          .toVar(),
+        wide = vec2(r.mul(U.mirS.w).mul(max(steep, 0.07)), r).toVar(),
+        l = max(0, log2(r.mul(rows).div(TAPS / 2))).toVar(),
+        turn = dither(screenCoordinate.xy).mul(6.2832).toVar(),
+        s = vec4(0).toVar();
+      for (let i = 0; i < TAPS; i++) {
+        const a = turn.add(i * 2.39996);
+        const at = vec2(cos(a), sin(a))
+          .mul(wide)
+          .mul(Math.sqrt((i + 0.5) / TAPS));
+        s.addAssign(U.mirT.sample(q.add(at)).level(l).min(vec4(BRIGHT)));
+      }
+      o.assign(o.mul(puddle.oneMinus()).add(s.div(TAPS).mul(puddle)));
+    });
+    return o;
+  },
+  { q: 'vec2', z: 'float', puddle: 'float', steep: 'float', return: 'vec4' }
+);
+/* how rough it is there, as a whole */
+export const waterRough = puddle => puddle.mul(PUDDLE - FILM).add(FILM);
+
+const FLIP = new T.Matrix4().makeScale(1, -1, 1),
+  NONE = [U.mirT.value, U.mirZ.value];
+export class Ground {
+  constructor(R) {
+    this.R = R;
+    this.cam = Object.assign(new T.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, coordinateSystem: R.coordinateSystem });
+  }
+  /* nothing is mirrored */
+  none() {
+    [U.mirT.value, U.mirZ.value] = NONE;
+    U.mirS.value.z = 0;
+  }
+  /* For the picture of cam, which is made on `on` (picture/frames.js). wet: a road, otherwise a painted floor.  draw: { vehicle(cam), all(cam) } */
+  take(on, cam, draw, wet) {
+    const { R, cam: under } = this,
+      to = wet ? on.other('pool', 2, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }) : on.other('glass', 2, { depthBuffer: true });
+    under.matrixWorld.multiplyMatrices(FLIP, cam.matrixWorld).multiply(FLIP);
+    under.matrixWorldInverse.copy(under.matrixWorld).invert();
+    under.projectionMatrix.copy(cam.projectionMatrix);
+    under.projectionMatrix.elements[9] *= -1;
+    under.projectionMatrixInverse.copy(under.projectionMatrix).invert();
+    under.near = cam.near;
+    under.far = cam.far;
+    this.none();
+    R.setRenderTarget(to);
+    R.setClearColor(0, 0);
+    R.clear();
+    (wet ? draw.all : draw.vehicle)(under);
+    const { width, height } = on.A,
+      e = cam.projectionMatrix.elements;
+    U.mirT.value = to.texture;
+    /* the angle of the lens is that of the whole picture, also where only a part of it is free */
+    U.mirS.value.set(1 / width, 1 / height, e[5] / 2, height / width);
+    if (!wet) return;
+    U.mirZ.value = to.depthTexture;
+    U.mirN.value.set(cam.near, cam.far);
+    lens.value.set(e[0], e[5], e[8], e[9]);
+    up.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse);
+    high.value = cam.matrixWorld.elements[13];
+    rows.value = to.height;
+    const [a, b] = ['tall', 'spread'].map(name => on.other(name, 2));
+    R.setRenderTarget(a);
+    down.render(R);
+    tall.value = a.texture;
+    R.setRenderTarget(b);
+    aside.render(R);
+    spread.value = b.texture;
+    R.setRenderTarget(null);
+  }
+}

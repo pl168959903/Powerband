@@ -3,6 +3,7 @@
      lights/      how each kind of light falls on a surface
      shadows/     what stands in its way: place on vehicle, vehicle on place, both on themselves
      matter/      what surfaces are made of
+     mirrors/     pictures of the place, taken from elsewhere: all around the vehicle, behind it for the looking glasses, and from below a road or a floor that mirrors
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
      picture/     what the camera and the film make of the finished scene
@@ -10,6 +11,10 @@
    None of these files knows a certain place or vehicle. */
 import { U } from '../kit/state.js';
 import { cabinMeter } from './cabin.js';
+import { Around } from './mirrors/around.js';
+import { Rear, RearCamera, notBehind } from './mirrors/rear.js';
+import { Ground } from './mirrors/road.js';
+import { SixCamera } from './mirrors/six.js';
 import { shades } from './shadows/ground.js';
 import { vehicleShadows } from './shadows/vehicle.js';
 import { worldShadows } from './shadows/world.js';
@@ -18,15 +23,29 @@ import { lightTable } from './table.js';
 export { Frames, picture } from './picture/index.js';
 export { Q, quality } from './quality.js';
 
-export function lighting(R) {
+/* alone(f): what f draws shows nothing but the place, nothing but the vehicle, or all there is. f gets { place(cam, lamps), vehicle(cam), all(cam) }. The lamps of the place are only in it if lamps is given: otherwise they are worked out (lights/rows.js) */
+export function lighting(R, alone) {
   const world = worldShadows(R),
     car = vehicleShadows(R),
     ground = shades(R),
-    cabin = cabinMeter(R);
-  let V = null;
+    cabin = cabinMeter(R),
+    eye = new SixCamera(R, Around.SIZE),
+    back = new RearCamera(R),
+    floor = new Ground(R),
+    sets = [0, 1].map(() => ({ around: new Around(eye), rear: new Rear(back) }));
+  let V = null,
+    mirrors = sets[0],
+    light = null;
+  const use = set => {
+    mirrors = set;
+    set.around.use();
+    set.rear.use();
+  };
+  use(sets[0]);
   return {
     /* the place is G now, in the light p. Nothing for G: one that still has the old light (surface.js) */
     place(p, G) {
+      light = p;
       lightTable(p, !!G);
       world.place(G);
     },
@@ -36,18 +55,39 @@ export function lighting(R) {
       car.fit(v);
       if (v) ground.fit(v);
     },
-    /* Before every picture: draws the shadow maps that are out of date, and measures the light in the cabin.  there: the vehicle is in the picture.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
-    before(there, key) {
+    /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.  there: the vehicle is in the picture.  seat: it is taken from where the driver sits.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
+    before({ cam, on, there, seat, ground: how, key }) {
       U.blob.value = there ? 1 : 0;
       world.draw();
       car.draw(there, V ? V.stands() : '');
       ground.cast(there && U.lampE.value > 0, key);
+      alone(draw => {
+        const lit = [U.head.value, U.tail.value].join();
+        mirrors.around.update(R, draw.place, light, lit);
+        if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit);
+        else notBehind();
+        if (how) floor.take(on, cam, draw, how === 'wet');
+        else floor.none();
+      });
       if (U.inside.value) cabin.measure();
     },
     /* The maps may be wrong from here on: something else has been drawn meanwhile, or only gone through (ahead.js) */
     forget() {
       world.forget();
       car.forget();
+    },
+    /* From here on something is drawn beside the picture in use: with pictures of its surroundings of its own, so that those of the picture in use stay good. keep: they are still those of the last time.  Nothing: back to the picture in use */
+    aside(keep) {
+      const set = sets[keep === undefined ? 0 : 1];
+      if (keep === false) for (const m of Object.values(set)) m.forget();
+      use(set);
+    },
+    /* what pictures were made on is given back */
+    drop() {
+      floor.none();
+    },
+    get debug() {
+      return mirrors;
     }
   };
 }

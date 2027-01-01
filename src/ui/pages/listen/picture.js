@@ -37,7 +37,7 @@ export default function () {
   /* during a run past the listener the pitch stands where the shots are chosen */
   const room = () => { app.classList.toggle('dash', !!S.dash && S.view === 'listen'); tBox = 0; }; for (const e of ['ear', 'view', 'resize']) on(e, room);
   /* what the picture still lacks, for whoever waits for it (the start screen, the chip here): { step: wait | read | sky | make, part, done, all, what, place }; { step: 'there' } with the camera and the road as lines once it is complete; false when there is none */
-  const pre = previews(), chip = $('sceneMsg'), NAMES = { wait: '準備畫面', read: '載入車輛', sky: '佈置場景', make: '準備畫面' };
+  const pre = previews(), chip = $('sceneMsg'), NAMES = { wait: '準備畫面', read: '載入車輛', make: '準備畫面' };
   function tell(m, now) {
     if (m === null) { if (told !== null) emit('making', { step: 'there', road: at.place.outline, gpu: scene3.debug().gpu ? 'WebGPU' : 'WebGL' }); } else if (m || told !== m) emit('making', m);
     if (!m) { told = m; const p = m === null && !S.dash ? pre.part() : null; if (p !== null) { until = now + 500; write(`正在渲染預覽圖 ${Math.floor(p * 100)}%`, p); } else if (now > until) chip.hidden = true; else if (!chip.hidden) write('正在渲染預覽圖 100%', 1); return; } if (!told) since = now; told = m; if (m.quiet && now - since < 3000) { chip.hidden = true; return; } if (chip.hidden && now - since < 900) return; until = 0; write(NAMES[m.step], m.step === 'read' ? m.all ? m.done / m.all : 0 : m.part || 0);

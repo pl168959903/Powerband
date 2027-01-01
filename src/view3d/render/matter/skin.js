@@ -28,8 +28,7 @@ import { own } from '../../nodes.js';
 import { S } from '../../screen.js';
 import { cabin } from '../cabin.js';
 import { ON_VEHICLE } from '../lights/index.js';
-import { upwards } from '../lights/sky.js';
-import { skyOver } from '../shadows/world.js';
+import { live, seenBehind } from '../mirrors/rear.js';
 
 /* FLAKES: the metal in a paint lies in flakes that do not all face the same way */
 const FLAKES = 0.6,
@@ -40,23 +39,26 @@ const FLAKES = 0.6,
 class SkinLight extends T.PhysicalLightingModel {
   constructor(m) {
     super(m.useClearcoat);
-    this.solid = !m.transparent;
+    this.solid = !m.transparent && !m.looking;
+    this.looking = m.looking;
   }
   start(b) {
     this.lamps = vec3(0).toVar();
     if (this.clearcoat) clearcoatNormalView.toVar(); // taken here, before any If (lights/lamp.js)
     super.start(b);
   }
-  /* What the picture itself shows goes before what the place in general looks like, in the paint as well as in the clear coat. That general look was taken in the open: under a bridge there is less of it from above */
+  /* What the picture itself shows goes before what was taken of the place around (mirrors/around.js), in the paint as well as in the clear coat */
   indirect(b) {
     const c = b.context,
-      open = skyOver(positionWorld).toVar(),
       away = (this.away = reflect(positionViewDirection.negate(), normalView).transformDirection(cameraWorldMatrix).toVar()),
-      up = upwards(open, away).mul(mirrors).toVar(),
       shown = this.solid && S.refl().toVar();
-    c.irradiance.mulAssign(upwards(open, normalWorld).mul(mirrors));
+    c.irradiance.mulAssign(mirrors);
+    if (this.looking) {
+      const behind = seenBehind(positionWorld, away).toVar();
+      c.radiance.assign(mix(c.radiance, behind.rgb, behind.a));
+    }
     for (const layer of [c.radiance, ...(this.clearcoat ? [this.clearcoatRadiance] : [])]) {
-      layer.mulAssign(up);
+      layer.mulAssign(mirrors);
       if (shown) layer.assign(layer.mul(shown.a.oneMinus()).add(shown.rgb));
     }
     super.indirect(b);
@@ -89,10 +91,12 @@ class SkinLight extends T.PhysicalLightingModel {
     b.context.outgoingLight.addAssign(this.lamps.mul(this.open));
   }
 }
+/* looking: it is a looking glass, which shows what is behind (mirrors/rear.js) */
 export class Skin extends T.MeshPhysicalNodeMaterial {
-  constructor(o) {
+  constructor({ looking = false, ...o }) {
     super(o);
     this.isVehicle = true;
+    this.looking = looking;
     this.lightsNode = ON_VEHICLE;
   }
   setupLightingModel() {
@@ -105,7 +109,7 @@ export class Skin extends T.MeshPhysicalNodeMaterial {
   mirrors({ context }, N) {
     const model = context.lightingModel,
       coat = this.useClearcoat,
-      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(share)) });
+      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(this.looking ? share.mul(live.oneMinus()) : share)) });
     const own = layer(
       coat ? roughness.max(metalness.mul(2).min(1).mul(FLAKES)) : roughness,
       N,

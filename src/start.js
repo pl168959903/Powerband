@@ -14,11 +14,11 @@ const came = arrived(), was = note(), kept = known(), first = !kept, flat = kept
 moves(kept?.look?.play); const ui = begin({ version: VERSION, road: was.road, share: came?.share, quiet, stands: id => { calmed(); another(id); }, open, shut: v => keepNote({ shut: v }) }), news = (v, text) => { if (note().shut !== v) ui.news(v, text); };      // once closed, what a version has brought does not come back
 /* a line to smile at for each step, one of them each time */
 const FUN = {
-  check: ['問一下原廠有沒有新料號', '翻一下保養手冊'], load: ['新零件到貨，正在簽收', '這次真的有改，不是只換貼紙'], swap: ['換裝中，扳手先借我'], code: ['找鑰匙中，剛剛明明在口袋', '暖機中，請勿直接拉轉'], first: ['第一台車正在下拖車', '交車中，鑰匙先給你'], read: ['把車從車庫倒出來', '掀開車罩，先擦一下灰塵'], sky: ['清空路面，請其他用路人先讓讓', '正在喬太陽的角度'], make: ['烤漆上第三層，不要摸', '打蠟中，師傅說要順時針'],
+  check: ['問一下原廠有沒有新料號', '翻一下保養手冊'], load: ['新零件到貨，正在簽收', '這次真的有改，不是只換貼紙'], swap: ['換裝中，扳手先借我'], code: ['找鑰匙中，剛剛明明在口袋', '暖機中，請勿直接拉轉'], first: ['第一台車正在下拖車', '交車中，鑰匙先給你'], read: ['把車從車庫倒出來', '掀開車罩，先擦一下灰塵'], make: ['烤漆上第三層，不要摸', '打蠟中，師傅說要順時針', '清空路面，請其他用路人先讓讓', '正在喬太陽的角度'],
   engine: ['把引擎切一半，裝得回去嗎？', '數一下汽缸有沒有少'], all: ['正在下雨，等等又要洗車', '隧道裡先不要按喇叭'], pics: ['攝影師說車不要動', '每個角度都擺拍一張'], list: ['把每台車的照片貼上牆', '車太多，先貼號碼牌'], cars: [`${ids.length} 台車正在排隊進車庫`, '跟家人說這是最後一台'], files: ['停好了，下次不用再找車位']
 }, fun = id => { const l = FUN[id]; return Array.isArray(l) ? FUN[id] = any(l) : l; };
 /* how long each step takes: as long as the last time on this device. These are for the first one. The downloads depend on what is there already (own) */
-const USUAL = { check: 400, load: 3000, swap: 500, code: 700, read: 700, sky: 700, make: 4500, all: 5000, engine: 400, pics: 1500, list: 200 }, own = { files: was.kept === VERSION ? 0 : 2500, first: 0, cars: 0 }, plan = (...l) => ui.plan(l.filter(id => own[id] !== 0).map(id => [id, own[id] ?? Math.max(120, (was.times || {})[id] || USUAL[id])])), REST = ['code', 'first', 'read', 'sky', 'make', 'engine', 'all', 'pics', 'list', 'cars', 'files'];
+const USUAL = { check: 400, load: 3000, swap: 500, code: 700, read: 700, make: 4500, all: 5000, engine: 400, pics: 1500, list: 200 }, own = { files: was.kept === VERSION ? 0 : 2500, first: 0, cars: 0 }, plan = (...l) => ui.plan(l.filter(id => own[id] !== 0).map(id => [id, own[id] ?? Math.max(120, (was.times || {})[id] || USUAL[id])])), REST = ['code', 'first', 'read', 'make', 'engine', 'all', 'pics', 'list', 'cars', 'files'];
 const MB = n => (n / 1048576).toFixed(1);
 /* what a mesh of the vehicle is (its name is that of its material), as people call it */
 const PARTS = [[/^(paint|body|carbon|white)/, '車身烤漆'], [/^(glass|clear|tint|lens|screen)/, '玻璃'], [/^(led|stop|tail|amber|bulb|reflector|signal)/, '燈具'], [/^(rim|tyre|disc|caliper|well|rubber)/, '輪胎和煞車'], [/^(seat|leather|inside|cloth|dash)/, '座椅和內裝'], [/^(needle|mirror|plate)/, '儀表和後照鏡'], [/^(exh|titan|burnt|hot)/, '排氣管'], [/^(chrome|metal|alu|frame|spring|case|gold)/, '金屬件'], [/^(helmet|suit|glove|boot|skin|flesh)/, '騎士'], [/^film$/, '光暈和景深'], [/^place$/, '路面和景物']], partOf = m => (PARTS.find(([r]) => r.test(m)) || [0, '車身零件'])[1];
@@ -79,9 +79,8 @@ async function go() {
   /* The page 觀賞 says what its picture still lacks, or that it is there. What lies along the road there is kept for the next start */
   on('making', m => {
     if (m && m.step === 'there') { keepNote({ road: m.road }); if (!there) { ui.road(m.road); rest(m.gpu); } return; }
-    if (there) return; if (!m) return void rest(); if (m.step === 'sky' || m.step === 'make') fetchOthers(); const n = m.all ? `${m.done}／${m.all} 件` : '', all = m.all && m.done === m.all;      // handed over; now the graphics chip is at work
+    if (there) return; if (!m) return void rest(); if (m.step === 'make') fetchOthers(); const n = m.all ? `${m.done}／${m.all} 件` : '', all = m.all && m.done === m.all;      // handed over; now the graphics chip is at work
     if (m.step === 'read') step('read', { name: lack ? '讀取車輛' : '下載車輛', part: m.all ? m.done / m.all : undefined, count: m.all ? `${MB(m.done)}／${MB(m.all)} MB` : '', say: S.preset.name });
-    else if (m.step === 'sky') step('sky', { name: '佈置場景', part: m.part, count: n, say: m.place });
     else if (m.step === 'make') step('make', { name: '編譯著色器', part: m.part, count: n, say: all ? '等繪圖晶片做完' : m.what ? partOf(m.what) : '' });
   });
   if (S.gfx === 'off') rest(); else on('gfx', () => { if (S.gfx === 'off' && !there) rest(); });
