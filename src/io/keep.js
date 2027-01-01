@@ -1,4 +1,5 @@
 /* Brings onto the device what belongs to each vehicle: its 3D model, and itself as lines (models.js, goods). The files of the page itself are the business of sw.js. What is there already is not fetched again, so this takes long only the first time, and after an update only for what has changed */
+import { log } from '../log.js';
 import { STORE, goods, ids } from './models.js';
 import { asPage } from './pwa.js';
 
@@ -24,7 +25,7 @@ export async function fetchCars(l, tell) {
     for (let k = 0; ; k++) {
       let got = 0; try {
         if (!await box.match(url)) { const r = await pull(url, b => { got += b; done += b; say(); }); await box.put(url, r); done += size - got; for (const o of await box.keys(url, { ignoreSearch: true })) if (o.url !== full(url)) box.delete(o); } else done += size; lost = 0; return true;
-      } catch (e) { done -= got; if (k > 1 || navigator.onLine === false) { lost++; return false; } await pause(1000 * (k + 1)); }
+      } catch (e) { done -= got; log.warn('下載', '沒有下載到', { file: url, 第幾次: k + 1, 收到: got, 網路: navigator.onLine, at: e.message }); if (k > 1 || navigator.onLine === false) { lost++; return false; } await pause(1000 * (k + 1)); }
     }
   }
   await each(l, AT_ONCE, async q => { let ok = lost <= AT_ONCE; for (const f of q.files) ok &&= await one(f); if (ok) { n++; say(q.id); } else failed++; }); return failed;      // lost: the line is dead

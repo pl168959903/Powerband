@@ -2,6 +2,7 @@
 import * as Scene3D from '../../../view3d/scene.js';
 import { listen, takeBang } from '../../../audio/host.js';
 import { running } from '../../../drive.js';
+import { log, sayer } from '../../../log.js';
 import { Core } from '../../../sim/core.js';
 import { MOST, S, airOf, at, cam, chosen, emit, on } from '../../../state.js';
 import { $ } from '../../frame/dom.js';
@@ -64,13 +65,13 @@ export default function () {
   function drawScene(s, dt, now) {
     if (S.view !== 'listen') { setScene(false); return false; } if (S.gfx === 'off' || noScene) { tell(false); setScene(false); return false; }
     /* getting hold of the graphics chip takes a moment */
-    if (!scene3) { if (!making) { making = true; Scene3D.create(sceneCv, S.cams).catch(e => { console.warn('3D', e); return null; }).then(q => { scene3 = q; noScene = !q; tune(); }); } setScene(true); tell({ step: 'wait' }, now); return true; }
+    if (!scene3) { if (!making) { making = true; Scene3D.create(sceneCv, S.cams, { say: sayer('3D') }).catch(e => { console.error('3D', e); return null; }).then(q => { scene3 = q; noScene = !q; if (!q) log.error('3D', '沒有 3D 畫面，改用示意圖'); tune(); clock(); }); } setScene(true); tell({ step: 'wait' }, now); return true; }
     const id = S.preset.id; if (scene3.wants() !== id && (badId !== id || now > retry)) { badId = ''; scene3.load(id).then(ok => { if (!ok && S.preset.id === id) { badId = id; retry = performance.now() + 2e4; } }); }
     if (badId === id || scene3.state() === 'none') { tell(false); setScene(false); return false; } setScene(true); if (still && told === null) return true;
     if (now > tBox || covered) { tBox = now + 250; const a = sceneCv.getBoundingClientRect(), d = document.querySelector('dialog[open]')?.getBoundingClientRect(); covered = !!d && d.left < a.left + 1 && d.top < a.top + 1 && d.right > a.right - 1 && d.bottom > a.bottom - 1; const b = $('sceneGap').getBoundingClientRect(); gap = { W: a.width, H: a.height, F: { x: b.left - a.left, y: b.top - a.top, w: b.width, h: Math.max(44, b.height) } }; }
     roll(s, dt); spare += dt; { const on = running(), wait = pause(now, { on, moves: s.v > .01 || !!(coast || back || gate || S.dash), busy: scene3.busy() || pre.busy(), alive: scene3.alive(), covered: covered && !held }); S.rest = wait ? isFinite(wait) ? 1 : 2 : 0; if (wait && now - drew < wait - 5) return true; drew = now; }
     const boom = takeBang(), max = Math.ceil(S.cfg.redline * 1.06 / 1000) * 1000, f = boom ? clamp((boom - 1.4) / 7.5, 0, 1.2) : 0; if (!gap || gap.W < 20) return true;
-    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm, easy: S.rest > 0 }, spare, gap.W, gap.H, gap.F); spare = 0; if (scene3.drawn !== seen) { seen = scene3.drawn; emit('drew', scene3.gpu ? 'WebGPU' : 'WebGL'); pre.work(scene3, now, !scene3.busy() && scene3.stands(id) && !S.dash, s.v > .5); } tell(scene3.report(), now); if (gate && scene3.stands(gate.id)) through(); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
+    try { scene3.frame({ s: rs.s, v: rs.v, thr: s.thr, brk: S.ctl.brake, gear: s.gear, cvt: !!S.cfg.cvt, rpm: s.rpm, boost: s.map / 1e5 - 1.013, on: running() && s.rpm > 60, max, red: S.cfg.redline, seat: S.cam, set: chosen(), place: S.env, air: airOf(), bangs: f, calm, easy: S.rest > 0 }, spare, gap.W, gap.H, gap.F); spare = 0; if (scene3.drawn !== seen) { seen = scene3.drawn; emit('drew', scene3.gpu ? 'WebGPU' : 'WebGL'); pre.work(scene3, now, !scene3.busy() && scene3.stands(id) && !S.dash, s.v > .5); } tell(scene3.report(), now); if (gate && scene3.stands(gate.id)) through(); failed = 0; } catch (e) { console.error('3D', e); if (++failed > 2) { noScene = true; log.error('3D', '連續畫不出來，改用示意圖'); tell(false); } }      /* a picture that fails every time must not take the engine and the buttons along: the map steps in */
     if (S.dash) drawStrip(s); return true;
   }
   /* one finger turns the view, two fingers or the wheel zoom, two taps bring it back */
@@ -80,5 +81,7 @@ export default function () {
     const up = e => { if (held.delete(e.pointerId)) grab(); }; sceneCv.addEventListener('pointerup', up); sceneCv.addEventListener('pointercancel', up); sceneCv.addEventListener('dblclick', () => scene3 && scene3.home());
     sceneCv.addEventListener('wheel', e => { if (!scene3 || !cam().shot.zoom) return; e.preventDefault(); scene3.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .04 : e.ctrlKey ? .01 : .0015))); }, { passive: false }); }
   for (const e of ['gfx', 'look']) on(e, tune);
+  /* what the picture costs, for the plate and the log. The time of the graphics chip is only measured when somebody wants to see it */
+  const clock = () => scene3?.clock(S.dev.on && (S.dev.gpu || S.dev.deep)); for (const e of ['dev', 'boot']) on(e, clock); on('gauge', o => { if (scene3 && !noScene && app.classList.contains('scene')) o.draw = scene3.stats(); });
   on('frame', (s, dt, now) => { let ear = null; if (S.view === 'listen') { if (drawScene(s, dt, now)) ear = scene3 && scene3.ear(); else drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); listen(ear); });      // the ear goes where the picture is seen from; without a picture it is at its usual place
 }

@@ -1,6 +1,7 @@
 /* Steady-state curves, worked out in two workers at a time. */
 import { curveSource } from './threads.js';
 import { Core } from '../sim/core.js';
+import { log } from '../log.js';
 import { S, emit } from '../state.js';
 
 let jobs = [], jobId = 0, useWorker = true;
@@ -12,6 +13,6 @@ export function runCurve() {
   if (!useWorker) return inPage();
   try {
     const url = URL.createObjectURL(new Blob([curveSource()], { type: 'text/javascript' }));
-    for (let k = 0; k < 2; k++) { const w = new Worker(url); jobs.push(w); w.onmessage = e => done(...e.data); w.onerror = () => { if (useWorker) { useWorker = false; runCurve(); } }; w.postMessage({ cfg: S.cfg, list: rp.map((r, i) => [i, r]).filter((_, i) => i % 2 === k) }); }
+    for (let k = 0; k < 2; k++) { const w = new Worker(url); jobs.push(w); w.onmessage = e => done(...e.data); w.onerror = e => { if (useWorker) { log.warn('曲線', '背景執行緒壞了，改由網頁自己算', { message: e.message }); useWorker = false; runCurve(); } }; w.postMessage({ cfg: S.cfg, list: rp.map((r, i) => [i, r]).filter((_, i) => i % 2 === k) }); }
   } catch (e) { useWorker = false; inPage(); }
 }

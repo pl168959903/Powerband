@@ -3,7 +3,7 @@ import { send, setOut } from '../../audio/host.js';
 import { latch, setAuto } from '../../drive.js';
 import { changed, save, touched } from '../../edit.js';
 import { S, emit, on } from '../../state.js';
-import { $, choice, enter, icon, leave, make, slider, tabs } from '../frame/dom.js';
+import { $, choice, enter, icon, leave, make, slider, tabs, tick } from '../frame/dom.js';
 import { show } from '../frame/menus.js';
 import { SECTIONS, TABS } from './sections.js';
 import { wideMq } from '../../util.js';
@@ -14,14 +14,15 @@ const STORES = {
   car: [k => S.cfg[k], (k, v) => { S.cfg[k] = v; changed(); }],
   mix: [k => S.mix[k], (k, v) => { S.mix[k] = v; send({ ctl: { [k]: v } }); touched(); }],
   app: [k => S[k], (k, v) => { S[k] = v; APP[k](); }],
-  look: [k => S.look[k], (k, v) => { S.look[k] = v; emit('look'); save(); }]
+  look: [k => S.look[k], (k, v) => { S.look[k] = v; emit('look'); save(); }],
+  dev: [k => S.dev[k], (k, v) => { S.dev[k] = v; emit('dev'); save(); }]
 };
 const say = x => typeof x === 'function' ? x(S.cfg) : x;
 
 /* one line. Its element, the field it shows, and what brings it up to date */
 function line(q, of) {
   const [get, set] = STORES[of], m = q.scale, id = 'f-' + q.key, name = say(q.name);
-  const [e, paint] = q.options ? choice({ ...q, id, name }, () => get(q.key), v => set(q.key, v)) : slider({ ...q, id, name }, () => +((get(q.key) ?? q.min / m) * m).toFixed(3), v => set(q.key, +(v / m).toFixed(5)), true);
+  const [e, paint] = q.tick ? tick({ ...q, id, name }, () => get(q.key), v => set(q.key, v)) : q.options ? choice({ ...q, id, name }, () => get(q.key), v => set(q.key, v)) : slider({ ...q, id, name }, () => +((get(q.key) ?? q.min / m) * m).toFixed(3), v => set(q.key, +(v / m).toFixed(5)), true);
   return { e, q, paint };
 }
 /* one section: a line with its name and present state, and below it, unfolded, what is in it */
@@ -29,7 +30,7 @@ function section(s) {
   const e = make('section', 'fold', `<h3><button type="button" aria-expanded="false" aria-controls="s-${s.id}-in"><b></b><small></small>${icon('chev', 's')}</button></h3><div class="in" id="s-${s.id}-in"><div></div></div>`); e.id = 's-' + s.id; e.hidden = !!s.hidden;
   const head = e.querySelector('button'), box = e.querySelector('.in > div'), now = s.now || s.part?.now; box.innerHTML = s.html || s.part?.html || ''; const lines = (s.rows || []).map(q => line(q, q.of || s.of)); box.append(...lines.map(l => l.e));
   const fold = open => { head.setAttribute('aria-expanded', open); e.classList.toggle('open', open); if (open) follow(e); }; head.onclick = () => fold(!e.classList.contains('open')); if (s.open) { e.classList.add('open'); head.setAttribute('aria-expanded', true); }
-  const tell = () => { head.children[0].textContent = say(s.name); head.children[1].textContent = now ? now(S.cfg) : ''; for (const l of lines) l.e.hidden = !!l.q.only && !l.q.only(S.cfg); if (lines.length && !box.children[lines.length]) e.hidden = lines.every(l => l.e.hidden); };      // with nothing in it the section goes as well
+  const tell = () => { head.children[0].textContent = say(s.name); head.children[1].textContent = now ? now(S.cfg) : ''; for (const l of lines) l.e.hidden = !!l.q.only && !l.q.only(S.cfg); if (lines.length && !box.children[lines.length]) e.hidden = lines.every(l => l.e.hidden); if (s.only) e.hidden = !s.only(); };      // with nothing in it the section goes as well
   const paint = () => { for (const l of lines) { if (typeof l.q.name === 'function') l.e.firstChild.firstChild.data = say(l.q.name); l.paint(); } };
   return { ...s, e, fold, tell, paint };
 }
@@ -53,5 +54,5 @@ export default function () {
     const top = found[0]; $('s-check').dataset.lv = top ? top.lv : 0; $('cfgOpen').dataset.lv = top ? top.lv : 0; $('cfgOpen').setAttribute('aria-label', top ? `設定，設計檢查有 ${found.length} 項問題` : '設定');
   }
   const tell = () => { for (const s of all) s.tell(); }, paint = () => { for (const s of all) s.paint(); };
-  on('issues', l => { found = l; tell(); blame(); }); on('cfg', o => { tell(); if (o.all) paint(); blame(); }); on('boot', () => { tell(); paint(); }); for (const e of ['set', 'unit', 'gfx']) on(e, tell); for (const e of ['auto', 'latch', 'look']) on(e, () => { tell(); paint(); });
+  on('issues', l => { found = l; tell(); blame(); }); on('cfg', o => { tell(); if (o.all) paint(); blame(); }); on('boot', () => { tell(); paint(); }); for (const e of ['set', 'unit', 'gfx']) on(e, tell); for (const e of ['auto', 'latch', 'look', 'dev']) on(e, () => { tell(); paint(); });
 }

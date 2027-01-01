@@ -1,14 +1,17 @@
 /* The page of the settings: its tabs, and under each the sections that unfold one below the other.
      id, tab, name    the name may be a function of c (S.cfg)
      now(c)           a few words on the present state, shown beside the name
-     rows, of         lines from fields.js, and where they are kept: car (S.cfg), mix (S.mix) or app (S)
+     rows, of         lines from fields.js, and where they are kept: car (S.cfg), mix (S.mix), look (S.look), dev (S.dev) or app (S)
      part             a file with content of its own: { html, start(), now(c) }
      html             plain text
+     only()           whether it is there at all
      open             unfolded from the start.   hidden: until someone shows it.   head: a heading above it
    A tab with true at the end can be undone and heard: only there the page has the buttons for that */
 import * as F from './fields.js';
 import checks from './checks.js';
 import crank from './crank.js';
+import device from './device.js';
+import diary from './diary.js';
 import previews from './previews.js';
 import rate from './rate.js';
 import version from './version.js';
@@ -18,7 +21,7 @@ import { S } from '../../state.js';
 import { nf } from '../../util.js';
 
 const named = (list, key, v) => String((list.find(q => q.key === key).options.find(o => o[0] === v) || ['', ''])[1]), pct = v => Math.round(v * 100) + '%';
-export const TABS = [['game', '遊戲'], ['look', '畫面'], ['sound', '聲音', true], ['tune', '調校', true], ['about', '關於']];
+export const TABS = [['game', '遊戲'], ['look', '畫面'], ['sound', '聲音', true], ['tune', '調校', true], ['about', '關於'], ['dev', '開發者選項']];
 export const SECTIONS = [
   { id: 'drive', tab: 'game', name: '駕駛', now: c => `${c.cvt ? '無段' : named(F.DRIVE, 'auto', S.auto)}，${named(F.DRIVE, 'latch', S.latch)}`, rows: F.DRIVE, of: 'app', open: true },
   { id: 'units', tab: 'game', name: '顯示', now: () => named(F.UNITS, 'unit', S.unit), rows: F.UNITS, of: 'app', open: true },
@@ -45,5 +48,9 @@ export const SECTIONS = [
   { id: 'notes', tab: 'about', name: '版本紀錄', part: version },
   { id: 'use', tab: 'about', name: '操作說明', html: help.USE },
   { id: 'model', tab: 'about', name: '模型怎麼算', html: help.MODEL },
-  { id: 'credits', tab: 'about', name: '3D 車輛與授權', html: help.CREDITS }
+  { id: 'credits', tab: 'about', name: '3D 車輛與授權', html: help.CREDITS },
+  { id: 'dev', tab: 'dev', name: '總開關', now: () => named(F.DEV, 'on', S.dev.on), rows: F.DEV, of: 'dev', open: true },
+  { id: 'watch', tab: 'dev', name: '效能監視', now: () => `${F.WATCH.filter(q => S.dev[q.key]).length}／${F.WATCH.length} 項`, rows: F.WATCH, of: 'dev', only: () => S.dev.on, open: true },
+  { id: 'log', tab: 'dev', name: '除錯日誌', part: diary, rows: F.LOG, of: 'dev', only: () => S.dev.on, open: true },
+  { id: 'device', tab: 'dev', name: '裝置資訊', part: device, only: () => S.dev.on, open: true }
 ];

@@ -1,4 +1,5 @@
 /* Fetches the 3D models. A model file is one of two kinds, told apart by how it begins, not by its name: packed by the tools of the vehicle repository, or a .glb made by check/pack.js from what a modeller handed in. */
+import { log } from '../log.js';
 import { isGlb, open } from './glb.js';
 import { MADE } from './made.js';
 import { layout } from './unpack.js';
@@ -24,8 +25,8 @@ function help() {
   if (worker !== undefined) return worker; worker = null;
   try {
     const w = new Worker(new URL('./reader.js', import.meta.url), { type: 'module' }), fail = () => { worker = null; w.terminate(); for (const [k, j] of jobs) { jobs.delete(k); here(j); } };
-    w.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.done) return j.tell?.(d.done, d.all); jobs.delete(d.id); if (d.raw) j.ok(d.raw); else j.no(Error(d.error)); }; w.onerror = e => { e.preventDefault?.(); fail(); }; worker = w;
-  } catch (e) { } return worker;
+    w.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.done) return j.tell?.(d.done, d.all); jobs.delete(d.id); if (d.raw) j.ok(d.raw); else j.no(Error(d.error)); }; w.onerror = e => { e.preventDefault?.(); log.warn('模型', '背景執行緒壞了，改由網頁自己拆', { message: e.message }); fail(); }; worker = w;
+  } catch (e) { log.warn('模型', '不能用背景執行緒，改由網頁自己拆', e); } return worker;
 }
 const here = j => bytes(j.url, j.tell).then(layout).then(j.ok, j.no);
 export const model = (url, tell) => new Promise((ok, no) => { const j = { url, tell, ok, no }, w = help(); if (!w) return here(j); jobs.set(++count, j); w.postMessage({ id: count, url: new URL(url, document.baseURI).href }); });

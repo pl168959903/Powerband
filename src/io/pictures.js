@@ -1,5 +1,6 @@
 /* The small pictures. cards: a photograph of each vehicle for the list, all in one file that comes with the page (data/cards.bin, made by dev/pics.mjs): a head in JSON with id and size of each, then the pictures one after the other, as WebP.
    albums: the pictures on the buttons of the menus. The device takes them itself (ui/pages/listen/previews.js) and they are kept here, by vehicle, a Map from a name to a picture: in IndexedDB, or only as long as the page is open where there is none. A picture is good until the model of the vehicle changes, or what the scenes and views look like (LOOK) */
+import { log } from '../log.js';
 import { LOOK, MADE } from './made.js';
 
 export async function cards() {
@@ -21,7 +22,7 @@ export async function album(id) {
 /* Gives whether they are on the device now */
 export async function keepAlbum(id, map) {
   const l = [...map], data = await new Blob(l.map(q => q[1])).arrayBuffer(), v = edition(id);
-  try { await ask('readwrite', (h, a) => { a.put({ v, list: l.map(([k, b]) => [k, b.size, b.type]), data }, id); h.put({ v, n: l.length, size: data.byteLength }, id); }); held.delete(id); return true; } catch (e) { held.set(id, map); return false; }
+  try { await ask('readwrite', (h, a) => { a.put({ v, list: l.map(([k, b]) => [k, b.size, b.type]), data }, id); h.put({ v, n: l.length, size: data.byteLength }, id); }); held.delete(id); return true; } catch (e) { log.warn('儲存', '預覽圖存不起來', { 車: id, at: e }); held.set(id, map); return false; }
 }
 /* how many there are of each vehicle: { counts: Map from id to number, size: bytes on the device, lasting: whether they stay there }. What is out of date goes */
 export async function albums() {

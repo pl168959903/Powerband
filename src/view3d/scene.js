@@ -20,22 +20,26 @@ import { Frames, Q, RAIN, drops, lighting, picture, quality } from './render/ind
 import { S as SEEN, screen } from './screen.js';
 import { noiseTex, signTex, stoneTex, treeTex } from './textures.js';
 import { turnover } from './turnover.js';
+import { watch } from './watch.js';
 
 /* what is beyond everything: the end of a tunnel */
 const back = shared(new T.Color()), end = (() => { const m = new T.NodeMaterial(); Object.assign(m, { depthTest: false, depthWrite: false, side: T.DoubleSide }); m.userData.surface = null; m.vertexNode = vec4(positionGeometry.xy, 1, 1); m.fragmentNode = vec4(back, 0); return m; })();
 /* what was read back from a picture, the top row first: WebGL begins at the bottom */
 function pixels(b, w, h, gpu) { const row = w * 4, d = new Uint8ClampedArray(row * h); for (let y = 0; y < h; y++) d.set(b.subarray(y * row, (y + 1) * row), (gpu ? y : h - 1 - y) * row); return d; }
-/* cv = canvas. o.webgl: draw with WebGL 2 even where there is WebGPU, for tests */
+/* whoever does not listen still finds in the console of the browser what has gone wrong */
+const aloud = (level, what, data) => { if (level === 'error' || level === 'warn') console.warn('3D', what, data); };
+/* cv = canvas. o.webgl: draw with WebGL 2 even where there is WebGPU, for tests. o.say(level, what, data): what goes wrong here and what takes a while (levels: src/log.js) */
 export async function create(cv, shots, o = {}) {
-  let R; try { R = new T.WebGPURenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', forceWebGL: !!o.webgl }); await R.init(); } catch (e) { return null; } const gpu = R.backend.isWebGPUBackend === true; if (!gpu && !R.getContext().getExtension('EXT_color_buffer_float')) { R.dispose(); return null; }
+  const say = o.say || aloud; let R; try { R = new T.WebGPURenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', forceWebGL: !!o.webgl }); await R.init(); } catch (e) { say('error', '繪圖晶片打不開', e); return null; } const gpu = R.backend.isWebGPUBackend === true; if (!gpu && !R.getContext().getExtension('EXT_color_buffer_float')) { say('error', '繪圖晶片太舊，少了浮點數的畫布'); R.dispose(); return null; }
   R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping;
-  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), way = arrival(gpu), over = turnover(gpu), seen = screen(R), early = ahead(R), shine = lighting(R, alone), photo = picture(R), grade = quality();
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), way = arrival(gpu), over = turnover(gpu), seen = screen(R), early = ahead(R), shine = lighting(R, alone), photo = picture(R), cost = watch(R, gpu), grade = quality(what => say('warn', '跟不上，自動降低', what));
+  say(gpu || o.webgl ? 'note' : 'warn', gpu ? '用 WebGPU 畫' : '沒有 WebGPU，改用 WebGL 畫', { 晶片: cost.figures.chip, 量得到時間: cost.figures.gpu !== undefined });
   U.nz.value = noiseTex(); U.stone.value = stoneTex(); U.tree.value = treeTex(); U.sign.value = signTex();
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
   const built = {}, raining = drops(RAIN);
   let here = null, air = null, V = null, next = null, sheet = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, dead = false, lit0 = 0;
   const fire = flames(S), springs = chassis(), eye = camera(cam, shots), { C } = eye; let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
-  R.onDeviceLost = () => { dead = true; };
+  R.onDeviceLost = q => { dead = true; say('error', '繪圖晶片斷線了，3D 畫面停掉', { reason: q?.reason, message: q?.message }); };
   let mine = null;      // what the picture in use is made on: render/picture/frames.js
   function size(w, h, r) {
     if (w === W && h === H && r === ratio) return; fresh = 1; if (entry && (w !== W || h !== H)) entry.fit = false; W = w; H = h; ratio = r; R.setPixelRatio(r); R.setSize(w, h, false); if (mine) { mine.dispose(); shine.drop(); }
@@ -61,14 +65,18 @@ export async function create(cv, shots, o = {}) {
 
   /* vehicle */
   /* V is the one in the picture; next has been read and gets ready behind it, see frame() */
+  async function fetched(id, url, tell) {
+    const t0 = performance.now(), took = () => Math.round(performance.now() - t0); say('begin', '讀模型', { id });
+    try { const hd = await Veh.load(url, tell); say('note', '讀模型：好了', { id, ms: took() }); return hd; } catch (e) { say('error', '讀模型：失敗', { id, ms: took(), at: e.message }); throw e; }
+  }
   async function load(id, col, url = modelUrl(id)) {
     if (want === id) return true; want = id; leave(id); if (next) next.free(); next = null; if (V && V.id === id) { state = 'ready'; return true; } if (spares.has(id)) { next = spares.get(id); spares.delete(id); state = 'ready'; return true; } state = 'loading'; read = { done: 0, all: 0 };
-    try { const hd = await Veh.load(url, (done, all) => { if (want === id) read = { done, all }; }); if (want !== id) return true; next = Object.assign(Veh.make(hd, col || hd.look || {}), { id, known: new Set() }); if (frame.fixed) change(); state = 'ready'; return true; } catch (e) { console.warn('3D', id, e.message); if (want !== id) return true; state = 'none'; want = ''; finish(); return false; }
+    try { const hd = await fetched(id, url, (done, all) => { if (want === id) read = { done, all }; }); if (want !== id) return true; next = Object.assign(Veh.make(hd, col || hd.look || {}), { id, known: new Set() }); if (frame.fixed) change(); state = 'ready'; return true; } catch (e) { if (want !== id) return true; state = 'none'; want = ''; finish(); return false; }
   }
   /* Behind the start screen: a vehicle that may be the one to go in with is read and made ready for that view (o: { place, air, seat }), so that load() has it at once. keep: another one that is to stay at hand; the rest is let go, without an id all of them. Resolves to whether it is ready; without an id, when nothing is being made ready any more */
   const spares = new Map(); let asked = 0; async function spare(id, o, keep) {
     const mine = ++asked;
-    for (const [k, v] of spares) if (k !== id && k !== keep) { spares.delete(k); if (job && job.v === v) { job.off = true; job = null; } v.free(); } if (!id) return void await row; if (dead || V && V.id === id || spares.has(id)) return true; const hd = await Veh.load(modelUrl(id)); if (dead || mine !== asked) return false;
+    for (const [k, v] of spares) if (k !== id && k !== keep) { spares.delete(k); if (job && job.v === v) { job.off = true; job = null; } v.free(); } if (!id) return void await row; if (dead || V && V.id === id || spares.has(id)) return true; const hd = await fetched(id, modelUrl(id)); if (dead || mine !== asked) return false;
     const v = Object.assign(Veh.make(hd, hd.look || {}), { id, known: new Set() }), p = placeOf(o.place), k = needs(p, o.air, o.seat); spares.set(id, v); await inTurn(() => spares.get(id) === v && prepare({ v, p, set: o.air, seat: o.seat, k })); return v.known.has(k);
   }
   function bring(v) {
@@ -235,11 +243,11 @@ export async function create(cv, shots, o = {}) {
   }
   const nameOf = (m, q) => { if (m.isQuadMesh) return 'film'; let r = m; while (r.parent && r !== q.v.root) r = r.parent; return r === q.v.root ? m.name : 'place'; };
   async function prepare(q) {
-    if (job) job.off = true; job = Object.assign(q, { done: 0, all: 0, part: 0, what: '' });
+    if (job) job.off = true; job = Object.assign(q, { done: 0, all: 0, part: 0, what: '' }); const t0 = performance.now(), had = early.made;
     try {
       /* What only shows once something else is there, such as shadows, is found by looking again */
       for (let round = 0; round < 5; round++) {
-        await turn(); if (q.off) return; const made = early.made, todo = aside(q, () => { shine.forget(true); try { return early.look(() => whole(q)); } finally { shine.forget(true); } }), n = todo.length; q.all += n;
+        await turn(); if (q.off) return; const made = early.made, todo = aside(q, () => { shine.forget(true); try { return early.look(() => whole(q)); } finally { shine.forget(true); } }), n = todo.length; q.all += n; if (n && !round) say('begin', '編譯著色器', { 車: q.v.id || '其他車的材質', 場景: q.p.id, ...q.set, 視角: q.seat, 要做: n });
         while (todo.length) {
           const until = performance.now() + (shown && !full ? 7 : 45); aside(q, () => { still(q.seat); do { const t = todo.shift(); q.what = nameOf(t.object, q); early.make(t); q.done++; if (!round) q.part = .95 * (1 - todo.length / n); } while (todo.length && performance.now() < until); });
           await turn(); if (q.off) return;
@@ -247,6 +255,7 @@ export async function create(cv, shots, o = {}) {
         await early.settled(); if (q.off) return; if (early.made === made) break;
       }
     } catch (e) { console.error('3D', e); }      // then the picture itself will tell
+    if (q.done) say('note', '編譯著色器：好了', { 做了: q.done, 新的: early.made - had, ms: Math.round(performance.now() - t0) });
     q.v.known.add(q.k); if (job === q) job = null;
   }
   /* Behind the start screen: whatever can be chosen, for the vehicle in use, and then the shaders that only other vehicles need. No picture is drawn meanwhile.  list: { place, air, seat } of all there is; Of the lights of a place only those are gone through that differ in what is drawn at all: under the sun or not, with a wet road, with lamps. The others take the same shaders with other figures (dev/turns.mjs all looks after that).  tell({ part, done, all, q }): how far it is, q: one of the list, or nothing for the other vehicles. alone: without those for other vehicles */
@@ -261,5 +270,8 @@ export async function create(cv, shots, o = {}) {
   let laps = 0, dialT = 1, lastS = 0, lastTime = 0, last;
   /* busy: something is changing or being made ready. alive: something in the picture moves though the vehicle stands: rain, the hand that holds the camera beside the road, or the rider and the springs that have not come to rest yet */
   const busy3 = () => !!(tr || entry || job || next || full || !drawn || eye.gliding || state === 'loading'), alive = () => !mild && (!!air?.wet || C.use?.rig === 'road' || springs.moves || !!V?.rider?.moves);
-  return { load, spare, frame, snap, stock, report, busy: busy3, alive, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap: x => grade.cap(x), tune, gpu, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, shine: shine.debug, flames: fire.list, quality: grade.given, info: R.info.render, late: early.late, made: early.made }), pause() { grade.pause(); fresh = 1; if (next && tr) change(); finish(); }, /* whether that vehicle stands there, all of it, and nothing is on its way any more */ stands: id => !!V && V.id === id && !next && !tr && !!shown && drawn > 0, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x) { grade.fix(x); frame.fixed = true; } };
+  /* one picture, and what it costs. A shader that only shows to be missing while the picture is drawn holds it up */
+  let told = 0; const shoot = (...a) => { const n = drawn; let ok = false; cost.picture(() => { ok = frame(...a); return drawn > n; }); if (early.late.length > told) { say('warn', '畫到一半才發現少了著色器', { 缺的: early.late.slice(told, told + 8).join('、'), 共: early.late.length - told, 場景: here?.id, 視角: a[0].seat }); told = early.late.length; } return ok; };
+  const stats = () => { const { level, pixels, down } = grade.given; return { ...cost.figures, shaders: early.made, size: mine ? `${mine.A.width}×${mine.A.height}` : '', level, share: pixels, down, eye: cam.matrixWorld.elements.slice(12, 15) }; };
+  return { load, spare, frame: shoot, stats, clock: cost.clock, snap, stock, report, busy: busy3, alive, get drawn() { return drawn; }, lens: () => ({ view: [...cam.matrixWorldInverse.elements], proj: [...cam.projectionMatrix.elements], eye: cam.matrixWorld.elements.slice(12, 15), s: lastS }), grab: eye.grab, turn: eye.turn, zoom: eye.zoom, home: eye.home, ear: eye.ear, state: () => dead ? 'none' : state, wants: () => want, cap: x => grade.cap(x), tune, gpu, ready: () => !dead && state === 'ready', debug: () => ({ V, S, cam, C, U, get A() { return mine && mine.A; }, R, gpu, seen: seen.debug, shine: shine.debug, flames: fire.list, quality: grade.given, info: R.info.render, late: early.late, made: early.made }), pause() { grade.pause(); fresh = 1; if (next && tr) change(); finish(); }, /* whether that vehicle stands there, all of it, and nothing is on its way any more */ stands: id => !!V && V.id === id && !next && !tr && !!shown && drawn > 0, bang: fire.bang, /* the way in: arrive() shows the white void, arrive(true) lets the picture come together in it, and resolves when the vehicle stands. arriving: whether that is still going on */ arrive(go) { if (!go) entry = { t: 0, go: false, fit: false }; else if (entry) return new Promise(ok => { entry.go = true; entry.stands = ok; }); }, arriving: () => !!entry, fix(x) { grade.fix(x); frame.fixed = true; } };
 }

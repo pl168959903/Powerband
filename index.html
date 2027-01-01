@@ -19,6 +19,14 @@
 <!-- modules: written by node dev/files.mjs -->
 <link rel="preload" href="data/cars.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="src/start.js">
+<link rel="modulepreload" href="src/diary/index.js">
+<link rel="modulepreload" href="src/log.js">
+<link rel="modulepreload" href="src/version.js">
+<link rel="modulepreload" href="src/diary/device.js">
+<link rel="modulepreload" href="src/io/pwa.js">
+<link rel="modulepreload" href="src/diary/keep.js">
+<link rel="modulepreload" href="src/io/diary.js">
+<link rel="modulepreload" href="src/diary/words.js">
 <link rel="modulepreload" href="src/io/cars.js">
 <link rel="modulepreload" href="src/io/keep.js">
 <link rel="modulepreload" href="src/io/models.js">
@@ -27,8 +35,6 @@
 <link rel="modulepreload" href="src/io/made.js">
 <link rel="modulepreload" href="src/io/unpack.js">
 <link rel="modulepreload" href="src/io/reader.js">
-<link rel="modulepreload" href="src/io/pwa.js">
-<link rel="modulepreload" href="src/version.js">
 <link rel="modulepreload" href="src/io/lines.js">
 <link rel="modulepreload" href="src/io/store.js">
 <link rel="modulepreload" href="src/ui/notes.js">
@@ -43,8 +49,11 @@
 <link rel="modulepreload" href="src/ui/start/shots.js">
 <link rel="modulepreload" href="src/app.js">
 <link rel="modulepreload" href="src/audio/host.js">
+<link rel="modulepreload" href="src/audio/tape.js">
 <link rel="modulepreload" href="src/audio/threads.js">
+<link rel="modulepreload" href="src/diary/follow.js">
 <link rel="modulepreload" href="src/drive.js">
+<link rel="modulepreload" href="src/diary/mark.js">
 <link rel="modulepreload" href="src/edit.js">
 <link rel="modulepreload" href="src/audio/curves.js">
 <link rel="modulepreload" href="src/ui/nodata.js">
@@ -140,6 +149,7 @@
 <link rel="modulepreload" href="src/view3d/render/picture/streaks.js">
 <link rel="modulepreload" href="src/view3d/render/picture/frames.js">
 <link rel="modulepreload" href="src/view3d/turnover.js">
+<link rel="modulepreload" href="src/view3d/watch.js">
 <link rel="modulepreload" href="src/ui/pages/listen/rest.js">
 <link rel="modulepreload" href="src/ui/pages/listen/roadmap.js">
 <link rel="modulepreload" href="src/ui/pages/listen/previews.js">
@@ -183,7 +193,9 @@
 <link rel="modulepreload" href="src/ui/frame/menus.js">
 <link rel="modulepreload" href="src/ui/frame/tree.js">
 <link rel="modulepreload" href="src/ui/deck.js">
-<link rel="modulepreload" href="src/ui/meter.js">
+<link rel="modulepreload" href="src/ui/dev/index.js">
+<link rel="modulepreload" href="src/ui/dev/items.js">
+<link rel="modulepreload" href="src/ui/dev/wave.js">
 <link rel="modulepreload" href="src/ui/settings/index.js">
 <link rel="modulepreload" href="src/ui/settings/sections.js">
 <link rel="modulepreload" href="src/ui/settings/fields.js">
@@ -191,6 +203,11 @@
 <link rel="modulepreload" href="src/sim/checks.js">
 <link rel="modulepreload" href="src/sim/layout.js">
 <link rel="modulepreload" href="src/ui/settings/crank.js">
+<link rel="modulepreload" href="src/ui/settings/device.js">
+<link rel="modulepreload" href="src/ui/settings/diary.js">
+<link rel="modulepreload" href="src/diary/report.js">
+<link rel="modulepreload" href="src/io/save.js">
+<link rel="modulepreload" href="src/diary/zip.js">
 <link rel="modulepreload" href="src/ui/settings/previews.js">
 <link rel="modulepreload" href="src/ui/settings/rate.js">
 <link rel="modulepreload" href="src/ui/settings/version.js">
@@ -253,7 +270,7 @@
   </aside>
 </div>
 
-<output id="meter" class="glass" aria-label="每秒幾張畫面" hidden></output>
+<div id="meter" aria-label="效能監視" hidden></div>
 <button id="newVer" type="button" hidden>有新版，點一下更新</button>
 
 <dialog id="picker" aria-labelledby="pickT">

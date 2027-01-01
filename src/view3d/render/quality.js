@@ -48,7 +48,8 @@ const NAMES = Object.keys(TABLE),
 /* the figures in use */
 export const Q = Object.fromEntries(NAMES.map(name => [name, shared(figure(name, 'high'))]));
 
-export function quality() {
+/* tell({ down: a row, pixels: the share of them }): what has just been given up, and how much is left of the picture */
+export function quality(tell = () => { }) {
   /* off: what the user does not want at all. down: the rows that were given up. share: of the pixels, likewise. goal: so many pictures a second are wanted */
   let level = 'high',
     firm = false,
@@ -70,7 +71,9 @@ export function quality() {
     if (name) {
       down.add(name);
       apply();
-    } else share = Math.max(LEAST, share * STEP);
+    } else if (share > LEAST) share = Math.max(LEAST, share * STEP);
+    else return;
+    tell({ down: name || 'pixels', pixels: pixels * share });
   }
   return {
     /* level: a column, or auto. without: the names of rows. What was given up before stays so, unless nothing may be given up any more */

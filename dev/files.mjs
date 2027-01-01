@@ -26,14 +26,14 @@ const beside = [], CHECK = 'check/'; for (const [, a, b] of text(CHECK + 'index.
 for (const [, f] of code(CHECK + 'page.js').matchAll(/new URL\('\.\/([^']+)'/g)) follow(CHECK + f, CHECK + 'page.js', beside); follow(CHECK + 'cli.mjs', 'dev/files.mjs', beside); for (const [, f] of code(CHECK + 'cli.mjs').matchAll(/from '(\.[^']+)'/g)) follow(path.posix.join(CHECK, f), CHECK + 'cli.mjs', beside);
 for (const f of fs.readdirSync(CHECK)) if (!beside.includes(CHECK + f) && f !== 'index.html') bad.push(`${CHECK + f} 沒有任何檔案載入它`); for (const f of found) if (f.startsWith(CHECK)) bad.push(`${from && Object.keys(from).find(k => !k.startsWith(CHECK) && from[k].includes(f))} 不該使用 ${f}`);
 
-/* who may use whom: a layer only knows the ones named here. app.js joins them, start.js is the way in; these two may use everything */
-const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], view3d: ['view3d', 'sim', 'io'], ui: ['ui', 'audio', 'view3d', 'sim', 'io'] }, STATE = ['audio', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
+/* who may use whom: a layer only knows the ones named here. sim/ and view3d/ do not know the log either: they work without this page, and are handed a function to say things with. app.js joins them, start.js is the way in; these two may use everything */
+const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], view3d: ['view3d', 'sim', 'io'], diary: ['diary', 'audio', 'io'], ui: ['ui', 'diary', 'audio', 'view3d', 'sim', 'io'] }, STATE = ['audio', 'diary', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
 const all = fs.readdirSync('src', { recursive: true }).map(f => 'src/' + f.split(path.sep).join('/')).filter(f => f.endsWith('.js'));
 const ids = JSON.parse(text('data/cars.json')).cars.map(c => c.id), OUTSIDE = /\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|caches|serviceWorker)\b/;
 for (const f of all) {
   const c = code(f), l = layer(f); if (!found.includes(f)) bad.push(`${f} 沒有任何檔案載入它`);
   if (f === 'src/io/made.js') continue; if (l !== 'io') { const m = c.match(OUTSIDE); if (m) bad.push(`${f} 用到 ${m[1]}，只有 src/io/ 可以碰網路和儲存`); }
-  if (l) for (const t of from[f] || []) { const to = layer(t); if (to ? !LAYERS[l]?.includes(to) : /app\.js|start\.js|edit\.js|drive\.js/.test(t) && l !== 'ui' || /state\.js/.test(t) && !STATE.includes(l)) bad.push(`${f} 不該使用 ${t}`); }
+  if (l) for (const t of from[f] || []) { const to = layer(t); if (to ? !LAYERS[l]?.includes(to) : /app\.js|start\.js|edit\.js|drive\.js/.test(t) && l !== 'ui' && !(l === 'diary' && /drive\.js/.test(t)) || /^src\/log\.js$/.test(t) && ['sim', 'view3d'].includes(l) || /state\.js/.test(t) && !STATE.includes(l)) bad.push(`${f} 不該使用 ${t}`); }
   /* the interface is a tree: the frame knows no page, a page no other page, and what belongs to a view is used by nothing outside it */
   if (l === 'ui') for (const t of from[f] || []) { const at = q => q.match(/^src\/ui\/pages\/([^/]+)\//)?.[1], view = q => q.match(/^(src\/ui\/pages\/[^/]+\/views\/[^/]+)\//)?.[1], mine = view(f), its = view(t); if (f.startsWith('src/ui/frame/') && t.startsWith('src/ui/') && !t.startsWith('src/ui/frame/') || at(f) && t.startsWith('src/ui/') && !t.startsWith('src/ui/frame/') && at(t) !== at(f) || its && its !== mine && !/\/views\/index\.js$/.test(f)) bad.push(`${f} 不該使用 ${t}：介面是一層層的，只能用自己這一層和框架`); }
   for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);

@@ -1,7 +1,9 @@
 /* What is kept between visits. Nothing else reads or writes localStorage but pwa.js, for its own note. */
 
+import { log } from '../log.js';
+
 const KEY = 'powerband';
-export function write(state) { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) { } window.claude?.hot?.snapshot(state); }
+export function write(state) { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch (e) { log.warn('儲存', '設定存不起來', e); } window.claude?.hot?.snapshot(state); }
 /* byId finds a vehicle. d: state kept across a republish. Settings saved by older versions are brought up to date; null when there is nothing of use. own: what was set for each vehicle, { id: { cfg, opt } } */
 export function read(d, byId) {
   let s = d && d.v === 2 ? d : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }

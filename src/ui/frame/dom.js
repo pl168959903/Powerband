@@ -40,6 +40,8 @@ export function slider(q, get, set, typed) {
   r.oninput = () => { set(+r.value); tell(r.value); }; if (typed) out.onchange = () => { if (out.value !== '' && isFinite(out.value)) set(clamp(+out.value, now(q.min), now(q.max))); paint(); };
   return [e, paint];
 }
+/* something that is there or not. small: a word of warning below the name */
+export function tick(q, get, set) { const e = make('label', 'tick', `<input type="checkbox" id="${q.id}"><span>${q.name}${q.small ? `<small>${q.small}</small>` : ''}</span>`), c = e.firstChild; c.onchange = () => set(c.checked); const paint = () => { c.checked = get(); }; return [e, paint]; }
 /* q: { id, name, options }; wide: the choices need the whole width, below the name */
 export function choice(q, get, set) { const e = make('div', 'row' + (q.wide ? ' wide' : ''), `<span id="${q.id}">${q.name}</span><div class="seg" role="group" aria-labelledby="${q.id}"></div>`); return [e, seg(e.lastChild, q.options, get, set)]; }
 
