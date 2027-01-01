@@ -43,8 +43,9 @@ const BY = 4,
   REACH = 130,
   NEAR = [0.2, 2.1],
   SUNNY = 45;
-/* The fans of the headlamps (lights/beams.js) are as bright as the road wants it, which they only graze. What floats in the air is hit squarely: so many times more */
-const BEAM = 3;
+/* The fans of the headlamps (lights/beams.js) are as bright as the road wants it, which they only graze. What floats in the air is hit squarely: so many times more.
+   It goes to all sides alike. Real air sends more of it straight on, but whoever stands in front of the vehicle then looks through many metres of lit air, and the whole front turns white. What dazzles there is in the lens (picture/dazzle.js) */
+const BEAM = 1.25;
 /* A white surface sends light from one side back over half of all directions, and more of it straight on than aslant. Air sends it everywhere: a quarter as much to each */
 const BACK = 0.25;
 
@@ -86,7 +87,6 @@ export function shafts(view) {
       left = float(1).toVar(),
       j = sixteen(screenCoordinate.xy).toVar(),
       sun = U.sunC.mul(onwards(dot(way, U.uSun), 0.5)).toVar(),
-      beam = onwards(way.x.negate(), 0.3).mul(BEAM).toVar(),
       still = around().toVar();
     If(far.greaterThan(0), () => {
       Loop(MOST, ({ i }) => {
@@ -100,7 +100,7 @@ export function shafts(view) {
           P = eye.add(way.mul(t)).toVar(),
           step = far.mul(x).mul(2).div(Q.air).toVar(),
           mist = mistAt(P).toVar(),
-          lit = fromVehicle(P).mul(beam).toVar();
+          lit = fromVehicle(P).mul(BEAM).toVar();
         If(U.sunC.r.greaterThan(0), () => {
           lit.addAssign(
             sun
