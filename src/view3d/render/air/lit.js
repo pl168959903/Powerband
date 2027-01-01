@@ -2,7 +2,7 @@
 import { Fn, If, dot, float, mix, step, vec3 } from '../../../../three.js';
 import { Lamps } from '../inputs/lamps.js';
 import { Sky } from '../inputs/sky.js';
-import { Vehicle } from '../inputs/vehicle.js';
+import { each } from '../inputs/movers.js';
 import { beamsPast } from '../lights/beams.js';
 import { lampsPast } from '../lights/rows.js';
 import { RED } from '../lights/sparks.js';
@@ -17,19 +17,24 @@ export const fromRows = P => {
   });
   return Lamps.colour.mul(o);
 };
-/* from the vehicle: its headlamps, and the red ones behind it */
-export const fromVehicle = P => {
+/* from the movers: their headlamps, and the red ones behind them */
+export const fromMovers = P => {
   const o = vec3(0).toVar();
-  If(Vehicle.head.greaterThan(0), () => {
-    o.addAssign(beamsPast(P));
-  });
-  If(Vehicle.tail.greaterThan(0), () => {
-    for (const i of [-1, 1]) {
-      const D = P.sub(vec3(Vehicle.tailAt.xy, Vehicle.tailAt.z.mul(i))).toVar();
-      o.addAssign(RED.mul(Vehicle.tail).mul(step(D.x, 0.2)).div(dot(D, D).add(0.25)).mul(0.11));
-    }
+  each(m => {
+    If(m.head.add(m.tail).greaterThan(0), () => {
+      const p = m.to(P).toVar();
+      If(m.head.greaterThan(0), () => {
+        o.addAssign(beamsPast(m, p));
+      });
+      If(m.tail.greaterThan(0), () => {
+        for (const side of [-1, 1]) {
+          const D = p.sub(vec3(m.tailAt.xy, m.tailAt.z.mul(side))).toVar();
+          o.addAssign(RED.mul(m.tail).mul(step(D.x, 0.2)).div(dot(D, D).add(0.25)).mul(0.11));
+        }
+      });
+    });
   });
   return o;
 };
 /* what a drop catches of all that (moving/drops.js) */
-export const inAir = Fn(([P]) => around().add(fromRows(P)).add(fromVehicle(P).mul(0.8)), { P: 'vec3', return: 'vec3' });
+export const inAir = Fn(([P]) => around().add(fromRows(P)).add(fromMovers(P).mul(0.8)), { P: 'vec3', return: 'vec3' });

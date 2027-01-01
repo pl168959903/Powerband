@@ -235,11 +235,11 @@ export function worldShadows(R) {
           if (l.at && !beyond(since(l.at, l.moved.value), l.step)) continue;
           l.at = aim(cam, l, Sky.sun.value, now);
           since(l.at, l.moved.value);
-          asIfAt(l.at, () => l.map.draw(R, scene, [[cam]]));
+          asIfAt(l.at, () => l.map.draw(R, [[scene, cam]]));
         }
       if (!skyFrom || beyond(since(skyFrom, skyMoved.value), levels[0].step)) {
         skyFrom = now;
-        ABOVE.draw(R, scene, [[up]]);
+        ABOVE.draw(R, [[scene, up]]);
         R.setRenderTarget(out);
         open.render(R);
         R.setRenderTarget(null);

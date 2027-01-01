@@ -1,7 +1,7 @@
 /* One shadow map: what a light sees, kept as distances. It is drawn before the picture, on purpose and by itself (draw), from a scene that holds nothing but what throws shadows; after that every shader may look things up in it (at).
    Not the shadow maps that three.js makes for a light by itself: those are drawn anew in every picture, in the middle of it, with all that is in the scene. Here a map stays as it is until something has changed. */
 import * as T from '../../../../three.js';
-import { Loop, float, max, step, texture, vec2 } from '../../../../three.js';
+import { Loop, float, max, positionGeometry, step, texture, vec2, vec4 } from '../../../../three.js';
 import { Q } from '../quality.js';
 import { shared } from '../tools/nodes.js';
 
@@ -25,20 +25,33 @@ export function thrower(set) {
   m.userData.surface = null;
   return m;
 }
+/* makes a part of a map empty again: clearing would take all of it */
+const wiper = new T.QuadMesh(thrower({ depthFunc: T.AlwaysDepth, vertexNode: vec4(positionGeometry.xy, 1, 1) }));
 
 export class ShadowMap {
   /* w, h: its size in points.  plain: distances to be read as they are, not to be compared */
   constructor(w, h, plain) {
+    this.plain = plain;
+    this.make(w, h);
+    this.node = texture(this.depth);
+    this.matrix = shared(new T.Matrix4());
+  }
+  make(w, h) {
     const z = (this.depth = new T.DepthTexture(w, h));
-    if (plain) z.minFilter = z.magFilter = T.NearestFilter;
+    if (this.plain) z.minFilter = z.magFilter = T.NearestFilter;
     else {
       z.compareFunction = T.LessEqualCompare;
       z.minFilter = z.magFilter = T.LinearFilter;
     }
     this.target = new T.RenderTarget(w, h, { count: 0, depthBuffer: true, depthTexture: z });
-    this.node = texture(z);
-    this.matrix = shared(new T.Matrix4());
     this.size = [w, h];
+  }
+  /* another size: nothing is in it any more */
+  resize(w, h) {
+    this.target.dispose();
+    this.depth.dispose();
+    this.make(w, h);
+    this.node.value = this.depth;
   }
   /* the matrix that takes a point of the world to its place in the map, for a camera that is in place */
   static toMap(cam, out) {
@@ -46,14 +59,15 @@ export class ShadowMap {
     out.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(FIT);
     return gpu ? out : out.premultiply(HALF);
   }
-  /* views: [[camera, [x, y, w, h] in parts of the map, y from below]], usually one */
-  draw(R, scene, views) {
+  /* views: [[scene, camera, [x, y, w, h] in parts of the map, y from below]], usually one.  some: only these parts are drawn anew, the others stay */
+  draw(R, views, some) {
     R.setRenderTarget(this.target);
-    R.clear();
+    if (!some) R.clear();
     const [w, h] = this.size,
       v = this.target.viewport;
-    for (const [cam, [x, y, a, b] = [0, 0, 1, 1]] of views) {
+    for (const [scene, cam, [x, y, a, b] = [0, 0, 1, 1]] of views) {
       v.set(x * w, (1 - y - b) * h, a * w, b * h);
+      if (some) wiper.render(R);
       R.render(scene, cam);
     }
     v.set(0, 0, w, h);

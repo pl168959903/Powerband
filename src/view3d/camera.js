@@ -15,11 +15,12 @@ export function camera(cam, SHOTS) {
     way.at = Math.min(1, way.at + dt / way.long); const e = way.at * way.at * (3 - 2 * way.at), size = (p, t, fov) => p.distanceTo(MID) * Math.tan(fov / 2), a = size(way.p, way.t, way.fov), b = size(C.p, C.t, C.fov);
     C.p.lerpVectors(way.p, C.p, e); C.t.lerpVectors(way.t, C.t, e); C.fov = clamp(2 * Math.atan(a ** (1 - e) * b ** e / C.p.distanceTo(MID)), .01, 2.4); for (const n of ['near', 'roll', 'blur']) C[n] = way[n] + (C[n] - way[n]) * e; if (way.at >= 1) way = null;
   }
-  /* on: { V, here, time, fresh, busy, W, H }.  free = the free part of the picture {x, y, w, h} in page pixels, so that nothing important hides behind the controls */
+  /* A shot counts from the vehicle: x ahead, z to its right. So its camera turns with the vehicle, but for one beside the road, which counts along that.
+     on: { V, here, time, fresh, busy, W, H }.  free = the free part of the picture {x, y, w, h} in page pixels, so that nothing important hides behind the controls */
   function aim(o, dt, free, on) {
     F = free; k = { o, dt, asp: F.w / F.h, set: { ...set, ...o.set }, ...on, busy: !!(way || on.busy) }; Object.assign(C, { near: .06, roll: 0, soft: 0, blur: 0, cut: 0 }); C.use.aim(C, k); if (C.cut) way = null; if (way) glide(dt);
     { const now = `${C.orbit.a} ${C.orbit.b} ${Object.values(k.set)}`; hand = now !== held; held = now; }
-    cam.position.copy(C.p); cam.up.set(0, 1, 0); cam.lookAt(C.t); if (C.roll) cam.rotateZ(C.roll);
+    cam.position.copy(C.p); cam.up.set(0, 1, 0); cam.lookAt(C.t); if (C.roll) cam.rotateZ(C.roll); if (C.use.rig !== 'road') { const { position, quaternion } = on.V.root; cam.position.applyQuaternion(quaternion).add(position); cam.quaternion.premultiply(quaternion); }
     /* the angle is meant for the free window; the picture itself covers the whole canvas */
     cam.near = C.near; cam.fov = C.fov * 180 / Math.PI; cam.aspect = k.asp; cam.setViewOffset(F.w, F.h, -F.x, -F.y, on.W, on.H); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   }
@@ -37,7 +38,7 @@ export function camera(cam, SHOTS) {
     leap(long) { way = { p: C.p.clone(), t: C.t.clone(), fov: C.fov, near: C.near, roll: C.roll, blur: C.blur, at: 0, long }; }, get gliding() { return !!way; },
     home() { Object.assign(C.orbit, { a: 0, b: 0, zoom: 1 }); C.held = null; },
     /* the finger touches the picture at x, y; then it moves by dx, dy; two fingers move apart by a factor */
-    grab(x, y) { if (!k || !C.use.grab) return; ray.setFromCamera({ x: x / k.W * 2 - 1, y: 1 - y / k.H * 2 }, cam); C.use.grab(C, k, ray.ray); },
+    grab(x, y) { if (!k || !C.use.grab) return; ray.setFromCamera({ x: x / k.W * 2 - 1, y: 1 - y / k.H * 2 }, cam); if (C.use.rig !== 'road') ray.ray.applyMatrix4(k.V.mover.into); C.use.grab(C, k, ray.ray); },
     turn(dx, dy) { if (k && C.use.turn) C.use.turn(C, k, dx, dy, F.h / 2 / Math.tan(C.fov / 2)); },
     zoom(by) { if (C.use.zoom) C.orbit.zoom = clamp(C.orbit.zoom * by, ...C.use.zoom); }
   };

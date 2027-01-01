@@ -3,14 +3,14 @@ import * as T from '../../three.js';
 import { float, fract, select, smoothstep, step, vec3 } from '../../three.js';
 import { Mood } from './kit/mood.js';
 import { sign } from './kit/patterns.js';
-import { Vehicle } from './render/inputs/vehicle.js';
+import { mover } from './render/inputs/movers.js';
 import { mat } from './render/matter/index.js';
 import { cell } from './textures.js';
 
 /* the normal of a sheet that is seen from both sides */
 export const both = (N, front) => select(front, N, N.negate()).toVar();
 /* reflectors and signs send the light of the headlamps back to where it came from */
-export const back = P => Vehicle.head.mul(smoothstep(160, 30, P.x)).mul(step(2, P.x)).mul(1.6);
+export const back = P => { const m = mover(0), x = m.to(P).x.toVar(); return m.head.mul(smoothstep(160, 30, x)).mul(step(2, x)).mul(1.6); };
 /* one that faces whoever comes along the road, w wide: for many() with a sheet of 1 by 1 */
 export const board = (x, y, z, w, n) => [x, y, z, -Math.PI / 2, w, w / 2, 1, cell(n)];
 /* what a sign is made of: painted in front, ribbed metal behind. And one made of lamps */

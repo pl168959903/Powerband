@@ -14,7 +14,7 @@ import { Air } from '../render/inputs/air.js';
 import { Clock } from '../render/inputs/clock.js';
 import { Lamps } from '../render/inputs/lamps.js';
 import { Sky } from '../render/inputs/sky.js';
-import { Vehicle } from '../render/inputs/vehicle.js';
+import { mover } from '../render/inputs/movers.js';
 import { skyAt } from '../render/lights/dome.js';
 import { mat } from '../render/matter/index.js';
 import { paintLine, spots, water } from '../render/matter/patterns.js';
@@ -223,7 +223,7 @@ function build() {
   G.add(many(girder, post, [GATE, ...GATES].map(x => [x, 0, 0, 0, 1, 1, 1, K.steel])), many(leg0, post, [GATE, ...GATES].flatMap(x => [Z0, Z1].map(z => [x, 0, z, 0, 1, 1, 1, K.steel]))));
   printed.push(facing(GATE - .56, 7.75, -1.5, 16, 2.0, 'start'), ...GATES.flatMap((x, i) => [facing(x - .56, 7.6, -5.4, 7.6, 1.9, BRANDS[i * 3 + 1]), facing(x - .56, 7.6, 2.4, 7.6, 1.9, BRANDS[i * 3 + 1])]), [GATE + .56, 7.6, -1.5, Math.PI / 2, 16, 2, 1, said('ring')]);
   /* the lights of the start: red as long as the vehicle stands */
-  C.push(...[-2, -1, 0, 1, 2].map(i => box(GATE - .55, 5.25, i * 1.35 - 3, .28, 1.45, .95, K.dark))); G.add(many(new T.PlaneGeometry(1, 1), mat(({ uv }) => { const q = vec2(uv.x.mul(2), uv.y.mul(3)), i = floor(q), r = length(fract(q).sub(.5)), on = step(i.y, 1.5).mul(smoothstep(1.2, .3, Vehicle.speed)); return { glow: mix(c3(.012, .012, .013), c3(1, .035, .02).mul(on.mul(5).add(.06)).add(.004), smoothstep(.36, .30, r)) }; }, { inst: 1, kind: 'light' }), [-2, -1, 0, 1, 2].map(i => [GATE - .70, 5.975, i * 1.35 - 3, -Math.PI / 2, .86, 1.36, 1, 0])));
+  C.push(...[-2, -1, 0, 1, 2].map(i => box(GATE - .55, 5.25, i * 1.35 - 3, .28, 1.45, .95, K.dark))); G.add(many(new T.PlaneGeometry(1, 1), mat(({ uv }) => { const q = vec2(uv.x.mul(2), uv.y.mul(3)), i = floor(q), r = length(fract(q).sub(.5)), on = step(i.y, 1.5).mul(smoothstep(1.2, .3, mover(0).speed)); return { glow: mix(c3(.012, .012, .013), c3(1, .035, .02).mul(on.mul(5).add(.06)).add(.004), smoothstep(.36, .30, r)) }; }, { inst: 1, kind: 'light' }), [-2, -1, 0, 1, 2].map(i => [GATE - .70, 5.975, i * 1.35 - 3, -Math.PI / 2, .86, 1.36, 1, 0])));
   /* footbridges, with stairs at both ends; what they carry can be read from the road */
   for (const [i, x] of BRIDGES.entries()) { C.push(box(x, 6.0, 1, 8.6, .55, 58, K.stone), ...[-4.2, 4.2].flatMap(d => [box(x + d, 6.5, 1, .14, 1.9, 58, K.white), box(x + d, 9.0, 1, .12, .12, 58, K.steel)]), box(x, 9.3, 1, 9.0, .22, 58.6, K.white), ...Array.from({ length: 11 }, (_, j) => [-4.2, 4.2].map(d => box(x + d, 8.4, -27 + 5.6 * j, .10, 1.0, .10, K.steel))).flat(), ...[-15.4, 11.2].map(z => box(x, 0, z, 5, 6, .9, K.stone)), ...[-28.5, 30.5].flatMap(z => [box(x, 0, z, 8.6, 6, 1.2, K.stone), box(x - 7, 0, z, 5.6, 4.4, 2.4, K.stone), box(x - 11, 0, z, 3.6, 2.4, 2.4, K.stone)])); for (const z of [-4, 6.5, -14.5]) printed.push(facing(x - 4.3, 7.46, z, 10, 1.85, z === -4 ? 'welcome' : BRANDS[i * 2 + 4]), [x + 4.3, 7.46, z, Math.PI / 2, 10, 1.85, 1, said(BRANDS[i * 2 + 5])]); persons.push(...Array.from({ length: 12 }, (_, j) => one(x - 3.4 + 6.8 * hash(j), 7.3, -10 + 24 * hash(j + 40 * i + .5), 'visitor', 700 + j + 20 * i))); }
   /* how far it is to where one has to brake; posts of the marshals with their lit panel; boards on the walls */

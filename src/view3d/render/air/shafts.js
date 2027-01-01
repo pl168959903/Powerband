@@ -33,10 +33,10 @@ import { Sky } from '../inputs/sky.js';
 import { conesAlong } from '../lights/rows.js';
 import { see, turned } from '../picture/view.js';
 import { Q } from '../quality.js';
-import { sunPastVehicle } from '../shadows/vehicle.js';
+import { sunPastMovers } from '../shadows/movers.js';
 import { sunPastWorld } from '../shadows/world.js';
 import { drawn, sheet } from '../tools/nodes.js';
-import { around, fromVehicle } from './lit.js';
+import { around, fromMovers } from './lit.js';
 import { mistAt, throughMist } from './mist.js';
 
 /* MOST: no more steps than that. REACH: nothing is looked for further away, metres. NEAR: where the walk begins, in the open and from inside a closed car: there is no mist in the cabin. SUNNY: how far away the shafts of the sun fade, metres: what the sun does to all the air behind them is in the colours of sky and haze already */
@@ -102,13 +102,13 @@ export function shafts(view) {
           P = eye.add(way.mul(t)).toVar(),
           step = far.mul(x).mul(2).div(Q.air).toVar(),
           mist = mistAt(P).toVar(),
-          lit = fromVehicle(P).mul(BEAM).toVar();
+          lit = fromMovers(P).mul(BEAM).toVar();
         If(Sky.sunlight.r.greaterThan(0), () => {
           lit.addAssign(
             sun
               .mul(exp(t.div(SUNNY).negate()))
               .mul(sunPastWorld(P))
-              .mul(sunPastVehicle(P))
+              .mul(sunPastMovers(P))
           );
         });
         /* Dust only shows the light that falls on it; what it takes away, and its own colour, are in the haze already */

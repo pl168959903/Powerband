@@ -4,14 +4,16 @@
 
    An entry of the table:
      count        how many, on the best level (Q.drops)
+     each         there are so many for each mover (inputs/movers.js)
      much(shot)   how much of it there is now, 0 .. 1: with 0 nothing is drawn. Read in put() as `much`
-     put(f)       where one is: { at, clip, cover, keep }.  f: what is given to it, see FLY below.  at: its place in the world, metres from the vehicle, there the light is taken.  clip: where this corner of it comes to lie in the picture, from streak(), flat(), upright() or along().  cover: how much it hides and shines, 0: it is not drawn.  keep: up to four figures for look()
+     put(f)       where one is: { at, clip, cover, keep }.  f: what is given to it, see FLY below.  at: its place in the picture, there the light is taken.  clip: where this corner of it comes to lie in the picture, from streak(), flat(), upright() or along().  cover: how much it hides and shines, 0: it is not drawn.  keep: up to four figures for look()
      look(f)      how much of it is at a point of the sheet, 0 .. 1.  f: { corner, keep }, corner: -1 .. 1, or 0 .. 1 along a streak
      light, hides how bright it is, in parts of the light that falls on it, and how much of what is behind it that takes away
      soft         metres over which it fades where it meets something solid. 0: it is cut off there */
 import * as T from '../../../../three.js';
 import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, float, length, max, mix, min, positionGeometry, screenUV, select, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../../../three.js';
 import { inAir } from '../air/lit.js';
+import { MOST, each, mover } from '../inputs/movers.js';
 import { Q } from '../quality.js';
 import { underSky } from '../shadows/world.js';
 import { hash } from '../tools/math.js';
@@ -50,10 +52,10 @@ export const upright = (p, wide, high) => {
   const v = cameraViewMatrix.mul(vec4(p, 1)).toVar();
   return cameraProjectionMatrix.mul(vec4(v.xy.add(corner.mul(vec2(wide, high))), v.zw));
 };
-/* facing the camera, r metres to each side, and drawn out along the road by so much more where that is seen from the side */
-export const along = (p, r, more) => {
+/* facing the camera, r metres to each side, and drawn out in the direction `way` by so much more where that is seen from the side */
+export const along = (p, r, more, way) => {
   const v = cameraViewMatrix.mul(vec4(p, 1)).toVar(),
-    go = cameraViewMatrix.mul(vec4(1, 0, 0, 0)).xy.toVar(),
+    go = cameraViewMatrix.mul(vec4(way, 0)).xy.toVar(),
     l = length(go).toVar(),
     e = go.div(max(l, 1e-3)).toVar();
   return cameraProjectionMatrix.mul(vec4(v.xy.add(e.mul(corner.x.mul(r).mul(l.mul(more).add(1)))).add(vec2(e.y.negate(), e.x).mul(corner.y.mul(r))), v.zw));
@@ -71,13 +73,15 @@ const BLEND = {
   blendSrcAlpha: T.OneFactor,
   blendDstAlpha: T.OneMinusSrcAlphaFactor
 };
-function sheets(n) {
+/* count: of one mover, or altogether, n: how many there can be at all */
+function sheets(count, n) {
   const g = new T.InstancedBufferGeometry(),
     a = new Float32Array(n * 4);
-  for (let i = 0; i < n * 4; i++) a[i] = hash(i * 1.17 + n);
+  for (let i = 0; i < n * 4; i++) a[i] = hash(i * 1.17 + count);
   g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
   g.setIndex([0, 1, 2, 2, 1, 3]);
   g.setAttribute('seed', new T.InstancedBufferAttribute(a, 4));
+  g.setAttribute('number', new T.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1));
   g.instanceCount = n;
   return g;
 }
@@ -88,28 +92,30 @@ export function drops(table) {
     range = shared(new T.Vector2(0.06, 3000)),
     far = range.x.mul(range.y).div(range.y.sub(range.y.sub(range.x).mul(Z.sample(screenUV).r))); // how far away what stands there is
   /* FLY: what put() gets.  seed: four random figures between 0 and 1.  clock: seconds.  past: how fast the camera goes through the world, metres a second along x, y and z.  ahead: a point some metres in front of the camera.  open: seconds that the shutter is open.
-     axles: where the front and the rear one are, half the track, and the radius of a tyre.  outside(p): 1 but inside the vehicle and under it.  rained(p): 1 but where something hangs over the road */
+     its: the mover that it belongs to, if there are some for each.  outside(p): 1 but inside the movers and under them.  rained(p): 1 but where something hangs over the road */
   const clock = shared(0),
     past = shared(new T.Vector3()),
-    ahead = shared(new T.Vector3()),
-    axles = shared(new T.Vector4()),
-    size = shared(new T.Vector3());
+    ahead = shared(new T.Vector3());
   const FLY = {
     seed: attribute('seed', 'vec4'),
     clock,
     past,
     ahead,
-    axles,
     open: OPEN,
-    outside: p =>
-      step(p.x.abs(), size.x)
-        .mul(step(p.z.abs(), size.z))
-        .mul(step(p.y, size.y))
-        .oneMinus(),
+    outside: P => {
+      const o = float(1).toVar();
+      each(m => {
+        const p = m.to(P).toVar();
+        o.mulAssign(step(p.x.abs(), m.half.x).mul(step(p.z.abs(), m.half.z)).mul(step(p.y, m.half.y)).oneMinus());
+      });
+      return o;
+    },
     rained: underSky
   };
   const kinds = table.map(row => {
     const much = shared(0),
+      many = shared(row.count), // of one mover
+      its = row.each && mover(attribute('number', 'float').div(many).floor()),
       cover = varying(float(0)),
       light = varying(vec3(0)),
       deep = varying(float(1)),
@@ -117,7 +123,7 @@ export function drops(table) {
       m = new T.NodeMaterial();
     Object.assign(m, BLEND);
     m.vertexNode = Fn(() => {
-      const o = row.put({ ...FLY, much }),
+      const o = row.put({ ...FLY, much, its }),
         clip = vec4(o.clip).toVar();
       cover.assign(o.cover);
       keep.assign(o.keep ?? vec4(0));
@@ -133,15 +139,15 @@ export function drops(table) {
           .toVar();
       return vec4(light.mul(k), k.mul(row.hides));
     })();
-    const mesh = new T.Mesh(sheets(row.count), m);
+    const mesh = new T.Mesh(sheets(row.count, row.count * (row.each ? MOST : 1)), m);
     mesh.frustumCulled = false;
     S.add(mesh);
-    return { row, much, mesh };
+    return { row, much, many, mesh };
   });
   return {
     /* Onto the picture `to`, as large as the scene A (with what it knows of distances).
-       shot: cam; time in seconds; speed of the vehicle, metres a second; way: the same along x, y and z; rides: the camera goes along with it.  vehicle: { long, high, wide } from its middle, axles: [front, rear], track: half of it, tyre: radius.  all: also what there is none of now, to make everything ready */
-    draw(R, to, A, { cam, time, speed, way, rides, vehicle: v, all }) {
+       shot: cam; time in seconds; speed of what the picture is about, metres a second; way: the same along x, y and z; rides: the camera goes along with it.  movers: who has the slots (movers.js one folder up).  all: also what there is none of now, to make everything ready */
+    draw(R, to, A, { cam, time, speed, way, rides, movers, all }) {
       const f = cam.matrixWorld.elements,
         { x, y, z } = cam.position,
         level = Math.hypot(f[8], f[10]) || 1;
@@ -151,12 +157,13 @@ export function drops(table) {
       Z.value = A.depthTexture;
       range.value.set(cam.near, cam.far);
       px.value.set(2 / A.width, 2 / A.height);
-      size.value.set(v.long, v.high, v.wide);
-      axles.value.set(...v.axles, v.track, v.tyre);
-      for (const { row, much, mesh } of kinds) {
-        much.value = row.much({ speed, rides });
+      const fastest = Math.max(0, ...movers.map(m => (m?.there && m.speed) || 0)),
+        slots = movers.findLastIndex(Boolean) + 1;
+      for (const { row, much, many, mesh } of kinds) {
+        much.value = row.much({ speed, rides, fastest });
         mesh.visible = !!all || much.value > 0;
-        mesh.geometry.instanceCount = Math.ceil(row.count * Q.drops.value);
+        many.value = Math.ceil(row.count * Q.drops.value);
+        mesh.geometry.instanceCount = many.value * (row.each ? slots : 1);
       }
       R.setRenderTarget(to);
       R.setClearColor(0, 0);

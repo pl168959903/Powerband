@@ -9,4 +9,4 @@ import { sparks } from './sparks.js';
 import { sun } from './sun.js';
 
 export const ON_PLACE = lights([sun, sky, rows, beams, sparks, ripples]),
-  ON_VEHICLE = lights([sun, around, rows, sparks]);
+  ON_MOVERS = lights([sun, around, rows, beams, sparks]);

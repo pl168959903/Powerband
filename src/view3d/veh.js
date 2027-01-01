@@ -10,6 +10,7 @@ import { lowest, panels } from './panel.js';
 import { crisp } from './render/detail/crisp.js';
 import { KINDS } from './render/matter/kinds.js';
 import { Skin } from './render/matter/skin.js';
+import { Mover } from './render/movers.js';
 import { ready as slimmer, slim } from './render/shadows/slim.js';
 import { C, own } from './render/tools/nodes.js';
 import { sit } from './rider.js';
@@ -148,7 +149,7 @@ function make(head, col) {
     if (arms) { put(arms[0], a, px + (c * fork[0] - s * fork[1]) * front, py + (s * fork[0] + c * fork[1]) * front); if (P0) { const C = Math.cos(a + turn), S = Math.sin(a + turn); put(arms[1], a + turn, px + c * P0[0] - s * P0[1] - (C * P0[0] - S * P0[1]), py + s * P0[0] + c * P0[1] - (S * P0[0] + C * P0[1])); } else put(arms[1], a, px, py + rear); }
   }
   let steps = 0;
-  return { root, body, hub, spin, eye, arms, ride, stand: set, glasses: seen.list,
+  const V = { root, body, hub, spin, eye, arms, ride, stand: set, glasses: seen.list,
     /* where a point of the body is now */
     at(p, out) { const c = Math.cos(body.rotation.z), s = Math.sin(body.rotation.z); return out.set(body.position.x + c * p.x - s * p.y, body.position.y + s * p.x + c * p.y, p.z); },
     meta: M0, mats, half: Math.max(.2, M0.bike ? .36 : wide * .93), top: man ? box.max.y : M0.top || bb.max.y, box, lamp: M0.lamp ? new T.Vector3(...M0.lamp) : pick(lampB.f), rearLamp: M0.lampR ? new T.Vector3(...M0.lampR) : pick(lampB.r),
@@ -156,8 +157,6 @@ function make(head, col) {
     turn(a) { for (const k of [0, 1]) for (const h of spin[k]) { const z = -a / R[k]; h.userData.blurs = Math.abs(z - h.rotation.z) > .1; h.rotation.z = z; } },
     /* the rider, if the vehicle has one that moves: see rider.js */
     rider: man,
-    /* to be called when a picture has been taken: remembers where everything was */
-    moved() { root.traverse(o => { if (o.isMesh) (o.userData.was ||= new T.Matrix4()).copy(o.matrixWorld); }); },
     /* on: headlamps and tail lamps, brake: on the brakes, key: ignition on (daytime running lights) */
     lights(on, brake, key) { const set = (k, x) => { for (const m of [mats[k], ...glow[k]]) m.emissiveIntensity = x || 1e-6; }; set('led', on ? 9 : key ? 3 : 0); set('bulb', on ? 9 : 0); set('tail', on ? 2.5 : 0); set('stop', brake ? 7.5 : 0); set('ledr', brake ? 7.5 : on ? 2.5 : 0); },
     move(dt, on, v) { for (const k in mv) { const g = mv[k], u = g.userData, to = k === 'pop' ? +!!on : v > u.v ? 1 : v < u.v * .75 ? 0 : u.to || 0, d = dt / (k === 'pop' ? .7 : 1.6); u.to = to; u.u = dt ? u.u + Math.max(-d, Math.min(d, to - u.u)) : to; const s = u.u * u.u * (3 - 2 * u.u); g.rotation.z = u.a * s; g.position.y = u.y + u.dy * s; } },
@@ -168,7 +167,13 @@ function make(head, col) {
     /* how it stands on its springs, roughly: its shadows are drawn anew when this changes */
     stands() { const { position: p, rotation: r } = body, k = (x, n) => Math.round(x * n); return [k(p.x, 300), k(p.y, 300), k(r.z, 600), ...Object.values(mv).map(g => k(g.rotation.z, 60)), man?.moves ? ++steps >> 1 : 0].join(); },
     /* gives back what the graphics chip holds for it */
-    free() { for (const m of this.throwers || []) if (m.geometry.userData.own) m.geometry.dispose(); for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); seen.geometry?.dispose(); this.print?.free(); } };
+    free() { this.mover.free(); for (const m of Object.values(mats)) m.dispose(); for (const t of head.pictures || []) t.dispose(); seen.geometry?.dispose(); } };
+  /* as the lights see it: render/movers.js */
+  V.mover = new Mover({ root, body, box, glasses: V.glasses, stands: () => V.stands(), size: {
+    half: [M0.L / 2, V.top, V.half], track: M0.bike ? 0 : M0.z?.[1] || V.half * .82, between: M0.bike ? [0, .11] : [V.half * .62, V.half * 1.02],
+    wheels: [0, 1].map(i => ({ x: M0.ax[i], r: R[i] ?? R[0] })),
+    head: V.lamp || new T.Vector3(M0.L / 2, .65, M0.bike ? 0 : .6), tail: V.rearLamp || new T.Vector3(-M0.L / 2, .8, M0.bike ? 0 : .6) } });
+  return V;
 }
 /* Two vehicles, a car and a motorcycle, that are nothing but a scrap of every material in every place it can have. Whoever has the shaders for these two has them for all vehicles: scene.js makes them ready at the start (stock).
    dev/turns.mjs all tells when a vehicle needs one that is missing here */

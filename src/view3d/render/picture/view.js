@@ -16,7 +16,7 @@ export function view(gpu) {
     back = uniform(new T.Matrix4()),
     now = uniform(new T.Matrix4());
   return {
-    /* scene: its alpha is 1 where the vehicle is. pixel: the size of one. now: from the world to the picture */
+    /* scene: its alpha is 1 where a mover is. pixel: the size of one. now: from the world to the picture */
     scene,
     depth,
     pixel,
@@ -35,7 +35,7 @@ export function view(gpu) {
       const q = m.mul(vec4(p, 1));
       return q.xy.div(q.w).mul(0.5).add(0.5);
     },
-    /* All that is known about what is seen at q. behind: 1 where it is not the vehicle. at: where it is in the world, far: how far away */
+    /* All that is known about what is seen at q. behind: 1 where it is no mover. at: where it is in the world, far: how far away */
     look(q) {
       const colour = see(scene, q).toVar(),
         w = this.world(q, see(depth, q).r).toVar();

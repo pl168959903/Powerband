@@ -30,7 +30,7 @@ const ROLLS = [0.5, 14];
 
 export function heat(view) {
   const { pixel } = view,
-    /* road: how strong, how fine, how high the camera is, how far from the vehicle.  plume: how strong, from: where it leaves the pipes and where it ends, one for each side (all in the picture), size: how wide at both ends, and how far away */
+    /* road: how strong, how fine, how high the camera is, how far from what the picture is about.  plume: how strong, from: where it leaves the pipes and where it ends, one for each side (all in the picture), size: how wide at both ends, and how far away */
     road = uniform(new T.Vector4()),
     plume = uniform(0),
     from = uniformArray([new T.Vector4(), new T.Vector4()]),
@@ -45,13 +45,13 @@ export function heat(view) {
       up = 0.3 / (1 + speed * 0.25),
       ends = [pipes[0], pipes[pipes.length - 1]];
     let far = 0;
-    for (const [i, { p, dir }] of ends.entries()) {
+    for (const [i, { at: p, way }] of ends.entries()) {
       far = at.copy(p).distanceTo(cam.position);
       at.project(cam);
       if (at.z > 1) return;
       const x = at.x * 0.5 + 0.5,
         y = at.y * 0.5 + 0.5;
-      at.copy(p).addScaledVector(dir, long);
+      at.copy(p).addScaledVector(way, long);
       at.y += up;
       at.project(cam);
       if (at.z > 1) return;
@@ -67,7 +67,7 @@ export function heat(view) {
         fine = tall / 2 / Math.tan((cam.fov * Math.PI) / 360), // how much of the picture one metre takes, one metre away
         on = Q.heat.value;
       time.value = shot.time % 10;
-      road.value.set(!on || !shot.hot || calm ? 0 : Math.min(0.02, 1.5e-3 * fine) * smooth(...ROLLS, speed), 26 / fine, cam.position.y, cam.position.length());
+      road.value.set(!on || !shot.hot || calm ? 0 : Math.min(0.02, 1.5e-3 * fine) * smooth(...ROLLS, speed), 26 / fine, cam.position.y, cam.position.distanceTo(shot.about));
       if (on) blow(shot, fine);
       else plume.value = 0;
     },

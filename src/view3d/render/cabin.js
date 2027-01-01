@@ -1,10 +1,11 @@
 /* Light in a closed car, for the driver's view. Rays that are thrown from surface to surface until they reach the seats are not worked out in a picture like this one. Instead it is measured how bright it is outside, in front of the windows, in every picture; so much of that comes in. So the cabin gets darker under a bridge and brighter with every lamp that goes by.
-   What shines straight in through the windows, the sun or a lamp, comes on top of that: it has shadows of its own (shadows/vehicle.js) */
+   What shines straight in through the windows, the sun or a lamp, comes on top of that: it has shadows of its own (shadows/movers.js).
+   There is one cabin: that of the mover that the picture is about */
 import * as T from '../../../three.js';
 import { dot, float, floor, max, screenUV, vec2, vec3, vec4 } from '../../../three.js';
 import { Lamps } from './inputs/lamps.js';
 import { Sky } from './inputs/sky.js';
-import { Vehicle } from './inputs/vehicle.js';
+import { mover } from './inputs/movers.js';
 import { View } from './inputs/view.js';
 import { lampsAt } from './lights/rows.js';
 import { lightFrom } from './mirrors/around.js';
@@ -32,16 +33,17 @@ const WINDOWS = [
   SHARE = 1.7,
   DAZZLE = 2.6,
   LEAST = 0.03;
-const out = drawn();
+const out = drawn(),
+  car = mover(0);
 const meter = sheet(() => {
   const o = vec3(0).toVar(),
     i = floor(screenUV.x.mul(WINDOWS.length));
   WINDOWS.forEach(([[x, z], n], k) => {
-    const N = vec3(...n).normalize(),
+    const N = car.back(vec3(...n).normalize()).toVar(),
       sum = vec3(0).toVar();
     /* at three places along it, or a lamp post would be enough to darken it */
     for (const d of [-0.7, 0, 0.7]) {
-      const P = vec3(Vehicle.half.x.mul(x).add(d), HIGH, Vehicle.half.z.mul(z));
+      const P = car.from(vec3(car.half.x.mul(x).add(d), HIGH, car.half.z.mul(z))).toVar();
       sum.addAssign(
         Sky.sunlight
           .mul(max(0, dot(N, Sky.sun)))
@@ -63,7 +65,7 @@ export const cabin = N => {
         .sample(vec2((k + 0.5) / WINDOWS.length, 0.5))
         .level(0)
         .rgb.mul(
-          dot(N, vec3(...n).normalize())
+          dot(N, car.back(vec3(...n).normalize()))
             .mul(0.5)
             .add(0.5)
         )

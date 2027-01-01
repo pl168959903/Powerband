@@ -1,8 +1,7 @@
-/* What is in the air when it rains: falling drops, their splashes on the road, and the spray that the wheels throw up. Three entries for drops.js; the wet road itself is a part of its surface (matter/wet.js).
-   Drops and splashes keep their place on the road while the vehicle drives through them */
+/* What is in the air when it rains: falling drops, their splashes on the road, and the spray that the wheels of the movers throw up. Three entries for drops.js; the wet road itself is a part of its surface (matter/wet.js).
+   Drops and splashes keep their place on the road while the camera goes through them */
 import { clamp, floor, fract, length, mix, mod, sin, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
 import { Origin } from '../inputs/origin.js';
-import { Vehicle } from '../inputs/vehicle.js';
 import { noise } from '../tools/noise.js';
 import { AGAIN, along, flat, streak, upright } from './drops.js';
 
@@ -107,17 +106,16 @@ const splashes = {
   soft: 0
 };
 
-/* Spray: puffs of fine water that a wheel leaves behind. They stay back with the road, but are dragged along a little, rise behind the vehicle and spread out.  LAST: seconds.  STAY: how much of the speed of the road they have.  RISE: metres, at speed */
-const LAST = 0.85,
+/* Spray: puffs of fine water that a wheel leaves behind. They stay back with the road, but are dragged along a little, rise behind the mover and spread out.  FROM: metres a second, from where on there is some, and as much as there can be.  LAST: seconds.  STAY: how much of the speed of the road they have.  RISE: metres, at speed */
+const FROM = [5, 29],
+  LAST = 0.85,
   STAY = 0.72,
   RISE = [0.05, 0.62];
 const spray = {
   count: 460,
-  much: ({ speed }) => {
-    const x = within(speed, 5, 29);
-    return x * x * (3 - 2 * x);
-  },
-  put({ seed, clock, axles, much, rained }) {
+  each: true,
+  much: ({ fastest }) => (fastest > FROM[0] ? 1 : 0),
+  put({ seed, clock, its, rained }) {
     const t = clock.div(LAST).add(seed.x).toVar(),
       u = fract(t).toVar(),
       k = fract(floor(t).mul(0.618034).add(seed.y)).toVar(),
@@ -125,10 +123,11 @@ const spray = {
       wheel = floor(seed.w.mul(4)).toVar(),
       rear = step(wheel, 2.5),
       side = mod(wheel, 2).mul(2).sub(1),
-      fast = Vehicle.speed.div(30).toVar(),
+      speed = its.speed.toVar(),
+      fast = speed.div(30).toVar(),
       r = old.mul(0.85).mul(clamp(fast, 0.4, 1.3)).add(0.12).toVar(),
-      p = vec3(
-        mix(axles.x, axles.y, rear).sub(axles.w.mul(0.75)).sub(Vehicle.speed.mul(old).mul(LAST * STAY)),
+      p = its.from(vec3(
+        mix(its.wheels.x, its.wheels.z, rear).sub(its.wheels.y.mul(0.75)).sub(speed.mul(old).mul(LAST * STAY)),
         r
           .mul(0.55)
           .add(0.03)
@@ -137,13 +136,13 @@ const spray = {
               .mul(k.mul(k).mul(RISE[1]).add(RISE[0]))
               .mul(clamp(fast, 0, 1.2))
           ),
-        side.mul(axles.z).add(k.sub(0.5).mul(old.mul(2.2).add(0.22)))
-      ).toVar(),
-      clip = along(p, r, 1.6).toVar();
+        side.mul(its.track).add(k.sub(0.5).mul(old.mul(2.2).add(0.22)))
+      )).toVar(),
+      clip = along(p, r, 1.6, its.back(vec3(1, 0, 0))).toVar();
     return {
       at: p,
       clip,
-      cover: much
+      cover: smoothstep(...FROM, speed)
         .mul(u.oneMinus().pow(1.3))
         .mul(smoothstep(0, 0.06, u))
         .mul(smoothstep(0.7, 2.2, clip.w))

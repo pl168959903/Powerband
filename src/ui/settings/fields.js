@@ -37,7 +37,7 @@ export const RATE = [pick('fps', '幀率上限', [[30, '30'], [60, '60'], [120, 
 export const MOTION = [pick('play', '減少動態效果', [[true, '關閉'], [false, '跟隨系統']], { of: 'look', wide: true, only: () => asked })];
 /* the effects of the picture, by group: what there is and what can be chosen stands in the table of the renderer. 預設: whatever the level of the whole picture says */
 export const EFFECTS = {};
-for (const [key, { group, name }] of Object.entries(OPTIONS)) (EFFECTS[group] ||= []).push(pick(key, name, [['', '預設'], ...choices(key)]));
+for (const [key, { group, name, apart }] of Object.entries(OPTIONS)) if (!apart) (EFFECTS[group] ||= []).push(pick(key, name, [['', '預設'], ...choices(key)]));
 
 /* 開發者選項: the switch for all of it, the figures on the plate (ui/dev/items.js), and the log (diary/) */
 export const DEV = [pick('on', '開發者選項', ON)];

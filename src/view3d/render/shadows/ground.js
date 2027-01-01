@@ -1,27 +1,43 @@
-/* The shade that the vehicle throws on the ground: the shape of the vehicle, taken once when it comes in, and two pictures made from it.
+/* The shade that movers throw on the ground: the shape of each, taken once when it comes in, and two pictures made from it.
    sky: how much of the light from all around still reaches the ground. Worked out once. Black where a tyre stands, soft and faint where the body hangs high above.
    rows: how much of the light of the lamps does, each lamp with a shadow of its own, as soft as the lamp is large. Drawn on a small picture, anew when the lamps have moved along (cast).
-   How the ground takes them: under(). Where the sun shines there is a true shadow map besides (vehicle.js) */
+   Both lie on the ground as it is seen from the mover, and go and turn with it.
+   How the ground takes them: under(). Where the sun shines there is a true shadow map besides (movers.js) */
 import * as T from '../../../../three.js';
-import { If, Loop, clamp, dot, float, length, log2, max, min, mix, screenUV, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
+import { If, Loop, clamp, dot, float, length, log2, max, min, mix, renderGroup, screenCoordinate, smoothstep, step, texture, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
 import { Lamps } from '../inputs/lamps.js';
-import { Vehicle } from '../inputs/vehicle.js';
+import { MOST, each } from '../inputs/movers.js';
+import { origin } from '../inputs/origin.js';
 import { nearest, toLamp } from '../lights/rows.js';
+import { rooms } from '../tools/math.js';
 import { drawn, empty, shared, sheet, sq } from '../tools/nodes.js';
 
-/* foot: how much of the light from all around still reaches the ground, footAt: where on the ground that picture lies (x, z, one by its length, one by its width).  slices: the shape of the vehicle.  lamplight, lampsAt: how much of the light of the lamps does, likewise.  casts: 1 while there are lamps */
-const foot = empty(),
-  footAt = shared(new T.Vector4()),
-  slices = [empty(), empty()],
+/* WIDE, HIGH: points of the picture of the lamps, one for each slot, all below each other.
+   foot: how much of the light from all around still reaches the ground, a layer for each slot.  lamplight: how much of the light of the lamps does.  places: for each slot where on the ground its two pictures lie: x, z, one by the length, one by the width.  many: there is room for so many.  casts: 1 while there are lamps */
+const WIDE = 128,
+  HIGH = 96,
+  foot = texture(new T.DataArrayTexture(new Uint8Array(4), 1, 1, 1)),
   lamplight = drawn(),
-  lampsAt = shared(new T.Vector4()),
+  places = Array.from({ length: MOST * 2 }, () => new T.Vector4()),
+  placeAt = uniformArray(places, 'vec4').setGroup(renderGroup),
+  many = shared(1),
   casts = shared(0);
 
 /* x: how much light from all around arrives at P on the ground, y: how much from the lamps */
 export const under = P => {
-  const a = foot.sample(P.xz.sub(footAt.xy).mul(footAt.zw)).r,
-    b = lamplight.sample(P.xz.sub(lampsAt.xy).mul(lampsAt.zw)).r;
-  return mix(vec2(1), vec2(a, mix(1, b, casts)), Vehicle.there.mul(step(P.y, 0.3)));
+  const o = vec2(1).toVar();
+  each((m, i) => {
+    const p = m.to(P).toVar(),
+      on = k => {
+        const at = placeAt.element(i.toInt().mul(2).add(k));
+        return p.xz.sub(at.xy).mul(at.zw);
+      },
+      q = on(1).clamp(vec2(0.5 / WIDE, 0.5 / HIGH), vec2(1 - 0.5 / WIDE, 1 - 0.5 / HIGH)),
+      a = foot.sample(on(0)).depth(i.toInt()).r,
+      b = lamplight.sample(vec2(q.x, q.y.add(i).div(many))).r;
+    o.mulAssign(mix(vec2(1), vec2(a, mix(1, b, casts)), step(p.y, 0.3).mul(step(-3, p.y))));
+  });
+  return o;
 };
 
 /* The vehicle is cut into slices, from one of these heights to the next (metres). NX by NZ squares, EDGE metres of ground around it.  DARK: what the light from all around leaves under a floor: a little always gets there from the ground beside it */
@@ -58,20 +74,22 @@ function blur(a, NX, NZ, sx, sz) {
   return c;
 }
 /* how high the underside and the top lie in every square: every triangle is strewn with points as close as the squares */
-function heights(V, x0, z0, dx, dz) {
+function heights(mover, x0, z0, dx, dz) {
   const lo = new Float32Array(NX * NZ).fill(9),
     hi = new Float32Array(NX * NZ).fill(-9),
-    p = new T.Vector3();
+    p = new T.Vector3(),
+    M = new T.Matrix4();
   let P = new Float32Array(0);
-  V.root.updateMatrixWorld(true);
-  V.root.traverse(m => {
+  mover.root.updateMatrixWorld(true);
+  mover.root.traverse(m => {
     if (!m.isMesh || !m.visible || m.name === 'lining' || !m.geometry.index) return;
     const A = m.geometry.attributes.position,
       n = A.count,
       I = m.geometry.index.array;
     if (P.length < n * 3) P = new Float32Array(n * 3);
+    M.multiplyMatrices(mover.into, m.matrixWorld);
     for (let i = 0; i < n; i++) {
-      p.fromBufferAttribute(A, i).applyMatrix4(m.matrixWorld);
+      p.fromBufferAttribute(A, i).applyMatrix4(M);
       P[i * 3] = (p.x - x0) / dx;
       P[i * 3 + 1] = p.y;
       P[i * 3 + 2] = (p.z - z0) / dz;
@@ -113,16 +131,16 @@ const picture = (d, n) => {
   t.needsUpdate = true;
   return t;
 };
-/* the pictures of one vehicle. In each slice it is solid from its underside to its top. How much one slice hides of the sky above a point of the ground: as much as a flat piece of its shape at its height does; and what several hide together is about what the one hides that hides the most, because they stand on top of each other */
-export function print(V) {
-  const { min: a, max: b } = V.box,
+/* the pictures of one mover. In each slice it is solid from its underside to its top. How much one slice hides of the sky above a point of the ground: as much as a flat piece of its shape at its height does; and what several hide together is about what the one hides that hides the most, because they stand on top of each other */
+export function print(mover) {
+  const { min: a, max: b } = mover.box,
     x0 = a.x - EDGE,
     z0 = a.z - EDGE,
     w = b.x - a.x + 2 * EDGE,
     h = b.z - a.z + 2 * EDGE,
     dx = w / NX,
     dz = h / NZ,
-    { lo, hi } = heights(V, x0, z0, dx, dz),
+    { lo, hi } = heights(mover, x0, z0, dx, dz),
     sky = new Float32Array(NX * NZ),
     high = new Float32Array((NX * NZ) / 4),
     S = [0, 1].map(() => new Uint8Array(NX * NZ * 4));
@@ -175,32 +193,38 @@ export function print(V) {
         b = h(q + NX / 2);
       d[o * 4] = 255 * (1 - DARK * Math.max(sky[o], a + (b - a) * (v - j)) * Math.min(1, e));
     }
-  const sheets = [picture(d), ...S.map(picture)];
+  const sheets = S.map(picture);
   return {
-    sky: sheets[0],
-    slices: sheets.slice(1),
+    sky: d,
+    slices: sheets,
     at: new T.Vector4(x0, z0, 1 / w, 1 / h),
-    size: [w, h],
-    free() {
-      for (const t of sheets) t.dispose();
-    }
+    size: [w, h]
   };
 }
 
-/* REACH: metres of ground beside the vehicle that the shadows of the lamps can reach. POINTS: a lamp is long, so it is taken as several points; those of the lamps before and after the nearest one count little.  DEEP: 1 would be exact; more, because a screen shows less contrast than the eye sees */
+/* REACH: metres of ground beside a mover that the shadows of the lamps can reach. POINTS: a lamp is long, so it is taken as several points; those of the lamps before and after the nearest one count little.  DEEP: 1 would be exact; more, because a screen shows less contrast than the eye sees */
 const REACH = 2.7,
-  WIDE = 128,
-  HIGH = 96,
   DEEP = 2.4,
   POINTS = [1, 3, 1];
+/* One of them at a time.  slices: its shape, footAt, lampsAt: where that and its picture lie on the ground, size: how long and wide the shape is.  back: from the mover to the picture, into: back again.  slot: which one it is */
+const slices = [empty(), empty()],
+  footAt = shared(new T.Vector4()),
+  lampsAt = shared(new T.Vector4()),
+  size = shared(new T.Vector2()),
+  back = shared(new T.Matrix4()),
+  into = shared(new T.Matrix4()),
+  slot = shared(0);
 export function shades(R) {
-  const out = new T.RenderTarget(WIDE, HIGH, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }),
-    size = shared(new T.Vector2());
-  let held = '';
+  const target = n => new T.RenderTarget(WIDE, HIGH * n, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter });
+  /* held: for each slot who has it, and what its picture was drawn for */
+  const held = Array.from({ length: MOST }, () => ({ mover: null, by: '' }));
+  let out = target(1);
   const lamps = sheet(() => {
-    const P = vec3(screenUV.x.div(lampsAt.z).add(lampsAt.x), 0, screenUV.y.div(lampsAt.w).add(lampsAt.y)).toVar(),
+    const at = screenCoordinate.xy.sub(vec2(0, slot.mul(HIGH))).div(vec2(WIDE, HIGH)).toVar(),
+      P = vec3(at.x.div(lampsAt.z).add(lampsAt.x), 0, at.y.div(lampsAt.w).add(lampsAt.y)).toVar(),
+      here = back.mul(vec4(P, 1)).xyz.toVar(),
       { x: high, w: long } = Lamps.rows,
-      k = nearest(P),
+      k = nearest(here),
       got = float(0).toVar(),
       all = float(1e-6).toVar(),
       scale = max(footAt.z, 1e-3).mul(NX).toVar();
@@ -208,8 +232,9 @@ export function shades(R) {
       for (const i of [-1, 0, 1]) {
         const n = POINTS[i + 1];
         Loop(n, ({ i: j }) => {
-          const D = toLamp(P, k.add(i), r);
+          const D = toLamp(here, k.add(i), r);
           D.x.addAssign(float(j).add(0.5).div(n).sub(0.5).mul(long));
+          D.assign(into.mul(vec4(D, 0)).xyz);
           const d2 = dot(D, D).toVar(),
             e = sq(D.y).div(d2).div(d2).div(n).toVar(),
             hid = float(0).toVar(),
@@ -230,32 +255,70 @@ export function shades(R) {
           got.addAssign(e.mul(hid.oneMinus()));
         });
       }
-    const edge = min(min(screenUV.x, screenUV.x.oneMinus()).div(lampsAt.z), min(screenUV.y, screenUV.y.oneMinus()).div(lampsAt.w)),
+    const edge = min(min(at.x, at.x.oneMinus()).div(lampsAt.z), min(at.y, at.y.oneMinus()).div(lampsAt.w)),
       v = mix(1, got.div(all).pow(DEEP), smoothstep(0, 0.8, edge));
     return vec4(v, v, v, 1);
   });
+  const bytes = NX * NZ * 4;
+  /* room for n of them: nothing is in the pictures any more */
+  function room(n) {
+    many.value = n;
+    foot.value.dispose();
+    const t = (foot.value = new T.DataArrayTexture(new Uint8Array(bytes * n), NX, NZ, n));
+    Object.assign(t, { minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true });
+    out.dispose();
+    out = target(n);
+    for (const h of held) Object.assign(h, { mover: null, by: '' });
+  }
+  room(1);
+  /* the one in slot i is new there */
+  function fit(m, i) {
+    const f = (m.print ||= print(m)),
+      [w, h] = f.size,
+      wider = 2 * (REACH - EDGE),
+      t = foot.value;
+    t.image.data.set(f.sky, i * bytes);
+    t.addLayerUpdate(i);
+    t.needsUpdate = true;
+    places[i * 2].copy(f.at);
+    places[i * 2 + 1].set(f.at.x - wider / 2, f.at.y - wider / 2, 1 / (w + wider), 1 / (h + wider));
+  }
+  function draw(m, i) {
+    const { at, size: [w, h], slices: own } = m.print;
+    own.forEach((t, k) => {
+      slices[k].value = t;
+    });
+    footAt.value.copy(at);
+    lampsAt.value.copy(places[i * 2 + 1]);
+    size.value.set(w - EDGE + 0.15, h - EDGE + 0.15);
+    back.value.copy(m.place);
+    into.value.copy(m.into);
+    slot.value = i;
+    out.viewport.set(0, i * HIGH, WIDE, HIGH);
+    lamps.render(R);
+  }
   return {
-    /* the vehicle in the picture is now v */
-    fit(v) {
-      const f = (v.print ||= print(v)),
-        [w, h] = f.size,
-        m = 2 * (REACH - EDGE);
-      foot.value = f.sky;
-      footAt.value.copy(f.at);
-      f.slices.forEach((t, i) => {
-        slices[i].value = t;
+    /* Before a picture.  taken: who has the slots (movers.js).  lit: there are lamps, and their shadows are wanted.  key: something that changes when the lamps are others; without one all is drawn anew in any case */
+    cast(taken, lit, key) {
+      const n = rooms(taken.findLastIndex(Boolean) + 1);
+      if (n !== many.value) room(n);
+      casts.value = lit ? 1 : 0;
+      const due = taken.filter((m, i) => {
+        const h = held[i];
+        if (h.mover !== m) {
+          Object.assign(h, { mover: m, by: '' });
+          if (m) fit(m, i);
+        }
+        if (!lit || !m?.there) return false;
+        const by = key && [key, ...origin(), ...m.place.elements].join();
+        if (by && by === h.by) return false;
+        h.by = by;
+        return true;
       });
-      lampsAt.value.set(f.at.x - m / 2, f.at.y - m / 2, 1 / (w + m), 1 / (h + m));
-      size.value.set(w - EDGE + 0.15, h - EDGE + 0.15);
-      held = '';
-    },
-    /* key: something that changes when the lamps stand elsewhere or are others; without one it is always drawn */
-    cast(on, key) {
-      casts.value = on ? 1 : 0;
-      if (!on || (key && key === held)) return;
-      held = key;
+      if (!due.length) return;
       R.setRenderTarget(out);
-      lamps.render(R);
+      for (const m of due) draw(m, taken.indexOf(m));
+      R.setRenderTarget(null);
       lamplight.value = out.texture;
     }
   };

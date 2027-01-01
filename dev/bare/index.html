@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>只用 render/ 畫的示範場景</title>
+<style>html,body{margin:0;height:100%;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="c"></canvas>
+<script type="module">
+/* ?night: with lamps.  ?webgl: WebGL 2 even where there is WebGPU */
+import { create } from './scene.js';
+const has = k => location.search.includes(k), c = document.getElementById('c'), X = await create(c, { webgl: has('webgl') });
+X.set(has('night') ? 'night' : 'day');
+const fit = () => X.size(innerWidth, innerHeight);
+addEventListener('resize', fit);
+fit();
+let last = performance.now();
+(function next(now) { X.draw(Math.min(.1, Math.max(.001, (now - last) / 1e3))); last = now; requestAnimationFrame(next); })(last);
+</script>
+</html>

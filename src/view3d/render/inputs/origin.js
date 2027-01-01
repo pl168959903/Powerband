@@ -2,7 +2,7 @@
      P         in the picture: metres from the origin. three.js calls that the world (positionWorld, cameraPosition). For what has to do with the eye, a light or something else nearby
      world(P)  in the world. For what stays where it is, whoever looks: what the ground is like there, which lamp is the next one
    Only the place differs: both look the same way.
-   The vehicle stands at the origin, or near it. */
+   What the picture is about stands at the origin, or near it. */
 import * as T from '../../../../three.js';
 import { mod, select } from '../../../../three.js';
 import { round } from '../tools/math.js';

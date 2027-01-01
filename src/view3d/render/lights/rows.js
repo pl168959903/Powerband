@@ -29,7 +29,7 @@ import { Lamps } from '../inputs/lamps.js';
 import { Sky } from '../inputs/sky.js';
 import { Origin, world } from '../inputs/origin.js';
 import { Q } from '../quality.js';
-import { lampOnVehicle } from '../shadows/vehicle.js';
+import { lampOnItself } from '../shadows/movers.js';
 import { bridge } from '../shadows/world.js';
 import { sq } from '../tools/nodes.js';
 import { lamp } from './lamp.js';
@@ -131,8 +131,8 @@ export const conesAlong = (eye, way, near, far, thick) => {
   });
   return sum.mul(Lamps.strength);
 };
-/* The same on the vehicle, where each lamp has a shadow of its own. The two lamps between which P lies are enough; they fade out before others take their place. x: how bright, y: how much of the light gets past the vehicle at all */
-const lampsOnVehicle = Fn(
+/* The same on the mover that the picture is about, where each lamp has a shadow of its own. The two lamps between which P lies are enough; they fade out before others take their place. x: how bright, y: how much of the light gets past it at all */
+const lampsOnIt = Fn(
   ([P, N]) => {
     const k = floor(world(P).x.sub(Lamps.first).div(EVERY)).toVar(),
       got = float(0).toVar(),
@@ -148,7 +148,7 @@ const lampsOnVehicle = Fn(
         e = from(D, N).mul(near).toVar();
       weigh.mulAssign(smoothstep(0, 0.15, dot(D, N)));
       If(e.greaterThan(0), () => {
-        const past = lampOnVehicle(P, N, D, n, r).toVar();
+        const past = lampOnItself(P, N, D, n, r).toVar();
         light.addAssign(e.mul(bridge(P, D)).mul(past));
         got.addAssign(weigh.mul(past));
       });
@@ -239,7 +239,10 @@ const streaks = Fn(
 export const rows = lamp('Rows', s => {
   const { P, N, V } = s;
   If(Lamps.strength.greaterThan(0), () => {
-    const e = (s.vehicle ? lampsOnVehicle(P, N) : vec2(lampsAt(P, N), 1)).toVar();
+    const e = vec2(0, 1).toVar(),
+      plain = () => e.assign(vec2(lampsAt(P, N), 1));
+    if (s.moves) If(s.mover.equal(0), () => e.assign(lampsOnIt(P, N))).Else(plain);
+    else plain();
     s.diffuse(Lamps.colour.mul(e.x).mul(s.seen));
     /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */
     const [top, ...below] = [...s.mirrors].reverse(),

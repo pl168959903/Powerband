@@ -1,8 +1,9 @@
-/* What the looking glasses show to whoever sits in the vehicle: the road behind, as it is at this moment. Each has a camera of its own that stands where the glass is and looks where it looks; the glasses take turns, one a picture, and nothing is drawn while the vehicle stands.
+/* What the looking glasses show to whoever sits in the mover that the picture is about, a vehicle: the road behind, as it is at this moment. Each has a camera of its own that stands where the glass is and looks where it looks; the glasses take turns, one a picture, and nothing is drawn while the vehicle stands.
    The vehicle itself is seen in them as well: the flank, the seats and the rear window. That never changes as seen from a glass, and vehicles have many more points than places. So it is drawn once, by itself, and laid over each picture of the road.
    A glass is small: its picture is, too. Seen from outside the vehicle, glasses show what the paint does (around.js) */
 import * as T from '../../../../three.js';
 import { Fn, abs, dot, float, max, min, mix, select, smoothstep, uniformArray, uv, vec2, vec3, vec4 } from '../../../../three.js';
+import { mover } from '../inputs/movers.js';
 import { origin, since } from '../inputs/origin.js';
 import { Q } from '../quality.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
@@ -24,16 +25,20 @@ const all = drawn(),
   looks = uniformArray(Array.from({ length: MOST }, () => new T.Matrix4()), 'mat4');
 const tile = (i, at) => vec2(at.x.add(i).div(MOST), at.y);
 
+/* middles, looks: as the vehicle sees them: it turns, and they with it */
+const car = mover(0);
 /* what the glass at P shows in the direction D. a: 1 if there is a picture of that */
 export const seenBehind = Fn(
   ([P, D]) => {
+    const p = car.to(P).toVar(),
+      way = car.turned(D).toVar();
     const far = i => {
-      const d = P.sub(middles.element(i)).toVar();
+      const d = p.sub(middles.element(i)).toVar();
       return dot(d, d);
     };
     const [a, b, c] = [0, 1, 2].map(i => far(float(i).toInt()).toVar()),
       i = select(a.lessThan(min(b, c)), float(0), select(b.lessThan(c), float(1), float(2))).toVar(),
-      q = looks.element(i.toInt()).mul(vec4(D.add(P.sub(middles.element(i.toInt())).div(AWAY)), 0)).toVar(),
+      q = looks.element(i.toInt()).mul(vec4(way.add(p.sub(middles.element(i.toInt())).div(AWAY)), 0)).toVar(),
       at = q.xy.div(max(q.w, 1e-3)).toVar(),
       edge = max(abs(at.x), abs(at.y)),
       there = on.mul(smoothstep(1, 0.97, edge)).mul(select(q.w.greaterThan(0), float(1), float(0)));
@@ -82,9 +87,9 @@ export class RearCamera {
     step.render(R);
     R.setRenderTarget(null);
   }
-  /* from a direction in the world to a place in the picture just taken: -1 .. 1, divided by w */
-  look(g, out) {
-    const e = this.cam.matrixWorld.elements,
+  /* from a direction, as the vehicle sees it, to a place in the picture just taken: -1 .. 1, divided by w */
+  look(g, out, into) {
+    const e = M.multiplyMatrices(into, this.cam.matrixWorld).elements,
       axis = (k, s = 1) => [e[k] * s, e[k + 1] * s, e[k + 2] * s],
       [r, u, f] = [axis(0), axis(4), axis(8, -1)],
       fit = (a, [lo, hi]) => a.map((v, k) => (2 * v - (lo + hi) * f[k]) / (hi - lo)),
@@ -93,7 +98,11 @@ export class RearCamera {
   }
 }
 
-const P = new T.Vector3(),
+/* TURNED: when the vehicle has turned, or others have moved, a picture is as much out of date as if it had come so many metres */
+const TURNED = 1,
+  P = new T.Vector3(),
+  AT = new T.Vector3(),
+  FROM = new T.Vector3(),
   SIGHT = new T.Frustum(),
   M = new T.Matrix4();
 /* One set of pictures; there are two, as of what lies around (around.js) */
@@ -110,8 +119,9 @@ export class Rear {
     this.show();
   }
   forget() {
-    /* at: where in the world the vehicle was when the picture of each glass was taken, nothing: there is none; kept: which glasses have their picture of the vehicle */
+    /* at: where in the world the glass was when its picture was taken, and way: how the vehicle and the other movers stood, nothing: there is none; kept: which glasses have their picture of the vehicle */
     this.at = Array(MOST).fill(null);
+    this.way = [];
     this.kept = new Set();
     this.key = '';
     this.due = 0;
@@ -120,8 +130,8 @@ export class Rear {
     this.middle?.forEach((v, i) => middles.array[i].copy(v));
     this.look?.forEach((m, i) => looks.array[i].copy(m));
   }
-  /* Before a picture from the seat (cam). V: the vehicle.  draw: { place(cam, lamps), vehicle(cam) }.  key: another place or another light, lit: something that changes when the lamps of the vehicle do.  every: also glasses that are out of sight */
-  update(V, cam, draw, key, lit, every) {
+  /* Before a picture from the seat (cam). V: the mover.  draw: { others(cam, lamps), mover(cam) }.  key: another place or another light, lit, stirs: something that changes when the lamps of movers do, or when others move.  every: also glasses that are out of sight */
+  update(V, cam, draw, [key, lit, stirs], every) {
     const list = V.glasses.slice(0, MOST);
     on.value = list.length ? 1 : 0;
     if (!list.length) return;
@@ -134,9 +144,10 @@ export class Rear {
     }
     this.due = Math.min(this.due + Q.rear.value, MOST);
     SIGHT.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem);
-    V.root.updateMatrixWorld();
     const body = V.body.matrixWorld,
-      old = i => (this.at[i] ? since(this.at[i], P).length() : Infinity),
+      place = V.place.elements,
+      ahead = [place[0], place[2], stirs].join(),
+      old = i => (this.at[i] ? since(FROM.copy(this.at[i]).sub(AT.setFromMatrixPosition(V.place)), P).length() + (this.way[i] === ahead ? 0 : TURNED) : Infinity),
       seen = list.map((g, i) => i).filter(i => every || SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), 0.12)));
     for (const i of seen.sort((a, b) => old(b) - old(a))) {
       if (this.due < 1 || !old(i)) break;
@@ -144,14 +155,15 @@ export class Rear {
       const g = list[i],
         { camera } = this;
       if (!this.kept.has(i)) {
-        camera.take(g, body, draw.vehicle, copied, this.own, i);
+        camera.take(g, body, draw.mover, copied, this.own, i);
         this.kept.add(i);
       }
       vehicle.value = this.own.texture;
-      camera.take(g, body, c => draw.place(c, true), laid, this.all, i);
-      this.at[i] = origin();
-      this.middle[i].copy(g.at).applyMatrix4(body);
-      camera.look(g, this.look[i]);
+      camera.take(g, body, c => draw.others(c, true), laid, this.all, i);
+      this.at[i] = origin().add(AT.setFromMatrixPosition(V.place));
+      this.way[i] = ahead;
+      this.middle[i].copy(g.at).applyMatrix4(body).applyMatrix4(V.into);
+      camera.look(g, this.look[i], V.into);
     }
     this.show();
   }

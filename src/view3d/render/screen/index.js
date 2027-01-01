@@ -5,7 +5,7 @@
      reflections  what smooth surfaces mirror of the picture
      settle       smooth edges, by putting several pictures together (temporal anti-aliasing). From a single picture: picture/edges.js
    Without any of the last three nothing is drawn here at all */
-import { Vehicle } from '../inputs/vehicle.js';
+import { state as moving } from '../inputs/movers.js';
 import { Origin } from '../inputs/origin.js';
 import { Q } from '../quality.js';
 import { corners } from './corners.js';
@@ -36,8 +36,8 @@ export function screen(R) {
       const ao = Q.corners.value,
         ssr = Q.mirrors.value,
         taa = Q.edges.value > 1,
-        /* changes when the vehicle drives, and when its lamps, brake lamps or flames do */
-        state = [...Origin.at.value, ...[Vehicle.head, Vehicle.tail, Vehicle.flash, Vehicle.there].map(u => u.value)].join();
+        /* changes when something goes, and when its lamps, brake lamps or flames do */
+        state = [...Origin.at.value, moving()].join();
       shade.none();
       shine.none();
       edges.begin(cam, { on: taa, start, state, hands });

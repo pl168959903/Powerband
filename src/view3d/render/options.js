@@ -5,6 +5,7 @@
      name     for the page
      steps    what somebody can choose, and the figure that stands for it. Programs read it as Q.name.value, shaders as Q.name (quality.js).  more is better, 0: nothing of it is worked out.  least: only for a device that is too slow, not for anybody to choose
      levels   which step each level of the whole picture takes, in the order of LEVELS: high, mid, save, and the last one when a device is too slow
+     apart    no page offers it by itself: it only goes with the level of the whole picture
 
    The order of the rows is the order in which a device that is too slow gives things up: what is seen least goes first.
    A new effect is a row here. Nothing else has to be told */
@@ -24,7 +25,7 @@ export const GROUPS = {
 export const STEPS = { off: '關', low: '低', mid: '中', high: '高' },
   ONLY = { off: '關', high: '開' };
 
-const row = (group, name, steps, levels) => ({ group, name, steps, levels: levels.split(' ') }),
+const row = (group, name, steps, levels, more) => ({ group, name, steps, levels: levels.split(' '), ...more }),
   ALWAYS = 'high high high high';
 
 export const OPTIONS = {
@@ -48,8 +49,10 @@ export const OPTIONS = {
   /* how many points of the picture one streak is made of (picture/streaks.js), or a disc that is out of focus (picture/focus.js) */
   streaks: row('photo', '動態模糊', { off: 0, low: 7, high: 11 }, 'high high high low'),
   focus: row('photo', '景深', { off: 0, low: 7, high: 11 }, 'high high high low'),
-  /* how many times a second, at most, the shadows of what moves follow it (shadows/vehicle.js). Without them it only darkens the ground right below it */
+  /* how many times a second, at most, the shadows of what moves follow it (shadows/movers.js). Without them it only darkens the ground right below it */
   shadows: row('shadows', '動態陰影', { off: 0, low: 20, high: 30 }, 'high high low low'),
+  /* how many movers, such as vehicles, throw shadows and light: those next to the camera (movers.js). The one that the picture is about always does, so this is of no use as long as it is alone */
+  movers: row('shadows', '車輛光影數量', { least: 2, low: 4, mid: 6, high: 8 }, 'high mid low least', { apart: true }),
   /* the share of all drops, splashes and puffs of spray (moving/drops.js) */
   drops: row('bits', '粒子效果', { off: 0, least: 0.35, low: 0.5, mid: 0.8, high: 1 }, 'high mid low least'),
   /* in how many layers of a surface the lamps are mirrored: 2 also below the clear coat or the water, 1 only on top (lights/rows.js) */

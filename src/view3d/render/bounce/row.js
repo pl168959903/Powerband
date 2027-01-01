@@ -27,7 +27,7 @@ import {
   vec4
 } from '../../../../three.js';
 import { Sky } from '../inputs/sky.js';
-import { withoutLamps } from '../inputs/vehicle.js';
+import { withoutLamps } from '../inputs/movers.js';
 import { Origin, since, world } from '../inputs/origin.js';
 import { MOST, fromSheet, sideOf } from '../mirrors/six.js';
 import { Q } from '../quality.js';

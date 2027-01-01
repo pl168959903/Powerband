@@ -1,9 +1,10 @@
 /* The renderer's light, as the scene (scene.js) sees it. The rest of this folder is not its business:
-     inputs/      what the world is like at this moment, in figures: where the vehicle is, the sky, lamps, air
+     movers.js    what moves through the world by itself, such as vehicles: where each is, its lamps, and who of them shaders know
+     inputs/      what the world is like at this moment, in figures: where the picture is, the movers, the sky, lamps, air
      lights/      how each kind of light falls on a surface
-     shadows/     what stands in its way: place on vehicle, vehicle on place, both on themselves
+     shadows/     what stands in its way: place on movers, movers on the place and on each other, both on themselves
      matter/      what surfaces are made of
-     mirrors/     pictures of the place, taken from elsewhere: all around the vehicle, behind it for the looking glasses, and from below a road or a floor that mirrors
+     mirrors/     pictures of the place, taken from elsewhere: all around the mover that it is about, behind that for the looking glasses, and from below a road or a floor that mirrors
      bounce/      what the ground, the walls and all else throw back onto each other
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
@@ -19,7 +20,7 @@ import { Row } from './bounce/row.js';
 import { cabinMeter } from './cabin.js';
 import { setLight, setMoment } from './inputs/index.js';
 import { Lamps } from './inputs/lamps.js';
-import { Vehicle, setFlash, setThere, setVehicle, withoutFlash } from './inputs/vehicle.js';
+import { lit, stirs, withoutFlash } from './inputs/movers.js';
 import { View, setView } from './inputs/view.js';
 import { origin, since } from './inputs/origin.js';
 import { paintStones } from './matter/stones.js';
@@ -27,14 +28,16 @@ import { Around } from './mirrors/around.js';
 import { Rear, RearCamera, notBehind } from './mirrors/rear.js';
 import { Ground } from './mirrors/road.js';
 import { SixCamera } from './mirrors/six.js';
+import { slots } from './movers.js';
 import { Q } from './quality.js';
 import { shades } from './shadows/ground.js';
-import { vehicleShadows } from './shadows/vehicle.js';
+import { moverShadows } from './shadows/movers.js';
 import { worldShadows } from './shadows/world.js';
 import { paintNoise } from './tools/noise.js';
 
 export { sharpen } from './detail/crisp.js';
 export { fine } from './detail/fine.js';
+export { Mover } from './movers.js';
 export { drops } from './moving/drops.js';
 export { RAIN } from './moving/rain.js';
 export { Frames, picture } from './picture/index.js';
@@ -46,17 +49,19 @@ const plainly = (draw, floor) => {
   const dark = () => !Lamps.strength.value;
   return {
     place: (cam, lamps) => floor.without(() => withoutFlash(() => draw.place(cam, lamps || dark()))),
-    vehicle: cam => floor.without(() => withoutFlash(() => draw.vehicle(cam))),
+    others: (cam, lamps) => floor.without(() => withoutFlash(() => draw.others(cam, lamps || dark()))),
+    mover: cam => floor.without(() => withoutFlash(() => draw.mover(cam))),
     all: cam => floor.without(() => draw.all(cam, dark()))
   };
 };
 
-/* alone(f): what f draws shows nothing but the place, nothing but the vehicle, or all there is. f gets { place(cam, lamps), vehicle(cam), all(cam, lamps) }; lamps: also those of the place */
+/* alone(f): what f draws shows only a part of all there is. f gets place(cam, lamps): nothing but the place, others(cam, lamps): the place and all movers but the one that the picture is about, mover(cam): nothing but that one, all(cam, lamps).  lamps: also those of the place */
 export function lighting(R, alone) {
   paintNoise();
   paintStones();
   const world = worldShadows(R),
-    car = vehicleShadows(R),
+    who = slots(),
+    cast = moverShadows(R),
     ground = shades(R),
     cabin = cabinMeter(R),
     eye = new SixCamera(R, Around.SIZE),
@@ -64,8 +69,7 @@ export function lighting(R, alone) {
     back = new RearCamera(R),
     floor = new Ground(R),
     sets = [0, 1].map(() => ({ around: new Around(eye), rear: new Rear(back), row: new Row(small) }));
-  let V = null,
-    mirrors = sets[0],
+  let mirrors = sets[0],
     light = null;
   const use = set => {
     mirrors = set;
@@ -81,36 +85,33 @@ export function lighting(R, alone) {
       setLight(p, loop);
       world.place(G);
     },
-    /* the vehicle in the picture is v now.  size: half its length, height and width, and where its lamps are (inputs/vehicle.js) */
-    vehicle(v, size) {
-      V = v;
-      setVehicle(size);
-      car.fit(v);
-      if (v) ground.fit(v);
-    },
-    /* where the vehicle is now, how fast, and what shines on it: inputs/index.js */
+    /* another moment: where the origin is, the time: inputs/index.js */
     moment: setMoment,
-    /* a flame from the exhaust: how strong, and where */
-    flash: setFlash,
     /* what the camera shows and has shown, for what comes after before(): inputs/view.js */
     view: setView,
-    /* where the vehicle is in the world, and how far it has come from another place there, by the shorter way where the world comes again (inputs/origin.js) */
+    /* where the origin is in the world, and how far it has come from another place there, by the shorter way where the world comes again (inputs/origin.js) */
     get at() {
       return origin();
     },
     since,
-    /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.  there: the vehicle is in the picture.  seat: it is taken from where the driver sits.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
-    before({ cam, on, there, seat, every, ground: how, key }) {
-      setThere(there);
+    /* who has the slots: see pick() in movers.js */
+    get movers() {
+      return who.taken;
+    },
+    /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.
+       movers: all of them (movers.js), the one that the picture is about first; nothing there: it is about none of them.  first: there was no picture before.  seat: it is taken from where the driver of the first one sits.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
+    before({ cam, on, movers, first, seat, every, ground: how, key }) {
+      const taken = who.pick(movers, cam, first),
+        [main] = taken;
       world.draw();
-      car.draw(there, V ? V.stands() : '');
-      ground.cast(there && Lamps.strength.value > 0 && Q.shadows.value > 0, key);
+      cast.draw(taken);
+      ground.cast(taken, Lamps.strength.value > 0 && Q.shadows.value > 0, key);
       alone(f => {
         const draw = plainly(f, floor),
-          lit = [Vehicle.head.value, Vehicle.tail.value].join();
+          now = [light, lit(), stirs()];
         mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
-        mirrors.around.update(R, draw.place, light, lit);
-        if (seat && there && Q.rear.value) mirrors.rear.update(V, cam, draw, light, lit, every);
+        mirrors.around.update(R, draw.others, now, main);
+        if (seat && main?.there && Q.rear.value) mirrors.rear.update(main, cam, draw, now, every);
         else notBehind();
         if (how && Q.floor.value) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();
@@ -120,7 +121,7 @@ export function lighting(R, alone) {
     /* The maps may be wrong from here on: something else has been drawn meanwhile.  all: and so may be what is mirrored, because a picture was only gone through, not drawn (ahead.js). Before that it is called as well: what is still good is not drawn, and its shaders would be missed */
     forget(all) {
       world.forget();
-      car.forget();
+      cast.forget();
       if (all) for (const m of Object.values(mirrors)) m.forget();
     },
     /* on: from here on something is drawn beside the picture in use, such as the buttons of the menus: with pictures of its surroundings of its own, so that those of the picture in use stay good. Several in the same place and light share them.  Otherwise: back to the picture in use */

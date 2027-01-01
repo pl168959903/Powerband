@@ -62,14 +62,15 @@ export function picture(R) {
   };
   return {
     /* on: what the scene was drawn on (Frames). to: where the picture goes, null: the page.
-       shot: scene, depth, width, height   the finished scene (its alpha 1 where the vehicle is)
+       shot: scene, depth, width, height   the finished scene (its alpha 1 where a mover is)
              now, back, was                from the world to the picture, back again, and the first as it was in the picture before
              cam, lens                     the camera, and what it is set to: soft, blur, clear, fade (focus.js), edge: how dark the corners are
              tall                          how much of the height of the picture is not covered by the page
              dt, time, first               seconds since the picture before, and altogether; first: there was none before
-             speed, way, vehicle           metres a second; the same along x, y and z; wheels: [front, rear], each { x, r }, between: how far to the side they begin and end
+             about, speed                  where what the picture is about stands, and how fast it goes, metres a second
+             moved                         how far the origin has come since the picture before, metres along x, y and z (inputs/origin.js)
              lamps                         that may shine into the camera, each { at, way, bright } (dazzle.js)
-             pipes, warm                   where the exhaust comes out, each { p, dir }, and how hot it is, 0 to 1
+             pipes, warm                   where the exhaust comes out and which way, each { at, way }, and how hot it is, 0 to 1
              hot, exposure, rain           whether the air above the road is hot, how long to expose, and the picture of the rain, if it rains
              inside, calm                  seen from inside the vehicle; nothing is to move by itself
              rough                         its edges have not been smoothed yet, and are to be */
