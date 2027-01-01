@@ -9,6 +9,7 @@ import { LAMP, needles, unpack } from './packed.js';
 import { glasses } from './glasses.js';
 import { lowest, panels } from './panel.js';
 import { sit } from './rider.js';
+import { KINDS } from './render/matter/kinds.js';
 import { Skin } from './render/matter/skin.js';
 import { ready as slimmer, slim } from './render/shadows/slim.js';
 import { BODIES, S } from './screen.js';
@@ -49,7 +50,7 @@ function materials(col = {}) {
     chrome: M({ color: 0xd8dadd, roughness: .06, metalness: 1 }), metal: M({ color: 0x9a9da1, roughness: .32, metalness: 1 }), alu: M({ color: 0x8d9094, roughness: .42, metalness: .9 }), dark: M({ color: 0x26282b, roughness: .4, metalness: .8 }), titan: M({ color: 0x8c8078, roughness: .28, metalness: 1 }, BURNT), burnt: M({ color: 0x3a2c26, roughness: .45, metalness: .9 }), gold: M({ color: C(col.gold || '#b8862e'), roughness: .3, metalness: .95 }), frame: M({ color: C(col.frame || '#121315'), roughness: .4, metalness: col.frameM === undefined ? .3 : col.frameM }), case: M({ color: C(col.case || '#2a2c2f'), roughness: .5, metalness: .55 }), spring: M({ color: C(col.spring || '#c8a21e'), roughness: .4, metalness: .3 }),
     disc: M({ color: 0xb4b7ba, roughness: .38, metalness: .8 }, DISC), caliper: P({ color: C(col.caliper || '#8f1016'), roughness: .4, clearcoat: .6 }), exh: M({ color: 0x0c0a09, roughness: .95, side: T.DoubleSide }), mirror: M({ color: 0xffffff, roughness: .02, metalness: 1, looking: true }),
     /* lamps by what they do: red never lights (reflectors, trim, unlit lens), tail with the lights, stop with the brakes, ledr with both; led whenever the ignition is on, bulb with the headlamps */
-    red: P({ color: C('#7a0508'), roughness: .2, clearcoat: 1, clearcoatRoughness: .02 }), ...Object.fromEntries(['ledr', 'tail', 'stop'].map(k => [k, P({ color: C('#8a0808'), roughness: .25, clearcoat: 1, emissive: C('#ff0a04'), emissiveIntensity: 0 })])), needle: P({ color: C('#8a0808'), roughness: .4, emissive: C('#ff1a08'), emissiveIntensity: .9 }), amber: P({ color: C('#c25a06'), roughness: .25, clearcoat: 1 }), clear: P({ color: C('#9aa0a5'), roughness: .12, metalness: .3, clearcoat: 1, clearcoatRoughness: .01 }), lens: P({ color: C('#1d2023'), roughness: .1, metalness: .5, clearcoat: 1, clearcoatRoughness: .01 }), reflector: M({ color: 0xcfd3d6, roughness: .12, metalness: 1 }), led: P({ color: 0xffffff, roughness: .3, emissive: C('#eaf2ff'), emissiveIntensity: 0 }), bulb: P({ color: 0xffffff, roughness: .2, clearcoat: 1, emissive: C('#fff0d8'), emissiveIntensity: 0 }),
+    red: P({ ...KINDS.lens, color: C('#7a0508'), roughness: .2, clearcoat: 1, clearcoatRoughness: .02 }), ...Object.fromEntries(['ledr', 'tail', 'stop'].map(k => [k, P({ ...KINDS.lens, color: C('#8a0808'), roughness: .25, clearcoat: 1, emissive: C('#ff0a04'), emissiveIntensity: 0 })])), needle: P({ color: C('#8a0808'), roughness: .4, emissive: C('#ff1a08'), emissiveIntensity: .9 }), amber: P({ ...KINDS.lens, color: C('#c25a06'), roughness: .25, clearcoat: 1 }), clear: P({ color: C('#9aa0a5'), roughness: .12, metalness: .3, clearcoat: 1, clearcoatRoughness: .01 }), lens: P({ color: C('#1d2023'), roughness: .1, metalness: .5, clearcoat: 1, clearcoatRoughness: .01 }), reflector: M({ color: 0xcfd3d6, roughness: .12, metalness: 1 }), led: P({ color: 0xffffff, roughness: .3, emissive: C('#eaf2ff'), emissiveIntensity: 0 }), bulb: P({ color: 0xffffff, roughness: .2, clearcoat: 1, emissive: C('#fff0d8'), emissiveIntensity: 0 }),
     plate: M({ color: 0xd9dadb, roughness: .5 }), white: M({ color: 0xc9cacb, roughness: .5 }), dash: M({ color: 0x000000, roughness: .3, emissive: C('#9fc4ff'), emissiveIntensity: .5 }) };
   return m;
 }
@@ -100,9 +101,10 @@ function clocks(body, list) {
     q.u += (to - q.u) * (1 - Math.exp(-Math.min(.1, dt) * 16)); q.hand.rotation.z = -(q.a0 + (q.a1 - q.a0) * q.u) * Math.PI / 180;
   } };
 }
+const RED = /^(ledr|tail|stop)$/;      // the lamps with coloured glass
 /* returns the vehicle with +x ahead, +y up, +z to the right: body (moves on its springs) and wheels are separate */
 function make(head, col) {
-  const own = (head.own || []).map(d => { if (!d) return null; const m = M(d.o); m.name = d.name; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
+  const own = (head.own || []).map(d => { if (!d) return null; const m = M({ ...d.o, ...RED.test(d.role) && KINDS.lens }); m.name = d.name; if (d.o.aoMap) m.aoNode = open.mul(texture(d.o.aoMap).r); return m; }), role = k => own.filter((m, i) => m && head.own[i].role === k);
   const root = new T.Group(), body = new T.Group(), M0 = head.meta, R = M0.R || [.33], mats = materials({ ...col, R: R[0] }), hub = [0, 1].map(i => { const p = new T.Group(); p.position.set(M0.ax[i], R[i], 0); root.add(p); return p; }), bb = new T.Box3(), lampB = { f: [], r: [] }; own.forEach((m, i) => { if (m) mats['own' + i] = m; }); mats.tyre2 = M({ color: 0x0b0b0c, roughness: .82 }, TREAD, R[1] || R[0]); root.add(body);
   /* what goes up and down with a wheel but does not turn: the lower half of the fork, mudguard, brake calipers; the swing arm (parts with arm: 0 front, 1 rear) */
   const arms = head.parts.some(p => p.arm !== undefined) ? [0, 1].map(() => { const g = new T.Group(); root.add(g); return g; }) : null;

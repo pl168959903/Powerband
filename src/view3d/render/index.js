@@ -4,12 +4,14 @@
      shadows/     what stands in its way: place on vehicle, vehicle on place, both on themselves
      matter/      what surfaces are made of
      mirrors/     pictures of the place, taken from elsewhere: all around the vehicle, behind it for the looking glasses, and from below a road or a floor that mirrors
+     bounce/      what the ground, the walls and all else throw back onto each other
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
      picture/     what the camera and the film make of the finished scene
      quality.js   how much of all this the device is given to do
    None of these files knows a certain place or vehicle. */
 import { U } from '../kit/state.js';
+import { Row } from './bounce/row.js';
 import { cabinMeter } from './cabin.js';
 import { Around } from './mirrors/around.js';
 import { Rear, RearCamera, notBehind } from './mirrors/rear.js';
@@ -30,22 +32,26 @@ export function lighting(R, alone) {
     ground = shades(R),
     cabin = cabinMeter(R),
     eye = new SixCamera(R, Around.SIZE),
+    small = new SixCamera(R, Row.SIZE),
     back = new RearCamera(R),
     floor = new Ground(R),
-    sets = [0, 1].map(() => ({ around: new Around(eye), rear: new Rear(back) }));
+    sets = [0, 1].map(() => ({ around: new Around(eye), rear: new Rear(back), row: new Row(small) }));
   let V = null,
     mirrors = sets[0],
-    light = null;
+    light = null,
+    shared = false;
   const use = set => {
     mirrors = set;
     set.around.use();
     set.rear.use();
+    set.row.use();
   };
   use(sets[0]);
   return {
     /* the place is G now, in the light p. Nothing for G: one that still has the old light (surface.js) */
     place(p, G) {
       light = p;
+      shared = !!G;
       lightTable(p, !!G);
       world.place(G);
     },
@@ -63,6 +69,7 @@ export function lighting(R, alone) {
       ground.cast(there && U.lampE.value > 0, key);
       alone(draw => {
         const lit = [U.head.value, U.tail.value].join();
+        if (shared) mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
         mirrors.around.update(R, draw.place, light, lit);
         if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit);
         else notBehind();

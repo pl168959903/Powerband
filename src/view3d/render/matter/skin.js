@@ -15,6 +15,7 @@ import {
   normalWorld,
   positionViewDirection,
   positionWorld,
+  pow,
   reflect,
   roughness,
   smoothstep,
@@ -41,11 +42,20 @@ class SkinLight extends T.PhysicalLightingModel {
     super(m.useClearcoat);
     this.solid = !m.transparent && !m.looking;
     this.looking = m.looking;
+    this.through = m.through;
   }
   start(b) {
     this.lamps = vec3(0).toVar();
     if (this.clearcoat) clearcoatNormalView.toVar(); // taken here, before any If (lights/lamp.js)
     super.start(b);
+  }
+  /* light that gets into coloured glass and comes out of it elsewhere: as three.js does it for leaves and the like (MeshSSSNodeMaterial), whose clear coat is not ours */
+  direct(light, b) {
+    super.direct(light, b);
+    if (!this.through) return;
+    const { bend, power, scale, all } = this.through,
+      away = positionViewDirection.dot(light.lightDirection.add(normalView.mul(bend)).negate()).clamp();
+    light.reflectedLight.directDiffuse.addAssign(pow(away, power).mul(scale).add(all).mul(diffuseContribution).mul(light.lightColor));
   }
   /* What the picture itself shows goes before what was taken of the place around (mirrors/around.js), in the paint as well as in the clear coat */
   indirect(b) {
@@ -91,12 +101,13 @@ class SkinLight extends T.PhysicalLightingModel {
     b.context.outgoingLight.addAssign(this.lamps.mul(this.open));
   }
 }
-/* looking: it is a looking glass, which shows what is behind (mirrors/rear.js) */
+/* looking: it is a looking glass, which shows what is behind (mirrors/rear.js). through: light comes through it, see kinds.js */
 export class Skin extends T.MeshPhysicalNodeMaterial {
-  constructor({ looking = false, ...o }) {
+  constructor({ looking = false, through = null, ...o }) {
     super(o);
     this.isVehicle = true;
     this.looking = looking;
+    this.through = through;
     this.lightsNode = ON_VEHICLE;
   }
   setupLightingModel() {

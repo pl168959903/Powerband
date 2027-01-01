@@ -16,9 +16,10 @@ export const U = {
   nz: pic(),
   tree: pic(),
   sign: pic(),
-  /* the sun and the sky. at first the light on things: sun, sky, horizon, ground; then what the sky itself looks like, from low to high, and its glow around the sun */
+  /* the sun and the sky. at first the light on things: sun, whether there is a sky (1) or a roof (0), sky, horizon, ground; then what the sky itself looks like, from low to high, and its glow around the sun */
   uSun: shared(V3(0, 1, 0)),
   sunC: c3(),
+  sky: shared(1),
   skyC: c3(),
   horC: c3(),
   groC: c3(),
@@ -77,7 +78,7 @@ export const U = {
   castT: drawn(),
   castS: V4(),
   cast: shared(0),
-  /* mirT, mirZ: the mirror image of what stands on the floor and its depth, mirS: size of a pixel, how much of the picture's height one unit at one unit's distance takes, and its shape; mirN: nearest and farthest depth */
+  /* render/mirrors/road.js: mirT, mirZ: the mirror image of what stands on the floor and its depth, mirS: size of a pixel, how much of the picture's height one unit at one unit's distance takes, and its shape; mirN: nearest and farthest depth */
   mirT: drawn(),
   mirZ: texture(new T.DepthTexture(1, 1)),
   mirS: V4(),

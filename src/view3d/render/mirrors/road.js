@@ -1,24 +1,26 @@
 /* What the ground mirrors of everything that stands on it: a picture taken by a camera as far below the ground as the true one stands above it, looking up. It is upside down, and half as large.
-   A painted floor shows the vehicle alone in it, and softens it by itself (places/garage.js). A wet road shows all there is, but for its lamps: those are worked out (surface.js, lights/rows.js).
-   On a wet road a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
+   A painted floor shows the vehicle alone in it: what else there is in a garage is worked out there (places/garage.js). A wet road shows all there is, but for its lamps: those are worked out as well (surface.js, lights/rows.js).
+   Neither is polished: a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, abs, cos, exp, float, length, log2, max, normalize, pow, screenCoordinate, sin, uv, vec2, vec3, vec4 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { dither, drawn, shared, sheet, sq } from '../../nodes.js';
 
-/* FILM, PUDDLE: how rough the water is, where it is only a film and where it stands.  DOWN, ASIDE: so many looks to one side, up and down and sideways.  BRIGHT: lamps are no brighter than that in it */
+/* FILM, PUDDLE: how rough the water is, where it is only a film and where it stands, PAINT: how rough a painted floor is.  DOWN, ASIDE: so many looks to one side, up and down and sideways.  BRIGHT: lamps are no brighter than that in it */
 const FILM = 0.085,
   PUDDLE = 0.014,
+  PAINT = 0.1,
   DOWN = 14,
   ASIDE = 5,
   BRIGHT = 12,
   TAPS = 8;
-/* spread: the picture of a wet road as a film of water shows it.  lens: from a place in the picture to the direction of a line of sight, up, high: which way is up for the camera, and how high it stands */
+/* spread: the picture as a film of water or the paint shows it, rough: how rough that is.  lens: from a place in the picture to the direction of a line of sight, up, high: which way is up for the camera, and how high it stands */
 const spread = drawn(),
   tall = drawn(),
   lens = shared(new T.Vector4()),
   up = shared(new T.Vector3()),
   high = shared(0),
+  rough = shared(FILM),
   rows = shared(1);
 
 const deep = at => {
@@ -64,7 +66,7 @@ const down = sheet(() => {
     o = U.mirT.sample(q).level(0).toVar(),
     { z } = road(q);
   If(z.greaterThan(0), () => {
-    const far = U.mirS.z.mul(2 * FILM).toVar();
+    const far = U.mirS.z.mul(rough).mul(2).toVar();
     o.assign(
       gather(DOWN, far, (d, wide) => {
         const at = q.add(vec2(0, d)).toVar();
@@ -79,7 +81,7 @@ const aside = sheet(() => {
     o = tall.sample(q).toVar(),
     { z, steep } = road(q);
   If(z.greaterThan(0), () => {
-    const far = U.mirS.z.mul(2 * FILM).mul(max(steep, 0.07)).toVar();
+    const far = U.mirS.z.mul(rough).mul(2).mul(max(steep, 0.07)).toVar();
     o.assign(
       gather(ASIDE, far, d => {
         const at = q.add(vec2(d.mul(U.mirS.w), 0)).toVar();
@@ -90,9 +92,8 @@ const aside = sheet(() => {
   return o;
 });
 
-/* What is seen at q (0 .. 1, in the picture from below) on a road that lies z deep. film: how much of it a film of water shows, the rest a puddle. steep: how steeply one looks down.  a: how much of it hides what is behind */
-export const inWater = Fn(
-  ([q, z, puddle, steep]) => {
+const water = Fn(
+  ([q, z, puddle, steep, turn]) => {
     const o = spread.sample(q).toVar();
     If(puddle.greaterThan(0.02), () => {
       const off = max(deep(q).sub(z), 0).toVar(),
@@ -103,7 +104,6 @@ export const inWater = Fn(
           .toVar(),
         wide = vec2(r.mul(U.mirS.w).mul(max(steep, 0.07)), r).toVar(),
         l = max(0, log2(r.mul(rows).div(TAPS / 2))).toVar(),
-        turn = dither(screenCoordinate.xy).mul(6.2832).toVar(),
         s = vec4(0).toVar();
       for (let i = 0; i < TAPS; i++) {
         const a = turn.add(i * 2.39996);
@@ -116,9 +116,13 @@ export const inWater = Fn(
     });
     return o;
   },
-  { q: 'vec2', z: 'float', puddle: 'float', steep: 'float', return: 'vec4' }
+  { q: 'vec2', z: 'float', puddle: 'float', steep: 'float', turn: 'float', return: 'vec4' }
 );
-/* how rough it is there, as a whole */
+/* What is seen at q (0 .. 1, in the picture from below) on a road that lies z deep. puddle: how much of it is a puddle, the rest is a film of water. steep: how steeply one looks down.  a: how much of it hides what is behind */
+export const inWater = (q, z, puddle, steep) => water(q, z, puddle, steep, dither(screenCoordinate.xy).mul(6.2832)); // a function of its own in WebGPU does not know which point of the picture it is at
+/* the same on a painted floor */
+export const inPaint = q => spread.sample(q);
+/* how rough the water is there, as a whole */
 export const waterRough = puddle => puddle.mul(PUDDLE - FILM).add(FILM);
 
 const FLIP = new T.Matrix4().makeScale(1, -1, 1),
@@ -136,7 +140,7 @@ export class Ground {
   /* For the picture of cam, which is made on `on` (picture/frames.js). wet: a road, otherwise a painted floor.  draw: { vehicle(cam), all(cam) } */
   take(on, cam, draw, wet) {
     const { R, cam: under } = this,
-      to = wet ? on.other('pool', 2, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }) : on.other('glass', 2, { depthBuffer: true });
+      to = on.other('pool', 2, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
     under.matrixWorld.multiplyMatrices(FLIP, cam.matrixWorld).multiply(FLIP);
     under.matrixWorldInverse.copy(under.matrixWorld).invert();
     under.projectionMatrix.copy(cam.projectionMatrix);
@@ -154,13 +158,13 @@ export class Ground {
     U.mirT.value = to.texture;
     /* the angle of the lens is that of the whole picture, also where only a part of it is free */
     U.mirS.value.set(1 / width, 1 / height, e[5] / 2, height / width);
-    if (!wet) return;
     U.mirZ.value = to.depthTexture;
     U.mirN.value.set(cam.near, cam.far);
     lens.value.set(e[0], e[5], e[8], e[9]);
     up.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse);
     high.value = cam.matrixWorld.elements[13];
     rows.value = to.height;
+    rough.value = wet ? FILM : PAINT;
     const [a, b] = ['tall', 'spread'].map(name => on.other(name, 2));
     R.setRenderTarget(a);
     down.render(R);

@@ -47,6 +47,7 @@ export function lightTable(p, airy) {
   U.street.value = l.street;
   U.lampK.value = l.share;
   /* the sky, or the walls and the roof in its place */
+  U.sky.value = sun ? 1 : 0;
   if (sun) {
     U.uSun.value.set(...sun.at).normalize();
     set(U.sunC, sun.light);

@@ -1,8 +1,9 @@
 /* Underground car park. */
 import * as T from '../../../three.js';
-import { abs, atan, cameraPosition, clamp, cos, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, reflect, screenCoordinate, screenUV, select, sin, smoothstep, step, vec2, vec3, vec4 } from '../../../three.js';
+import { abs, cameraPosition, clamp, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, reflect, screenUV, select, smoothstep, step, vec2, vec3 } from '../../../three.js';
 import { NEAR } from '../math.js';
-import { band, chance, dither, sq } from '../nodes.js';
+import { band, chance, sq } from '../nodes.js';
+import { inPaint } from '../render/mirrors/road.js';
 import { U, boxG, extrude, ground, haze, lit, many as all, matInside as mat, near, noise, rod, rods, sign, solid, spots, under } from '../surface.js';
 import { cell } from '../textures.js';
 
@@ -69,9 +70,8 @@ function build() {
   both(extrude([[-8.8, 0], [8.8, 0]], -X, X), floor0()); return G;
 }
 const beamAlong = () => mat(({ P, N, V, wx }) => lit(c3(.36, .355, .34).mul(spots(vec2(wx, P.y.add(P.z)), .2, .5).g.mul(.3).add(.75)).mul(band(mod(wx, 2.4), 1.2, .014).mul(.5).oneMinus()), N, P, V, .1, smoothstep(2.95, 2.70, P.y).mul(.3).add(.7)));
-/* painted concrete, dulled by tyres and dust: the paint, and what little it reflects. The vehicle comes from a picture of its mirror image (render/mirrors/road.js: mirT, upside down; mirS: size of a pixel, how much of the picture's height one unit at one unit's distance takes, and its shape), the rest is worked out here.
-   Like on any floor that is not polished, a thing is clear where it touches the floor and gets softer the further it is away; softer upwards more than sideways.  GLOSS: how strongly it reflects at the most. ROUGH: how fast it gets soft */
-const GLOSS = .58, ROUGH = .13;
+/* painted concrete, dulled by tyres and dust: the paint, and what little it reflects. The vehicle comes from a picture of its mirror image, which is upside down (render/mirrors/road.js), the rest is worked out here.  GLOSS: how strongly it reflects at the most */
+const GLOSS = .58;
 const e0 = wx => spots(vec2(wx, .3), .11, 1).b.sub(.5), floor0 = () => mat(({ P, V, wx }) => {
   const w = vec2(wx, P.z).toVar(), a = spots(w, .06, .06), b = spots(w, .5, .43), d = noise(w.mul(1.6)), az = abs(P.z).toVar(), N = vec3(0, 1, 0), wh = vec3(.55), k = mod(wx, 8).toVar();
   const al = mix(vec3(.035, .135, .105), vec3(.165, .17, .17), smoothstep(3.32, 3.28, az)).mul(a.g.mul(.30).add(.80)).mul(d.r.mul(.14).add(.93)).toVar();
@@ -90,8 +90,7 @@ const e0 = wx => spots(vec2(wx, .3), .11, 1).b.sub(.5), floor0 = () => mat(({ P,
   const t = min(t2, tc).toVar(), y = P.y.add(R.y.mul(t)), b1 = t.mul(.10).add(.05).toVar(), q = mix(vec3(.05, .15, .12), vec3(.46, .46, .43), smoothstep(float(1.05).sub(b1), b1.add(1.05), y)).mul(select(t2.lessThan(tc), float(1), float(.42))).mul(.62).toVar();
   { const hx = wx.add(R.x.mul(tc)), hz = P.z.add(R.z.mul(tc)), b = tc.mul(.05).add(.06).toVar(), px = abs(fract(hx.div(5)).sub(.5)).mul(5), far = smoothstep(2, 12, b.mul(8)), on = mix(smoothstep(b.add(.6), float(.6).sub(b), px), .24, far).mul(smoothstep(b.add(.03), float(.03).sub(b.mul(.5)), abs(abs(hz).sub(1.9)))).mul(.09).div(b.mul(.5).add(.03)); q.addAssign(U.lampC.mul(on).mul(7).mul(step(tc, t2))); }
   { const hx = wx.add(R.x.mul(t1)).toVar(), y = P.y.add(R.y.mul(t1)).toVar(), b = t1.mul(.11).add(.05).toVar(), px = abs(fract(hx.div(8)).sub(.5)).mul(8), m = smoothstep(b.add(.31), float(.31).sub(b), px).mul(step(y, 2.95)).mul(step(0, t1)), st = mix(step(.5, fract(y.add(hx).mul(2.2))), .5, smoothstep(.02, .16, b)), k = mix(mix(vec3(.60, .40, .02), vec3(.02), st), vec3(.55, .55, .52), smoothstep(float(1.25).sub(b), b.add(1.25), y)).mul(.75); q.assign(mix(q, k, m)); }
-  const far = length(P.sub(cameraPosition)).toVar(), off = length(max(abs(P.xz).sub(U.car.xz.mul(vec2(.86, .9))), 0)).toVar(), r = off.mul(ROUGH).add(.006).div(far.add(off)).mul(U.mirS.z).toVar(), turn = dither(screenCoordinate.xy).mul(6.2832).toVar(), s = vec4(0).toVar();
-  for (let i = 0; i < 16; i++) { const an = turn.add(i * 2.39996); s.addAssign(U.mirT.sample(vec2(screenUV.x, screenUV.y.oneMinus()).add(vec2(cos(an).mul(U.mirS.w), sin(an).mul(2.2)).mul(r.mul(Math.sqrt((i + .5) / 16)))))); } s.divAssign(16);
+  const far = length(P.sub(cameraPosition)), s = inPaint(vec2(screenUV.x, screenUV.y.oneMinus())).toVar();
   const worn = gutter.mul(.9).oneMinus().mul(clamp(a.b.sub(.5).mul(1.3).add(b.r.sub(.5).mul(.9)).add(.62).sub(tr.mul(.25)).sub(thin.mul(.25)), .22, 1)), much = pow(max(0, dot(N, V)).oneMinus(), 4.5).mul(GLOSS).add(.02);
   return c.add(q.mul(s.a.oneMinus()).mul(mix(.35, 1, shade.x)).add(s.rgb).mul(much).mul(worn).mul(exp(far.mul(U.fogD).negate())).mul(step(1e-6, U.mirS.z)));
 }, { nohaze: 1 });
