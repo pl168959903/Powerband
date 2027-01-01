@@ -106,8 +106,16 @@ try {
   await upTo(p, '引擎沒有發動', () => M.running() && !M.cranking() && M.S.snap.rpm > 300, 20000);
   await p.waitForTimeout(3000);
   const plate = await p.$$eval('#meter p', l => l.map(e => e.textContent));
-  for (const k of ['FPS', 'FRAME', 'CPU', 'GPU', 'DRAW', 'TRI', 'TEX', 'GEO', 'JS', 'VRAM', 'SIZE', 'Q']) { const t = plate.find(t => t.startsWith(k)); if (!t || t === k || /^\w+0$/.test(t)) bad.push(`效能監視的 ${k} 寫著「${t}」`); }
-  if (!await p.$eval('#meter canvas', e => !e.hidden && e.getContext('2d').getImageData(0, 0, e.width, e.height).data.filter((v, i) => i % 4 === 3 && v === 255).length > 20)) bad.push('波形圖是空的');
+  for (const k of ['FPS', '1% LOW', '0.1% LOW', 'FRAME', 'CPU', 'GPU', 'DRAW', 'TRI', 'JS', 'VRAM', 'RES', 'Q']) { const t = plate.find(t => t.startsWith(k)); if (!t || t === k || /^\w+0$/.test(t)) bad.push(`效能監視的 ${k} 寫著「${t}」`); }
+  /* a line, not a block: a column may be painted from one picture's time to the next one's, but never down to the bottom */
+  const [line, foot] = await p.$eval('#meter canvas', e => { const at = (y, h) => e.getContext('2d').getImageData(0, y, e.width, h).data.filter((v, i) => i % 4 === 3 && v === 255).length; return [e.hidden ? 0 : at(0, e.height), at(e.height - 1, 1)]; });
+  if (line < 20 || foot) bad.push(`波形圖不是一條線（${line} 點，底部 ${foot} 點）`);
+  const size = await p.$eval('#meter', e => { const q = e.getBoundingClientRect(); return [q.width, q.height].map(Math.round); });
+  if (size[0] > 110 || size[1] > 185) bad.push(`效能監視全部打開時有 ${size.join('×')}，太大了`);
+  if (await p.$$eval('#meter p', l => l.some(e => e.scrollWidth > e.clientWidth))) bad.push('效能監視有一行太長');
+  /* of a thousand pictures ten are slow, one of them more so */
+  const low = await p.evaluate(async () => { const q = (await import('./src/ui/dev/lows.js')).lows(), few = []; for (let i = 0; i < 1000; i++) { if (i === 99 || i === 100) few.push(q.of([.01])[0]); q.add(i % 100 === 5 ? i === 505 ? 100 : 45 : 10); } return [few[0], few[1], ...q.of([.01, .001])].map(x => x && Math.round(x * 10) / 10); });
+  if (`${low}` !== ',22.2,19.8,10') bad.push(`Low 幀算錯了：${low}`);
   say.push(plate.join('｜'));
   if (OUT) await p.screenshot({ path: `${OUT}/log-plate.png` });
 

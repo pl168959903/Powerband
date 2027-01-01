@@ -2,32 +2,32 @@
      key    where it is kept whether it is wanted: S.dev[key]
      name   in the settings
      show   q => lines, each [what, text, level]. level: 1 slow, 2 stutters; the plate colours it. Text null: this device does not tell
+   The plate is small, so that it covers little of the picture: each line says one thing, in a few signs. What only says the same once more, or says nothing about why it is slow, does not belong here; the log has it (diary/follow.js), or 裝置資訊
    q holds what there is to know, over the last half second:
      fps, goal        pictures a second, and how many are wanted.  idle: fewer are drawn because nothing moves
-     took, worst      thousandths of a second from one picture to the next, and the longest
-     work, most       how long the program itself is busy with one, and the longest
+     low(shares)      pictures a second among the slowest (lows.js)
+     took             thousandths of a second from one picture to the next
+     work             how long the program itself is busy with one
      js               MB that the program has in use
      draw             what the scene says about itself (view3d/scene.js, stats); nothing where there is no 3D picture */
 import { nf } from '../../util.js';
-import { OPTIONS, choices } from '../../view3d/render/options.js';
 
-const ms = x => `${x.toFixed(1)} ms`, MB = n => `${nf(n / 1048576)} MB`;
+const WAIT = '測量中', ms = x => `${x.toFixed(1)} ms`, MB = n => `${nf(n / 1048576)} MB`;
 /* how bad it is that one picture takes x thousandths of a second where there should be so many in a second */
 export const LATE = 1.25, STUTTER = 2.2;
 export const level = (x, goal) => x > 1e3 / goal * STUTTER ? 2 : x > 1e3 / goal * LATE ? 1 : 0;
-const QUALITY = { high: '高', mid: '中', save: '低' };
-/* an effect, and with a step also what was chosen for it (view3d/render/options.js) */
-const effect = (name, step) => (OPTIONS[name]?.name || name) + (step ? (choices(name).find(([s]) => s === step) || ['', step])[1] : '');
+const QUALITY = { high: '高', mid: '中', save: '低' }, LOWS = { '1%': .01, '0.1%': .001 };
+/* how many effects are not as the level of the whole picture says */
+const some = (what, n) => n ? ` ${what}${n}` : '';
 
 export const ITEMS = [
-  { key: 'rate', name: '幀率和畫法', show: q => [['FPS', `${q.fps ?? ''}${q.idle ? ' 省電中' : ''}${q.draw ? ' ' + q.draw.by : ''}`.trim(), q.fps && !q.idle ? level(1e3 / q.fps, q.goal) : 0]] },
-  { key: 'time', name: '每張的時間', show: q => [['FRAME', q.took ? `${ms(q.took)} 最久 ${q.worst.toFixed(0)}` : '', q.idle ? 0 : level(q.worst, q.goal)]] },
-  { key: 'wave', name: '波形圖' },      // drawn by wave.js
-  { key: 'cpu', name: '程式（CPU）', show: q => [['CPU', `${ms(q.work)} 最久 ${q.most.toFixed(0)}`, level(q.most * LATE, q.goal)]] },
-  { key: 'gpu', name: '顯示卡（GPU）', show: q => q.draw ? [['GPU', q.draw.gpu === undefined ? null : q.draw.gpu === null ? '測量中' : ms(q.draw.gpu), q.draw.gpu ? level(q.draw.gpu * LATE, q.goal) : 0]] : [] },
+  { key: 'rate', name: '幀率', show: q => [['FPS', `${q.fps ?? ''}${q.idle ? ' 省電中' : ''}`.trim(), q.fps && !q.idle ? level(1e3 / q.fps, q.goal) : 0]] },
+  { key: 'low', name: '1% / 0.1% Low', show: q => q.low(Object.values(LOWS)).map((fps, i) => [`${Object.keys(LOWS)[i]} LOW`, fps ? fps.toFixed(0) : WAIT, fps ? level(1e3 / fps, q.goal) : 0]) },
+  { key: 'cpu', name: '程式（CPU）', show: q => [['CPU', ms(q.work), level(q.work * LATE, q.goal)]] },
+  { key: 'gpu', name: '顯示卡（GPU）', show: q => q.draw ? [['GPU', q.draw.gpu === undefined ? null : q.draw.gpu === null ? WAIT : ms(q.draw.gpu), q.draw.gpu ? level(q.draw.gpu * LATE, q.goal) : 0]] : [] },
   { key: 'calls', name: '畫了幾次', show: q => q.draw ? [['DRAW', nf(q.draw.calls)]] : [] },
-  { key: 'tris', name: '三角形數', show: q => q.draw ? [['TRI', nf(q.draw.tris)]] : [] },
-  { key: 'assets', name: '貼圖和模型數', show: q => q.draw ? [['TEX', nf(q.draw.textures)], ['GEO', nf(q.draw.geometries)]] : [] },
+  { key: 'tris', name: '三角形數', show: q => q.draw ? [['TRI', `${(q.draw.tris / 1e6).toFixed(2)} M`]] : [] },
   { key: 'mem', name: '記憶體', show: q => [['JS', q.js ? MB(q.js) : null], ...q.draw ? [['VRAM', MB(q.draw.bytes)]] : []] },
-  { key: 'quality', name: '目前畫質', show: q => q.draw ? [['SIZE', q.draw.size], ['Q', `${QUALITY[q.draw.level] || q.draw.level} ${Math.round(q.draw.share * 100)}%`], ...q.draw.down.length ? [['OFF', q.draw.down.map(k => effect(k)).join(' '), 1]] : [], ...Object.keys(q.draw.own).length ? [['SET', Object.entries(q.draw.own).map(([k, s]) => effect(k, s)).join(' ')]] : []] : [] }
+  { key: 'quality', name: '解析度和畫質', show: q => q.draw ? [['RES', q.draw.size], ['Q', (QUALITY[q.draw.level] || q.draw.level) + some('降', q.draw.down.length) + some('自訂', Object.keys(q.draw.own).length), q.draw.down.length ? 1 : 0]] : [] },
+  { key: 'wave', name: '幀時間波形', show: q => [['FRAME', q.took ? ms(q.took) : '', q.idle ? 0 : level(q.took, q.goal)]] }      // and the line below it, drawn by wave.js
 ];

@@ -8,7 +8,7 @@ export const S = {
   cars: [], places: [], cams: [], first: '',          // what there is to choose from
   preset: null, cfg: null,                            // the vehicle, and its engine as it is set now
   look: { fps: 60, own: false, fx: {}, play: true }, hz: 60,      // the picture: at most so many a second (MOST: as many as there can be), whether single effects are set by hand and to which step each, { effect: step } by the names in view3d/render/options.js, and whether all moves even though the device asks for less of it (util.js). hz: how many the browser gives at best, measured in app.js
-  dev: { on: false, rate: true, time: false, wave: false, cpu: false, gpu: false, calls: false, tris: false, assets: false, mem: false, quality: false, deep: false, most: 50 },      // 開發者選項: whether any of it is shown; which figures (ui/dev/items.js); whether the log is kept in every detail, and how many MB of it at most (diary/)
+  dev: { on: false, rate: true, low: true, cpu: false, gpu: false, calls: false, tris: false, mem: false, quality: false, wave: true, deep: false, most: 50 },      // 開發者選項: whether any of it is shown; which figures (ui/dev/items.js); whether the log is kept in every detail, and how many MB of it at most (diary/)
   latch: false,                                       // the throttle stays where it is let go
   unit: 'ps', gfx: 'auto', view: 'engine', muted: false,
   mix: { vol: 1, vEx: 1, vIn: .5, vMech: .35, vAir: .5, pops: .4, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 },

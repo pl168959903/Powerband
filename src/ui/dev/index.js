@@ -2,18 +2,19 @@
    With 詳細記錄 on it has the button 標記 as well: at hand when something sounds wrong (diary/mark.js) */
 import { mark, marking } from '../../diary/mark.js';
 import { S, gauge, on } from '../../state.js';
-import { touch } from '../../util.js';
 import { $, make } from '../frame/dom.js';
 import { ITEMS } from './items.js';
+import { lows } from './lows.js';
 import { wave } from './wave.js';
 
-const EVERY = 500, NONE = touch ? '這支手機不提供' : '這台電腦不提供';
+/* EVERY: so often the figures are written.  SETTLE: so long after a change the pictures do not count among the slowest: what was made for it says nothing about how it runs */
+const EVERY = 500, SETTLE = 2000, NONE = '不提供';
 const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
 
 export default function () {
-  const box = $('meter'), text = make('div'), graph = wave(), press = make('button', '', '標記');
+  const box = $('meter'), text = make('div'), graph = wave(), slow = lows(), press = make('button', '', '標記');
   box.append(text, graph.e, press);
-  let wanted = [], took = [], work = [], drew = false, last = 0, since = 0, now = 0;
+  let wanted = [], took = [], work = [], drew = false, last = 0, since = 0, now = 0, quiet = 0, where = '';
 
   function show() {
     const { dev } = S;
@@ -27,6 +28,11 @@ export default function () {
     last = since = 0;
   }
   for (const e of ['dev', 'boot']) on(e, show);
+  /* something else is drawn from now on, or otherwise: what was before must not be mixed with it */
+  function anew() { slow.clear(); quiet = now + SETTLE; }
+  for (const e of ['dev', 'gfx', 'look', 'view', 'entered']) on(e, anew);
+  on('swap', o => { anew(); o.ready?.then(anew, anew); });
+  document.addEventListener('visibilitychange', () => { last = 0; });
   press.onclick = mark;
   on('marked', () => { press.textContent = marking() ? '標記中' : '標記'; press.disabled = marking(); });
 
@@ -36,12 +42,17 @@ export default function () {
   on('frame', (s, dt, t) => {
     if (!wanted.length) return;
     now = t;
+    if (S.env !== where) { where = S.env; anew(); }
     const counts = drew || !scene();
     drew = false;
     since ||= t;
     if (!counts) return;
     /* when it has just begun to draw again the time since the last one says nothing */
-    if (last && !(S.rest && t - last > 250)) { took.push(t - last); if (!graph.e.hidden) graph.add(t - last, goal()); }
+    if (last && !(S.rest && t - last > 250)) {
+      took.push(t - last);
+      if (!graph.e.hidden) graph.add(t - last, goal());
+      if (!S.rest && t > quiet) slow.add(t - last);
+    }
     last = t;
   });
   /* thirty are enough while nothing moves (ui/pages/listen/rest.js) */
@@ -52,7 +63,7 @@ export default function () {
     work.push(ms);
     const in3D = scene();
     if (now - since < (in3D && !took.length && !S.rest ? 2000 : EVERY)) return;
-    const q = { goal: goal(), idle: in3D && S.rest > 0, fps: in3D && S.rest > 1 ? null : Math.round(took.length * 1e3 / (now - since)), took: took.length ? mean(took) : 0, worst: Math.max(0, ...took), work: mean(work), most: Math.max(...work), js: performance.memory?.usedJSHeapSize, draw: gauge().draw };
+    const q = { goal: goal(), idle: in3D && S.rest > 0, fps: in3D && S.rest > 1 ? null : Math.round(took.length * 1e3 / (now - since)), low: slow.of, took: took.length ? mean(took) : 0, work: mean(work), js: performance.memory?.usedJSHeapSize, draw: gauge().draw };
     paint(wanted.flatMap(w => w.show?.(q) || []));
     took = []; work = [];
     since = now;

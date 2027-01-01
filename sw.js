@@ -42,12 +42,12 @@ const FILES = /* files */ [
   'src/ui/pages/listen/views/driver/seat.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js', 'src/ui/pages/curve/chart.js',
   'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js', 'src/ui/pages/data/table.js',
   'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js', 'src/ui/dev/index.js',
-  'src/ui/dev/items.js', 'src/ui/dev/wave.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js', 'src/ui/settings/fields.js',
-  'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js', 'src/ui/settings/device.js',
-  'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js', 'src/ui/settings/effects.js', 'src/ui/settings/previews.js',
-  'src/ui/settings/rate.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js',
-  'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2',
-  'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
+  'src/ui/dev/items.js', 'src/ui/dev/lows.js', 'src/ui/dev/wave.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js',
+  'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js',
+  'src/ui/settings/device.js', 'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js', 'src/ui/settings/effects.js',
+  'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js',
+  'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json', 'manifest.webmanifest',
+  'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
 const NOTE = /* note */ '整個 3D 畫面換成一套共用的光影：所有場景的東西都會投影子、天色和牆面的光會互相反彈，車身和後照鏡映出當下的周圍；路燈和霧裡看得見光束，路面的石子看得出高低，海浪、船的尾流、雨的漣漪和旗子都重做';
