@@ -14,6 +14,9 @@ const WEBGPU = CARD
   ? [...WEBGL, '--enable-unsafe-webgpu']
   : ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=vulkan', '--ignore-gpu-blocklist'];
 
+/* How much longer a test waits for something before it says that it does not happen. A computer that is lent may be slow for a while. What a test measures is not touched by this, and here it waits as long as it always did */
+export const PATIENCE = process.env.CI ? 3 : 1;
+
 /* only the whole browser uses the card; the small one that Playwright takes by itself has none */
 const options = ({ gpu = false, sound = false } = {}) => ({
   channel: CARD ? 'chromium' : undefined,

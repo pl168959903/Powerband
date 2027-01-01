@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
-import { browser } from './browser.mjs';
+import { PATIENCE, browser } from './browser.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), { OUT } = process.env;
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' }, bad = [], say = [];
@@ -33,7 +33,7 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 /* With the 3D picture off there is little to get ready on the start screen; it comes on afterwards, and then takes only what it needs */
 async function open() {
   const p = await c.newPage();
-  p.setDefaultTimeout(90000);
+  p.setDefaultTimeout(90000 * PATIENCE);
   await p.addInitScript(() => { if (!sessionStorage.getItem('flat')) { sessionStorage.setItem('flat', 1); localStorage.setItem('powerband', JSON.stringify({ v: 7, id: 'mx5', own: {}, opt: {}, gfx: 'off' })); } });
   await p.goto(url);
   for (let i = 0; ; i++) {
@@ -45,7 +45,7 @@ async function open() {
   await upTo(p, '3D 畫面沒有出現', () => N > 5, 60000);
   return p;
 }
-const upTo = async (p, what, f, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { if (await p.evaluate(f)) return true; await p.waitForTimeout(100); } bad.push(what); return false; };
+const upTo = async (p, what, f, ms) => { for (const t = Date.now(); Date.now() - t < ms * PATIENCE;) { if (await p.evaluate(f)) return true; await p.waitForTimeout(100); } bad.push(what); return false; };
 /* to: a place in the settings, as its line there has it (data-go) */
 const page = (p, to) => p.evaluate(to => { if (document.getElementById('cfg').hidden) document.getElementById('cfgOpen').click(); document.querySelector(`#cfgBody [data-go="${to}"]`).click(); }, to);
 

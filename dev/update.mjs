@@ -1,7 +1,7 @@
 /* node dev/update.mjs [folder]   does an installed copy get the new version, without the user doing anything? Plays it through with a server of its own, whose version number it raises. About 30 seconds.
    folder: the version that is installed at first, as files (left out: this one). The 3D view is off: dev/start.mjs is for that */
 import http from 'http'; import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url';
-import { lasting } from './browser.mjs';
+import { PATIENCE, lasting } from './browser.mjs';
 const NOW = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), bad = [], old = process.argv[2] && path.resolve(process.argv[2]), number = d => fs.readFileSync(d + '/src/version.js', 'utf8').match(/VERSION = '([^']+)'/)[1];
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png' };
 let root = old || NOW, version = number(root), broken = '', slow = 0, edition = 0; const hits = [];
@@ -14,7 +14,7 @@ await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://
 await b.addInitScript(() => { if (!localStorage.getItem('powerband')) localStorage.setItem('powerband', JSON.stringify({ v: 6, id: 'c125', gfx: 'off', cfg: null, opt: {} })); const seen = window.SEEN = JSON.parse(sessionStorage.getItem('SEEN') || '[]'), keep = () => sessionStorage.setItem('SEEN', JSON.stringify(seen)); seen.push('載入'); keep(); addEventListener('DOMContentLoaded', () => { const w = document.getElementById('start'); if (!w) return; let last = ''; const f = () => { if (!w.isConnected) return; const q = s => w.querySelector(s)?.textContent, s = [q('.ver'), q('.pct'), q('.what'), q('.count'), q('.say'), w.querySelector('.news').hidden ? '' : '更新內容'].join(' | '); if (s !== last) { seen.push(last = s); keep(); } requestAnimationFrame(f); }; f(); }); });
 const state = p => p.evaluate(() => document.querySelector('#start.done:not(.go) .tap')?.click() || ({ v: document.querySelector('#app .ver')?.textContent.split(' ')[0],      /* what follows says that it is a trial */
   in: !document.getElementById('start') && !document.getElementById('app').inert, sw: !!navigator.serviceWorker.controller, button: !document.getElementById('newVer').hidden })).catch(() => ({}));
-const until = async (what, f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await new Promise(ok => setTimeout(ok, 60)); } bad.push(what); return false; };
+const until = async (what, f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms * PATIENCE) { if (await f()) return true; await new Promise(ok => setTimeout(ok, 60)); } bad.push(what); return false; };
 async function open() { const p = await b.newPage(); p.on('pageerror', e => bad.push('程式錯誤 ' + e.message)); await p.goto(url).catch(() => { }); return p; }
 const reach = (p, what, v, ms) => until(`${what}：沒有進到 v${v}`, async () => { const s = await state(p); return s.v === 'v' + v && s.in; }, ms), seen = p => p.evaluate(() => SEEN), loads = l => l.filter(x => x === '載入').length;
 /* installed, and opened once before */
