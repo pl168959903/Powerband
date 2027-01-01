@@ -40,7 +40,7 @@ const iP = attribute('iP', 'vec4'),
       s = sin(iP.w);
     return vec3(c.mul(q.x).add(s.mul(q.z)), q.y, c.mul(q.z).sub(s.mul(q.x)));
   };
-/* above: seen from below the road, as in a puddle (scene.js, below), nothing hangs down under it: it would hide what stands on the road */
+/* above: seen from below the road, as in a puddle (mirrors/road.js), nothing hangs down under it: it would hide what stands on the road */
 const facing = normalize(cameraPosition.xz.sub(base.xz)),
   sized = p =>
     p

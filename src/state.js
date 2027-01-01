@@ -29,7 +29,7 @@ const BEAT = new Set(['frame', 'slow', 'scope', 'drew', 'tools', 'worked', 'gaug
 /* listeners are called at once, in the order in which the panels are listed in app.js; the answer is false when one of them said no */
 export const emit = (name, ...a) => { let ok = true; if (!BEAT.has(name)) S.stir = performance.now(); for (const f of ears[name] || []) if (f(...a) === false) ok = false; return ok; };
 
-/* what the parts know at the moment about how things go, for the plate and the log: each that hears of it puts its figures into o. draw: the picture (view3d/scene.js, stats); sound: how it is made, and where one listens (audio/host.js) */
+/* what the parts know at the moment about how things go, for the plate and the log: each that hears of it puts its figures into o. draw: the picture (view3d/show/tell.js, stats); sound: how it is made, and where one listens (audio/host.js) */
 export const gauge = () => { const o = {}; emit('gauge', o); return o; };
 
 export const byId = id => S.cars.find(p => p.id === id);

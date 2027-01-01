@@ -77,7 +77,7 @@ export function unpack({ meta, look, parts, glb: G }) {
 }
 /* lamps, by what switches them: [headlamps on, only the ignition on, brakes on], as in lights() of veh.js */
 export const LAMP = { bulb: 1, led: 1, tail: 1, stop: 1, ledr: 1 };
-/* needles that belong to the model: each turns about its own axis, clockwise for whoever looks at it. at: from here it is turned; o: speed and revs as in scene.js */
+/* needles that belong to the model: each turns about its own axis, clockwise for whoever looks at it. at: from here it is turned; o: speed and revs as in show/frames.js */
 export function needles(body, list) {
   const L = (list || []).map(q => {
     const g = new T.Group();

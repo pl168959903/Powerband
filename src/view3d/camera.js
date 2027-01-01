@@ -5,7 +5,7 @@ import { wrap } from './math.js';
 
 export function camera(cam, SHOTS) {
   /* p, t: where it stands and what it looks at. fov: angle of the lens, up and down. soft: out of focus all over. blur: out of focus at the horizon (both as a share of the height). clear: up to this distance everything is sharp. fade: so many metres further on the blur is complete. cut: 1 in the picture in which a shot has jumped to somewhere else by itself, so that nothing is drawn out from the one before; not while k.busy: the camera glides, or the picture is on its way to another place or vehicle.
-     own: what the camera in use wants to remember. orbit: how far the user has turned (a sideways, b up) and zoomed.  ax, pit: how the vehicle squats, from scene.js */
+     own: what the camera in use wants to remember. orbit: how far the user has turned (a sideways, b up) and zoomed.  ax, pit: how the vehicle squats, from show/frames.js */
   const C = {
       hot: 0,
       p: new T.Vector3(),

@@ -9,7 +9,7 @@
      edges    smooths them, where the picture was not put together from several (screen/settle.js): in a shader of its own, as it needs the finished picture
    All of the others are one shader (last), because a phone pays for every picture that is drawn in between. Some effects need smaller pictures of their own before that.
    An effect is made of: set(shot) or draw(on, run, shot), before each picture, for its figures and its own small pictures; and a part of the shader, under any name.
-   shot, from scene.js: what the picture shows, in plain figures. Its list stands above finish() */
+   shot, from whoever draws the scene: what the picture shows, in plain figures. Its list stands above finish() */
 import * as T from '../../../../three.js';
 import { If, max, screenCoordinate, screenUV, uniform, vec4 } from '../../../../three.js';
 import { shafts } from '../air/shafts.js';

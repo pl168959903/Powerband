@@ -61,7 +61,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 不用改程式。在私人存放庫 `powerband-cars` 新增 `cars/<車>/`，編譯後會產生 `data/cars.json` 和 `m/<車>.bin`（步驟見它的 `cars/README.md`），再執行 `node dev/lines.mjs` 和 `node dev/pics.mjs` 做出這台車的線條和選車清單的照片（`./one <車> save` 會自己做；只做改過的車）。`dev/files.mjs` 把每個檔的大小和版次記在 `io/made.js`，版次由內容算出來，所以手機只重新下載改過的檔。
 
 ## 模型師的檔案（`check/`）
-`m/<車>.bin` 有兩種，檔名相同，`veh.js` 看檔頭分辨：
+`m/<車>.bin` 有兩種，檔名相同，`veh/model.js` 看檔頭分辨：
 - 助手維護的車：自己的格式，只有位置、法線、陰影，材質是名稱。
 - 模型師接手的車：gzip 包住的標準 `.glb`，自己的材質和貼圖都在裡面。`scenes[0].extras.powerband` 是 `meta` 和 `look`，和舊格式相同。
 
@@ -78,7 +78,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 改完執行 `node dev/check.mjs`（約 20 秒，`quick` 不開瀏覽器）：用一台自己產生的小車，試合格的、弄壞三十幾種、只交零件、編譯後的燈和指針、預覽網頁。發版時會自動跑。
 
 ## 加一個場景（例如中午的公路）
-1. 新增 `view3d/places/<名稱>.js`，`export default` 一個物件，欄位如下。最快的做法是從最像的場景複製。
+1. 新增 `view3d/places/<名稱>.js`，`export default` 一個物件，欄位如下。最快的做法是從最像的場景複製。東西多的時候，零件放在同名的資料夾：`plan.js` 是尺寸（路多寬、牆在哪裡），`stuff.js` 是大家共用的材料，其他一個檔做一樣東西；場景檔的 `build()` 只剩一張清單，要改哪一樣就開哪個檔。
 2. 在 `view3d/places/index.js` 加一行 `import`，並放進 `PLACES`。選單、預覽小圖、迴音、燈光、鏡頭都會自己接上。場景也是一個節點，可以有自己的 `settings`（格式見「設定的欄位」），會自己存檔，並且放在選場景的那個選單裡；換到別的場景就消失。
 
 **場景分成兩部分**：`places/` 寫那裡有什麼東西，光線另外寫。光線不會變的（車庫、隧道）直接把下表的光線欄位寫在場景上；會變的（公路）寫 `light(設定值)`，傳回一組光線。露天的場景用 `skies.js`：`settings: AIR, light: outdoors({ sun, lamps })` 就有三種時間、三種天氣，數字都在那個檔的 `LIGHT`。第二個露天的場景要寫 `settings: airs({ time: 'night' })`，它才有自己的設定值（括號裡是預設值，`outdoors` 的 `first` 要寫一樣的）；和公路不同的數字寫在 `outdoors` 的 `more`，例如 `{ dusk: { clear: { town: .75 } } }`（見 `places/viaduct.js`）。
@@ -102,20 +102,20 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `back`、`exposure` | 背景色、曝光 |
 | `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`view3d/render/matter/coat.js`），倒影要淡、要糊 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
-| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`。長度見下面「場景有多長」 |
+| `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`（零件在 `places/tunnel/`）。長度見下面「場景有多長」 |
 
 顏色都是線性的 `[紅, 綠, 藍]`，可以大於 1。
 
-**場景有多長**（`math.js`）：聲音和路邊的人在一圈 `RING`（600 公尺）的路上，車每圈經過他一次。畫面的世界有 `LOOP`（3000 公尺，五圈）才重複（場景的 `loop`），`scene.js` 的 `frame` 數車跑了幾圈（`laps`）。
+**場景有多長**（`math.js`）：聲音和路邊的人在一圈 `RING`（600 公尺）的路上，車每圈經過他一次。畫面的世界有 `LOOP`（3000 公尺，五圈）才重複（場景的 `loop`），`show/frames.js` 數車跑了幾圈（`laps`）。
 - `every` 的間隔要能整除 3000。沿路的花紋用 `spots`，它會把頻率湊到剛好接得起來。
 - 只有近處看得到的小東西（螺栓、支架、草）用 `near` 和 `many(…, { loop: NEAR })`，每 600 公尺重複；要從遠處也看得到的，另外做一份簡單的，用 `{ from: NEAR / 2 }` 只在 300 公尺外出現。
 - 路邊的人在世界的 0、600、1200…都會站，靠他那一側的柱子要離這些位置 150 公尺以上（`node dev/cams.mjs` 會檢查）。
 - 世界可以比路面低（高架下的街道、樓房的下半截）：濕路面的倒影是從路面下方往上看的，`render/matter/placing.js` 會把 `many` 做的東西在路面以下的部分收起來；自己這條路的底面和橋墩不要做，沒有鏡頭看得到，還會擋住倒影。
 - 室內不要做成看不到盡頭：車庫的車道門用 `{ shut: 1 }`，車和鏡頭之間都是開的，更遠的地方是關的。
-- 有水的場景用 `render/moving/water.js` 的 `wideWater`（跨海大橋的海、高架下的河）：給水色、風多大、浪多密、哪些船，它給出那一點的光；場景只加自己岸上的燈。有海岸的另外用 `dome({ shore })` 自己畫地平線；海近處是一個圓盤，2.4 公里外由天空接著畫，兩邊用同一個函式 `sea`（`places/sea.js`）。海面的鏡頭高度只算到路面上幾公尺。
+- 有水的場景用 `render/moving/water.js` 的 `wideWater`（跨海大橋的海、高架下的河）：給水色、風多大、浪多密、哪些船，它給出那一點的光；場景只加自己岸上的燈。有海岸的另外用 `dome({ shore })` 自己畫地平線；海近處是一個圓盤，2.4 公里外由天空接著畫，兩邊用同一個函式 `sea`（`places/sea/water.js`）。海面的鏡頭高度只算到路面上幾公尺。
 - 很高的東西（橋塔、主纜）在 1.4 公里外要先淡成天空的顏色（材質的 `clear`，見那個檔的 `MELTS`），不然世界重複時會突然冒出來；比地平線低的用 `gone`。
 - 比一個像素還細的東西（吊索）用 `render/matter/placing.js` 的 `slender`：不畫得比一個像素細，改成變淡；影子圖裡照原本的粗細，太粗的圖就不畫。
-- 陰影由影子圖算，不用自己寫哪裡是陰的：材質寫 `casts: 1` 就好。只有很大一片從來看不到的東西（橋面的底）要另外放一塊 `visible = false` 的板子替它投影子（`places/sea.js`）。
+- 陰影由影子圖算，不用自己寫哪裡是陰的：材質寫 `casts: 1` 就好。只有很大一片從來看不到的東西（橋面的底）要另外放一塊 `visible = false` 的板子替它投影子（`places/sea/deck.js`）。
 - `mat` 的 `bend` 讓 `many` 的東西彎成曲線（主纜），`sail` 讓它自己沿路走（船）；兩個都在顯示晶片上算，不用每格更新。`node dev/cams.mjs` 只看得到彎之前的形狀，彎過去會不會擋住車要自己算。
 - 很小的燈照 `sparks` 的做法：不小於一個像素，遠了改成變暗，才不會閃。
 
@@ -146,7 +146,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 霓虹線條的畫布最多約 210 萬點（`neon.js` 的 `DOTS`）：大視窗、細緻的螢幕照原尺寸畫，一張要三倍時間，看起來幾乎一樣。
 - 進度條和指針用 `ui/start/glide.js`：像有重量的指針一樣加速、減速，不跳、不倒退；沒有新進度時照剛才的速度慢慢走，最多領先一步。整段移動一次交給瀏覽器，網頁忙著編譯時也不會停。
 - **畫面或頁面要先準備東西時**，聽 `stock` 這個事件，放進 `{ id, name, run(tell) }`（例子在 `ui/pages/listen/picture.js` 和 `engine/index.js`）；`start.js` 不必改，只有要讓總進度更準時在 `USUAL` 加上時間。`curtain` 是在等人點、不必畫；`enter` 是要進去了。
-- 別台車才用到的材質寫在 `view3d/veh.js` 的 `scraps`。多了一種材質或頂點資料，就要加進去。
+- 別台車才用到的材質寫在 `view3d/veh/scraps.js`。多了一種材質或頂點資料，就要加進去。
 - 換了場景、光線或視角，選車清單的照片就要重拍：`node dev/pics.mjs check` 會比對四台（發版也會），不同時把它的 `SCENE` 加 1 再執行 `node dev/pics.mjs`（約一分半鐘，全部約 0.7 MB）。其他預覽圖不用管，見下一段。
 - 網站出現字型檔裡沒有的字時，`dev/files.mjs` 會請你執行 `python3 dev/fonts.py`（約 5 秒）。不要改回 Google Fonts：它的字分成上百段，換版時還在抓就會卡住新版。
 - **全部備好才能進去**（使用者 2026-12-30 要的），沒有「先進去」這種捷徑。只有斷線、下載不到時例外：每個檔試 3 次，還是不行就說明有幾台車沒下載到，下次打開再繼續，不會把人關在外面。
@@ -171,8 +171,8 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 裝置設定成減少動態時只有 `nose`，固定不動。
 
 ## 先準備好才換畫面
-著色器在畫的時候才編譯，整頁會停住。所以換車、場景、時間天氣、視角時，`scene.js` 的 `prepare` 先把缺的找出來（`ahead.js` 的 `look`），每格做幾毫秒（`make`），全部好了才換；這段時間原來的畫面繼續動，超過 0.9 秒才出現小進度條。
-- **換的時候有轉場**（`turnover.js` 畫，`scene.js` 的 `begin`、`between` 排時間）：換車是舊車掃成線條、飛散、聚成新車、掃成實體；換地點是一圈光從車底往外擴；換時間從地平線亮起；換天氣是雨從前方過來。換地點和光線時，舊的那張圖留著，用每個點在世界裡的位置決定露出哪一張。`KIND` 和 `LONG` 加一種就多一種轉場。轉場用的著色器在 `whole()` 裡先做好。
+著色器在畫的時候才編譯，整頁會停住。所以換車、場景、時間天氣、視角時，`show/ready.js` 的 `prepare` 先把缺的找出來（`ahead.js` 的 `look`），每格做幾毫秒（`make`），全部好了才換；這段時間原來的畫面繼續動，超過 0.9 秒才出現小進度條。
+- **換的時候有轉場**（`turnover.js` 畫，`show/changing.js` 排時間）：換車是舊車掃成線條、飛散、聚成新車、掃成實體；換地點是一圈光從車底往外擴；換時間從地平線亮起；換天氣是雨從前方過來。換地點和光線時，舊的那張圖留著，用每個點在世界裡的位置決定露出哪一張。`KIND` 和 `LONG` 加一種就多一種轉場。轉場用的著色器在 `whole()` 裡先做好。
 - **新的畫面完全到了，引擎才發動**：換車時 `edit.js` 發出事件 `swap`，畫面把「什麼時候好」放進 `o.ready`，`drive.js` 的 `comes()` 等它。連續換幾台時只有最後一台會發動；沒有 3D 就馬上發動；模型讀不到也會發動。
 - `ahead.js` 用到 three.js 內部的名稱，換 three.js 版本後要跑 `node dev/turns.mjs smooth`：畫的時候才做的著色器（`debug().late`）必須是空的。
 - 量測和拍照的工具用 `fix()`，照舊當場編譯。
@@ -190,19 +190,21 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `rider.js` | 所有兩輪車共用的騎手，見「騎手」 |
 | `city.js` | 樓房：`fronts` 路邊的（窗戶裡有房間）、`balconies` 陽台、`neons` 沒有字的燈箱、`towers` 遠一點的大樓、`beacons` 屋頂的紅燈、`mast` 鐵塔、`skyline` 遠方的天際線 |
 | `dome.js` | 天空、雲和地平線上的東西（山或一整圈城市） |
-| `circuit.js` | 賽道旁的東西：看台的階梯 `steps`、觀眾（`rows` 一排排坐著的、`folks` 單獨站著的）、看板和螢幕（自己的一張圖，`SAY`）、鐵絲網 `wire`、旗子 `flags`（布料在 `render/moving/cloth.js`）、維修大樓 `pits`。場景交給它一個 `cover`：在屋頂下的東西，少多少天光、多多少燈光 |
+| `places/<場景>.js`、`places/<場景>/` | 一個場景一個檔，零件在同名的資料夾，見「加一個場景」。賽車場的看台 `shapes`、觀眾 `people`、看板 `words`、維修大樓 `pits` 都在 `places/race/` |
 | `signs.js` | 路牌和電子看板的材質、面向來車的牌子 |
-| `veh.js` | 車的材質，94 台共用。`powerband-cars` 的 `tools/glb/convert.py` 直接從這個檔的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改 |
+| `veh.js`、`veh/` | 一台車：把模型的零件裝起來，和它會做的事（開、避震、燈、儀表）。`model` 讀檔、`materials` 材質、`parts` 零件放哪裡、`plates` 車牌、`dials` 儀表、`driver` 從駕駛座看時不一樣的地方、`springs` 避震、`scraps` 開場準備著色器用的。**`powerband-cars` 的 `tools/glb/convert.py` 直接從 `veh/materials.js` 的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改** |
+| `place.js`、`company.js` | 車站在世界的哪裡、朝哪邊；畫面裡的其他車。`scene.invite([{ id }])` 請它們來，之後每張畫面用 `others: [{ at: [x, y, z], turn, v, … }]` 說各自在哪裡。怎麼開、誰來開，不在這裡決定 |
 | `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
 | `glasses.js` | 後照鏡的鏡面：找出左右和車內各一面，轉向駕駛的眼睛 |
-| `scene.js` 的 `develop()` | 一張畫面的順序：影子、反射圖、反彈光、倒影（`shine.before`）→ 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 畫面處理（`render/picture/`） |
+| `scene.js`、`show/` | 把上面這些合成一個畫面。`scene.js` 只負責接起來，和說明別人可以叫它做什麼；事情在 `show/` 做：`chip` 開顯示晶片、`where` 場景、`garage` 換車、`dressing` 擺車和開燈、`darkroom` 畫好的變成成品、`changing` 轉場、`ready` 準備著色器、`stills` 預覽圖、`frames` 一張接一張、`tell` 回報狀態。共用的狀態都在 `X`，一項一項寫在 `scene.js` 的 `fresh`；只有一個檔用的留在那個檔 |
+| `show/darkroom.js` 的 `develop()` | 一張畫面的順序：影子、反射圖、反彈光、倒影（`shine.before`）→ 只畫深度和朝向 → 陰影和反射 → 主畫面 → 抗鋸齒 → 畫面處理（`render/picture/`） |
 
 畫質寫在一張總表（`render/options.js`）：每種效果叫什麼、可以選哪幾檔、高中低各用哪一檔，和太慢時先放棄哪一個；`render/quality.js` 照著做。依序看表的列，最後才降低解析度，不降張數；目標張數是「幀率上限」和瀏覽器能給的（`S.hz`，`app.js` 量的）較小的那個。只有「高」和使用者自己選的固定不變。設定裡的選項怎麼對到這張表，寫在 `ui/pages/listen/picture.js` 的 `tune()`。程式自己沒有上限：瀏覽器給幾張就畫幾張，`app.js` 的 `loop` 照「幀率上限」跳過多的。
 
 **容易出錯的地方**
 - `ColorManagement` 是關的，顏色都是線性的數字；寫網頁色碼要用 `C('#…')`。最後轉成螢幕的數值由 `render/picture/film.js` 的 `shown` 做，渲染器不會做。
 - 材質不可以自己讀陰影貼圖或還沒畫完的圖，會在畫到一半時觸發另一次繪圖。
-- 移動的東西要讓 `render/screen/` 知道它上一張在哪裡，不然會留下殘影：場景隨著原點移動（`View.moved`）的已經算好；車上會轉的零件由 `veh.js` 的 `moved()` 記錄。自己會動的布（`shape`）由 `road()` 記錄，經過的地方留一個記號，露出來的背景重新開始。其他用 `positionNode` 自己移動的東西（船）沒有。
+- 移動的東西要讓 `render/screen/` 知道它上一張在哪裡，不然會留下殘影：場景隨著原點移動（`View.moved`）的已經算好；車和車上會轉的零件由 `render/movers.js` 的 `moved()` 記錄。自己會動的布（`shape`）由 `road()` 記錄，經過的地方留一個記號，露出來的背景重新開始。其他用 `positionNode` 自己移動的東西（船）沒有。
 - 車停著、燈沒變時才不裁切舊畫面（細的燈桿才留得住，畫面才完全靜止）。車在跑時不裁切，天空會留下燈桿的殘影。
 - 螢幕反射不包含燈管：又細又亮，會變成一顆顆白點。燈管的倒影由 `render/lights/rows.js` 算。
 - 模型已經烤過一層陰影，角落的陰影在車上只用一部分，否則輪圈全黑。
@@ -234,7 +236,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 
 ### 騎手
 一個人形用在所有車上（`data/rider.bin`，`io/rider.js` 讀），和車的模型分開。它由 `powerband-cars` 的 `tools/rider/` 做出來，做法寫在那裡的 `README.md`。
-- **車只說接觸點**：`meta.sit`（髖部、腳踏、握把方向、上身前傾幾度、全速時幾度、膝蓋外開幾度）和 `meta.hand`，由模型裡的 `#坐點`、`#腳踏`、`#握把` 編譯出來。有 `meta.sit` 的車，焊在自己模型裡的舊騎士就不用（`veh.js` 的 `seated`）；沒有的照舊。
+- **車只說接觸點**：`meta.sit`（髖部、腳踏、握把方向、上身前傾幾度、全速時幾度、膝蓋外開幾度）和 `meta.hand`，由模型裡的 `#坐點`、`#腳踏`、`#握把` 編譯出來。有 `meta.sit` 的車，焊在自己模型裡的舊騎士就不用（`veh/model.js` 的 `seated`）；沒有的照舊。
 - **動作每格算出來**，沒有錄好的動畫：上身、脖子是彈簧，被加速度推；手抓著握把、腳踩著踏板，手肘和膝蓋由手腳的長度決定（`limb`）。油門、煞車、車速、換檔、停車放腳、熄火坐直都在 `pose` 裡。
 - **整顆頭連下巴和安全帽綁在同一根頭骨上**，只有領口到下巴的脖子會彎。建骨軟體會把下巴綁在脖子上，低頭時下巴會從帽子下面跑出來。
 - 點在 CPU 上跟著骨頭走，影子和倒影才會一起動；約 4.6 萬個點，一次約 1 毫秒。
@@ -251,7 +253,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 ### 選單的預覽圖（由裝置渲染）
 使用者 2026-12-31 同意的做法：圖不跟著下載，由裝置自己渲染，以後加場景、運鏡時下載量才不會一直變大。
 - `ui/pages/listen/previews.js` 渲染，`io/pictures.js` 存，`ui/frame/thumbs.js` 放到按鈕上。只渲染選單當下看得到的（`needed`）：這個場景和天氣的每個視角，加上其他場景各一張，約 18 張。換了場景、時間或天氣，轉場結束後再補。
-- 每畫一張 3D 畫面就渲染一張小圖，車在動時隔 90 毫秒一張。`scene.js` 的 `snap` 畫兩倍大再縮小，效果和大畫面相同；讀回來要等一下，所以最多三張同時在等。圖是 200 × 126，放到手機按鈕上和 240 × 152 看不出差別。
+- 每畫一張 3D 畫面就渲染一張小圖，車在動時隔 90 毫秒一張。`show/stills.js` 的 `snap` 畫兩倍大再縮小，效果和大畫面相同；讀回來要等一下，所以最多三張同時在等。圖是 200 × 126，放到手機按鈕上和 240 × 152 看不出差別。
 - 車的模型改了（`made.js` 的版次），或場景、視角的程式改了（`made.js` 的 `LOOK`，`dev/files.mjs` 由 `view3d/` 和 `views/` 的內容算出來），舊圖就不算數，重新渲染。
 - Safari 不能存 WebP，會自動改成 JPEG。存不進裝置時（空間不夠、瀏覽器不准），圖只留到頁面關掉為止，設定頁會說明。
 - 設定 → 畫面 → 預覽圖 有「預先渲染全部預覽圖」：94 台車 × 300 張。過程中不畫 3D 畫面；可以隨時停，下次接著做。
@@ -259,7 +261,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 
 ### 沒事做就休息（手機才不會燙）
 - 每張 3D 畫面都要算。`ui/pages/listen/rest.js` 的 `pause` 決定隔多久畫一張：車在動、有人碰螢幕、剛發生什麼事時全速；停著怠速（或下雨、路邊手持的輕晃）每秒 30 張；熄火又沒有東西在動就不畫，留著最後一張；整個被選單蓋住時也不畫。
-- 新的東西會自己動時，讓 `scene.js` 的 `alive()` 知道；要多畫一下時發出事件就好（`state.js` 的 `S.stir` 記下最後一次）。
+- 新的東西會自己動時，讓 `show/tell.js` 的 `alive()` 知道；要多畫一下時發出事件就好（`state.js` 的 `S.stir` 記下最後一次）。
 - 熄火、沒有聲音 4 秒後，`audio/host.js` 的 `rest` 把整個聲音計算停掉，發動時接回來。
 - 「幀率上限」預設是 60，不是不限：120 Hz 的手機不限時會畫兩倍的量。
 - 選車清單的照片在開場時全部先解開（`ui/picker.js` 的 `photos`，工作 `list`），捲動時只是放上去。

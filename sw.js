@@ -45,16 +45,16 @@ const FILES = /* files */ [
   'src/view3d/places/race/plan.js', 'src/view3d/places/race/shapes.js', 'src/view3d/render/moving/cloth.js', 'src/view3d/places/race/teams.js',
   'src/view3d/places/race/words.js', 'src/view3d/places/race/stuff.js', 'src/view3d/places/race/fair.js', 'src/view3d/places/race/people.js',
   'src/view3d/places/race/gates.js', 'src/view3d/places/race/ground.js', 'src/view3d/places/race/pits.js', 'src/view3d/places/race/lamps.js',
-  'src/view3d/places/race/land.js', 'src/view3d/places/race/paddock.js', 'src/view3d/places/race/stands.js', 'src/view3d/places/sea.js',
-  'src/view3d/places/sea/cables.js', 'src/view3d/places/sea/plan.js', 'src/view3d/places/sea/signs.js', 'src/view3d/places/sea/deck.js',
-  'src/view3d/places/sea/isles.js', 'src/view3d/places/sea/parapets.js', 'src/view3d/places/sea/road.js', 'src/view3d/places/sea/ships.js',
-  'src/view3d/places/sea/sparks.js', 'src/view3d/places/sea/stuff.js', 'src/view3d/places/sea/towers.js', 'src/view3d/places/sea/water.js',
-  'src/view3d/places/tunnel.js', 'src/view3d/places/tunnel/along.js', 'src/view3d/places/tunnel/plan.js', 'src/view3d/places/tunnel/doors.js',
-  'src/view3d/places/tunnel/fans.js', 'src/view3d/places/tunnel/lamps.js', 'src/view3d/places/tunnel/shell.js', 'src/view3d/places/tunnel/stuff.js',
-  'src/view3d/places/viaduct.js', 'src/view3d/places/viaduct/below.js', 'src/view3d/places/viaduct/plan.js', 'src/view3d/places/viaduct/beside.js',
-  'src/view3d/places/viaduct/decks.js', 'src/view3d/places/viaduct/road.js', 'src/view3d/places/viaduct/stuff.js', 'src/view3d/places/viaduct/town.js',
-  'src/view3d/turnover.js', 'src/view3d/watch.js', 'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/pages/listen/previews.js',
-  'src/io/pictures.js', 'src/ui/frame/thumbs.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js',
+  'src/view3d/places/race/land.js', 'src/view3d/places/race/paddock.js', 'src/view3d/places/race/stands.js', 'src/view3d/places/race/yard.js',
+  'src/view3d/places/sea.js', 'src/view3d/places/sea/cables.js', 'src/view3d/places/sea/plan.js', 'src/view3d/places/sea/signs.js',
+  'src/view3d/places/sea/deck.js', 'src/view3d/places/sea/isles.js', 'src/view3d/places/sea/parapets.js', 'src/view3d/places/sea/road.js',
+  'src/view3d/places/sea/ships.js', 'src/view3d/places/sea/sparks.js', 'src/view3d/places/sea/stuff.js', 'src/view3d/places/sea/towers.js',
+  'src/view3d/places/sea/water.js', 'src/view3d/places/tunnel.js', 'src/view3d/places/tunnel/along.js', 'src/view3d/places/tunnel/plan.js',
+  'src/view3d/places/tunnel/doors.js', 'src/view3d/places/tunnel/fans.js', 'src/view3d/places/tunnel/lamps.js', 'src/view3d/places/tunnel/shell.js',
+  'src/view3d/places/tunnel/stuff.js', 'src/view3d/places/viaduct.js', 'src/view3d/places/viaduct/below.js', 'src/view3d/places/viaduct/plan.js',
+  'src/view3d/places/viaduct/beside.js', 'src/view3d/places/viaduct/decks.js', 'src/view3d/places/viaduct/road.js', 'src/view3d/places/viaduct/stuff.js',
+  'src/view3d/places/viaduct/town.js', 'src/view3d/turnover.js', 'src/view3d/watch.js', 'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js',
+  'src/ui/pages/listen/previews.js', 'src/io/pictures.js', 'src/ui/frame/thumbs.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js',
   'src/ui/pages/listen/views/moves/index.js', 'src/ui/pages/listen/views/moves/auto.js', 'src/ui/pages/listen/views/moves/board.js',
   'src/ui/pages/listen/views/moves/mount.js', 'src/ui/pages/listen/views/moves/play.js', 'src/ui/pages/listen/views/moves/settings.js',
   'src/ui/pages/listen/views/moves/close.js', 'src/ui/pages/listen/views/moves/crane.js', 'src/ui/pages/listen/views/moves/drone.js',
@@ -73,7 +73,7 @@ const FILES = /* files */ [
   'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '3D 畫面的底層重新整理：世界有自己的座標，之後才能做平原、彎路和很多台車；畫面和操作應該和之前一樣。修好：用某些版本的 Chrome 時，濕路面、水面和車身的反射、角落的陰影會整個不見';
+const NOTE = /* note */ '3D 畫面的底層重新整理完成：世界有自己的座標，車可以在任何位置、朝任何方向，同一個畫面可以有很多台車，各自有影子和車燈。這是之後做平原、彎路、對手車的基礎；現在的畫面和操作應該和之前一樣。修好：用某些版本的 Chrome 時，濕路面、水面和車身的反射、角落的陰影會整個不見';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

@@ -1,6 +1,6 @@
 /* The way from one picture to the next: another vehicle, another place, another time of day or weather.
    While it lasts there are two finished pictures, before and after, and for each of them where in the scene every pixel lies (note). A pass over the whole picture (blend) chooses between the two pixel by pixel, by where that spot is: so a beam can run along the vehicle, a ring over the ground, rain can draw near from far ahead.
-   Between two vehicles there are only their lines (wires), the same ones as on the start screen and in the list, flying apart and together.  scene.js, turning(), says when what happens */
+   Between two vehicles there are only their lines (wires), the same ones as on the start screen and in the list, flying apart and together.  show/changing.js says when what happens */
 import * as T from '../../three.js';
 import {
   Fn,
@@ -320,7 +320,7 @@ export function turnover(gpu) {
   return {
     /* two pictures of x by y pixels, with their places */
     sheets: (x, y) => [0, 1].map(() => ({ pic: new T.RenderTarget(x, y, { depthBuffer: false }), spot: new T.RenderTarget(x, y, HALF) })),
-    /* on: what the picture was made from (scene.js, targets), cam: by which camera, to: one of the sheets */
+    /* on: what the picture was made from (render/picture/frames.js), cam: by which camera, to: one of the sheets */
     note(R, on, cam, to) {
       deep.value = on.depthTexture;
       raw.value = on.texture;

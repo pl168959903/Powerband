@@ -1,4 +1,4 @@
-/* node dev/turns.mjs all [gpu] [vehicle …]   behind the start screen all shaders are made with the vehicle in use and with scraps (scraps() in src/view3d/veh.js). Does any other vehicle need one more? About a minute with WebGL 2 (gpu: with WebGPU). Nothing is drawn.
+/* node dev/turns.mjs all [gpu] [vehicle …]   behind the start screen all shaders are made with the vehicle in use and with scraps (scraps() in src/view3d/veh/scraps.js). Does any other vehicle need one more? About a minute with WebGL 2 (gpu: with WebGPU). Nothing is drawn.
    node dev/turns.mjs smooth   changes the vehicle, the place, the light and the view as the page does: nothing may stand still. About a minute.
    node dev/turns.mjs   from every place, time of day and weather to every other, in the 3D view: nothing may fail, and there is something in every picture. About three minutes, most of it WebGPU.
    Targets are made when they are first needed, so what matters is what was drawn before on the same ones. Every pair is therefore drawn on fresh ones (of another size), both as a still (the buttons of the menu 場景) and as the picture in use; after that every choice once.

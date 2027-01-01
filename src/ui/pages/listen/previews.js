@@ -4,7 +4,7 @@ import { S } from '../../../state.js';
 import { every, hang, nameOf, needed } from '../../frame/thumbs.js';
 import { make } from '../../frame/dom.js';
 
-/* in pixels. Drawn twice as large (view3d/scene.js, snap): on a phone no difference can be seen to one of 240 */
+/* in pixels. Drawn twice as large (view3d/show/stills.js, snap): on a phone no difference can be seen to one of 240 */
 const W = 200, H = 126, LOOK = 300, DRIVING = 90; let kind = 'image/webp';
 /* a view that cuts between others (cast) shows four of them; they are needed first */
 const castOf = shot => S.cams.find(c => c.id === shot).shot.cast?.slice(0, 4).map(c => c.id), parts = q => castOf(q.shot)?.map(shot => ({ place: q.place, air: q.air, shot })) || [];

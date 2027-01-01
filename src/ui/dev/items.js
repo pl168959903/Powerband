@@ -9,7 +9,7 @@
      took             thousandths of a second from one picture to the next
      work             how long the program itself is busy with one
      js               MB that the program has in use
-     draw             what the scene says about itself (view3d/scene.js, stats); nothing where there is no 3D picture */
+     draw             what the scene says about itself (view3d/show/tell.js, stats); nothing where there is no 3D picture */
 import { nf } from '../../util.js';
 
 const WAIT = '測量中', ms = x => `${x.toFixed(1)} ms`, MB = n => `${nf(n / 1048576)} MB`;

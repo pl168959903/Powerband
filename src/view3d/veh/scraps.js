@@ -3,7 +3,7 @@ import { make } from '../veh.js';
 import { materials } from './materials.js';
 import { shape } from './model.js';
 
-/* Two vehicles, a car and a motorcycle, that are nothing but a scrap of every material in every place it can have. Whoever has the shaders for these two has them for all vehicles: scene.js makes them ready at the start (stock).
+/* Two vehicles, a car and a motorcycle, that are nothing but a scrap of every material in every place it can have. Whoever has the shaders for these two has them for all vehicles: show/ready.js makes them ready at the start (stock).
    dev/turns.mjs all tells when a vehicle needs one that is missing here */
 export function scraps() {
   const at = (x, y, z) => ({

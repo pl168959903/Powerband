@@ -159,7 +159,10 @@ function tarmac(w, on, far, stone) {
   return { al, g, flat };
 }
 
-export function ground({ G, X, white, red }) {
+/* the paint on the kerbs and lines */
+const white = vec3(0.66, 0.66, 0.65),
+  red = vec3(0.5, 0.022, 0.018);
+export function ground({ G, X }) {
   /* how far from the middle of the road that leaves to the left, or comes back: a quarter of a circle, then straight away. x: metres from LINK, z */
   const TURN = 70,
     away = (x, z) => {

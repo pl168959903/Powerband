@@ -1,6 +1,6 @@
 # 共用的光影
 
-場景和車只說自己長什麼樣，光影都在這裡算。**這個資料夾不認識任何一個場景、任何一台車，也不使用外面的任何檔案**（只用最上層的 `three.js`；`dev/files.mjs` 會擋），所以整個搬到別的遊戲也能用。 給使用者看的架構圖是私人頁面「Powerband 渲染架構」。
+場景和車只說自己長什麼樣，光影都在這裡算。**這個資料夾不認識任何一個場景、任何一台車，也不使用外面的任何檔案**（只用最上層的 `three.js`；`dev/files.mjs` 會擋），所以整個搬到別的遊戲也能用。 `dev/bare/` 就是這樣的一個小場景：沒有車、沒有路，只用這個資料夾（打開 `dev/bare/index.html` 看，`node dev/bare.mjs` 檢查）。要拿去別的地方用，從它開始看最快。給使用者看的架構圖是私人頁面「Powerband 渲染架構」。
 
 ```
 places/<場景>.js                          車（veh.js）
@@ -8,10 +8,11 @@ places/<場景>.js                          車（veh.js）
   燈的數字：lamps、sun、fog                     │
   表面：mat(看起來怎樣)                         │
         └────────────┬────────────────────────┘
-render/index.js      ▼  唯一的入口：lighting(R)、screen(R)、picture(R)、quality()，scene.js 只用它
-  inputs/      現在的世界，寫成數字，一件事一個檔：原點在世界的哪裡（Origin）、時間（Clock）、鏡頭（View）、天空（Sky）、路燈（Lamps）、空氣（Air）、水（Water）、車（Vehicle：多大、多快、燈亮不亮）。換時間、天氣只改這裡，不重編著色器
+render/index.js      ▼  唯一的入口：lighting(R)、screen(R)、picture(R)、quality()、new Mover()，scene.js 和 show/ 只用它
+  movers.js    會動的物體（車、人、船，什麼都可以）：在哪裡、朝哪邊、燈多亮，和誰可以讓著色器認得
+  inputs/      現在的世界，寫成數字，一件事一個檔：原點在世界的哪裡（Origin）、時間（Clock）、鏡頭（View）、天空（Sky）、路燈（Lamps）、空氣（Air）、水（Water）、會動的物體（Movers：各自的位置、大小、燈、火光）。換時間、天氣只改這裡，不重編著色器
   lights/      燈怎麼照：sun、dome（天空是什麼顏色）、sky（天空照下來的光）、rows（成排的路燈和頂燈）、beams（車燈）、sparks（火光）、ripples（水面反上來的光紋）
-  shadows/     什麼擋住光：world（場景投到車和路上、遮住天空）、vehicle（車擋太陽和燈）、ground（車在路面的影子）
+  shadows/     什麼擋住光：world（場景投到車和路上、遮住天空）、movers（會動的物體擋太陽和燈）、ground（它們在路面的影子）
   matter/      表面是什麼做的：Matter（場景）、Skin（車）、KINDS（種類）、relief（凹凸）、asphalt（柏油路）、wet（積水）、coat（漆面地板）、patterns（斑點、裂縫、標線）、stones（石子的圖）、placing（同一個東西放很多個、怎麼跟著路走）
   mirrors/     映出來的東西：around（車身映出當下的周圍）、rear（後照鏡）、road（濕路面、車庫地板）
   bounce/      反彈光：地面、牆壁和其他東西互相反射的光
@@ -41,10 +42,24 @@ three.js：物理材質、光線公式、著色器        meshoptimizer：把車
 
 從外面改只有三步，都在 `lighting(R)`：
 - `place(光線, 場景, loop)`：換了地點、時間或天氣。光線的欄位見 `src/README.md` 的「加一個場景」。`loop`：這個世界沿著 x 幾公尺重複一次，不寫就是不重複。
-- `vehicle(車, { half, head, tail })`：換了車。
-- `moment({ at: [x, y, z], speed, time, head, tail, inside, bridge })`：每一張畫面。另外有 `flash`（排氣管的火光）和 `view`（鏡頭這張和上一張看到哪裡）。
+- `moment({ at: [x, y, z], time, inside, bridge })`：每一張畫面。`at` 是原點要放在世界的哪裡，平常就是正在看的那台車。
+- `before({ cam, on, movers, … })`：要畫了。`movers` 是這張畫面裡所有會動的物體，見下一節。
 
 只有場景自己要用的數字（遠方的燈、熱的路面、雲）不在這裡，在外面的 `kit/mood.js`。只有一個檔要用的數字（地上的影子圖、地面倒影的圖）就留在那個檔裡，不拿出來。
+
+## 會動的物體：`movers.js`
+車、人、船，任何自己有位置和方向的東西都是一個 `Mover`，想放幾個就放幾個：
+```js
+const m = new Mover({ root, box, size });   // root：它的 three.js 物件；box：佔多大；size：燈和輪子在哪裡（欄位寫在 movers.js）
+root.position.set(…); root.rotation.y = …;  // 移動它就是移動 root，光影自己跟上
+Object.assign(m, { speed, head, tail });    // 多快、頭燈和尾燈多亮
+m.flash.strong = …;                         // 火光
+shine.before({ …, movers: [主角, ...其他] });
+```
+- **著色器最多認得 8 個**（`inputs/movers.js` 的 `MOST`），實際幾個由畫質總表的 `movers` 決定。超過時，離鏡頭近的先有；只有一台車時不多花時間。
+- **第 0 個是主角**，沒有主角就傳 `null`。主角的影子比較細，還有自己擋路燈的影子、車內的光、後照鏡和車身四周的反射圖；其他的有太陽下的影子、地上的影子、車燈、濕路面的倒影，反射借用主角拍的圖。
+- 著色器裡這樣用：`each((m, i) => …)` 對每一個做一次；`m.to(P)` 把畫面上的一點換成「在它身上的哪裡」（x 前、y 上、z 右），所以寫燈、寫影子時不必管它朝哪邊。
+- 材質要知道自己在誰身上時，用 `Skin`（`matter/skin.js`）：有了位子就會自己記住是第幾個。
 
 ## 世界座標和畫面座標（`inputs/origin.js`）
 世界有自己的座標（公尺，x 沿著路往前，y 往上，z 往右），東西站在那裡不動。但離世界中間幾公里的地方，顯示晶片的數字不夠細，小東西會抖。所以有一個**原點**跟著正在看的東西走，畫面都以它為中心來畫。同一個位置因此有兩種說法：
@@ -63,17 +78,18 @@ three.js：物理材質、光線公式、著色器        meshoptimizer：把車
 ## 加東西
 | 想加 | 做法 |
 |---|---|
-| 一種燈 | 在 `lights/` 新增一個檔：`export const x = lamp('名稱', s => { … })`，用 `s.direct`、`s.diffuse`、`s.mirrors`、`s.ambient`（說明在 `lamp.js`）。再到 `lights/index.js` 加進 `ON_PLACE`（場景）、`ON_VEHICLE`（車） |
+| 一種燈 | 在 `lights/` 新增一個檔：`export const x = lamp('名稱', s => { … })`，用 `s.direct`、`s.diffuse`、`s.mirrors`、`s.ambient`（說明在 `lamp.js`）。再到 `lights/index.js` 加進 `ON_PLACE`（場景）、`ON_MOVER`（會動的物體） |
 | three.js 內建的燈 | `new T.PointLight()`、`T.SpotLight()` 直接加進同一張清單，路、牆、車都會被照到（2026-12-31 試過）。它們沒有影子，影子要另外接 |
 | 一種材質 | 在 `matter/kinds.js` 的 `KINDS` 加一行 |
 | 一個場景 | `src/README.md` 的「加一個場景」 |
+| 一個會動的東西 | 上面的「會動的物體」。再加一台車不用碰這裡：`scene.invite([{ id }])`，之後每張畫面在 `others` 裡說它在哪裡（`view3d/company.js`） |
 | 一種畫面效果 | 在 `picture/` 新增一個檔，在 `picture/index.js` 的 `last` 裡排進順序，在 `options.js` 加一列 |
-| 一種粒子（雪、落葉、火花） | 寫一張像 `moving/rain.js` 的表，一種一列：幾個、現在有多少、在哪裡、長什麼樣、多亮。用 `drops(表)` 做出來，在 `scene.js` 畫雨的地方一起畫 |
+| 一種粒子（雪、落葉、火花） | 寫一張像 `moving/rain.js` 的表，一種一列：幾個、現在有多少、在哪裡、長什麼樣、多亮。用 `drops(表)` 做出來，在 `show/darkroom.js` 畫雨的地方一起畫 |
 | 一條柏油路 | 場景的路面用 `matter/asphalt.js` 的 `paved()`，石子、裂縫、互相遮住都有了。見下面「柏油路」 |
 | 薄霧、光束 | 場景或 `skies.js` 給數字就有：`mist: [多濃, 多高, 多散]`、`dust: 多少`。不給就完全不畫，不花時間 |
 | 任何要花力氣的東西 | 在 `options.js` 的 `OPTIONS` 加一列，程式裡讀 `Q.名稱.value`，著色器裡讀 `Q.名稱`。設定頁、開發者選項、`dev/levels.mjs`、`dev/cost.mjs` 都照那張表，不用改 |
 | 發亮的燈具 | 做成自己一個網格，寫 `userData.lamp = true`。拍反射圖時會藏起來，因為它的倒影由 `lights/` 另外算；忘了寫，燈會被算兩次，車身出現亮點 |
-| 鏡子 | 車的材質寫 `looking: true`（`veh.js` 的 `mirror`）。`glasses.js` 會自己找出左右和車內各一面 |
+| 鏡子 | 車的材質寫 `looking: true`（`veh/materials.js` 的 `mirror`）。`glasses.js` 會自己找出左右和車內各一面 |
 | 透光的燈殼 | 材質加上 `...KINDS.lens` |
 | 一片水（海、河、池塘） | 材質用 `kind: 'light'`，`glow` 寫 `wideWater(…).light`（`moving/water.js`）。場景再給 `water: { high, strong, reach, wide, along }`，旁邊的東西就有光紋。見下面「水面」 |
 | 旗子、布條 | 網格用 `sheet()`，材質寫 `kind: 'cloth'` 和 `shape: flying()`（`moving/cloth.js`） |
@@ -97,7 +113,7 @@ mat(({ W, P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'stee
 - `paved()` 回傳「真正看到的那一點」（`w`、`lane`）。**標線、污漬、溝蓋都要用它算**，不能再用原本的位置，不然標線會浮在石子上面。
 - 有壁的洞（伸縮縫的梳齒、溝蓋的格子、沒有填的裂縫）寫在 `holes`：`deep(o)` 回答「旁邊 o 公尺的地方有多深」。洞很深，所以另外走 6 步，再對半找 3 次。越深越暗由場景乘上 `exp(down × -45)`。
 - `flat` 是石子上蓋了多少東西（標線、柏油膠），蓋住的地方比較平。場景自己畫的水泥也要把它設成平的，或用 `much` 整塊關掉。
-- 賽車場的路面有自己的樣子（磨進去的輪胎膠），所以只用 `relief()`，顏色在 `places/race.js` 的 `tarmac`。
+- 賽車場的路面有自己的樣子（磨進去的輪胎膠），所以只用 `relief()`，顏色在 `places/race/ground.js` 的 `tarmac`。
 
 ## 粒子（`moving/`）
 `drops.js` 是通用的機器，只負責移動、打光、畫；`rain.js` 是一張表，三列：落下的雨、落地的水花、輪胎的水霧。
@@ -125,7 +141,7 @@ mat(({ W, P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'stee
 - three.js 的 `compute_cloth` 只能用 WebGPU。
 
 ## 映出來的東西（`mirrors/`）
-三種鏡子共用一個原則：**車停在原點附近，世界往後滑**。場景只有 4 到 12 萬個三角形，車卻有兩百多萬，所以盡量只重畫場景，不重畫車。
+三種鏡子共用一個原則：**原點跟著主角走，世界往後滑**。場景只有 4 到 12 萬個三角形，車卻有兩百多萬，所以盡量只重畫場景，不重畫車。
 
 | 檔案 | 做什麼 |
 |---|---|
@@ -165,7 +181,7 @@ mat(({ W, P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'stee
 | `soften.js`、`frames.js` | 把小圖變柔；一種大小的畫面要用的所有暫存圖，要用時才建立，一起丟掉 |
 
 - **最後只有一個著色器**，各檔案只交出自己那一段。手機每多畫一張整頁的圖都要花力氣，所以不要一個效果畫一張。
-- `scene.js` 只交給它一包數字（`shot`，清單寫在 `finish()` 上面），所以這裡不認識場景和車。雨畫在自己的圖上，也從這裡疊上去。
+- `show/darkroom.js` 只交給它一包數字（`shot`，清單寫在 `finish()` 上面），所以這裡不認識場景和車。雨畫在自己的圖上，也從這裡疊上去。
 - 2026-12-31 拆開時，八張圖（公路、隧道、雨夜、車庫、海邊）和拆之前逐像素相同。
 
 ## 空氣（`air/`）
@@ -258,7 +274,7 @@ mat(({ W, P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'stee
 - 參數不要取名 `flat`：那是 GLSL 的保留字，WebGL 2 的路面會整片變白。
 - 車內的 `ao`（烤進模型的陰影）幾乎是 0，因為從車裡看不到天空。所以車內只看影子圖和 `cabin.js`，不乘 `ao`。
 - **著色器越長，開場越久**（一台車有二十幾種，每次打開都要重做）。同樣的事做好幾次就用 `Loop`，不要用 JavaScript 的迴圈攤開（2026-12-31：影子的四點取樣改成 `Loop` 後，第一張畫面的準備從 11.8 秒降到 7.4 秒，v1.35.0 是 4.1 秒；開場全部備好 52.9 秒，v1.35.0 是 55.1 秒，都是用處理器畫的）。改了燈或影子以後要和上一版比。
-- 準備著色器時（`scene.js` 的 `whole`），關掉的特效也要一起準備，不然使用者一打開就會停一下。`best(f, true)` 就是做這件事。
+- 準備著色器時（`show/ready.js` 的 `whole`），關掉的特效也要一起準備，不然使用者一打開就會停一下。`best(f, true)` 就是做這件事。
 - 影子圖、反射圖、反彈光都要在主畫面之前畫好（`shine.before`）。著色器預先準備時是空跑，什麼都沒畫出來，所以之後要呼叫 `shine.forget()`。
 - 車內多亮由 `cabin.js` 的 `SHARE`、`DAZZLE`、`LEAST` 決定，是「成品畫面」的亮度，和曝光無關。
 - **成排的燈照在積水上，要一盞一盞算**（`rows.js` 的 `streaks`）。隧道的燈很密，用「一條光線」的公式就好；路燈隔幾十公尺，用同一個公式會在濕路面上連成一大片亮，看不出一條一條的倒影。積水的那一層寫 `level: true`，露天時就會換成這個算法。

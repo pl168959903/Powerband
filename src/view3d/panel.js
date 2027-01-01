@@ -232,7 +232,7 @@ function text(g, q, s) {
   g.fillText(s, q.at[0], -q.at[1]);
 }
 
-/* builds the faces on the body and returns what moves them: (state, seconds).  M: from veh.js, makes a material */
+/* builds the faces on the body and returns what moves them: (state, seconds).  M: from veh/materials.js, makes a material */
 export function panels(body, list, M) {
   const own = g => {
     g.setAttribute('ao', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(0.92), 1));
