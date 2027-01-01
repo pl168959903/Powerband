@@ -50,7 +50,7 @@ if (moved.length > 6) log(`改了 ${moved.length} 台車，網頁只試了前 6 
 
 /* 5. online */
 const all = changed(), out = live(); git('reset', '-q'); const kept = new Set(lines(git('ls-files'))); git('add', '-A', '--', ...all.filter(f => fs.existsSync(f) || kept.has(f)));      // reset: a file already staged as deleted or moved could not be added again; nor can one that an earlier commit of this branch deleted
-git('commit', '-q', '-m', `v${next} ${note}`, ...(trailer.length ? ['-m', trailer.join('\n')] : []));
+git('commit', '-q', '--allow-empty', '-m', `v${next} ${note}`, ...(trailer.length ? ['-m', trailer.join('\n')] : []));
 for (let i = 0; ; i++) try { git('push', '-q', 'origin', 'HEAD:main'); break; } catch (e) { if (i >= 4 || /rejected|denied|403/.test(e.stderr)) stop('推送失敗（已提交在本機）：', e.stderr); await sleep(2 ** (i + 1)); } log('已推送，等 GitHub 更新網站');
 const load = f => { try { return run('curl', ['-fsSL', '--compressed', '--max-time', '30', `${SITE}${f}?r=${Date.now()}`], { encoding: 'buffer' }); } catch (e) { return Buffer.alloc(0); } }, sha = b => createHash('sha1').update(b).digest('hex');
 for (let i = 0; !load('src/version.js').toString().includes(`'${next}'`); i++) { if (i > 40) stop('推送成功，但 7 分鐘後線上還是舊版，請看 GitHub 的 Actions 頁'); await sleep(10); }
