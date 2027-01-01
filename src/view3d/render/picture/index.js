@@ -4,6 +4,7 @@
      shafts   light and mist in the air (air/shafts.js)
      rain     is drawn by itself (rain.js) and laid over all that
      glow     around what is very bright
+     dazzle   lamps that shine into the camera
      film     exposure, the curve of film, grain
    All of it is one shader (last), because a phone pays for every picture that is drawn in between. Some effects need smaller pictures of their own before that.
    An effect is made of: set(shot) or draw(on, run, shot), before each picture, for its figures and its own small pictures; and a part of the shader, under any name.
@@ -12,6 +13,7 @@ import * as T from '../../../../three.js';
 import { If, max, screenCoordinate, screenUV, uniform, vec4 } from '../../../../three.js';
 import { dither, drawn, sheet } from '../../nodes.js';
 import { shafts } from '../air/shafts.js';
+import { dazzle } from './dazzle.js';
 import { film } from './film.js';
 import { focus } from './focus.js';
 import { gather } from './gather.js';
@@ -29,6 +31,7 @@ export function picture(R) {
     moves = streaks(seen),
     lens = focus(seen),
     shine = glow(),
+    stars = dazzle(seen),
     print = film(),
     rain = drawn(),
     rains = uniform(0);
@@ -46,6 +49,7 @@ export function picture(R) {
       c.assign(c.mul(r.a.oneMinus()).add(r.rgb));
     });
     shine.over(c, u);
+    stars.over(c, u);
     return vec4(print.print(c, u), 1);
   });
 
@@ -61,6 +65,7 @@ export function picture(R) {
              tall                          how much of the height of the picture is not covered by the page
              dt, time, first               seconds since the picture before, and altogether; first: there was none before
              speed, vehicle                metres a second; wheels: [front, rear], each { x, r }, between: how far to the side they begin and end
+             lamps                         that may shine into the camera, each { at, way, bright } (dazzle.js)
              pipes, warm                   where the exhaust comes out, each { p, dir }, and how hot it is, 0 to 1
              hot, exposure, rain           whether the air above the road is hot, how long to expose, and the picture of the rain, if it rains
              inside, calm                  seen from inside the vehicle; nothing is to move by itself */
@@ -72,11 +77,15 @@ export function picture(R) {
       air.draw(on, run, shot);
       lens.draw(on, run, shot);
       shine.draw(on, run, shot);
+      stars.draw(on, run, shot);
       rains.value = shot.rain ? 1 : 0;
       if (shot.rain) rain.value = shot.rain;
       run(last, to);
     },
-    /* the last step once more, straight onto the page, so that ahead.js sees what that needs */
-    rehearse: () => run(last, null)
+    /* the last step once more, straight onto the page, and what is not always drawn, so that ahead.js sees what they need */
+    rehearse() {
+      stars.rehearse(run);
+      run(last, null);
+    }
   };
 }

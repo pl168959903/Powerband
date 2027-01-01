@@ -1,7 +1,7 @@
 /* The scene around the vehicle: places, vehicle, cameras, flames, and the finished picture.
    Everything is drawn relative to the vehicle: it stays at the origin pointing to +x, and the world slides past. s = metres past the listener. */
 import * as T from '../../three.js';
-import { Fn, atan, exp, length, max, pmremTexture, positionGeometry, sin, varying, vec3, vec4 } from '../../three.js';
+import { pmremTexture, positionGeometry, vec4 } from '../../three.js';
 import * as Veh from './veh.js';
 import { lines } from '../io/lines.js';
 import { modelUrl } from '../io/models.js';
@@ -24,8 +24,6 @@ import { turnover } from './turnover.js';
 
 /* what is beyond everything: the end of a tunnel */
 const back = shared(new T.Color()), end = (() => { const m = new T.NodeMaterial(); Object.assign(m, { depthTest: false, depthWrite: false, side: T.DoubleSide }); m.userData.surface = null; m.vertexNode = vec4(positionGeometry.xy, 1, 1); m.fragmentNode = vec4(back, 0); return m; })();
-/* lit headlamps dazzle a camera that looks into them */
-const dazzle = (() => { const m = new T.NodeMaterial(), e = own(0, ({ object }) => object.userData.strong), u = varying(positionGeometry.xy); Object.assign(m, { transparent: true, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); m.userData.surface = null; m.fragmentNode = Fn(() => { const r = length(u).toVar(), g = max(0, r.oneMinus()).toVar(); return vec4(vec3(1, .95, .86).mul(g.mul(g).mul(r.mul(r).mul(9).add(.02).reciprocal().mul(.10).add(.10)).mul(sin(atan(u.y, u.x).mul(9).add(1)).mul(.2).add(.8)).add(exp(r.mul(r).mul(-160)).mul(.5))).mul(e), 0); })(); return m; })();
 /* what was read back from a picture, the top row first: WebGL begins at the bottom */
 function pixels(b, w, h, gpu) { const row = w * 4, d = new Uint8ClampedArray(row * h); for (let y = 0; y < h; y++) d.set(b.subarray(y * row, (y + 1) * row), (gpu ? y : h - 1 - y) * row); return d; }
 /* cv = canvas. o.webgl: draw with WebGL 2 even where there is WebGPU, for tests */
@@ -36,7 +34,7 @@ export async function create(cv, shots, o = {}) {
   U.nz.value = noiseTex(); U.tree.value = treeTex(); U.sign.value = signTex();
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
   const built = {}, envs = new Map(), pm = new T.PMREMGenerator(R), wetness = rain(), under = new T.PerspectiveCamera(); Object.assign(under, { matrixAutoUpdate: false, matrixWorldAutoUpdate: false, coordinateSystem: R.coordinateSystem }); let here = null, air = null, V = null, next = null, sheet = null, mir = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, dead = false, lit0 = 0;
-  const fire = flames(S), springs = chassis(), eye = camera(cam, shots), { C } = eye, tmp = new T.Vector3(); let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
+  const fire = flames(S), springs = chassis(), eye = camera(cam, shots), { C } = eye; let fresh = 1, time = 0, hand = 0; const now = new T.Matrix4(), inv = new T.Matrix4();
   R.onDeviceLost = () => { dead = true; };
   let mine = null;      // what the picture in use is made on: render/picture/frames.js
   function size(w, h, r) {
@@ -54,7 +52,7 @@ export async function create(cv, shots, o = {}) {
   function below(on, cam) {
     const { A } = on, pool = on.other('pool', 2, { deep: true, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true });
     under.matrixWorld.multiplyMatrices(flip, cam.matrixWorld).multiply(flip); under.matrixWorldInverse.copy(under.matrixWorld).invert(); under.projectionMatrix.copy(cam.projectionMatrix); under.projectionMatrix.elements[9] *= -1; under.projectionMatrixInverse.copy(under.projectionMatrix).invert(); under.near = cam.near; under.far = cam.far;
-    const off = [...gl2, ...lampsOf(built[here.id])].filter(q => q.visible); off.forEach(q => { q.visible = false; }); U.mirT.value = blank; U.mirZ.value = blankZ; U.mirS.value.z = 0; R.setRenderTarget(pool); R.setClearColor(0, 0); R.clear(); R.render(S, under); off.forEach(q => { q.visible = true; });
+    const off = lampsOf(built[here.id]).filter(q => q.visible); off.forEach(q => { q.visible = false; }); U.mirT.value = blank; U.mirZ.value = blankZ; U.mirS.value.z = 0; R.setRenderTarget(pool); R.setClearColor(0, 0); R.clear(); R.render(S, under); off.forEach(q => { q.visible = true; });
     U.mirT.value = pool.texture; U.mirZ.value = pool.depthTexture; U.mirN.value.set(cam.near, cam.far); U.mirS.value.set(1 / A.width, 1 / A.height, .5 / Math.tan(cam.fov * Math.PI / 360) * reach(cam), A.height / A.width);
   }
   /* the angle of the lens is that of the free part of the picture; how much of it the whole canvas is */
@@ -91,8 +89,9 @@ export async function create(cv, shots, o = {}) {
   }
   function change() { const old = V; bring(next); next = null; fresh = 1; if (old) old.free(); lines(V.id).catch(() => { }); }      // its lines are at hand for when it goes
 
-  const lampAt = new T.Vector3(), gl2 = [0, 1].map(() => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), dazzle); q.userData.strong = 0; q.renderOrder = 7; q.frustumCulled = false; q.visible = false; S.add(q); return q; });
-  function glare(lit, k, cam) { const p = V.lamp && V.at(V.lamp, lampAt); gl2.forEach((q, i) => { q.visible = false; if (!lit || gone || !p || i && Math.abs(p.z) < .12) return; q.position.set(p.x + .06, p.y, i ? -p.z : p.z); tmp.copy(cam.position).sub(q.position); const ds = tmp.length(), c = tmp.x / ds; if (c < .25) return; const e = Math.pow((c - .25) / .75, 3); q.visible = true; q.quaternion.copy(cam.quaternion); q.scale.setScalar(clamp(ds * Math.tan(cam.fov * Math.PI / 360) * .34, .10, 1.1)); q.userData.strong = e * (k ? 2.6 : .9); }); }
+  /* the headlamps, for a camera that looks into them (render/picture/dazzle.js) */
+  const heads = [1, -1].map(side => ({ side, at: new T.Vector3(), way: new T.Vector3(1, 0, 0), bright: 0 })); let lamps = [];
+  function glare(lit) { lamps = lit && V.lamp ? heads.filter(h => h.side > 0 || Math.abs(V.lamp.z) > .03) : []; for (const h of lamps) { V.at(V.lamp, h.at); h.at.x += .06; h.at.z *= h.side; h.bright = air.dark ? 2.6 : .9; } }
 
   /* light on the vehicle and on the place, for a view from outside or inside. dt: 0 leaves alone what moves by itself, such as lamps that fold out */
   function dress(o, inside, dt) {
@@ -136,7 +135,7 @@ export async function create(cv, shots, o = {}) {
       cam, lens: { soft: C.soft, blur: C.blur, clear: C.clear, fade: C.fade, edge: C.use.edge }, tall: F.h / h,
       dt, time, first: !!first,
       speed: o.v, vehicle: { wheels: [0, 1].map(i => ({ x: m.ax[i], r: m.R[i] })), between: m.bike ? [0, .11] : [V.half * .62, V.half * 1.02] },
-      pipes: fire.list, warm: C.hot,
+      lamps: there ? lamps : [], pipes: fire.list, warm: C.hot,
       hot: air.hot, exposure: air.exposure, rain,
       inside, calm: o.calm
     });
@@ -206,7 +205,7 @@ export async function create(cv, shots, o = {}) {
     /* on its springs: chassis.js */
     const ax = clamp((o.v - C.lv) / dt, -14, 14); C.lv = o.v; C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / .12)); springs.go(V, o, dt, C.ax, fresh); C.pit = V.body.rotation.z; V.turn(o.s); if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside });
     const lit = dress(o, inside, dt);
-    if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here: tr?.pose || here, time: hand, fresh, busy: !!tr, W, H }); if (C.cut) fresh = 1; if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam, V); glare(lit, air.dark, cam);
+    if (V.dials && (dialT += dt) > .045) { dialT = 0; V.dials(o); } if (V.clocks) V.clocks(o, dt); eye.aim(o, dt, F, { V, here: tr?.pose || here, time: hand, fresh, busy: !!tr, W, H }); if (C.cut) fresh = 1; if (o.bangs) fire.bang(o.bangs); fire.burn(dt, o.v, cam, V); glare(lit);
     /* the way in: until it has begun there is nothing but white */
     if (entry && !entry.fit) { entry.fit = true; way.fit(cam, V.box, inside, W, H); } const whiteout = entry && mine.other('way in', 1, { light: false });
     if (tr) { V.root.visible = !gone; try { between(o, F, h, dt, inside); } finally { V.root.visible = true; } } else develop(mine, whiteout, eye.C, cam, F, h, o, dt, fresh); if (entry) { if (entry.go) entry.t += Math.min(dt, 1 / 24) / TIME; way.move(cam); way.draw(R, whiteout.texture, mine.A, entry.t, null); if (entry.t > .36) entry.stands?.(); if (entry.t >= 1) entry = null; } fresh = 0; drawn++; go();
@@ -218,7 +217,7 @@ export async function create(cv, shots, o = {}) {
   const still = (seat, t, out, w, h, all) => grade.best(() => park(seat, t, out, w, h, all), !!all);      // as good as it gets, however slow the device is
   function park(seat, t, out, w, h, all) {
     const o = { s: 0, v: 0, thr: 0, brk: 0, on: true, calm: true, still: true, all: !!all, set: {} }, F = { x: w * .02, y: h * .04, w: w * .96, h: h * .92 }, set = [...V.stand]; V.ride(0, 0, 0); V.turn(0); steady(true); eye2.pick(seat); const back = V.rider?.along(!!eye2.C.use.inside && !!V.meta.eye);
-    try { const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); if (!t) return; eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit, air.dark, cam2); if (all) all(); develop(t, out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally { V.ride(...set); back?.(); }
+    try { const lit = dress(o, !!eye2.C.use.inside && !!V.meta.eye, 0); if (!t) return; eye2.aim(o, 1 / 60, F, { V, here, time: 0, fresh: 1, W: w, H: h }); glare(lit); if (all) all(); develop(t, out, eye2.C, cam2, F, h, o, 1 / 60, 1); } finally { V.ride(...set); back?.(); }
   }
   async function snap(shot, place, w, h, set, of = V?.id) {
     const v = V?.id === of ? V : spares.get(of); if (dead || tr || state !== 'ready' || !V || !v || !here) return null; const p = placeOf(place);
@@ -237,10 +236,10 @@ export async function create(cv, shots, o = {}) {
     const was = here, had = last, v = V, cut = fresh, s0 = lastS; if (q.v !== V) bring(q.v); enter(q.p, q.set, bare);
     try { return f(); } finally { R.setRenderTarget(null); if (v !== V) bring(v); if (was && shown) enter(was, had); shine.forget(); fresh = cut; lastS = s0; grade.pause(); }      // the time this took says nothing about how fast the device is
   }
-  /* everything there is, also what is out of sight at the moment, flames and dazzling lamps */
+  /* everything there is, also what is out of sight at the moment, and flames */
   const bench = { t: new Frames(16, 16), out: new T.RenderTarget(8, 8, { depthBuffer: false }) };
   function whole(q) {
-    const cut = []; S.traverse(m => { if (m.isMesh && m.frustumCulled) { cut.push(m); m.frustumCulled = false; } }); const hid = [...fire.list.map(f => f.mesh), ...gl2];
+    const cut = []; S.traverse(m => { if (m.isMesh && m.frustumCulled) { cut.push(m); m.frustumCulled = false; } }); const hid = fire.list.map(f => f.mesh);
     try { still(q.seat, bench.t, bench.out, 8, 8, () => { for (const m of hid) m.visible = true; seen.rehearse(S, cam2); }); if (!shown) { photo.rehearse(); way.fit(cam2, V.box, false, 1, 1); way.draw(R, bench.out.texture, bench.t.A, .5, null); const [a, b] = bench.over ||= over.sheets(8, 8); over.note(R, bench.t.A, cam2, a); over.blend(R, a, b, { kind: 'car', k: 0 }, cam2, null); over.lines(R, cam2, { a: 0, b: 0, beam: 0, part: 1, on: a, W: 8, H: 8, fine: 1 }, null); } } finally { for (const m of cut) m.frustumCulled = true; for (const m of hid) m.visible = false; }
   }
   const nameOf = (m, q) => { if (m.isQuadMesh) return 'film'; let r = m; while (r.parent && r !== q.v.root) r = r.parent; return r === q.v.root ? m.name : 'place'; };

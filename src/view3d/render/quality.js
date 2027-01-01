@@ -20,6 +20,7 @@ export const TABLE = {
   streaks: [1, 1, 1, 1],
   focus: [1, 1, 1, 1],
   glow: [1, 1, 1, 1],
+  dazzle: [1, 1, 1, 1],
   heat: [1, 1, 1, 1]
 };
 /* the share of the pixels in each direction. The automatic level takes them down by STEP each time, to LEAST of that */

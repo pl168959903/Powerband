@@ -31,6 +31,7 @@ export const beamsAt = Fn(
           k
             .mul(smoothstep(0.02, -0.02, v))
             .mul(smoothstep(-0.35, -0.03, v).mul(0.65).add(0.35))
+            .mul(smoothstep(-0.85, -0.3, v)) // nothing right below the lamp: the light meets the road a little way ahead
             .mul(max(0, dot(D, N).negate()).add(0.12))
         );
       }
