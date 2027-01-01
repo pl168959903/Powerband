@@ -92,7 +92,7 @@ export async function create(cv, shots, o = {}) {
      Only the picture in use (mine) gets what takes several pictures: see screen.js */
   function develop(on, to, C, cam, F, h, o, dt, first) {
     const { A, was } = on, live = on === mine, m = V.meta, inside = !!C.use.inside && !!m.eye, there = V.root.visible && !gone;
-    shine.before({ cam, on, there, seat: inside, ground: here.mirror ? 'painted' : air.wet && 'wet', key: live && [V.id, o.s, here.id, U.street.value].join() });
+    shine.before({ cam, on, there, seat: inside, every: o.all, ground: here.mirror ? 'painted' : air.wet && 'wet', key: live && [V.id, o.s, here.id, U.street.value].join() });
     now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     inv.copy(now).invert();
     if (first) was.copy(now);
@@ -235,7 +235,7 @@ export async function create(cv, shots, o = {}) {
     try {
       /* What only shows once something else is there, such as shadows, is found by looking again */
       for (let round = 0; round < 5; round++) {
-        await turn(); if (q.off) return; const made = early.made, todo = aside(q, () => { try { return early.look(() => whole(q)); } finally { shine.forget(true); } }), n = todo.length; q.all += n;
+        await turn(); if (q.off) return; const made = early.made, todo = aside(q, () => { shine.forget(true); try { return early.look(() => whole(q)); } finally { shine.forget(true); } }), n = todo.length; q.all += n;
         while (todo.length) {
           const until = performance.now() + (shown && !full ? 7 : 45); aside(q, () => { still(q.seat); do { const t = todo.shift(); q.what = nameOf(t.object, q); early.make(t); q.done++; if (!round) q.part = .95 * (1 - todo.length / n); } while (todo.length && performance.now() < until); });
           await turn(); if (q.off) return;

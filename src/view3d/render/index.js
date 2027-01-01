@@ -61,8 +61,8 @@ export function lighting(R, alone) {
       car.fit(v);
       if (v) ground.fit(v);
     },
-    /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.  there: the vehicle is in the picture.  seat: it is taken from where the driver sits.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
-    before({ cam, on, there, seat, ground: how, key }) {
+    /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.  there: the vehicle is in the picture.  seat: it is taken from where the driver sits.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
+    before({ cam, on, there, seat, every, ground: how, key }) {
       U.blob.value = there ? 1 : 0;
       world.draw();
       car.draw(there, V ? V.stands() : '');
@@ -71,14 +71,14 @@ export function lighting(R, alone) {
         const lit = [U.head.value, U.tail.value].join();
         if (shared) mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
         mirrors.around.update(R, draw.place, light, lit);
-        if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit);
+        if (seat && there) mirrors.rear.update(V, cam, U.uS.value, draw, light, lit, every);
         else notBehind();
         if (how) floor.take(on, cam, draw, how === 'wet');
         else floor.none();
       });
       if (U.inside.value) cabin.measure();
     },
-    /* The maps may be wrong from here on: something else has been drawn meanwhile.  all: and so may be what is mirrored, because a picture was only gone through, not drawn (ahead.js) */
+    /* The maps may be wrong from here on: something else has been drawn meanwhile.  all: and so may be what is mirrored, because a picture was only gone through, not drawn (ahead.js). Before that it is called as well: what is still good is not drawn, and its shaders would be missed */
     forget(all) {
       world.forget();
       car.forget();

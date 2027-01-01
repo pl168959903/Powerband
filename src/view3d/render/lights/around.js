@@ -1,4 +1,4 @@
-/* The light from all around, for the vehicle: everything that stands around it at this moment, the sky and the walls of a tunnel alike (mirrors/around.js). The place itself takes the sky and what the ground throws back (sky.js, bounce.js). */
+/* The light from all around, for the vehicle: everything that stands around it at this moment, the sky and the walls of a tunnel alike (mirrors/around.js). The place itself takes the sky and what the ground throws back (sky.js). */
 import { lightFrom, mirroredAt } from '../mirrors/around.js';
 import { lamp } from './lamp.js';
 

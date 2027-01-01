@@ -119,8 +119,8 @@ export class Rear {
     this.middle?.forEach((v, i) => middles.array[i].copy(v));
     this.look?.forEach((m, i) => looks.array[i].copy(m));
   }
-  /* Before a picture from the seat (cam). V: the vehicle.  s: how far it has come.  draw: { place(cam, lamps), vehicle(cam) }.  key: another place or another light, lit: something that changes when the lamps of the vehicle do */
-  update(V, cam, s, draw, key, lit) {
+  /* Before a picture from the seat (cam). V: the vehicle.  s: how far it has come.  draw: { place(cam, lamps), vehicle(cam) }.  key: another place or another light, lit: something that changes when the lamps of the vehicle do.  every: also glasses that are out of sight */
+  update(V, cam, s, draw, key, lit, every) {
     const list = V.glasses.slice(0, MOST);
     on.value = list.length ? 1 : 0;
     if (!list.length) return;
@@ -136,7 +136,7 @@ export class Rear {
     V.root.updateMatrixWorld();
     const body = V.body.matrixWorld,
       old = i => (Number.isNaN(this.at[i]) ? Infinity : Math.abs(s - this.at[i])),
-      seen = list.map((g, i) => i).filter(i => SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), 0.12)));
+      seen = list.map((g, i) => i).filter(i => every || SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), 0.12)));
     for (const i of seen.sort((a, b) => old(b) - old(a))) {
       if (this.due < 1 || !old(i)) break;
       this.due--;
