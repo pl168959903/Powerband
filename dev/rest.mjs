@@ -1,9 +1,10 @@
 /* node dev/rest.mjs   does the page rest when there is nothing to do? About a minute. A phone that draws and calculates for nobody gets hot, so (src/ui/pages/listen/rest.js, src/audio/host.js):
    the list of vehicles shows all photographs the moment it opens, and nothing is drawn behind it; an idling vehicle gets at most thirty pictures a second; with the engine off there are none, and the sound is switched off; a touch and the ignition bring it all back */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { chromium } = createRequire(import.meta.url)('playwright'), TYPE = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' }, bad = [], T0 = Date.now();
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { browser } from './browser.mjs';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), TYPE = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' }, bad = [], T0 = Date.now();
 const server = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'))); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); }); await new Promise(ok => server.listen(0, '127.0.0.1', ok));
-const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader'] }), c = await b.newContext({ viewport: { width: 200, height: 420 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+const b = await browser({ sound: true }), c = await b.newContext({ viewport: { width: 200, height: 420 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 await c.addInitScript(() => { sessionStorage.setItem('powerband-from', JSON.stringify({ car: 'mx5' })); const A = window.AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); window.SOUND = this; } }; });
 const p = await c.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => bad.push('程式錯誤：' + e.message)); await p.goto(`http://127.0.0.1:${server.address().port}/`);
 for (let i = 0; i < 600; i++) { if (await p.evaluate(() => { document.querySelector('#start.done:not(.go) .tap')?.click(); return !document.getElementById('start') && document.getElementById('app') && !document.getElementById('app').inert; })) break; await p.waitForTimeout(150); }

@@ -5,10 +5,10 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { browser } from './browser.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { chromium } = createRequire(import.meta.url)('playwright'), T0 = Date.now(), { OUT } = process.env;
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), { OUT } = process.env;
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' }, bad = [], say = [];
 const server = http.createServer((q, r) => {
   const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')));
@@ -17,7 +17,7 @@ const server = http.createServer((q, r) => {
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 
-const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader'] });
+const b = await browser({ sound: true });
 const c = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: true });
 /* Opened with #break, some of the first shaders hold nonsense */
 await c.addInitScript(() => {

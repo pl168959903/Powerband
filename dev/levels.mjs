@@ -5,14 +5,13 @@
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { browser } from './browser.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), bad = [];
-const { chromium } = createRequire(import.meta.url)('playwright');
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u));
-  if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><canvas id="c"></canvas>');
+  if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,"><canvas id="c"></canvas>');
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
   r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f));
 });
@@ -41,7 +40,7 @@ async function look(gpu) {
   const still = () => X.snap(out, 'tunnel', 48, 32, {}), goal = () => 1e5, apart = (a, b) => a.reduce((most, x, i) => Math.max(most, Math.abs(x - b[i])), 0), given = () => X.debug().quality;
   await still(); X.debug().late.length = 0;
   X.tune({ level: 'high', own: {}, goal }); await draw(40); if (given().down.length || given().pixels !== 1) bad.push(`最高畫質自己降了：${JSON.stringify(given())}`); const best = await still();
-  X.tune({ level: 'auto', own: { glint: 'high', shadows: 'low' }, goal }); const enough = gpu ? () => given().down.length : () => given().pixels <= .4; for (const t = performance.now(); !enough() && performance.now() - t < 6e4;) await draw();
+  X.tune({ level: 'auto', own: { glint: 'high', shadows: 'low' }, goal }); const enough = gpu ? () => given().down.length : () => given().pixels <= .4; for (let t = performance.now(), was = ''; !enough() && performance.now() - t < 6e4;) { await draw(); const is = JSON.stringify(given()); if (is !== was) [was, t] = [is, performance.now()]; }      // gives up when nothing was lowered for a minute: how long all of it takes depends on the computer
   const { down, pixels } = given(), all = rows.filter(n => figure(n, 'least') < figure(n, 'high') && !['glint', 'shadows'].includes(n)), want = gpu ? all.slice(0, Math.max(1, down.length)) : all; if (down.join() !== want.join()) bad.push(`自動降級的順序是 ${down}，應該是 ${want}`); if (!gpu && pixels !== .4) bad.push(`自動降級停在 ${pixels} 的畫素`);
   if (Q.glint.value !== OPTIONS.glint.steps.high || Q.shadows.value !== OPTIONS.shadows.steps.low) bad.push('自動降級動到使用者自己調過的項目');
   X.tune({ level: 'auto', own: { pixels: 'mid' }, goal }); if (given().pixels !== OPTIONS.pixels.steps.mid) bad.push(`自己選的解析度沒有用上，是 ${given().pixels}`);
@@ -53,7 +52,7 @@ async function look(gpu) {
 }
 await Promise.all([false, true].map(async gpu => {
   const name = gpu ? 'WebGPU' : 'WebGL 2', at = m => bad.push(`${name}：${m}`);
-  const b = await chromium.launch({ args: gpu ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=vulkan', '--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
+  const b = await browser({ gpu }), p = await b.newPage();
   p.on('pageerror', e => at(e.message)); p.on('console', m => { if (m.type() === 'error') at(m.text().split('\n')[0].slice(0, 200)); });
   try { await p.goto(`http://127.0.0.1:${server.address().port}/`); (await Promise.race([p.evaluate(look, gpu), new Promise((_, no) => setTimeout(no, 24e4, Error('四分鐘沒有做完')))])).forEach(at); } catch (e) { at(e.message.split('\n')[0]); }
   await b.close();

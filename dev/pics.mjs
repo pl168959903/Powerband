@@ -2,7 +2,8 @@
      node dev/pics.mjs            只重拍模型改過的車（全部約一分半鐘）
      node dev/pics.mjs jet h2     這幾台有改才拍
      node dev/pics.mjs check      用現在的程式重拍四台和存著的比對。場景、光線或視角改了就會不同，這時把下面的 SCENE 加 1，全部重拍 */
-import fs from 'fs'; import http from 'http'; import path from 'path'; import { createHash } from 'crypto'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'; import { sign } from './figure.mjs';
+import fs from 'fs'; import http from 'http'; import path from 'path'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url'; import { sign } from './figure.mjs';
+import { browser } from './browser.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), FILE = ROOT + '/data/cards.bin', SCENE = 5, W = 360, H = 202, SHOT = { shot: 'reel', place: 'open', air: { time: 'dusk', weather: 'clear' } }, SIDE = 4, T0 = Date.now();      // 斜前方、黃昏的公路
 const bike = Object.fromEntries(JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars.map(c => [c.id, c.kind !== 'car'])), NEAR = [1.4, .228, .105], near = id => bike[id] ? NEAR : [1, 0, 0];      // 兩輪比較小，拍大一點再裁：放大幾倍，左、上從哪裡開始
 const mark = id => createHash('sha1').update(`${SCENE} ${W} ${H} ${JSON.stringify(SHOT)} ${bike[id] ? NEAR + ' ' : ''}`).update(fs.readFileSync(`${ROOT}/m/${id}.bin`)).update(sign(id)).digest('hex').slice(0, 12), ids = () => fs.readdirSync(ROOT + '/m').filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)).sort();
@@ -20,8 +21,8 @@ async function take([id, W, H, q, [k, x, y]]) {
 async function look([b64, W, H]) { const p = await createImageBitmap(await (await fetch('data:image/webp;base64,' + b64)).blob()), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(p, 0, 0); return [...g.getImageData(0, 0, W, H).data]; }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { chromium } = createRequire(import.meta.url)('playwright'), server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u)); if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><canvas id="c"></canvas>'); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f)); });
-  await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const open = async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); await p.goto(`http://127.0.0.1:${server.address().port}/`); return p; };
+  const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u)); if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,"><canvas id="c"></canvas>'); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f)); });
+  await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const open = async () => { const b = await browser(), p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); await p.goto(`http://127.0.0.1:${server.address().port}/`); return p; };
   const args = process.argv.slice(2), have = read(), sec = () => ((Date.now() - T0) / 1e3).toFixed(0) + ' 秒'; let code = 0;
   if (args[0] === 'check') {
     const l = ids().filter(id => have.has(id)), some = [0, 1, 2, 3].map(i => l[Math.floor((i + .5) * l.length / 4)]).filter(Boolean), p = await open(), far = []; if (!some.length) { console.log('沒有可以比對的照片，先執行 node dev/pics.mjs'); process.exit(1); }

@@ -3,8 +3,9 @@
    - changed parts can be handed in alone, and only they differ afterwards; a file from our own packer reads back
    - packed and loaded by the site (src/view3d/veh.js): wheels, lamps, needles, pictures and glass do what their marks say
    - the preview page takes files, shows the result and the model, and gives back a file with the author in it */
-import fs from 'fs'; import http from 'http'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'; import { deflateSync, crc32 } from 'zlib';
+import fs from 'fs'; import http from 'http'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url'; import { deflateSync, crc32 } from 'zlib';
 import { close, open } from '../src/io/glb.js'; import { compare, examine, merge, together } from '../check/merge.js'; import { pack } from '../check/pack.js'; import { MARKS, check, label, read, report } from '../check/rules.js';
+import { browser } from './browser.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, T0 = Date.now();
 
 /* ---------- a small car, 4 metres long ---------- */
@@ -58,8 +59,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-')), file = path.join(d
 /* ---------- on the site ---------- */
 const P = await pack(good.M, good.r, { look: { hex: '#ff0000' } }, { id: 'test' }), packed = new Uint8Array(P.buf); ok(P.meta.exh.length === 1 && Math.abs(P.meta.exh[0][3] - .06) < 1e-9 && P.meta.exhd[0][0] < -.99, '排氣口 ' + JSON.stringify(P.meta.exh)); ok(P.meta.needles?.length === 1 && P.meta.wheel, '指針或方向盤沒有寫進去');
 if (process.argv[2] !== 'quick') {
-  const { chromium } = createRequire(import.meta.url)('playwright'), server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u.endsWith('/') ? u + 'index.html' : u)); if (u === '/packed') return r.end(Buffer.from(packed)); if (u === '/blank') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html>'); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
-  await new Promise(done => server.listen(0, '127.0.0.1', done)); const at = `http://127.0.0.1:${server.address().port}`, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u.endsWith('/') ? u + 'index.html' : u)); if (u === '/packed') return r.end(Buffer.from(packed)); if (u === '/blank') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,">'); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
+  await new Promise(done => server.listen(0, '127.0.0.1', done)); const at = `http://127.0.0.1:${server.address().port}`, b = await browser();
   try {
     const p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.goto(at + '/blank');
     const V = await p.evaluate(async () => {

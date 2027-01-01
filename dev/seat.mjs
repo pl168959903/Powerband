@@ -3,11 +3,12 @@
    - every instrument of the panel in front of the driver, point by point: nothing may stand before it, and it must lie inside the upper half of the steering wheel
    MODELS=folder   takes the models from there instead of m/ (before they are put on the site).   LOOK=1   also says what comes into view at which angle
    OUT=folder      also draws the view (about 6 seconds a car), as <vehicle>.png, wide (BIG=1: twice the size), and <vehicle>-手機.png, upright, when PHONE=1 */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { chromium } = createRequire(import.meta.url)('playwright'), cars = JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars, ids = process.argv.slice(2).length ? process.argv.slice(2) : cars.filter(c => c.kind === 'car').map(c => c.id), { MODELS, OUT, LOOK, PHONE, BIG } = process.env;
-const PAGE = '<!DOCTYPE html><style>body{margin:0}canvas{display:block}</style><canvas id="c"></canvas>', TYPE = { js: 'text/javascript', css: 'text/css' };
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { browser } from './browser.mjs';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), cars = JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars, ids = process.argv.slice(2).length ? process.argv.slice(2) : cars.filter(c => c.kind === 'car').map(c => c.id), { MODELS, OUT, LOOK, PHONE, BIG } = process.env;
+const PAGE = '<!DOCTYPE html><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style><canvas id="c"></canvas>', TYPE = { js: 'text/javascript', css: 'text/css' };
 const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end(PAGE); const f = path.join(MODELS && u.startsWith('/m/') && fs.existsSync(path.join(MODELS, u.slice(3))) ? path.resolve(MODELS) : ROOT, path.normalize(MODELS && u.startsWith('/m/') && fs.existsSync(path.join(MODELS, u.slice(3))) ? u.slice(3) : u)); if (!fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
-await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${server.address().port}/`, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${server.address().port}/`, b = await browser();
 async function check([id, look]) {
   const { load, make } = await import('./src/view3d/veh.js'), { modelUrl } = await import('./src/io/models.js'), T = await import('./three.js'), V = make(await load(modelUrl(id)), {}), bad = []; V.driver(true); V.root.updateMatrixWorld(true);
   const e = new T.Vector3(...V.eye), body = V.body.children.filter(m => m.isMesh && m.visible && m.name && !/glass|screen/.test(m.name)), P = V.meta.panels, W = V.meta.wheel, ray = new T.Raycaster();

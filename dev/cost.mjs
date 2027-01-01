@@ -5,11 +5,10 @@
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { apart } from './browser.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { STEP = 'off', SIZE = '640x360', ROUNDS = '4', CAR = 'mx5', ONLY } = process.env, [W, H] = SIZE.split('x').map(Number);
-const { chromium } = createRequire(import.meta.url)('playwright');
 export const SCENES = {
   road: { name: '公路', place: 'open', seat: 'road', v: 30, s: 4 },
   tunnel: { name: '隧道，駕駛位', place: 'tunnel', seat: 'in', v: 25, s: -40 },
@@ -18,7 +17,7 @@ export const SCENES = {
 };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u));
-  if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><canvas id="c"></canvas>');
+  if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,"><canvas id="c"></canvas>');
   if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
   r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f));
 });
@@ -44,7 +43,7 @@ const children = pid => fs.readdirSync('/proc').filter(d => { try { return /^\d+
 
 const all = {}, COUNT = 8, mid = l => [...l].sort((a, b) => a - b)[l.length >> 1];
 async function measure(id) {
-  const s = await chromium.launchServer({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), b = await chromium.connect(s.wsEndpoint()), p = await b.newPage(); p.setDefaultTimeout(6e5);
+  const [b, s] = await apart(), p = await b.newPage(); p.setDefaultTimeout(6e5);
   p.on('pageerror', e => console.log('程式錯誤 ' + e.message)); await p.goto(`http://127.0.0.1:${server.address().port}/`);
   const table = await p.evaluate(begin, { scene: SCENES[id], car: CAR, W, H }), gpu = family(s.process().pid).find(c => fs.readFileSync(`/proc/${c}/cmdline`, 'utf8').includes('--type=gpu-process'));
   const names = Object.keys(table).filter(n => !ONLY || ONLY.split(',').includes(n)), less = Object.fromEntries(Object.keys(table).map(n => [n, table[n].steps.includes(STEP) ? STEP : 'low'])), only = l => Object.fromEntries(l.map(n => [n, less[n]]));

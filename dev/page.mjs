@@ -1,11 +1,12 @@
-/* node dev/page.mjs [vehicle …]   opens the page in a browser, on a desktop and on a phone, uses it briefly and names what does not work. On a small phone and on one held sideways it only looks whether everything fits. A release runs this with the vehicles that changed.
+/* node dev/page.mjs [fit | desk | phone] [vehicle …]   one part of it, or all.  Opens the page in a browser, on a desktop and on a phone, uses it briefly and names what does not work. On a small phone and on one held sideways it only looks whether everything fits. A release runs this with the vehicles that changed.
    The 3D view is drawn without a graphics card here, seconds per picture, so it is off while the controls are tried and comes on once at the end. The models are read by the page's own program.
    Two pictures to look at are written to the folder named by OUT (left out: none) */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { chromium, devices } = createRequire(import.meta.url)('playwright'), ids = process.argv.slice(2), bad = [];
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import { browser, device } from './browser.mjs';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), PART = ['fit', 'desk', 'phone'].includes(process.argv[2]) ? process.argv[2] : '', ids = process.argv.slice(PART ? 3 : 2), bad = [], now = part => !PART || PART === part;
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png' }, version = fs.readFileSync(ROOT + '/src/version.js', 'utf8').match(/VERSION = '([^']+)'/)[1];
 const cars = JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars, server = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/\/$/, '/index.html')); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
-await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${server.address().port}/`, b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader'] });
+await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${server.address().port}/`, b = await browser({ sound: true });
 const num = s => +s.replace(/[^\d.]/g, ''), wait = async (p, what, f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return; await p.waitForTimeout(150); } throw new Error(what); };
 /* what is wrong with what is on the screen: too big, too small for a finger, or hidden by something else. An open menu may stand in front of other buttons, but not of its own */
 const look = p => p.evaluate(() => {
@@ -133,8 +134,8 @@ async function visit(where, view, pick) {
   } catch (e) { at(`${e.message.split('\n')[0]}（${e.stack.match(/page\.mjs:\d+:\d+/)?.[0] || ''}）`); }
 }
 const STAND = cars.find(c => c.kind === 'car' && !c.cfg.cvt && c.cfg.idle > 600).id, pick = ids.length ? ids : [cars[0], cars.find(c => c.kind === 'car')].map(c => c.id), half = pick.length + 1 >> 1;
-const phone = (width, height) => ({ ...devices['Pixel 7'], deviceScaleFactor: 1, viewport: { width, height } });
+const phone = (width, height) => ({ ...device('Pixel 7'), deviceScaleFactor: 1, viewport: { width, height } });
 /* the two that try everything draw the 3D scene, which keeps this computer busy; the others go before them */
-await Promise.all([visit('小手機', phone(360, 640)), visit('手機橫放', phone(844, 390)), visit('大螢幕', { viewport: { width: 1440, height: 900 } }), visit('小視窗', { viewport: { width: 900, height: 560 } })]);
-await Promise.all([visit('電腦', { viewport: { width: 1024, height: 640 } }, pick.slice(0, half)), visit('手機', phone(412, 839), pick.slice(half))]); await b.close(); server.close();
+if (now('fit')) await Promise.all([visit('小手機', phone(360, 640)), visit('手機橫放', phone(844, 390)), visit('大螢幕', { viewport: { width: 1440, height: 900 } }), visit('小視窗', { viewport: { width: 900, height: 560 } })]);
+await Promise.all([now('desk') && visit('電腦', { viewport: { width: 1024, height: 640 } }, pick.slice(0, half)), now('phone') && visit('手機', phone(412, 839), pick.slice(half))]); await b.close(); server.close();
 console.log(bad.length ? [...new Set(bad)].slice(0, 20).join('\n') : `網頁測試通過：v${version}，電腦和手機都能發動、催油門、換頁、換運鏡、衝線、換車，六種螢幕都放得下（${pick.join('、')}）`); process.exit(bad.length ? 1 : 0);
