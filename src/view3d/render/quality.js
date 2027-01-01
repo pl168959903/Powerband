@@ -3,8 +3,8 @@
      the user, for one effect (own): that stays as it is, whatever else happens
      the level of the whole picture (level)
      the automatic level: it begins like the best one. When the pictures come too slowly it goes down the table, row after row is set to its last figure (least), and when nothing is left there are fewer pixels */
-import { shared } from '../nodes.js';
 import { LEVELS, OPTIONS } from './options.js';
+import { shared } from './tools/nodes.js';
 
 /* the automatic level takes the pixels down by STEP each time, to LEAST of them */
 const STEP = 0.82,

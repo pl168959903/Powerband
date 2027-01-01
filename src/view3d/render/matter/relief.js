@@ -1,9 +1,8 @@
 /* Relief: a road that is not flat. Near the camera the line of sight is followed down between the stones, a few steps, until it meets one: so stones hide each other and the edge of a hole hides its wall, as they do in truth. What the surface looks like is then taken from there, and all that lies on it, paint, tar, dirt, goes along. Further away only the light still shows that there are stones.
    The tops of the stones are the plane that is drawn, and all else lies deeper. So the road stays where it is, under the tyres as well. */
 import { Break, If, Loop, cameraPosition, dFdx, dFdy, float, length, log2, max, mix, normalize, select, smoothstep, vec2, vec3 } from '../../../../three.js';
-import { stones } from '../../kit/patterns.js';
-import { STONES } from '../../textures.js';
 import { Q } from '../quality.js';
+import { STONES, stones } from './stones.js';
 
 /* DEEP: metres from the top of the highest stones to the tar between them.  UNTIL: where the line of sight is not followed any more, metres from the camera.  FLAT: looking flatter than this (the sine of the angle) it is taken as no flatter: it would go past too many stones to see them.  WALLS: steps down into a hole, CLOSER: and then so many times half a step back or forth */
 const DEEP = 0.0024,

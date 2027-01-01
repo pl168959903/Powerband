@@ -2,11 +2,11 @@
    What shines straight in through the windows, the sun or a lamp, comes on top of that: it has shadows of its own (shadows/vehicle.js) */
 import * as T from '../../../three.js';
 import { dot, float, floor, max, screenUV, vec2, vec3, vec4 } from '../../../three.js';
-import { U } from '../kit/state.js';
-import { drawn, luma, sheet } from '../nodes.js';
 import { lampsAt } from './lights/rows.js';
 import { lightFrom } from './mirrors/around.js';
 import { sunOnWorld } from './shadows/world.js';
+import { U } from './state.js';
+import { drawn, luma, sheet } from './tools/nodes.js';
 
 /* WINDOWS: where it is measured, in parts of half the length and half the width, and which way that window faces, HIGH: at how many metres.  LAMPS: the light of a lamp comes from steeply above, so most of it stops at the roof and the sill.
    SHARE: how much of the light outside comes in.  DAZZLE: how much the eye gets used to a bright day.  LEAST: so bright it always is, from the instruments, or nothing would be seen of them at night. These three are figures of the finished picture: at night it is exposed longer, and the cabin must not get as bright as by day from that */

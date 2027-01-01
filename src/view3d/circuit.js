@@ -1,17 +1,18 @@
 /* What stands along a race track: stands and the people in them, boards, screens, flags, fences, the pit building, and the simple shapes all this is made of. Where it stands says the place (places/race.js). It also hands over `cover`, which changes a look (render/matter/matter.js) where a roof hangs above: cover({ P, N, wx }, look). */
 import * as T from '../../three.js';
 import { Fn, abs, attribute, dot, exp, float, floor, fract, fwidth, length, log2, max, min, mix, mod, normalize, pow, select, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../three.js';
-import { hash } from './math.js';
-import { band, chance, sq } from './nodes.js';
-import { both } from './signs.js';
-import { noise, sign } from './kit/patterns.js';
-import { many } from './kit/placing.js';
+import { sign } from './kit/patterns.js';
 import { extrude } from './kit/shapes.js';
-import { U } from './kit/state.js';
-import { skyAt } from './render/lights/dome.js';
+import { hash } from './math.js';
 import { crisp } from './render/detail/crisp.js';
+import { skyAt } from './render/lights/dome.js';
 import { mat } from './render/matter/index.js';
+import { many } from './render/matter/placing.js';
 import { flying, sheet } from './render/moving/cloth.js';
+import { U } from './render/state.js';
+import { band, chance, sq } from './render/tools/nodes.js';
+import { noise } from './render/tools/noise.js';
+import { both } from './signs.js';
 
 const c3 = (...a) => vec3(...a), size = varying(attribute('iS', 'vec4')), by = (n, l) => l.slice(0, -1).reduceRight((r, q, i) => select(n.lessThan(i + .5), q, r), l[l.length - 1]);
 

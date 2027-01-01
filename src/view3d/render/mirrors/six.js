@@ -2,7 +2,7 @@
    Not a cube texture of three.js: that one cannot say how far things are, and its smaller editions are made anew for all six sides whenever one is drawn */
 import * as T from '../../../../three.js';
 import { abs, clamp, float, floor, length, min, mod, select, texture, uv, vec2, vec3, vec4 } from '../../../../three.js';
-import { drawn, sheet } from '../../nodes.js';
+import { drawn, sheet } from '../tools/nodes.js';
 
 /* which way each side looks, and what is up in its picture */
 const SIDES = [

@@ -2,8 +2,8 @@
    lens: soft: out of focus all over, blur: far behind, both as shares of the picture; clear: sharp up to this distance, fade: complete so many metres further on */
 import * as T from '../../../../three.js';
 import { cos, float, max, min, screenUV, select, sin, smoothstep, sqrt, step, uniform, vec2, vec3, vec4 } from '../../../../three.js';
-import { drawn, sheet } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { drawn, sheet } from '../tools/nodes.js';
 import { softener } from './soften.js';
 import { turned } from './view.js';
 

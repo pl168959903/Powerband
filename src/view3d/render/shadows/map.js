@@ -2,8 +2,8 @@
    Not the shadow maps that three.js makes for a light by itself: those are drawn anew in every picture, in the middle of it, with all that is in the scene. Here a map stays as it is until something has changed. */
 import * as T from '../../../../three.js';
 import { Loop, float, max, step, texture, vec2 } from '../../../../three.js';
-import { shared } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { shared } from '../tools/nodes.js';
 
 /* from clip space to a place in the picture */
 const FIT = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 1, 0, 0, 0, 0, 1),

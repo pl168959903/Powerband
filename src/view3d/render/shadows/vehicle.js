@@ -2,9 +2,9 @@
    sun: one map.  lamps: a sheet with six small ones, for the three nearest lamps of each row. The lamps stand and the vehicle moves, so these are drawn anew as it drives; when it stands they stay.  Without Q.shadows nothing here is drawn */
 import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, mod, select, step, uniformArray, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { shared } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { U } from '../state.js';
+import { shared } from '../tools/nodes.js';
 import { ShadowMap, soften, thrower } from './map.js';
 import { gather } from './slim.js';
 

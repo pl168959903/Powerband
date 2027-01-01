@@ -1,15 +1,15 @@
 /* Water on a road, as a part of its surface: what is mirrored in it, and how much of that. The picture it shows is taken from below the road (mirrors/road.js); how the raindrops disturb it comes from moving/water.js. */
 import { If, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, length, max, normalize, pow, screenUV, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { spot } from '../../nodes.js';
 import { skyAt } from '../lights/dome.js';
 import { inWater, waterRough } from '../mirrors/road.js';
 import { puddle } from '../moving/water.js';
+import { U } from '../state.js';
+import { spot } from '../tools/nodes.js';
 
 /* where in the picture something lies that is infinitely far away in the direction d */
 const inPicture = d => spot(cameraProjectionMatrix.mul(vec4(cameraViewMatrix.mul(vec4(d, 0)).xyz, 1)));
 
-/* deep: how much water there is, from water() in kit/patterns.js: 0 a wet film .. 1 a puddle. much: 0 where none lies at all, as under a bridge: nothing is worked out there.
+/* deep: how much water there is, from water() in patterns.js: 0 a wet film .. 1 a puddle. much: 0 where none lies at all, as under a bridge: nothing is worked out there.
    light: what is seen in it.  rough, share: how blurred that is, and how much of the light of a lamp it throws back: less where something that stands on the road hides the lamp. open: how much of the lamp is not hidden */
 export function pool(P, V, deep, much) {
   const rough = float(1).toVar(),

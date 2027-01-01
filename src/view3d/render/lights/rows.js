@@ -25,11 +25,11 @@ import {
   vec2,
   vec3
 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { sq } from '../../nodes.js';
 import { Q } from '../quality.js';
-import { bridge } from '../shadows/world.js';
 import { lampOnVehicle } from '../shadows/vehicle.js';
+import { bridge } from '../shadows/world.js';
+import { U } from '../state.js';
+import { sq } from '../tools/nodes.js';
 import { lamp } from './lamp.js';
 
 const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = U.lampA,

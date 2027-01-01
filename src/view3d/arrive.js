@@ -2,7 +2,7 @@
    The picture is cut into triangles, smaller ones around the vehicle. Each carries its part of the picture; it comes from in front of the lens, turning, and settles where it belongs. scene.js tells how far it is */
 import * as T from '../../three.js';
 import { Fn, abs, attribute, clamp, cos, cross, dot, exp, float, fract, fwidth, max, min, mix, normalize, pow, screenUV, select, sin, smoothstep, step, texture, uniform, varying, vec2, vec3, vec4 } from '../../three.js';
-import { band, drawn, sheet } from './nodes.js';
+import { band, drawn, sheet } from './render/tools/nodes.js';
 
 export const TIME = 2.1;                             // seconds
 const FLIGHT = .4, VOID = [.953, .973, .984];        // how much of that one piece is under way; the white of #start .void in start.css

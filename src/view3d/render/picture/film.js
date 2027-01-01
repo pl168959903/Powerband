@@ -1,6 +1,6 @@
 /* The last step: light becomes a picture on a screen. How long it is exposed, darker towards the edges, the curve of film (tone mapping: bright things lose their colour and never burn out hard), and a little grain, which also hides the steps in a dark sky. */
 import { Fn, clamp, dot, max, mix, pow, screenCoordinate, step, uniform, vec3 } from '../../../../three.js';
-import { chance, rows } from '../../nodes.js';
+import { chance, rows } from '../tools/nodes.js';
 
 const GRAIN = 0.012;
 

@@ -30,7 +30,7 @@ const row = (group, name, steps, levels) => ({ group, name, steps, levels: level
 export const OPTIONS = {
   /* how many times, at most, a picture on a surface is read where that is seen from the side, so that it stays sharp (detail/crisp.js) */
   maps: row('detail', '貼圖品質', { low: 1, mid: 2, high: 16 }, 'high mid low mid'),
-  /* reflections of what is in the picture itself, and shade in corners (screen.js) */
+  /* reflections of what is in the picture itself, and shade in corners (screen/) */
   mirrors: row('mirrors', '螢幕空間反射', { off: 0, high: 1 }, 'high off off off'),
   corners: row('shadows', '環境光遮蔽', { off: 0, high: 1 }, 'high high off off'),
   /* how many of the six sides of what lies around the vehicle are taken anew for each picture (mirrors/around.js): below 1 not in every picture. Without them it mirrors a plain sky and a plain ground */
@@ -61,7 +61,7 @@ export const OPTIONS = {
   shade: row('shadows', '陰影品質', { off: 0, low: 1, high: 4 }, ALWAYS),
   /* the picture that a level floor or a wet road mirrors, and its size (mirrors/road.js). Without it a wet road mirrors a plain sky */
   floor: row('mirrors', '平面反射', { off: 0, low: 0.5, high: 1 }, ALWAYS),
-  /* smooth edges. 2: several pictures are put together (screen.js), 1: the finished picture is smoothed (picture/edges.js) */
+  /* smooth edges. 2: several pictures are put together (screen/settle.js), 1: the finished picture is smoothed (picture/edges.js) */
   edges: row('output', '抗鋸齒', { off: 0, low: 1, high: 2 }, ALWAYS),
   /* these cost little, or somebody wants them or not (picture/) */
   glow: row('photo', '泛光', { off: 0, high: 1 }, ALWAYS),

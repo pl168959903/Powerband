@@ -1,6 +1,6 @@
-/* A road of asphalt, as every place takes it: what it looks like (kit/patterns.js) and its relief (relief.js) in one. */
+/* A road of asphalt, as every place takes it: what it looks like (patterns.js) and its relief (relief.js) in one. */
 import { float, max, vec4 } from '../../../../three.js';
-import { CRACK, asphalt, cracks, openCrack } from '../../kit/patterns.js';
+import { CRACK, asphalt, cracks, openCrack } from './patterns.js';
 import { relief } from './relief.js';
 
 /* w: metres along the road and across; P, V: see matter.js; lane: metres from the middle of the lane, row: which lane.

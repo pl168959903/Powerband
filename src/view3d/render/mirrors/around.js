@@ -6,13 +6,14 @@
    three.js has such pictures, too (PMREMGenerator). Those are made in one go, with 256 looks for every point: too much for a phone several times a second, and they cannot tell distances */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, cos, cross, dot, float, floor, fwidth, length, max, min, mix, normalize, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, uniformArray, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { LOOP, round } from '../../math.js';
-import { drawn, shared, sheet } from '../../nodes.js';
+import { LOOP } from '../inputs/way.js';
 import { evenly, plainly } from '../lights/dome.js';
 import { Q } from '../quality.js';
+import { U } from '../state.js';
+import { round } from '../tools/math.js';
+import { drawn, shared, sheet } from '../tools/nodes.js';
 import { fromFold, toFold } from './fold.js';
-import { SixCamera, fromSheet, sideOf } from './six.js';
+import { fromSheet, sideOf } from './six.js';
 
 /* CENTRE: where it is taken from, metres. Not at x = 0: surfaces are cut there, and a corner exactly beside the camera spoils the picture on some chips.  SIZE: points of one side; WHOLE: of the unfolded picture; MID, SMALL: of the soft ones
    GLOSS: how rough the surfaces are that the soft pictures are meant for, as three.js counts it. RAYS: how many looks one point of them is made of

@@ -1,13 +1,13 @@
 /* The surface of water, the sea as well as a puddle. One function says how it is tilted at a spot (heave): the waves of the wind, the waves behind ships, and the rings that raindrops make. What is seen in it follows from that.
    Waves of the wind are read from the noise, as slopes: three sizes of them, each on its way with the speed that belongs to its length. three.js has a true ocean (webgpu_ocean), but that one is worked out by compute shaders, which WebGL 2 does not have. */
 import { Fn, If, Loop, abs, cos, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, reflect, select, sin, smoothstep, sqrt, vec2, vec3 } from '../../../../three.js';
-import { noise } from '../../kit/patterns.js';
-import { U } from '../../kit/state.js';
-import { LOOP } from '../../math.js';
-import { chance, sq } from '../../nodes.js';
+import { LOOP } from '../inputs/way.js';
 import { skyAt } from '../lights/dome.js';
 import { Q } from '../quality.js';
 import { sunPastWorld } from '../shadows/world.js';
+import { U } from '../state.js';
+import { chance, sq } from '../tools/nodes.js';
+import { noise } from '../tools/noise.js';
 
 /* The rings of raindrops, as slopes, at w: metres along the road and across.  The water is divided into squares of CELL metres, in two layers that lie over each other; in every square a drop falls every LIFE seconds, each time somewhere else, and its ring runs outwards, FAST metres a second. THIN: how wide a ring is, STEEP: how steep at first */
 const CELL = 0.2,

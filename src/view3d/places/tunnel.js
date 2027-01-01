@@ -1,15 +1,18 @@
 /* Road tunnel: a bored tube, enamelled panels up to 3.1 m, bare rings of concrete above. */
 import * as T from '../../../three.js';
 import { If, abs, atan, exp, float, floor, fract, length, max, min, mix, mod, normalize, select, smoothstep, step, vec2, vec3 } from '../../../three.js';
-import { NEAR } from '../math.js';
-import { band, chance, sq } from '../nodes.js';
-import { noise, paintLine, sign, spots } from '../kit/patterns.js';
-import { every, many, near, solid } from '../kit/placing.js';
+import { sign } from '../kit/patterns.js';
+import { every, near } from '../kit/placing.js';
 import { boxG, extrude, rod, rods } from '../kit/shapes.js';
-import { U } from '../kit/state.js';
+import { NEAR } from '../math.js';
 import { paved } from '../render/matter/asphalt.js';
 import { mat } from '../render/matter/index.js';
+import { paintLine, spots } from '../render/matter/patterns.js';
+import { many, solid } from '../render/matter/placing.js';
 import { under } from '../render/shadows/ground.js';
+import { U } from '../render/state.js';
+import { band, chance, sq } from '../render/tools/nodes.js';
+import { noise } from '../render/tools/noise.js';
 import { cell } from '../textures.js';
 
 export default {

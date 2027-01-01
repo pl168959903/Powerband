@@ -12,14 +12,13 @@ import { camera } from './camera.js';
 import { chassis } from './chassis.js';
 import { steady } from './lens.js';
 import { flames } from './flame.js';
-import { U } from './kit/state.js';
+import { U } from './render/state.js';
 import { RING, far } from './math.js';
-import { own, shared } from './nodes.js';
+import { own, shared } from './render/tools/nodes.js';
 import { PLACES } from './places/index.js';
-import { Frames, RAIN, drops, fine, lighting, picture, quality, sharpen } from './render/index.js';
+import { paint } from './kit/patterns.js';
+import { Frames, RAIN, View, drops, fine, lighting, picture, quality, screen, sharpen } from './render/index.js';
 import { Q } from './render/quality.js';
-import { S as SEEN, screen } from './screen.js';
-import { noiseTex, signTex, stoneTex, treeTex } from './textures.js';
 import { turnover } from './turnover.js';
 import { watch } from './watch.js';
 
@@ -35,7 +34,7 @@ export async function create(cv, shots, o = {}) {
   R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping;
   const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .06, 3000), way = arrival(gpu), over = turnover(gpu), seen = screen(R), early = ahead(R), shine = lighting(R, alone), photo = picture(R), cost = watch(R, gpu), grade = quality(what => say('warn', '跟不上，自動降低', what)), shapes = fine(say);
   say(gpu || o.webgl ? 'note' : 'warn', gpu ? '用 WebGPU 畫' : '沒有 WebGPU，改用 WebGL 畫', { 晶片: cost.figures.chip, 量得到時間: cost.figures.gpu !== undefined });
-  U.nz.value = noiseTex(); U.stone.value = stoneTex(); U.tree.value = treeTex(); U.sign.value = signTex();
+  paint();
   { const q = new T.Mesh(new T.PlaneGeometry(2, 2), end); q.frustumCulled = false; q.renderOrder = -9; S.add(q); }
   const built = {}, raining = drops(RAIN);
   let here = null, air = null, V = null, next = null, sheet = null, want = '', state = 'empty', W = 0, H = 0, ratio = 0, dead = false, lit0 = 0;
@@ -97,20 +96,24 @@ export async function create(cv, shots, o = {}) {
     if (gone) U.head.value = U.tail.value = 0; V.driver(inside); return lit;
   }
   /* The finished picture: the scene is drawn on the frames `on`, and render/picture/ makes a photograph of it, onto `to` (null: the page).  C, cam: the camera. h: height in page pixels, of which F is the free part. first: nothing to streak from.
-     Only the picture in use (mine) gets what takes several pictures: see screen.js */
+     Only the picture in use (mine) gets what takes several pictures: see render/screen/index.js */
   function develop(on, to, C, cam, F, h, o, dt, first) {
     const { A, was } = on, live = on === mine, m = V.meta, inside = !!C.use.inside && !!m.eye, there = V.root.visible && !gone;
     shine.before({ cam, on, there, seat: inside, every: o.all, ground: here.mirror ? 'painted' : air.wet && 'wet', key: live && [V.id, o.s, here.id, U.street.value].join() });
     now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     inv.copy(now).invert();
     if (first) was.copy(now);
-    SEEN.now.value.copy(now);
-    SEEN.was.value.copy(was);
-    SEEN.dx.value = first ? 0 : far((o.x ?? o.s) - lastS);
-    SEEN.dt.value = first ? 0 : time - lastTime;
+    View.now.value.copy(now);
+    View.was.value.copy(was);
+    View.moved.value = first ? 0 : far((o.x ?? o.s) - lastS);
+    View.since.value = first ? 0 : time - lastTime;
     lastTime = time;
     lastS = o.x ?? o.s;
-    if (live) seen.before(S, cam, !!first, { ao: Q.corners.value, ssr: Q.mirrors.value, taa: Q.edges.value > 1 }, [o.s, U.head.value, U.tail.value, U.flash.value, U.blob.value].join(), C.use.inside && o.rpm);
+    if (live)
+      seen.before(S, cam, {
+        start: !!first, on: { ao: Q.corners.value, ssr: Q.mirrors.value, taa: Q.edges.value > 1 },
+        state: [o.s, U.head.value, U.tail.value, U.flash.value, U.blob.value].join(), hands: C.use.inside && o.rpm
+      });
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
     R.clear();

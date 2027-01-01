@@ -8,33 +8,41 @@
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
      moving/      small things that fall and fly: rain, splashes, spray
+     screen/      what is worked out from the picture itself: shade in corners, reflections, smooth edges
      picture/     what the camera and the film make of the finished scene
      detail/      how finely shapes are drawn, how sharp the pictures on them are
+     tools/       small helpers for figures and for shaders, and the noise that all take what is irregular from
      options.js   all that can be turned up, turned down or left out, as one table
      quality.js   how much of it the device is given to do
    None of these files knows a certain place or vehicle. */
-import { U } from '../kit/state.js';
 import { Row } from './bounce/row.js';
 import { cabinMeter } from './cabin.js';
+import { paintStones } from './matter/stones.js';
 import { Around } from './mirrors/around.js';
 import { Rear, RearCamera, notBehind } from './mirrors/rear.js';
 import { Ground } from './mirrors/road.js';
 import { SixCamera } from './mirrors/six.js';
+import { Q } from './quality.js';
 import { shades } from './shadows/ground.js';
 import { vehicleShadows } from './shadows/vehicle.js';
 import { worldShadows } from './shadows/world.js';
-import { Q } from './quality.js';
+import { U } from './state.js';
 import { lightTable } from './table.js';
+import { paintNoise } from './tools/noise.js';
 
 export { sharpen } from './detail/crisp.js';
 export { fine } from './detail/fine.js';
 export { drops } from './moving/drops.js';
 export { RAIN } from './moving/rain.js';
 export { Frames, picture } from './picture/index.js';
+export { View } from './inputs/view.js';
 export { quality } from './quality.js';
+export { screen } from './screen/index.js';
 
 /* alone(f): what f draws shows nothing but the place, nothing but the vehicle, or all there is. f gets { place(cam, lamps), vehicle(cam), all(cam) }. The lamps of the place are only in it if lamps is given: otherwise they are worked out (lights/rows.js) */
 export function lighting(R, alone) {
+  paintNoise();
+  paintStones();
   const world = worldShadows(R),
     car = vehicleShadows(R),
     ground = shades(R),

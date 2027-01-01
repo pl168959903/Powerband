@@ -1,12 +1,14 @@
 /* Small helpers for shaders written in TSL, the shading language of three.js: JavaScript that becomes WGSL (WebGPU) or GLSL (WebGL 2).
    In TSL a picture coordinate runs from the top left corner, as screenUV does. */
-import * as T from '../../three.js';
-import { Fn, abs, clamp, dot, float, fract, fwidth, max, min, normalize, renderGroup, select, sin, texture, uniform, vec2, vec3, vec4 } from '../../three.js';
+import * as T from '../../../../three.js';
+import { Fn, abs, clamp, dot, float, fract, fwidth, max, min, normalize, renderGroup, select, sin, texture, uniform, vec2, vec3, vec4 } from '../../../../three.js';
 
 T.ColorManagement.enabled = false;      // a colour given in figures is meant as it stands: linear. C() is for what is written as on the web
 export const C = h => new T.Color(h).convertSRGBToLinear();
 /* a value that is the same for everything drawn, and one that each object has for itself: f({ object, material, … }) */
 export const shared = v => uniform(v).setGroup(renderGroup), own = (v, f) => uniform(v).onObjectUpdate(f);
+/* a picture that is painted by the program before anything is drawn: until then, a dot */
+export const empty = () => texture(new T.DataTexture(new Uint8Array(4), 1, 1));
 /* a picture that is drawn by the program itself: until there is one, a black dot */
 export const drawn = () => { const t = new T.RenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false }); return texture(t.texture); };
 export const sq = x => x.mul(x), luma = c => dot(c, vec3(.2126, .7152, .0722));

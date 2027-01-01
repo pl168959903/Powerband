@@ -2,10 +2,11 @@
 import * as T from '../../three.js';
 import { Discard, Fn, If, Loop, cameraProjectionMatrix, dot, exp, float, floor, fract, length, max, min, mix, modelViewMatrix, normalize, positionGeometry, pow, screenCoordinate, select, sin, smoothstep, step, varying, vec2, vec3, vec4 } from '../../three.js';
 import { clamp } from '../util.js';
-import { smooth } from './math.js';
-import { own } from './nodes.js';
 import { boxG } from './kit/shapes.js';
-import { U } from './kit/state.js';
+import { smooth } from './math.js';
+import { U } from './render/state.js';
+import { noiseAt } from './render/tools/noise.js';
+import { own } from './render/tools/nodes.js';
 
 /* t: how far it has burnt, e: how bright, rich: how much fuel there was, eye: the camera seen from the flame, up: the road, likewise. Each flame has these for itself, in userData.fire */
 const its = (v, k) => own(v, ({ object }) => object.userData.fire[k]), start = () => ({ t: 0, e: 0, seed: 0, len: 1, rad: .1, rich: .7, eye: new T.Vector3(), up: new T.Vector4(0, 1, 0, .3) });
@@ -14,7 +15,7 @@ const burning = (() => {
   Object.assign(m, { transparent: true, depthWrite: false, side: T.BackSide, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); m.userData.surface = null;
   /* the whole flame counts as being as far away as its middle: the far side of its box lies under the road, which would cut it off */
   m.vertexNode = Fn(() => { const a = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(positionGeometry, 1)).toVar(), c = cameraProjectionMatrix.mul(modelViewMatrix).mul(vec4(len.mul(.3), 0, 0, 1)).toVar(); return vec4(a.xy, select(c.w.greaterThan(.01), c.z.div(c.w).mul(a.w), a.z), a.w); })();
-  const n3 = p => { const a = p.xy.add(floor(p.z).mul(vec2(.37, .71))).toVar(); return mix(U.nz.sample(a.mul(.25)).level(0).g, U.nz.sample(a.add(vec2(.37, .71)).mul(.25)).level(0).g, fract(p.z)); };
+  const n3 = p => { const a = p.xy.add(floor(p.z).mul(vec2(.37, .71))).toVar(); return mix(noiseAt(a.mul(.25), 0).g, noiseAt(a.add(vec2(.37, .71)).mul(.25), 0).g, fract(p.z)); };
   m.fragmentNode = Fn(() => {
     const rd = normalize(L.sub(eye)).toVar(), a = vec3(rad.mul(-.6), rad.mul(-4), rad.mul(-4)).sub(eye).div(rd).toVar(), b = vec3(len.mul(1.15), rad.mul(5), rad.mul(4)).sub(eye).div(rd).toVar(), mn = min(a, b), mx = max(a, b), t0 = max(0, max(mn.x, max(mn.y, mn.z))).toVar(), t1 = min(mx.x, min(mx.y, mx.z)).toVar(), fall = dot(up.xyz, rd).toVar();
     If(fall.lessThan(0), () => { t1.assign(min(t1, dot(up.xyz, eye).add(up.w).negate().div(fall))); }); Discard(t1.lessThanEqual(t0));

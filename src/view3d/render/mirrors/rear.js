@@ -3,8 +3,8 @@
    A glass is small: its picture is, too. Seen from outside the vehicle, glasses show what the paint does (around.js) */
 import * as T from '../../../../three.js';
 import { Fn, abs, dot, float, max, min, mix, select, smoothstep, uniformArray, uv, vec2, vec3, vec4 } from '../../../../three.js';
-import { drawn, shared, sheet } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { drawn, shared, sheet } from '../tools/nodes.js';
 
 /* MOST: so many glasses; W, H: points of the picture of one.  CLEAR: how much of the light they send back.  AWAY: what is seen is about so far away, metres: that matters for how it shifts from one end of the glass to the other */
 const MOST = 3,

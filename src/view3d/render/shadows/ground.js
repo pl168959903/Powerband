@@ -4,9 +4,9 @@
    How the ground takes them: under(). Where the sun shines there is a true shadow map besides (vehicle.js) */
 import * as T from '../../../../three.js';
 import { If, Loop, clamp, dot, float, length, log2, max, min, mix, screenUV, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { shared, sheet, sq } from '../../nodes.js';
 import { nearest, toLamp } from '../lights/rows.js';
+import { U } from '../state.js';
+import { shared, sheet, sq } from '../tools/nodes.js';
 
 /* x: how much light from all around arrives at P on the ground, y: how much from the lamps */
 export const under = P => {

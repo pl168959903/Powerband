@@ -1,8 +1,9 @@
 /* Mist on the ground: how thick it is at a point in the air. It lies in patches that stand along the road, thins out upwards and drifts slowly.
    How much there is depends on the weather and is said by the place (render/table.js): U.mist, x how thick on the ground, y how high it lies, z how patchy it is */
 import { Fn, abs, exp, float, max, mix, select, smoothstep, step, vec2 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { LOOP } from '../../math.js';
+import { LOOP } from '../inputs/way.js';
+import { U } from '../state.js';
+import { noiseAt } from '../tools/noise.js';
 
 /* PATCH: so many patches to a metre, along the road and across it: a whole number of them in LOOP, after which the world comes again. DRIFT: how fast they go, in metres a second. LEAN: how much they shift with height, so that they are no columns. SOFT: which of the smaller copies of the noise is read. Its fine grain is no mist, and the steps of shafts.js would miss it: a standing picture would flicker */
 const per = x => Math.round(x * LOOP) / LOOP,
@@ -16,7 +17,7 @@ export const mistAt = Fn(
   ([P]) => {
     const up = max(P.y, 0).toVar(),
       at = vec2(P.x.add(U.uS).add(U.uTime.mul(DRIFT[0])).mul(PATCH[0]), P.z.add(U.uTime.mul(DRIFT[1])).mul(PATCH[1])).add(up.mul(LEAN)),
-      n = U.nz.sample(at).level(SOFT).toVar(),
+      n = noiseAt(at, SOFT).toVar(),
       much = smoothstep(0.3, 0.75, n.r.mul(0.65).add(n.g.mul(0.35))).toVar();
     /* where there is more of it, it also lies higher */
     const high = U.mist.y.mul(much.mul(0.8).add(0.6));

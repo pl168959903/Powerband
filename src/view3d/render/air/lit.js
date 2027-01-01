@@ -1,9 +1,9 @@
 /* How much light there is at a point in the air, P: for whatever floats or falls there. */
 import { Fn, If, dot, float, mix, step, vec3 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
 import { beamsPast } from '../lights/beams.js';
 import { lampsPast } from '../lights/rows.js';
 import { RED } from '../lights/sparks.js';
+import { U } from '../state.js';
 
 /* from the sky, or from the walls under a roof: the same on all sides */
 export const around = () => mix(U.horC, U.skyC, 0.5);

@@ -1,8 +1,8 @@
 /* What is in the air when it rains: falling drops, their splashes on the road, and the spray that the wheels throw up. Three entries for drops.js; the wet road itself is a part of its surface (matter/wet.js).
    Drops and splashes keep their place on the road while the vehicle drives through them */
 import { clamp, floor, fract, length, mix, mod, sin, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { noise } from '../../kit/patterns.js';
-import { U } from '../../kit/state.js';
+import { U } from '../state.js';
+import { noise } from '../tools/noise.js';
 import { AGAIN, along, flat, streak, upright } from './drops.js';
 
 const within = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));

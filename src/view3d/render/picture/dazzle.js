@@ -21,8 +21,8 @@ import {
   vec3,
   vec4
 } from '../../../../three.js';
-import { drawn, sheet } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { drawn, sheet } from '../tools/nodes.js';
 import { see } from './view.js';
 
 /* MOST: no more lamps than that. SIDE: from further aside than this it does not dazzle, the cosine of the angle to where the lamp shines. SIZE: how large the spot is, a share of half the height of the view, but between SMALL and LARGE metres at the lamp */

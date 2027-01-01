@@ -32,13 +32,13 @@ import {
   vec3,
   vec4
 } from '../../../../three.js';
-import { kind, placed } from '../../kit/placing.js';
-import { U } from '../../kit/state.js';
-import { S } from '../../screen.js';
 import { haze } from '../air/haze.js';
-import { ON_PLACE } from '../lights/index.js';
 import { skyAt } from '../lights/dome.js';
+import { ON_PLACE } from '../lights/index.js';
+import { occ } from '../screen/index.js';
+import { U } from '../state.js';
 import { KINDS, roughOf } from './kinds.js';
+import { kind, placed } from './placing.js';
 
 /* what the look gave, for the steps of three.js that come after it */
 const ROUGH = property('float', 'mRough'),
@@ -79,7 +79,7 @@ export class Matter extends T.MeshSSSNodeMaterial {
     this.roughnessNode = ROUGH;
     this.metalnessNode = METAL;
     this._metal = metal;
-    this.aoNode = dark ? null : OPEN.mul(S.occ(0.85));
+    this.aoNode = dark ? null : OPEN.mul(occ(0.85));
     this.emissiveNode = GLOW;
     if (through)
       Object.assign(this, {
@@ -94,7 +94,7 @@ export class Matter extends T.MeshSSSNodeMaterial {
     else this.lightsNode = ON_PLACE;
     const seen = o.nohaze ? output.rgb : haze(output.rgb, positionWorld);
     const all = o.clear ? mix(seen, skyAt(normalize(positionWorld.sub(cameraPosition))), o.clear({ P: positionWorld })) : seen;
-    /* the alpha of the picture stays 0: picture/ and screen.js keep figures of their own there */
+    /* the alpha of the picture stays 0: picture/ and screen/ keep figures of their own there */
     this.outputNode = vec4(all, o.share ? o.share({ P: positionWorld, V: normalize(cameraPosition.sub(positionWorld)), uv: uv(), k: o.inst ? kind : float(0) }) : 0);
     if (o.share) Object.assign(this, THIN);
     Object.assign(this, o.set);

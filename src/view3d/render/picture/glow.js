@@ -1,8 +1,8 @@
 /* Glow around what is very bright: a narrow one and a wide one, from two small pictures of the bright parts. */
 import * as T from '../../../../three.js';
 import { max, min, screenUV, uniform, vec2, vec3, vec4 } from '../../../../three.js';
-import { drawn, sheet } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { drawn, sheet } from '../tools/nodes.js';
 import { softener } from './soften.js';
 import { see } from './view.js';
 

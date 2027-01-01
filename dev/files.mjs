@@ -36,6 +36,8 @@ for (const f of all) {
   if (l) for (const t of from[f] || []) { const to = layer(t); if (to ? !LAYERS[l]?.includes(to) : /app\.js|start\.js|edit\.js|drive\.js/.test(t) && l !== 'ui' && !(l === 'diary' && /drive\.js/.test(t)) || /^src\/log\.js$/.test(t) && ['sim', 'view3d'].includes(l) || /state\.js/.test(t) && !STATE.includes(l)) bad.push(`${f} 不該使用 ${t}`); }
   /* the interface is a tree: the frame knows no page, a page no other page, and what belongs to a view is used by nothing outside it */
   if (l === 'ui') for (const t of from[f] || []) { const at = q => q.match(/^src\/ui\/pages\/([^/]+)\//)?.[1], view = q => q.match(/^(src\/ui\/pages\/[^/]+\/views\/[^/]+)\//)?.[1], mine = view(f), its = view(t); if (f.startsWith('src/ui/frame/') && t.startsWith('src/ui/') && !t.startsWith('src/ui/frame/') || at(f) && t.startsWith('src/ui/') && !t.startsWith('src/ui/frame/') && at(t) !== at(f) || its && its !== mine && !/\/views\/index\.js$/.test(f)) bad.push(`${f} 不該使用 ${t}：介面是一層層的，只能用自己這一層和框架`); }
+  /* the drawing can be taken to another page: what lies in render/ uses nothing outside it but three.js */
+  const DRAW = 'src/view3d/render/'; if (f.startsWith(DRAW)) for (const t of from[f] || []) if (!t.startsWith(DRAW) && t !== 'three.js') bad.push(`${f} 不可以使用 ${t}：render/ 只能使用自己裡面的檔案和 three.js`);
   for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);
 }
 

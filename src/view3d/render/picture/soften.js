@@ -1,7 +1,7 @@
 /* Makes a picture soft: first along its width, then along its height. For glow and for what is far out of focus. */
 import * as T from '../../../../three.js';
 import { screenUV, uniform } from '../../../../three.js';
-import { drawn, sheet } from '../../nodes.js';
+import { drawn, sheet } from '../tools/nodes.js';
 
 export function softener() {
   const from = drawn(),

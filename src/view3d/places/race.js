@@ -4,20 +4,24 @@ import { If, abs, cameraPosition, cross, dot, float, floor, fract, length, max, 
 import { BAY, BRANDS, TEAMS, banner, bar, curved, facing, feet, flags, flank, folks, lampwall, one, pits, plate, prints, rows, said, says, steps, wire } from '../circuit.js';
 import { fronts, storeys } from '../city.js';
 import { dome } from '../dome.js';
-import { LOOP, NEAR, hash, round } from '../math.js';
-import { band, chance, sq } from '../nodes.js';
-import { both } from '../signs.js';
-import { airs, outdoors } from '../skies.js';
-import { shadeAt } from '../kit/bridge.js';
-import { leaves, noise, paintLine, spots, water } from '../kit/patterns.js';
-import { every, many, near, solid } from '../kit/placing.js';
+import { leaves } from '../kit/patterns.js';
+import { every, near } from '../kit/placing.js';
 import { boxG, extrude, join } from '../kit/shapes.js';
-import { U, beyond } from '../kit/state.js';
+import { LOOP, NEAR, hash, round } from '../math.js';
+import { beyond } from '../render/air/hot.js';
 import { skyAt } from '../render/lights/dome.js';
 import { mat } from '../render/matter/index.js';
+import { paintLine, spots, water } from '../render/matter/patterns.js';
+import { many, solid } from '../render/matter/placing.js';
 import { relief } from '../render/matter/relief.js';
 import { pool } from '../render/matter/wet.js';
+import { shadeAt } from '../render/shadows/bridge.js';
 import { under } from '../render/shadows/ground.js';
+import { U } from '../render/state.js';
+import { band, chance, sq } from '../render/tools/nodes.js';
+import { noise } from '../render/tools/noise.js';
+import { both } from '../signs.js';
+import { airs, outdoors } from '../skies.js';
 
 /* metres. Across: the track from L to R, the pit wall and the wall below the stands. Along: LINE the start line, GATE the lights above the track; the pits lie around 0 (HOUSE: from where to where a pit building stands, and its first garage), LANE: how far their lane goes, straight and until it is back on the track; LINK: here the road of a shorter lap leaves to the left and comes back.
    MAIN, SAILS, FRAMES: from where to where there is a stand with two tiers and a roof, one below white sails, one of scaffolding; BANKS: meadows to sit on.  LAMP: the flood lights, in two rows; BRIDGES: footbridges, GATES: more frames across the road */

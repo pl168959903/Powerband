@@ -1,11 +1,11 @@
 /* Light that water throws up at what stands in it or beside it: the sun, mirrored by a thousand small waves, which bundle it into a moving net of bright lines on piers, walls and the sides of ships.
    three.js has an example of such a net below a glass (webgpu_caustics): a picture of its relief is looked up where the bent ray ends. Here nobody knows the relief so finely; but where two patterns that move across each other are equal there are lines too, which open, close and join as the true ones do. */
 import { If, abs, exp, max, mix, mod, pow, smoothstep, step, vec2, vec3 } from '../../../../three.js';
-import { noise } from '../../kit/patterns.js';
-import { U } from '../../kit/state.js';
-import { LOOP } from '../../math.js';
+import { LOOP } from '../inputs/way.js';
 import { Q } from '../quality.js';
 import { sunPastWorld } from '../shadows/world.js';
+import { U } from '../state.js';
+import { noise } from '../tools/noise.js';
 import { lamp } from './lamp.js';
 
 /* THIN: how thin the lines are, close to the water and as far up as it goes.  MUCH: how much brighter than an even light the lines are.  BACK: water throws the more light back the lower the sun stands. AROUND: so much of it also arrives at what does not face that way */

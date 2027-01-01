@@ -1,15 +1,18 @@
 /* Underground car park. */
 import * as T from '../../../three.js';
 import { abs, clamp, exp, float, floor, fract, length, max, min, mix, mod, normalize, select, smoothstep, step, vec2, vec3 } from '../../../three.js';
-import { NEAR } from '../math.js';
-import { band, chance, sq } from '../nodes.js';
-import { noise, sign, spots } from '../kit/patterns.js';
-import { many as all, near, solid } from '../kit/placing.js';
+import { sign } from '../kit/patterns.js';
+import { near } from '../kit/placing.js';
 import { boxG, extrude, rod, rods } from '../kit/shapes.js';
-import { U } from '../kit/state.js';
+import { NEAR } from '../math.js';
 import { coat } from '../render/matter/coat.js';
 import { mat } from '../render/matter/index.js';
+import { spots } from '../render/matter/patterns.js';
+import { many as all, solid } from '../render/matter/placing.js';
 import { under } from '../render/shadows/ground.js';
+import { U } from '../render/state.js';
+import { band, chance, sq } from '../render/tools/nodes.js';
+import { noise } from '../render/tools/noise.js';
 import { cell } from '../textures.js';
 
 export default {

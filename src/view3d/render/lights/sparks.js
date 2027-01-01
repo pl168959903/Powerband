@@ -1,6 +1,6 @@
 /* The small lights of the vehicle itself: a flame from the exhaust, and the red lamps at the rear. */
 import { Fn, If, dot, inverseSqrt, max, pow, reflect, step, vec3 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
+import { U } from '../state.js';
 import { lamp } from './lamp.js';
 
 export const RED = vec3(1, 0.03, 0.015);

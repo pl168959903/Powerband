@@ -1,6 +1,6 @@
 /* The sky and the ground as the light table has them: a few colours, nothing that stands in between. The sky itself is made of this (sky.js), water that mirrors nothing else shows it (matter/wet.js), and so does a vehicle when no pictures of its surroundings are wanted (mirrors/around.js). */
 import { Fn, dot, max, mix, pow, smoothstep } from '../../../../three.js';
-import { U } from '../../kit/state.js';
+import { U } from '../state.js';
 
 /* what the sky looks like in the direction d */
 export const skyAt = Fn(

@@ -1,7 +1,7 @@
 /* What the world is like at this moment, in figures that every shader can read. Nothing is worked out here: the scene (scene.js) says how far the vehicle has come, and the light table (render/table.js) what shines. */
 import * as T from '../../../three.js';
-import { smoothstep, texture } from '../../../three.js';
-import { drawn, shared } from '../nodes.js';
+import { texture } from '../../../three.js';
+import { drawn, shared } from './tools/nodes.js';
 
 const V3 = (...a) => new T.Vector3(...a),
   V4 = () => shared(new T.Vector4()),
@@ -12,11 +12,6 @@ export const U = {
   uS: shared(0),
   uV: shared(0),
   uTime: shared(0),
-  /* the pictures in textures.js */
-  nz: pic(),
-  stone: pic(),
-  tree: pic(),
-  sign: pic(),
   /* the sun and the sky. at first the light on things: sun, whether there is a sky (1) or a roof (0), sky, horizon, ground; then what the sky itself looks like, from low to high, and its glow around the sun */
   uSun: shared(V3(0, 1, 0)),
   sunC: c3(),
@@ -85,5 +80,3 @@ export const U = {
   mirS: V4(),
   mirN: shared(new T.Vector2(0.06, 3000))
 };
-/* 0 around the vehicle and 1 far behind it, for a point so far from the camera, with the vehicle at the distance car. Hot air and mirages belong there: closer by, the vehicle would seem to stand on ground that moves */
-export const beyond = (far, car) => smoothstep(car.mul(1.6).add(30), car.mul(3).add(80), far);

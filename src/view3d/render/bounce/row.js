@@ -5,11 +5,11 @@
    three.js has a grid of such points (LightProbeGrid). A road needs only a row; a grid must be looked up seven times for every point of the picture, and would hold the sky as well */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, cos, cross, dot, float, floor, max, mix, normalize, select, sin, smoothstep, sqrt, step, uv, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { LOOP } from '../../math.js';
-import { drawn, shared, sheet } from '../../nodes.js';
+import { LOOP } from '../inputs/way.js';
+import { MOST, fromSheet, sideOf } from '../mirrors/six.js';
 import { Q } from '../quality.js';
-import { MOST, SixCamera, fromSheet, sideOf } from '../mirrors/six.js';
+import { U } from '../state.js';
+import { drawn, shared, sheet } from '../tools/nodes.js';
 
 /* COUNT points, EVERY metres apart (the whole way, LOOP, must hold a round number of rows), at the height HIGH, a little beside the middle of the road: nothing may stand exactly there.  SIZE: points of one side of a picture, RAYS: looks for each direction
    ECHO: under a roof light does not get away: it is thrown to and fro until it has become so many times what one throw gives

@@ -19,12 +19,14 @@ import {
   uniformArray,
   vec2
 } from '../../../../three.js';
-import { noise } from '../../kit/patterns.js';
-import { beyond } from '../../kit/state.js';
-import { rolling } from '../../lens.js';
-import { smooth } from '../../math.js';
+import { beyond } from '../air/hot.js';
 import { Q } from '../quality.js';
+import { smooth } from '../tools/math.js';
+import { noise } from '../tools/noise.js';
 import { see } from './view.js';
+
+/* metres a second: what a standing vehicle shows does not move at all, and from the second figure on all of it does */
+const ROLLS = [0.5, 14];
 
 export function heat(view) {
   const { pixel } = view,
@@ -65,7 +67,7 @@ export function heat(view) {
         fine = tall / 2 / Math.tan((cam.fov * Math.PI) / 360), // how much of the picture one metre takes, one metre away
         on = Q.heat.value;
       time.value = shot.time % 10;
-      road.value.set(!on || !shot.hot || calm ? 0 : Math.min(0.02, 1.5e-3 * fine) * rolling(speed), 26 / fine, cam.position.y, cam.position.length());
+      road.value.set(!on || !shot.hot || calm ? 0 : Math.min(0.02, 1.5e-3 * fine) * smooth(...ROLLS, speed), 26 / fine, cam.position.y, cam.position.length());
       if (on) blow(shot, fine);
       else plume.value = 0;
     },

@@ -1,7 +1,7 @@
 /* A painted floor: under the paint it is dull, and the paint mirrors what stands on it, faintly and blurred (mirrors/road.js). Given to a material as its film, as the water on a road is (wet.js). */
 import { float, max, pow, screenUV, step, vec2 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
 import { inPaint } from '../mirrors/road.js';
+import { U } from '../state.js';
 
 /* BEND: how fast it gets stronger the flatter one looks.  STEEP: how much is left looking straight down.  DIM: dust and fine scratches scatter light, which takes most from what is small and bright: so much is left of a lamp, and it is blurred more than the picture (ROUGH) */
 const BEND = 4.5,

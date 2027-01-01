@@ -1,8 +1,8 @@
 /* The sun: parallel light from far away. What stands in its way: the vehicle (shadows/vehicle.js) and everything along the road (shadows/world.js). */
 import { If } from '../../../../three.js';
-import { U } from '../../kit/state.js';
 import { sunOnVehicle } from '../shadows/vehicle.js';
 import { sunOnWorld } from '../shadows/world.js';
+import { U } from '../state.js';
 import { lamp } from './lamp.js';
 
 /* how much of the sun arrives at P, where a surface faces N */

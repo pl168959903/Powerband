@@ -1,6 +1,6 @@
-/* Smooth edges in the finished picture, by looking at it alone (FXAA of three.js): it costs one look over the picture. The better way puts several pictures together (screen.js), but for that everything is drawn twice. */
+/* Smooth edges in the finished picture, by looking at it alone (FXAA of three.js): it costs one look over the picture. The better way puts several pictures together (screen/settle.js), but for that everything is drawn twice. */
 import { fxaa } from '../../../../three.js';
-import { drawn, sheet } from '../../nodes.js';
+import { drawn, sheet } from '../tools/nodes.js';
 
 export function edges() {
   const from = drawn(),

@@ -3,9 +3,9 @@
    Neither is polished: a thing is clear where it touches the ground, and gets softer the further away it is: much more so up and down than sideways, because one looks along the road. So every point of the picture is spread as far as its own distance asks for, first up and down, then sideways. Looking for it from the road, with a few looks for each point, left a grid of dots below the headlamps, and hard edges where something near ends before something far */
 import * as T from '../../../../three.js';
 import { Fn, If, Loop, abs, cos, exp, float, length, log2, max, normalize, pow, screenCoordinate, sin, uv, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { dither, drawn, shared, sheet, sq } from '../../nodes.js';
 import { Q } from '../quality.js';
+import { U } from '../state.js';
+import { dither, drawn, shared, sheet, sq } from '../tools/nodes.js';
 
 /* FILM, PUDDLE: how rough the water is, where it is only a film and where it stands, PAINT: how rough a painted floor is.  DOWN, ASIDE: so many looks to one side, up and down and sideways.  BRIGHT: lamps are no brighter than that in it */
 const FILM = 0.085,

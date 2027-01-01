@@ -1,6 +1,6 @@
 /* Small things that fly, fall or float, thousands of them: drops of rain, splashes, spray. What there is of them stands in a table, one entry for each kind (rain.js); this file moves, lights and draws them, and knows none of them.
    Each is a small sheet with four corners. Where it is follows from the time and from a few random figures of its own; nothing is kept from one picture to the next, and nothing is worked out on the processor.
-   They are drawn by themselves, onto a picture of their own that is laid over the finished scene (picture/index.js): the smoothing of edges (screen.js) puts several pictures together and would wipe out things that small and fast.
+   They are drawn by themselves, onto a picture of their own that is laid over the finished scene (picture/index.js): the smoothing of edges (screen/settle.js) puts several pictures together and would wipe out things that small and fast.
 
    An entry of the table:
      count        how many, on the best level (Q.drops)
@@ -11,12 +11,11 @@
      soft         metres over which it fades where it meets something solid. 0: it is cut off there */
 import * as T from '../../../../three.js';
 import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, float, length, max, mix, min, positionGeometry, screenUV, select, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { hash } from '../../math.js';
-import { shared } from '../../nodes.js';
 import { inAir } from '../air/lit.js';
 import { Q } from '../quality.js';
 import { underSky } from '../shadows/world.js';
+import { hash } from '../tools/math.js';
+import { shared } from '../tools/nodes.js';
 
 /* After AGAIN seconds all of it comes again, so that the clock never gets large.  OPEN: how long the shutter is open, seconds.  LEAST: fainter than that is nothing */
 export const AGAIN = 40;

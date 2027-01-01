@@ -1,6 +1,6 @@
 /* All directions on one square picture (an octahedron, unfolded): up is its middle, the horizon a square that stands on its tip, and straight down lies in the four corners. Around it runs an edge of PAD points that go on as if it were folded together, so that no seam is seen. */
 import { abs, select, sign, vec2 } from '../../../../three.js';
-import { fold, unfold } from '../../nodes.js';
+import { fold, unfold } from '../tools/nodes.js';
 
 export const PAD = 2;
 /* where the direction d lies in a picture of `size` points, edge included: 0 .. 1 */

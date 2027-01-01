@@ -2,12 +2,12 @@
 import * as T from '../../three.js';
 import { If, atan, cameraPosition, dot, exp, floor, fract, fwidth, length, max, mix, normalize, pow, smoothstep, step, vec2, vec3 } from '../../three.js';
 import { skyline } from './city.js';
-import { chance } from './nodes.js';
-import { noise } from './kit/patterns.js';
-import { solid } from './kit/placing.js';
-import { U } from './kit/state.js';
 import { skyAt } from './render/lights/dome.js';
 import { mat } from './render/matter/index.js';
+import { solid } from './render/matter/placing.js';
+import { U } from './render/state.js';
+import { chance } from './render/tools/nodes.js';
+import { noise } from './render/tools/noise.js';
 
 const c3 = (...a) => vec3(...a);
 /* hills: true, or else the city goes all the way round.  shore: f({ c, d, az, hz, clear }) puts something else there: c: the colour so far, to be changed, d: the direction, az: its angle along the horizon, hz: the colour of the air down there, clear: how far one can see, 0 .. 1 */

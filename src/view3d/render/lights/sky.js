@@ -1,9 +1,9 @@
 /* The light from all around that falls on a place: the sky, where there is one, and what everything else throws back (bounce/row.js). As long as that is not measured, figures of the light table stand in for it (table.js): what the ground throws back, and under a roof the walls.
    The vehicle does not take this one: it is lit by a picture of the whole place around it (around.js) */
 import { mix, smoothstep } from '../../../../three.js';
-import { U } from '../../kit/state.js';
 import { thrownBack } from '../bounce/row.js';
 import { skyOver } from '../shadows/world.js';
+import { U } from '../state.js';
 import { above, below, skyAt } from './dome.js';
 import { lamp } from './lamp.js';
 

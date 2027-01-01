@@ -1,8 +1,8 @@
 /* Streaks of what moves while the shutter is open: half of a sixtieth of a second, however long the picture took. The road and all that stands on it slide past the vehicle, the camera moves, and the wheels turn. */
 import * as T from '../../../../three.js';
 import { If, abs, clamp, cos, dot, float, length, min, select, sin, uniform, vec2, vec3 } from '../../../../three.js';
-import { mix } from '../../math.js';
 import { Q } from '../quality.js';
+import { mix } from '../tools/math.js';
 
 /* OPEN: how much of the time the shutter is open, SHUTTER: seconds between two pictures of a camera. LONGEST: a streak, as a share of the picture */
 const OPEN = 0.5,

@@ -1,6 +1,6 @@
 /* The headlamps of the vehicle: two flat fans of light on what lies ahead. */
 import { Fn, If, atan, dot, exp, float, max, smoothstep, sqrt, step, vec3 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
+import { U } from '../state.js';
 import { lamp } from './lamp.js';
 
 const COLOUR = vec3(1, 0.97, 0.9);

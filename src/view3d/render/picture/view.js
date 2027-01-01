@@ -2,7 +2,7 @@
    Here a picture is measured from its bottom left corner, as directions in the scene are: up is up. (screenUV and the textures count from the top.) */
 import * as T from '../../../../three.js';
 import { float, step, texture, uniform, vec2, vec4 } from '../../../../three.js';
-import { drawn } from '../../nodes.js';
+import { drawn } from '../tools/nodes.js';
 
 /* from the top to the bottom, and back */
 export const turned = p => vec2(p.x, p.y.oneMinus());

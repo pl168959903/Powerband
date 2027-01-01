@@ -3,11 +3,12 @@
    sky: how much of the sky is open above the road: a picture of what hangs over it, seen from below, from which the share that it hides is worked out */
 import * as T from '../../../../three.js';
 import { Fn, If, abs, float, max, min, mix, screenUV, select, smoothstep, step, vec2, vec3, vec4 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { shadeAt } from '../../kit/bridge.js';
-import { LOOP, round } from '../../math.js';
-import { drawn, shared, sheet } from '../../nodes.js';
+import { LOOP } from '../inputs/way.js';
 import { Q } from '../quality.js';
+import { U } from '../state.js';
+import { round } from '../tools/math.js';
+import { drawn, shared, sheet } from '../tools/nodes.js';
+import { shadeAt } from './bridge.js';
 import { ShadowMap, soften } from './map.js';
 
 /* long: metres of road to either side, wide, high: how far to the side and up things are that take a shadow, step: metres until it is drawn anew; points; lift: metres a point is moved off its surface */

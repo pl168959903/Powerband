@@ -1,7 +1,7 @@
 /* The light table: which lights there are at this moment, in figures. Place and vehicle read the same ones, so they cannot disagree. Changing the time or the weather only changes figures here; no shader is made anew.
    A place gives its light as in src/README.md (加一個場景): sun, sky, lamps, fog. This is the only file that knows how these are written down */
-import { U } from '../kit/state.js';
-import { LOOP } from '../math.js';
+import { LOOP } from './inputs/way.js';
+import { U } from './state.js';
 
 const NO_LAMPS = { color: [1, 0.96, 0.88], high: 2.6, side: 1.9, every: 5, long: 1.2, middle: 0, share: 1, street: 0 },
   NO_CLOUDS = [

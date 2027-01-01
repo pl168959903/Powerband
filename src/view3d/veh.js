@@ -4,16 +4,16 @@ import { Fn, abs, atan, cos, dot, float, floor, fract, length, materialColor, ma
 import { model } from '../io/models.js';
 import { rider } from '../io/rider.js';
 import { clamp } from '../util.js';
-import { C, own } from './nodes.js';
-import { LAMP, needles, unpack } from './packed.js';
 import { glasses } from './glasses.js';
+import { LAMP, needles, unpack } from './packed.js';
 import { lowest, panels } from './panel.js';
-import { sit } from './rider.js';
 import { crisp } from './render/detail/crisp.js';
 import { KINDS } from './render/matter/kinds.js';
 import { Skin } from './render/matter/skin.js';
 import { ready as slimmer, slim } from './render/shadows/slim.js';
-import { BODIES, S } from './screen.js';
+import { C, own } from './render/tools/nodes.js';
+import { sit } from './rider.js';
+import { BODIES, occ } from './render/screen/index.js';
 
 const cache = new Map();
 /* the figures of a part as three.js takes them */
@@ -28,7 +28,7 @@ const seated = async h => { if (h.meta.sit) { h.figure = await rider(); h.parts 
 const load = (url, tell) => { if (!cache.has(url)) { cache.set(url, model(url, tell).then(ready).then(seated)); cache.get(url).catch(() => cache.delete(url)); if (cache.size > 6) cache.delete(cache.keys().next().value); } return cache.get(url); };
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
-const radius = own(.33, ({ material }) => material.userData.R ?? .33), vOb = varying(positionGeometry), open = S.occ(.55);      // open: the vehicle has occlusion baked in already, so less of the one from the picture
+const radius = own(.33, ({ material }) => material.userData.R ?? .33), vOb = varying(positionGeometry), open = occ(.55);      // open: the vehicle has occlusion baked in already, so less of the one from the picture
 /* a material of the vehicle.  tint: a pattern, one of those below. All vehicles use the same few shaders; what differs are figures. That is why nothing may be exactly 0 which is above 0 elsewhere: three.js makes another shader for that */
 const M = (o, tint, R) => {
   const m = new Skin({ ...o, metalness: o.metalness || 1e-6, emissiveIntensity: o.emissiveIntensity || 1e-6 }), { clearcoat: coat, metalness: metal, roughness: rough } = m; if (tint) m.colorNode = tint; if (!m.transparent) m.aoNode = open;

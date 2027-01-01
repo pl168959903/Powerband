@@ -1,4 +1,4 @@
-/* The material of vehicles: the physical one of three.js, with what a finished model brings along (shade baked into its corners, the attribute ao), what the picture itself shows of its surroundings (screen.js), and light in the cabin (cabin.js). It takes the same lights as the place around it. */
+/* The material of vehicles: the physical one of three.js, with what a finished model brings along (shade baked into its corners, the attribute ao), what the picture itself shows of its surroundings (screen/), and light in the cabin (cabin.js). It takes the same lights as the place around it. */
 import * as T from '../../../../three.js';
 import {
   F_Schlick,
@@ -24,12 +24,12 @@ import {
   varying,
   vec3
 } from '../../../../three.js';
-import { U } from '../../kit/state.js';
-import { own } from '../../nodes.js';
-import { S } from '../../screen.js';
 import { cabin } from '../cabin.js';
 import { ON_VEHICLE } from '../lights/index.js';
 import { live, seenBehind } from '../mirrors/rear.js';
+import { refl } from '../screen/index.js';
+import { U } from '../state.js';
+import { own } from '../tools/nodes.js';
 
 /* FLAKES: the metal in a paint lies in flakes that do not all face the same way */
 const FLAKES = 0.6,
@@ -61,7 +61,7 @@ class SkinLight extends T.PhysicalLightingModel {
   indirect(b) {
     const c = b.context,
       away = (this.away = reflect(positionViewDirection.negate(), normalView).transformDirection(cameraWorldMatrix).toVar()),
-      shown = this.solid && S.refl().toVar();
+      shown = this.solid && refl().toVar();
     c.irradiance.mulAssign(mirrors);
     if (this.looking) {
       const behind = seenBehind(positionWorld, away).toVar();
@@ -91,7 +91,7 @@ class SkinLight extends T.PhysicalLightingModel {
       this.clearcoatSpecularIndirect.mulAssign(so);
       this.clearcoatSpecularDirect.mulAssign(so);
     }
-    /* No open sky at all is baked into what lies inside a car: there the light of the cabin takes its place, and corners are dark only as far as the picture shows it (screen.js) */
+    /* No open sky at all is baked into what lies inside a car: there the light of the cabin takes its place, and corners are dark only as far as the picture shows it (screen/corners.js) */
     const within = smoothstep(0.6, 0.15, baked).mul(b.context.ambientOcclusion).toVar();
     L.indirectDiffuse.addAssign(cabin(normalWorld).mul(diffuseContribution).mul(within));
     L.indirectSpecular.addAssign(cabin(this.away).mul(specularColorBlended).mul(within).mul(glass.oneMinus()));

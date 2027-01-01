@@ -2,8 +2,8 @@
 import * as T from '../../three.js';
 import { float, fract, select, smoothstep, step, vec3 } from '../../three.js';
 import { sign } from './kit/patterns.js';
-import { U } from './kit/state.js';
 import { mat } from './render/matter/index.js';
+import { U } from './render/state.js';
 import { cell } from './textures.js';
 
 /* the normal of a sheet that is seen from both sides */

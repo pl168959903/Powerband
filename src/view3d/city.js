@@ -1,13 +1,13 @@
 /* Buildings: houses close to the road (fronts) with their balconies, roofs and signs, towers further away, a mast of steel, and the city on the horizon, which is part of the sky. By day glass and stone, in the evening lit windows, at night also the red lamps on the roofs. */
 import * as T from '../../three.js';
 import { abs, attribute, cross, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, select, sin, smoothstep, step, varying, vec2, vec3 } from '../../three.js';
-import { band, chance, sq } from './nodes.js';
-import { noise } from './kit/patterns.js';
-import { many } from './kit/placing.js';
 import { boxG, extrude, join } from './kit/shapes.js';
-import { U } from './kit/state.js';
 import { skyAt } from './render/lights/dome.js';
 import { mat } from './render/matter/index.js';
+import { many } from './render/matter/placing.js';
+import { U } from './render/state.js';
+import { band, chance, sq } from './render/tools/nodes.js';
+import { noise } from './render/tools/noise.js';
 
 const c3 = (...a) => vec3(...a);
 /* k0: a whole number that comes with a grain of error from between the corners; chance() would make a speck of it */
