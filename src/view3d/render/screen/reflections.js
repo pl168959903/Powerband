@@ -77,8 +77,8 @@ export function reflections({ gpu, px, turn, proj, past, deep, look, place, norm
           q = a.add(g.mul(t)).toVar(),
           d = deep(q.xy).toVar();
         If(d.lessThan(q.z).and(d.lessThan(1)), () => {
-          const s = place(q.xy, d).toVar(),
-            r = place(q.xy, q.z).toVar(),
+          const s = place(q, d).toVar(),
+            r = place(q, q.z).toVar(),
             b = place(a.xy.add(g.xy.mul(t0)), a.z.add(g.z.mul(t0))).toVar();
           If(
             s.z
@@ -106,7 +106,7 @@ export function reflections({ gpu, px, turn, proj, past, deep, look, place, norm
           });
         });
         const q = a.add(g.mul(hi)).toVar(),
-          s = place(q.xy, deep(q.xy)).toVar(),
+          s = place(q, deep(q.xy)).toVar(),
           way = dot(s.sub(P), N).toVar(),
           v = look(q.xy).zw.toVar(),
           h = q.xy.sub(select(v.x.greaterThan(LOST / 2), vec2(0), v)).toVar(),

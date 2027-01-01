@@ -36,13 +36,14 @@ export class Space {
     /* u: a place in the picture, 0 to 1.  z: how deep, as the camera counts it */
     this.deep = u => depth.sample(u).r;
     this.look = u => figures.sample(u);
+    /* u.x and u.y, of whatever u is: some versions of Chrome cannot make a shader out of q.xy.x, where q is a variable */
     this.clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1);
     this.place = (u, z) => {
       const q = this.back.mul(this.clip(u, z));
       return q.xyz.div(q.w);
     };
     this.normal = u => {
-      const q = this.look(u).xy;
+      const q = this.look(u);
       return unfold(vec2(q.x.sub(step(2, q.x).add(step(6, q.x)).mul(APART)), q.y));
     };
   }
