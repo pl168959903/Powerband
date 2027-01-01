@@ -7,8 +7,8 @@
      bend: f({ x, base }) = by how much a point of a thing in many() is moved, x: metres along the road, base: where that thing stands (a cable that hangs) */
 import * as T from '../../../../three.js';
 import { Fn, cameraViewMatrix, float, frontFacing, normalize, select, uv, vec4 } from '../../../../three.js';
-import { kind, placed } from '../../kit/placing.js';
-import { ROAD, surface } from '../../screen.js';
+import { kind, moving, placed } from '../../kit/placing.js';
+import { road, surface } from '../../screen.js';
 import { thrower } from '../shadows/map.js';
 import { Matter } from './matter.js';
 
@@ -27,7 +27,7 @@ export function dress(m, o) {
           const n = normalize(cameraViewMatrix.mul(vec4(turned, 0)).xyz);
           return side === T.DoubleSide ? select(frontFacing, n, n.negate()) : n;
         })(),
-        ROAD,
+        road(moving(o)),
         side,
         place
       );

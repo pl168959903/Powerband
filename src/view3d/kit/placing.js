@@ -65,7 +65,7 @@ const SOLID = [null, varying(normalGeometry)],
   BLOCK = [above(twist(size).add(base)), turnedN],
   BOARD = [vec3(size.x.negate().mul(facing.y), size.y, size.x.mul(facing.x)).add(base), varying(normalize(vec3(facing.x, 0.6, facing.y)))],
   kind = varying(iS.w);
-/* how a material finds its place: [position, normal].  shape: { at, normal }, where the points of a thing in many() are instead of where its geometry has them, and which way it faces there: what moves by itself, such as cloth (render/moving/cloth.js). o: see mat() in render/matter/index.js */
+/* how a material finds its place: [position, normal].  shape: { at, normal, was }, where the points of a thing in many() are instead of where its geometry has them, which way it faces there, and where they were in the picture before: what moves by itself, such as cloth (render/moving/cloth.js). o: see mat() in render/matter/index.js */
 export const placed = o =>
   !o.inst
     ? SOLID
@@ -85,6 +85,8 @@ export const placed = o =>
           : o.shape
             ? [above(twist(sized(o.shape.at)).add(base)), varying(twist(o.shape.normal))]
             : BLOCK;
+/* how far it has moved by itself since the picture before */
+export const moving = ({ shape }) => shape && varying(twist(sized(shape.at.sub(shape.was))));
 export { kind };
 /* Something as thin as a rope, r: half as wide as it is, at: where.  wide: how wide it is to be drawn: never narrower than a point of the picture, or it would break up into dots, and share: so much of it is then really there.  A map of shadows, whose rays run in parallel, shows it as it is, and leaves it out where the points of the map are wider than it.  LINES: about so many a picture has, POINTS: so many a map */
 const LINES = 720,

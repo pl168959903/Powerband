@@ -4,6 +4,7 @@ import * as T from '../../../../three.js';
 import { attribute, fract, normalize, texture, uv, vec2 } from '../../../../three.js';
 import { U } from '../../kit/state.js';
 import { chance } from '../../nodes.js';
+import { S } from '../../screen.js';
 
 /* ACROSS, DOWN: threads, SIZE: metres, long and high; the edge at x = 0 is the pole.  LONG: seconds until it comes again, JOIN: so many of them the end needs to run into the beginning, BEFORE: seconds until the cloth has unfolded.  RATE: pictures of it a second, STEPS: of the sum for each of them.  PULL: how many times the threads are set right in each step */
 const ACROSS = 12,
@@ -170,8 +171,8 @@ export function flying() {
   made ||= texture(picture());
   const own = attribute('iP', 'vec4'),
     luck = chance(own.xz.add(own.y)),
-    when = fract(U.uTime.div(LONG).mul(luck.mul(4).floor().mul(0.08).add(0.9)).add(luck.mul(7.31))),
+    when = time => fract(time.div(LONG).mul(luck.mul(4).floor().mul(0.08).add(0.9)).add(luck.mul(7.31))),
     point = uv().x.mul(ACROSS).add(0.5).floor().add(uv().y.mul(DOWN).add(0.5).floor().mul(COLUMNS)),
-    look = from => made.sample(vec2(point.add(0.5 + from).div(POINTS * 2), when)).level(0).xyz;
-  return { at: look(0), normal: normalize(look(POINTS)) };
+    look = (from, time) => made.sample(vec2(point.add(0.5 + from).div(POINTS * 2), when(time))).level(0).xyz;
+  return { at: look(0, U.uTime), normal: normalize(look(POINTS, U.uTime)), was: look(0, U.uTime.sub(S.dt)) };
 }

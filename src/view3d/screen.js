@@ -4,16 +4,17 @@ import * as T from '../../three.js';
 import { Break, Fn, If, Loop, abs, acos, clamp, cos, cross, dot, float, fract, length, max, min, mix, modelWorldMatrix, normalView, normalize, positionGeometry, positionWorld, reflect, screenCoordinate, screenUV, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } from '../../three.js';
 import { dither, drawn, fold, luma, own, shared, sheet, spot, sq, unfold } from './nodes.js';
 
-/* now, was: what the camera shows and showed the time before (without the small shift that smooths the edges). dx: metres the road moved since.  ao, ssr: 1 while the picture of that name can be used */
+/* now, was: what the camera shows and showed the time before (without the small shift that smooths the edges). dx: metres the road moved since, dt: seconds since.  ao, ssr: 1 while the picture of that name can be used */
 const occT = drawn(), reflT = drawn();
 export const S = {
-  now: shared(new T.Matrix4()), was: shared(new T.Matrix4()), dx: shared(0), ao: shared(0), ssr: shared(0),
+  now: shared(new T.Matrix4()), was: shared(new T.Matrix4()), dx: shared(0), dt: shared(0), ao: shared(0), ssr: shared(0),
   /* how open the point is, k: how much of the shade is wanted. And what the surface reflects of the picture, a: how sure that is */
   occ: k => mix(1, occT.sample(screenUV).r, S.ao.mul(k)), refl: () => reflT.sample(screenUV).mul(S.ssr)
 };
-/* The first drawing, in four figures: normal (2) and movement in the picture (2).  Where reflections are not wanted the normal is moved by APART; a movement of LOST says that the picture before is of no use, as on a wheel that turns fast */
+/* The first drawing, in four figures: normal (2) and movement in the picture (2).  Where reflections are not wanted the normal is moved by APART, and by twice as much for what moves by itself (shine -1); a movement of LOST says that the picture before is of no use, as on a wheel that turns fast */
 const APART = 4, LOST = 9, model0 = own(new T.Matrix4(), ({ object }) => object.userData.was || object.matrixWorld), shine = own(0, ({ object }) => object.userData.shine ?? 0), trust = own(1, ({ object }) => object.parent?.userData.blurs ? 0 : 1);
-export const ROAD = { shine: 0, move: () => spot(S.now.mul(vec4(positionWorld, 1))).sub(spot(S.was.mul(vec4(positionWorld.add(vec3(S.dx, 0, 0)), 1)))) };
+/* what belongs to the place. by: how much further on than the road each point has come since, for what moves by itself */
+export const road = by => ({ shine: by ? -1 : 0, move: () => spot(S.now.mul(vec4(positionWorld, 1))).sub(spot(S.was.mul(vec4(positionWorld.add(vec3(S.dx, 0, 0)).sub(by || 0), 1)))) });
 const at = varying(positionGeometry), BODY = { shine, move: () => mix(vec2(LOST, 0), spot(S.now.mul(modelWorldMatrix.mul(vec4(at, 1)))).sub(spot(S.was.mul(model0.mul(vec4(at, 1))))), trust) };
 export function surface(normal, { shine, move }, side, place) { const m = new T.NodeMaterial(); m.side = side; if (place) m.positionNode = place; m.fragmentNode = Fn(() => vec4(fold(normal).add(vec2(float(shine).oneMinus().mul(APART), 0)), move()))(); return m; }
 /* for what belongs to the vehicle, by the side that is seen */
@@ -25,7 +26,7 @@ export function screen(R) {
   const gpu = R.coordinateSystem === T.WebGPUCoordinateSystem, first = new T.RenderTarget(2, 2, NEAR), occ = new T.RenderTarget(2, 2, HALF), rough = new T.RenderTarget(2, 2, NEAR), refl = new T.RenderTarget(2, 2, HALF), past = [0, 1].map(() => new T.RenderTarget(2, 2, HALF)); first.depthBuffer = true; first.depthTexture = new T.DepthTexture(2, 2);
   const Z = texture(first.depthTexture), F = texture(first.texture), old = texture(past[0].texture), proj = shared(new T.Matrix4()), back = shared(new T.Matrix4()), far = shared(new T.Matrix4()), px = shared(new T.Vector2()), turn = shared(0), fresh = shared(1), steady = shared(1), whole = shared(1), least = shared(.07), shift = new T.Matrix4(), plain = new T.Matrix4(); let n = 0, k = 0, held = '', shows = 0, calm = 0;
   /* a point of the picture and its depth: where that is, seen from the camera */
-  const clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1), place = (u, z) => { const q = back.mul(clip(u, z)); return q.xyz.div(q.w); }, normal = u => { const q = F.sample(u).xy; return unfold(vec2(q.x.sub(step(2, q.x).mul(APART)), q.y)); }, deep = u => Z.sample(u).r;
+  const clip = (u, z) => vec4(u.x.mul(2).sub(1), u.y.mul(-2).add(1), gpu ? z : z.mul(2).sub(1), 1), place = (u, z) => { const q = back.mul(clip(u, z)); return q.xyz.div(q.w); }, normal = u => { const q = F.sample(u).xy; return unfold(vec2(q.x.sub(step(2, q.x).add(step(6, q.x)).mul(APART)), q.y)); }, deep = u => Z.sample(u).r;
 
   /* occlusion after Jimenez and others, "Practical Realtime Strategies for Accurate Indirect Occlusion" (GTAO): how far up the horizon stands, looking along three lines both ways.  REACH: metres, less close to the camera, where it would span half of the picture and get blotchy; THICK: things further in front hide nothing */
   const REACH = .55, THICK = .9, WAYS = 3, STEPS = 6;
@@ -75,8 +76,9 @@ export function screen(R) {
   });
 
   /* smooth edges: every picture is shifted by a part of a pixel, and mixed into what came before, which is fetched from where each point was then. What no longer fits the neighbours of a point is brought back to their range, or it would trail behind; not while the vehicle stands and the light is steady, because then a lamp post far away, thinner than a pixel, is missing from most pictures. (While it drives, the sky stands still and the posts before it do not: they would stay behind on it. Nor do the hands of the instruments.) The longer all is at rest, the less one picture counts: it then stands quite still
+     What moves by itself beside the road, such as a flag, leaves a mark (MARK, as the alpha) where it was, and what comes to light there begins anew
      GLARE: figures well above this count less, or the edge of a lamp would stay jagged; too low, and lamps far away go out */
-  const GLARE = 8;
+  const GLARE = 8, MARK = -1;
   const src = texture(past[0].texture), soft = c => vec4(c.rgb.div(luma(c.rgb).div(GLARE).add(1)), c.a), loud = c => vec4(c.rgb.div(max(luma(c.rgb).div(GLARE).oneMinus(), .1)), c.a), pick = u => soft(src.sample(u).min(vec4(60)).max(vec4(0)));
   /* the past picture, resampled without losing sharpness (Catmull-Rom in five samples) */
   const recall = u => { const p = u.div(px).toVar(), c = p.sub(.5).floor().add(.5).toVar(), f = p.sub(c).toVar(), w0 = f.mul(f.mul(f.mul(-.5).add(1)).sub(.5)).toVar(), w1 = f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1).toVar(), w2 = f.mul(f.mul(f.mul(-1.5).add(2)).add(.5)).toVar(), w3 = f.mul(f).mul(f.mul(.5).sub(.5)).toVar(), m = w1.add(w2).toVar(), a = c.sub(1).mul(px).toVar(), b = c.add(w2.div(m)).mul(px).toVar(), d = c.add(2).mul(px).toVar();
@@ -85,10 +87,10 @@ export function screen(R) {
     const u = screenUV.toVar(), c = pick(u).toVar(), m1 = c.toVar(), m2 = c.mul(c).toVar(), lo = c.a.toVar(), hi = c.toVar(), z = deep(u).toVar(), near = u.toVar();
     for (const [x, y] of AROUND) { const q = u.add(vec2(x, y).mul(px)).toVar(), s = pick(q).toVar(); m1.addAssign(s); m2.addAssign(s.mul(s)); lo.assign(min(lo, s.a)); hi.assign(max(hi, s)); if (x * y) { const d = deep(q).toVar(); If(d.lessThan(z), () => { z.assign(d); near.assign(q); }); } }
     /* the sky was not in the first drawing: it moves only as the camera turns */
-    const v = F.sample(near).zw.toVar(); If(z.greaterThanEqual(1), () => { const q = far.mul(clip(u, float(1))).toVar(); v.assign(u.sub(spot(S.was.mul(vec4(q.xyz.div(q.w), 1))))); });
+    const was = F.sample(near).toVar(), v = was.zw.toVar(), waves = step(6, was.x).toVar(); If(z.greaterThanEqual(1), () => { const q = far.mul(clip(u, float(1))).toVar(); v.assign(u.sub(spot(S.was.mul(vec4(q.xyz.div(q.w), 1))))); });
     const h = u.sub(v).toVar(), mean = m1.div(9).toVar(), wide = m2.div(9).sub(mean.mul(mean)).max(0).sqrt().toVar(), fast = length(v.div(px)).toVar(), use = step(abs(h.x.sub(.5)), .5).mul(step(abs(h.y.sub(.5)), .5)).mul(step(v.x, LOST / 2)).mul(fresh.oneMinus()).toVar(), p = vec4(0).toVar();
-    If(use.greaterThan(0), () => { p.assign(recall(h).max(vec4(0))); use.mulAssign(step(lo.sub(.5), p.a)).mulAssign(step(p.a, hi.a.add(.5))); const still = smoothstep(.6, .05, fast).mul(max(step(hi.a, .5), whole)).mul(steady).toVar(), e = wide.mul(mix(1.1, .6, clamp(fast.div(40), 0, 1)).add(smoothstep(.6, .05, fast).mul(steady).mul(1.4))).add(1e-4).toVar(), o = p.sub(mean).toVar(), r = abs(o.rgb).div(e.rgb).toVar(), over = max(1, max(r.x, max(r.y, r.z))); p.assign(vec4(mix(min(mean.rgb.add(o.rgb.div(over)), hi.rgb), p.rgb, still), clamp(p.a, lo, hi.a))); });
-    const w = mix(1, mix(least, .2, clamp(fast.div(60), 0, 1)), use); return loud(mix(p, c, w));
+    If(use.greaterThan(0), () => { p.assign(recall(h)); use.mulAssign(max(waves, step(MARK / 3, p.a))); p.assign(p.max(vec4(0))); use.mulAssign(step(lo.sub(.5), p.a)).mulAssign(step(p.a, hi.a.add(.5))); const still = smoothstep(.6, .05, fast).mul(max(step(hi.a, .5), whole)).mul(steady).toVar(), e = wide.mul(mix(1.1, .6, clamp(fast.div(40), 0, 1)).add(smoothstep(.6, .05, fast).mul(steady).mul(1.4))).add(1e-4).toVar(), o = p.sub(mean).toVar(), r = abs(o.rgb).div(e.rgb).toVar(), over = max(1, max(r.x, max(r.y, r.z))); p.assign(vec4(mix(min(mean.rgb.add(o.rgb.div(over)), hi.rgb), p.rgb, still), clamp(p.a, lo, hi.a))); });
+    const w = mix(1, mix(least, .2, clamp(fast.div(60), 0, 1)), use); const out = loud(mix(p, c, w)).toVar(); return vec4(out.rgb, mix(out.a, MARK, waves));
   });
 
   const draw = (q, to) => { R.setRenderTarget(to); q.render(R); };

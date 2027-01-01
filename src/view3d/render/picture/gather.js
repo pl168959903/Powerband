@@ -26,8 +26,8 @@ export function gather(view, streaks, p, streak, soft, j) {
     const around = streak.around();
     loop(MOST, points, (i, k) => {
       const t = see(view.scene, around(k).add(soft.disc(i, all, j))).toVar();
-      sum.addAssign(t.rgb.mul(t.a));
-      n.addAssign(t.a);
+      sum.addAssign(t.rgb.mul(t.a.max(0)));
+      n.addAssign(t.a.max(0));
     });
   }).ElseIf(streak.long.greaterThan(1).or(soft.size.greaterThan(0.5)), () => {
     If(soft.size.greaterThan(1), () => {
