@@ -3,7 +3,7 @@
      node dev/pics.mjs jet h2     這幾台有改才拍
      node dev/pics.mjs check      用現在的程式重拍四台和存著的比對。場景、光線或視角改了就會不同，這時把下面的 SCENE 加 1，全部重拍 */
 import fs from 'fs'; import http from 'http'; import path from 'path'; import { createHash } from 'crypto'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'; import { sign } from './figure.mjs';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), FILE = ROOT + '/data/cards.bin', SCENE = 4, W = 360, H = 202, SHOT = { shot: 'reel', place: 'open', air: { time: 'dusk', weather: 'clear' } }, SIDE = 4, T0 = Date.now();      // 斜前方、黃昏的公路
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), FILE = ROOT + '/data/cards.bin', SCENE = 5, W = 360, H = 202, SHOT = { shot: 'reel', place: 'open', air: { time: 'dusk', weather: 'clear' } }, SIDE = 4, T0 = Date.now();      // 斜前方、黃昏的公路
 const bike = Object.fromEntries(JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars.map(c => [c.id, c.kind !== 'car'])), NEAR = [1.4, .228, .105], near = id => bike[id] ? NEAR : [1, 0, 0];      // 兩輪比較小，拍大一點再裁：放大幾倍，左、上從哪裡開始
 const mark = id => createHash('sha1').update(`${SCENE} ${W} ${H} ${JSON.stringify(SHOT)} ${bike[id] ? NEAR + ' ' : ''}`).update(fs.readFileSync(`${ROOT}/m/${id}.bin`)).update(sign(id)).digest('hex').slice(0, 12), ids = () => fs.readdirSync(ROOT + '/m').filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)).sort();
 const read = () => { if (!fs.existsSync(FILE)) return new Map(); const b = fs.readFileSync(FILE), n = b.readUInt32LE(0); let o = 4 + n; return new Map(JSON.parse(b.subarray(4, o)).list.map(([id, size, of]) => { const q = { of, b: b.subarray(o, o + size) }; o += size; return [id, q]; })); };
