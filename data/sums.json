@@ -1,5 +1,5 @@
 {
- "name": "v1.40.0 試用 2",
+ "name": "v1.40.0",
  "page": "95279c23cf7d",
  "files": {
   "data/cards.bin": "4ec04eb85da93a7f017712c493129914c223ac4be76b69904dab4d614706acc6",
@@ -217,7 +217,7 @@
   "src/ui/start/neon.js": "6bcd36dc1ec5554fc1eace59cece02257366870d49436b532a93a6db377067be",
   "src/ui/start/shots.js": "6982ddf88fb0d3125a20b9b2a2fe36fc580c1b6feb308fe235a3a868f3a8677b",
   "src/util.js": "bc10a354d83a9e1d03c509927e6e45d30a3456aff0ea21ebd1dd302d8eff8713",
-  "src/version.js": "f854d9f75c1793a80ae40635df1e6c5c2a81a7dcbad8d02ad5412555b1aee02e",
+  "src/version.js": "76662fccf8f4deb3a2994c0a0c9179d070958c9e18b95f540e64b03dfc9865cc",
   "src/view3d/arrive.js": "30a929956ec1088cf752640713411016b7dc798e64808d7070b310c355c12217",
   "src/view3d/camera.js": "8482766f8fae69ccaba3a37ab9f95586ec2bc9604b047a9be48ad4fb16f10f70",
   "src/view3d/chassis.js": "f3f448573df376daeba6d58b4217798e90539af06739b555bf0fc0bd953d2b7e",
