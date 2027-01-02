@@ -2,20 +2,11 @@
    - every level, and every step of every effect over it, gives a picture, and none of them needs a new shader, also when everything was switched off at the start
    - a device that is too slow gives things up in the order of the table, then pixels; the best level gives up nothing, and what the user has chosen is left alone
    - the stills for the menus look the same, however slow the device is */
-import fs from 'fs';
-import http from 'http';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { browser } from './browser.mjs';
+import { BLANK, serve } from './server.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), bad = [];
-const server = http.createServer((q, r) => {
-  const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u));
-  if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,"><canvas id="c"></canvas>');
-  if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f));
-});
-await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const T0 = Date.now(), bad = [];
+const site = await serve({ own: { '/': BLANK } });
 
 async function look(gpu) {
   const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { Q } = await import('./src/view3d/render/quality.js'), { LEVELS, OPTIONS } = await import('./src/view3d/render/options.js');
@@ -54,9 +45,9 @@ await Promise.all([false, true].map(async gpu => {
   const name = gpu ? 'WebGPU' : 'WebGL 2', at = m => bad.push(`${name}：${m}`);
   const b = await browser({ gpu }), p = await b.newPage();
   p.on('pageerror', e => at(e.message)); p.on('console', m => { if (m.type() === 'error') at(m.text().split('\n')[0].slice(0, 200)); });
-  try { await p.goto(`http://127.0.0.1:${server.address().port}/`); (await Promise.race([p.evaluate(look, gpu), new Promise((_, no) => setTimeout(no, 24e4, Error('四分鐘沒有做完')))])).forEach(at); } catch (e) { at(e.message.split('\n')[0]); }
+  try { await p.goto(site.url); (await Promise.race([p.evaluate(look, gpu), new Promise((_, no) => setTimeout(no, 24e4, Error('四分鐘沒有做完')))])).forEach(at); } catch (e) { at(e.message.split('\n')[0]); }
   await b.close();
 }));
-server.close();
+site.close();
 console.log(bad.length ? `畫質分級有 ${bad.length} 個問題\n` + [...new Set(bad)].slice(0, 20).join('\n') : `畫質分級檢查通過（${((Date.now() - T0) / 1e3).toFixed(0)} 秒）`);
 process.exit(bad.length ? 1 : 0);

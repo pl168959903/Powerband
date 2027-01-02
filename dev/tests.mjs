@@ -25,7 +25,7 @@ const some = ({ moved }) => moved.slice(0, 6);
 
 export const TESTS = [
   { id: 'start', name: '開場', file: 'start.mjs', on: 'mac', takes: 150 },
-  { id: 'turns', name: '切換場景', file: 'turns.mjs', on: 'mac', takes: 105 },
+  { id: 'turns', name: '切換場景', file: 'turns.mjs', on: 'mac', takes: 140 },
   { id: 'rest', name: '休息', file: 'rest.mjs', on: 'mac', takes: 75 },
   { id: 'smooth', name: '切換時不停頓', file: 'turns.mjs', args: () => ['smooth'], on: 'mac', takes: 65 },
   { id: 'levels', name: '畫質表', file: 'levels.mjs', on: 'mac', takes: 60 },

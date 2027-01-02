@@ -1,27 +1,20 @@
 /* node dev/bare.mjs [gpu]   draws the scene of dev/bare/ (no vehicle, no road, only src/view3d/render/) from above, and looks whether each of the things that move there throws its own shadow in the sun, and lights the ground ahead of it at night, whichever way it faces
    gpu: with WebGPU instead of WebGL 2.  OUT=folder: keeps the pictures, and one from the side for each light */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import path from 'path';
 import { browser } from './browser.mjs';
+import { serve } from './server.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
-  gpu = process.argv.includes('gpu'),
+const gpu = process.argv.includes('gpu'),
   { OUT } = process.env,
-  TYPE = { js: 'text/javascript', html: 'text/html' },
   SIZE = 360;
-const server = http.createServer((q, r) => {
-  if (q.url === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><canvas id="c"></canvas>');
-  const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split('?')[0])));
-  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f));
-});
-await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const site = await serve({ own: { '/': '<!DOCTYPE html><canvas id="c"></canvas>' } });
 
 const bad = [],
   b = await browser({ gpu }),
   p = await b.newPage({ viewport: { width: 320, height: 200 } });
 p.on('pageerror', e => bad.push('程式錯誤 ' + e.message));
 p.on('console', m => m.type() === 'error' && !/404/.test(m.text()) && bad.push(m.text().slice(0, 300)));
-await p.goto(`http://127.0.0.1:${server.address().port}/`);
+await p.goto(site.url);
 
 const keep = (name, png) => OUT && fs.writeFileSync(path.join(OUT, `bare-${gpu ? 'gpu' : 'gl'}-${name}.png`), Buffer.from(png, 'base64'));
 /* light: day or night, spin: how far round they have come, there: how many of them there are, side: seen from the side instead of from above.  Gives the picture, and how bright it is at the points asked for, each { at: [x, y, z] in the world } */
@@ -111,6 +104,6 @@ try {
   bad.push(e.message.split('\n')[0]);
 }
 await b.close();
-server.close();
+site.close();
 console.log(bad.length ? [...new Set(bad)].join('\n') : '示範場景檢查通過：沒有車、沒有路，只用 render/ 也畫得出來；每個東西都有自己的影子和燈，轉到哪個方向都對');
 process.exit(bad.length ? 1 : 0);

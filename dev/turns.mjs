@@ -1,14 +1,15 @@
 /* node dev/turns.mjs all [gpu] [vehicle …]   behind the start screen all shaders are made with the vehicle in use and with scraps (scraps() in src/view3d/veh/scraps.js). Does any other vehicle need one more? About a minute with WebGL 2 (gpu: with WebGPU). Nothing is drawn.
    node dev/turns.mjs smooth   changes the vehicle, the place, the light and the view as the page does: nothing may stand still. About a minute.
-   node dev/turns.mjs   from every place, time of day and weather to every other, in the 3D view: nothing may fail, and there is something in every picture. About three minutes, most of it WebGPU.
+   node dev/turns.mjs   from every place, time of day and weather to every other, in the 3D view: nothing may fail, there is something in every picture, and the light is what it is where nothing else was drawn before. About five minutes, most of it WebGPU. TELL: how far each is off.
    Targets are made when they are first needed, so what matters is what was drawn before on the same ones. Every pair is therefore drawn on fresh ones (of another size), both as a still (the buttons of the menu 場景) and as the picture in use; after that every choice once.
    Drawn by the processor, with WebGL 2 and with WebGPU side by side */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs';
 import { browser } from './browser.mjs';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), bad = [];
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u)); if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,"><canvas id="c"></canvas>'); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f)); });
-await new Promise(ok => server.listen(0, '127.0.0.1', ok));
-async function go(gpu) {
+import { BLANK, ROOT, serve } from './server.mjs';
+const T0 = Date.now(), bad = [], OFF = { still: 3, live: 8 };      // OFF: how far the light may be off, of 255: in any part of a still, in the whole of a picture in use. Measured: up to .6 and 3.3 when all is well, 11 when only the surroundings on the vehicle are stale, 60 and more from one kind to another
+const site = await serve({ own: { '/': BLANK } });
+/* only: one of the kinds, by its number. Then nothing else has ever been drawn here, and its pictures are what the others are compared with (light(), below). Gives what is wrong, how many pictures there were, and those of the kinds, coarse: { what, after, w, cells } */
+async function go([gpu, only]) {
   const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { PLACES } = await import('./src/view3d/places/index.js'), bad = [], X = await create(document.getElementById('c'), SHOTS, { webgl: !gpu });
   /* a part of a part of a variable or of a list of figures (q.xy.x): some versions of Chrome (153) cannot compile that, and the surface is missing (src/view3d/render/README.md) */
   if (gpu) { const P = GPUDevice.prototype, make = P.createShaderModule, told = new Set(); P.createShaderModule = function (d) { const [what] = /(nodeVar\d+|\])\.[xyzwrgba]{2,4}\.[xyzwrgba]+/.exec(d.code) || [], line = what && d.code.split('\n').find(l => l.includes(what)).trim().slice(0, 160); if (line && !told.has(line)) { told.add(line); bad.push(`著色器裡有 ${what}，Chrome 153 編不出來：${line}`); } return make.call(this, d); }; }
@@ -16,11 +17,28 @@ async function go(gpu) {
   const all = PLACES.flatMap(p => (p.settings || []).reduce((l, q) => l.flatMap(a => q.options.map(o => ({ ...a, [q.id]: o[0] }))), [{}]).map(air => ({ p, air, l: p.light ? p.light(air) : p, name: [p.name, ...Object.values(air)].join(' ') })));
   /* one of each kind: with a floor that mirrors, with a wet road, and neither, under a roof and in the open: the first of each, later places have far more in them */
   const kinds = [...new Map([...all].reverse().map(q => [[!!q.p.mirror, !!q.l.wet, !!q.l.sun].join(), q])).values()], shot = SHOTS.find(c => c.shot.rig === 'car' && !c.shot.inside && !c.shot.part).id; let n = 0, w = 64;
-  const still = async (q, after) => { n++; const bits = await X.snap(shot, q.p.id, w, 40, q.air); if (!bits) return bad.push(`${q.name}${after}：沒有小圖`); let s = 0; for (let i = 0; i < bits.length; i += 4) s += bits[i] + bits[i + 1] + bits[i + 2]; if (s / bits.length < 2) bad.push(`${q.name}${after}：小圖是黑的`); };
-  const live = async (q, after) => { n++; for (let i = 0; i < 2; i++) { await new Promise(requestAnimationFrame); X.frame({ s: i * .4, v: 25, thr: .3, brk: 0, gear: 2, rpm: 4000, on: true, max: 9000, red: 8000, seat: shot, set: {}, place: q.p.id, air: q.air }, 1 / 60, w, 40, { x: 2, y: 2, w: w - 4, h: 36 }); } };
+  const seen = [], ink = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  /* the means of red, green and blue in 8 by 5 cells */
+  const cells = d => { const sum = Array(120).fill(0), many = Array(120).fill(0); for (let i = 0; i < d.length; i++) if (i % 4 < 3) { const x = (i >> 2) % w, c = (((i >> 2) / w >> 3) * 8 + (x * 8 / w | 0)) * 3 + i % 4; sum[c] += d[i]; many[c]++; } return sum.map((v, c) => v / many[c]); };
+  const still = async (q, after) => { n++; const bits = await X.snap(shot, q.p.id, w, 40, q.air); if (!bits) return bad.push(`${q.name}${after}：沒有小圖`); let s = 0; for (let i = 0; i < bits.length; i += 4) s += bits[i] + bits[i + 1] + bits[i + 2]; if (s / bits.length < 2) bad.push(`${q.name}${after}：小圖是黑的`); seen.push({ what: `${q.name}，小圖`, after, w, cells: cells(bits) }); };
+  const live = async (q, after) => { n++; for (let i = 0; i < 2; i++) { await new Promise(requestAnimationFrame); X.frame({ s: i * .4, v: 25, thr: .3, brk: 0, gear: 2, rpm: 4000, on: true, max: 9000, red: 8000, seat: shot, set: {}, place: q.p.id, air: q.air }, 1 / 60, w, 40, { x: 2, y: 2, w: w - 4, h: 36 }); }
+    /* with WebGPU the canvas cannot be read here; what the light is worked out from is the same */
+    if (!gpu) { ink.canvas.width = w; ink.canvas.height = 40; ink.drawImage(document.getElementById('c'), 0, 0, w, 40); seen.push({ what: `${q.name}，畫面`, after, w, cells: cells(ink.getImageData(0, 0, w, 40).data) }); } };
   const step = async (f, q, after = '') => { try { await f(q, after); } catch (e) { bad.push(`${q.name}${after}：${e.message}`); } };
-  await step(live, kinds[0]); for (const a of kinds) for (const b of kinds) if (a !== b) { w += 2; for (const f of [still, live]) { await step(f, a); await step(f, b, `（在${a.name}之後）`); await step(f, a, `（在${b.name}之後）`); } }
-  for (const q of all) { await step(live, q); await step(still, q); } return [bad, n];
+  /* the very first ones are not compared: with WebGPU the first still is a little different */ await step(live, kinds[only ?? 0]); await step(still, kinds[only ?? 0]); seen.length = 0; if (only !== undefined) { for (const a of kinds) for (const b of kinds) if (a !== b) { w += 2; for (const f of [still, live]) if (kinds[only] === a || kinds[only] === b) await step(f, kinds[only]); } return [bad, n, seen, kinds.length]; }
+  for (const a of kinds) for (const b of kinds) if (a !== b) { w += 2; for (const f of [still, live]) { await step(f, a); await step(f, b, `（在${a.name}之後）`); await step(f, a, `（在${b.name}之後）`); } }
+  const turned = [...seen]; for (const q of all) { await step(live, q); await step(still, q); } return [bad, n, turned];
+}
+/* Is the light after a change what it is where nothing else was drawn before? Nothing fails and nothing is black when it is not. In the picture in use rain and spray are never twice the same, so there it is only the whole of it */
+function light(turned, alone) {
+  const bad = [], first = new Map(alone.map(q => [q.what + q.w, q.cells])), mean = l => l.reduce((a, v) => a + v, 0) / l.length;
+  for (const { what, after, w, cells } of turned) {
+    const own = first.get(what + w); if (!own) { bad.push(`${what}${after}：沒有可以比的圖`); continue; }
+    const still = what.endsWith('小圖'), off = still ? Math.max(...cells.map((v, i) => Math.abs(v - own[i]))) : Math.max(...[0, 1, 2].map(k => Math.abs(mean(cells.filter((_, i) => i % 3 === k)) - mean(own.filter((_, i) => i % 3 === k)))));
+    if (process.env.TELL) console.log(what, after, w, off.toFixed(2));
+    if (off > OFF[still ? 'still' : 'live']) bad.push(`${what}${after}：光線和單獨畫的差 ${off.toFixed(1)}`);
+  }
+  return bad;
 }
 /* does the picture go on while another vehicle, place, light or view is made ready, and is everything ready when it is shown? A shader that is only built while a picture is drawn (late) makes the whole page stand still. With WebGPU no picture is handed over while two are not finished, and here the processor builds the shaders and draws as well, so there it only counts that the pictures go on at all */
 async function smooth(gpu) {
@@ -44,8 +62,14 @@ const all = process.argv[2] === 'all', own = process.argv.slice(3).filter(x => x
 /* what runs side by side: [WebGPU?, vehicles] */
 const lanes = all ? [0, 1].map(k => [process.argv.includes('gpu'), list.filter((_, i) => i % 2 === k), k]).filter(l => l[1].length) : [[false], [true]];
 let n = 0; await Promise.all(lanes.map(async ([gpu, cars, lane]) => {
-  const b = await browser({ gpu }), p = await b.newPage(), at = m => bad.push(`${gpu ? 'WebGPU' : 'WebGL 2'}：${m}`);
-  p.on('pageerror', e => at(e.message)); p.on('console', m => { if (m.type() === 'error') at(m.text().split('\n')[0].slice(0, 200)); });
-  try { await p.goto(`http://127.0.0.1:${server.address().port}/`); const [l, k] = await Promise.race([p.evaluate(part, all ? [gpu, cars, lane] : gpu), new Promise((_, no) => setTimeout(no, 48e4, Error('八分鐘沒有做完')))]); l.forEach(at); n += k; } catch (e) { at(e.message.split('\n')[0]); } await b.close();
-})); server.close();
+  const b = await browser({ gpu }), at = m => bad.push(`${gpu ? 'WebGPU' : 'WebGL 2'}：${m}`);
+  const draw = async o => {
+    const p = await b.newPage(); p.on('pageerror', e => at(e.message)); p.on('console', m => { if (m.type() === 'error') at(m.text().split('\n')[0].slice(0, 200)); });
+    await p.goto(site.url); const r = await Promise.race([p.evaluate(part, o), new Promise((_, no) => setTimeout(no, 48e4, Error('八分鐘沒有做完')))]); r[0].forEach(at); n += r[1]; await p.close(); return r;
+  };
+  try {
+    const [, , turned] = await draw(all ? [gpu, cars, lane] : part === go ? [gpu] : gpu);
+    if (part === go) { const alone = []; for (let k = 0, many = 1; k < many; k++) { const r = await draw([gpu, k]); alone.push(...r[2] || []); many = r[3] || 0; } light(turned || [], alone).forEach(at); }
+  } catch (e) { at(e.message.split('\n')[0]); } await b.close();
+})); site.close();
 const what = all ? '每台車的著色器' : part === go ? '切換場景' : '切換時不停頓'; console.log(bad.length ? `${what}有 ${bad.length} 個問題\n` + [...new Set(bad)].slice(0, 20).join('\n') : `${what}檢查通過：${all ? `開場時都做好了，${n} 台車都不用再做` : `WebGPU 和 WebGL 2 共 ${n} 張`}（${((Date.now() - T0) / 1e3).toFixed(0)} 秒）`); process.exit(bad.length ? 1 : 0);

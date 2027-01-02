@@ -3,12 +3,13 @@
    - every instrument of the panel in front of the driver, point by point: nothing may stand before it, and it must lie inside the upper half of the steering wheel
    MODELS=folder   takes the models from there instead of m/ (before they are put on the site).   LOOK=1   also says what comes into view at which angle
    OUT=folder      also draws the view (about 6 seconds a car), as <vehicle>.png, wide (BIG=1: twice the size), and <vehicle>-手機.png, upright, when PHONE=1 */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs'; import path from 'path';
 import { browser } from './browser.mjs';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), cars = JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars, ids = process.argv.slice(2).length ? process.argv.slice(2) : cars.filter(c => c.kind === 'car').map(c => c.id), { MODELS, OUT, LOOK, PHONE, BIG } = process.env;
-const PAGE = '<!DOCTYPE html><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style><canvas id="c"></canvas>', TYPE = { js: 'text/javascript', css: 'text/css' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end(PAGE); const f = path.join(MODELS && u.startsWith('/m/') && fs.existsSync(path.join(MODELS, u.slice(3))) ? path.resolve(MODELS) : ROOT, path.normalize(MODELS && u.startsWith('/m/') && fs.existsSync(path.join(MODELS, u.slice(3))) ? u.slice(3) : u)); if (!fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
-await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${server.address().port}/`, b = await browser();
+import { ROOT, serve } from './server.mjs';
+const cars = JSON.parse(fs.readFileSync(ROOT + '/data/cars.json')).cars, ids = process.argv.slice(2).length ? process.argv.slice(2) : cars.filter(c => c.kind === 'car').map(c => c.id), { MODELS, OUT, LOOK, PHONE, BIG } = process.env;
+const PAGE = '<!DOCTYPE html><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style><canvas id="c"></canvas>';
+/* MODELS: a folder whose models are taken instead of those in m/, as far as it has them */
+const own = u => MODELS && u.startsWith('/m/') && fs.existsSync(path.join(MODELS, u.slice(3))) && path.join(MODELS, u.slice(3)), site = await serve({ own: { '/': PAGE }, find: own }), { url } = site, b = await browser();
 async function check([id, look]) {
   const { load, make } = await import('./src/view3d/veh.js'), { modelUrl } = await import('./src/io/models.js'), T = await import('./three.js'), V = make(await load(modelUrl(id)), {}), bad = []; V.driver(true); V.root.updateMatrixWorld(true);
   const e = new T.Vector3(...V.eye), body = V.body.children.filter(m => m.isMesh && m.visible && m.name && !/glass|screen/.test(m.name)), P = V.meta.panels, W = V.meta.wheel, ray = new T.Raycaster();
@@ -31,4 +32,4 @@ async function draw(p, id, W, H, to) {
 let bad = 0; const todo = [...ids], lines = {};
 const page = async () => { const p = await b.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => { bad++; console.log('程式錯誤 ' + e.message); }); await p.goto(url); return p; }, soon = (w, what) => Promise.race([w, new Promise((_, no) => setTimeout(() => no(new Error(what + '超過 60 秒沒有回應')), 6e4).unref())]);
 await Promise.all([1, 2, 3].map(async () => { let p = await page(), n = 0; for (let id; (id = todo.shift());) { try { if (OUT && n++ === 5) { await p.close(); p = await page(); n = 1; } /* a page that has drawn sixteen pictures stops answering */ const [head, no, more] = await p.evaluate(check, [id, !!LOOK]); if (no.length) bad++; lines[id] = [head, ...no, ...more ? [more] : []]; if (OUT) { await soon(draw(p, id, BIG ? 1920 : 960, BIG ? 1080 : 540, `${OUT}/${id}.png`), '拍圖'); if (PHONE) await soon(draw(p, id, 412, 560, `${OUT}/${id}-手機.png`), '拍圖'); } } catch (e) { bad++; lines[id] = [`${id}　${e.message.split('\n').slice(0, 3).join(' ')}`]; } } }));
-await b.close(); server.close(); console.log(ids.flatMap(i => lines[i]).join('\n')); process.exit(bad ? 1 : 0);
+await b.close(); site.close(); console.log(ids.flatMap(i => lines[i]).join('\n')); process.exit(bad ? 1 : 0);

@@ -1,21 +1,15 @@
 /* node dev/log.mjs   does the log (src/diary/) have what is needed to find a fault afterwards? About a minute.
    A shader is broken on purpose, a vehicle is asked for with the line cut, and the page crashes. Opened once more, the file that 匯出日誌 gives has to tell all three. Then the plate with every figure, a mark with its sound, and that nothing of it is there when nothing is ticked.
    OUT=folder: also writes the exported files and two pictures there */
-import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
-import { fileURLToPath } from 'url';
 import { PATIENCE, browser } from './browser.mjs';
+import { serve } from './server.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), { OUT } = process.env;
-const TYPE = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' }, bad = [], say = [];
-const server = http.createServer((q, r) => {
-  const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')));
-  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f));
-});
-await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const T0 = Date.now(), { OUT } = process.env;
+const bad = [], say = [];
+const site = await serve();
 
 const b = await browser({ sound: true });
 const c = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: true });
@@ -29,7 +23,7 @@ await c.addInitScript(() => {
   if (window.GPUDevice) { const make = GPUDevice.prototype.createShaderModule; GPUDevice.prototype.createShaderModule = function (o) { return make.call(this, { ...o, code: spoil(o.code) }); }; }
 });
 
-const url = `http://127.0.0.1:${server.address().port}/`;
+const url = site.url;
 /* With the 3D picture off there is little to get ready on the start screen; it comes on afterwards, and then takes only what it needs */
 async function open() {
   const p = await c.newPage();
@@ -157,5 +151,5 @@ try {
 } catch (e) { bad.push(`${e.message.split('\n')[0]}（${e.stack.match(/log\.mjs:\d+:\d+/)?.[0] || ''}）`); }
 console.log(bad.length ? bad.join('\n') : `日誌檢查通過：${say.join('，')}（${((Date.now() - T0) / 1e3).toFixed(0)} 秒）`);
 await b.close();
-server.close();
+site.close();
 process.exit(bad.length ? 1 : 0);

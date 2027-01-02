@@ -3,25 +3,17 @@
    STEP=low: turned down instead of left out.   CAR=gtr   SIZE=640x360   ROUNDS=4: how many times round, eight pictures each time, because one picture is never like the next: 15% up or down.   ONLY=shape,around: just these
    There is no graphics card here: the processor draws. Counted is how long it really worked on the picture, all its cores added up, not how long that took on the clock, which depends on whatever else is going on. So the shares are what to look at; those of a phone differ */
 import fs from 'fs';
-import http from 'http';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { apart } from './browser.mjs';
+import { BLANK, serve } from './server.mjs';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), { STEP = 'off', SIZE = '640x360', ROUNDS = '4', CAR = 'mx5', ONLY } = process.env, [W, H] = SIZE.split('x').map(Number);
+const { STEP = 'off', SIZE = '640x360', ROUNDS = '4', CAR = 'mx5', ONLY } = process.env, [W, H] = SIZE.split('x').map(Number);
 export const SCENES = {
   road: { name: '公路', place: 'open', seat: 'road', v: 30, s: 4 },
   tunnel: { name: '隧道，駕駛位', place: 'tunnel', seat: 'in', v: 25, s: -40 },
   rain: { name: '公路，雨夜', place: 'open', seat: 'out', v: 20, s: 30, air: { time: 'night', weather: 'rain' } },
   garage: { name: '車庫', place: 'garage', seat: 'out', v: 0, s: 0 }
 };
-const server = http.createServer((q, r) => {
-  const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u));
-  if (u === '/') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,"><canvas id="c"></canvas>');
-  if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(fs.readFileSync(f));
-});
-await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const site = await serve({ own: { '/': BLANK } });
 
 /* in the page: begins, then run(own) draws the same few metres of the road with these effects changed */
 async function begin({ scene, car, W, H }) {
@@ -44,7 +36,7 @@ const children = pid => fs.readdirSync('/proc').filter(d => { try { return /^\d+
 const all = {}, COUNT = 8, mid = l => [...l].sort((a, b) => a - b)[l.length >> 1];
 async function measure(id) {
   const [b, s] = await apart(), p = await b.newPage(); p.setDefaultTimeout(6e5);
-  p.on('pageerror', e => console.log('程式錯誤 ' + e.message)); await p.goto(`http://127.0.0.1:${server.address().port}/`);
+  p.on('pageerror', e => console.log('程式錯誤 ' + e.message)); await p.goto(site.url);
   const table = await p.evaluate(begin, { scene: SCENES[id], car: CAR, W, H }), gpu = family(s.process().pid).find(c => fs.readFileSync(`/proc/${c}/cmdline`, 'utf8').includes('--type=gpu-process'));
   const names = Object.keys(table).filter(n => !ONLY || ONLY.split(',').includes(n)), less = Object.fromEntries(Object.keys(table).map(n => [n, table[n].steps.includes(STEP) ? STEP : 'low'])), only = l => Object.fromEntries(l.map(n => [n, less[n]]));
   const runs = { base: {}, again: {}, ...Object.fromEntries(names.map(n => [n, only([n])])), ...!ONLY && { first: only(['mirrors', 'corners', 'edges']), rest: only(Object.keys(table).filter(n => n !== 'pixels')), all: less } }, took = Object.fromEntries(Object.keys(runs).map(n => [n, []]));
@@ -54,7 +46,7 @@ async function measure(id) {
   await b.close(); await s.close();
 }
 const cols = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES), todo = [...cols], next = async () => { while (todo.length) await measure(todo.shift()); };
-await Promise.all([next(), next()]); server.close();
+await Promise.all([next(), next()]); site.close();
 const { names, saved: rows } = all[cols[0]], line = (name, f) => console.log(`| ${name} | ${cols.map(f).join(' | ')} |`), less = n => c => { const { base, saved } = all[c]; return `${saved[n].toFixed(0)}（${(saved[n] / base * 100).toFixed(0)}%）`; };
 line(`${SIZE}，${STEP === 'off' ? '關掉' : '調低'}省幾毫秒`, c => SCENES[c].name); console.log('|---|' + cols.map(() => '---|').join(''));
 line('全部開到最高，一張', c => all[c].base.toFixed(0)); line('什麼都不關，再量一次（誤差）', less('again'));
