@@ -72,7 +72,7 @@ const FILES = /* files */ [
   'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '修正：產業道路上，車身會突然跳動，現在輪子和車身跟著路面平順地起伏。石子和坑洞的聲音重做，比較小聲、不再有嗡嗡的尾音；坐在車內時，輪胎聲隔著車身，比較悶';
+const NOTE = /* note */ '修正：產業道路上，車身會突然跳動，現在輪子和車身跟著路面平順地起伏。石子和坑洞的聲音重做，比較小聲、不再有拖長的尾音；坐在車內時，輪胎聲隔著車身，比較悶';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
