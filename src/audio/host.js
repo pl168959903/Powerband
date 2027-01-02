@@ -87,7 +87,7 @@ const usual = () => S.view === 'listen' && S.road ? { x: 0, y: 1.6, z: dist(), r
 export const beside = () => spot?.road ? Math.abs(spot.z) : dist();
 export function listen(e) { spot = e; if (!gain || tPath) return; const ear = e || usual(); if (!filled.startsWith(bank(ear))) return dip(); const n = name(ear); if (n !== told && !resting) { told = n; send({ road: { ear } }); } }
 /* What the wheels roll over, picture by picture (view3d/chassis.js, way): nothing without a picture. HIT: softer knocks are left out, m/s */
-const HIT = 1.2; let loose = 0;
+const HIT = 2; let loose = 0;
 export function rolls({ loose: l = 0, hit: [f, r] = [0, 0] } = {}) { if (!gain || l === loose && !l && f < HIT && r < HIT) return; loose = l; send({ ctl: { loose: l, ...(f >= HIT && { hitF: f }), ...(r >= HIT && { hitR: r }) } }); }
 /* the straight path or the one for a phone's own speaker */
 export const setOut = now => { if (!gain) return; for (const [g, v] of [[flat, S.spk ? 0 : 3.4], [small, S.spk ? 2.4 : 0]]) if (now) g.gain.value = v; else g.gain.setTargetAtTime(v, ac.currentTime, .03); };

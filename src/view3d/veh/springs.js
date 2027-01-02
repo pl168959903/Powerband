@@ -9,7 +9,8 @@ export function springs({ body, M0, R, hub, arms }) {
     fork = F0 ? [F0[3], F0[4]].map(v => v / Math.hypot(F0[3], F0[4])) : [0, 1],
     [x0, x1] = M0.ax,
     [y0, y1] = [R[0], R[1] ?? R[0]];
-  function ride(front, rear, lift) {
+  /* ground: how high the road is under the front and the rear wheel, metres: the wheels go up and down with it, and the body only as far as the springs let it */
+  function ride(front, rear, lift, ground = [0, 0]) {
     set[0] = front;
     set[1] = rear;
     set[2] = lift;
@@ -33,12 +34,18 @@ export function springs({ body, M0, R, hub, arms }) {
       s = Math.sin(a),
       px = x1 - (c * X - s * Y),
       py = y1 - (s * X + c * Y),
+      /* all of it is turned and lifted by what lies under the wheels, round the middle of the rear one */
+      tilt = Math.asin(clamp((ground[0] - ground[1]) / (x0 - x1), -1, 1)),
+      c1 = Math.cos(tilt),
+      s1 = Math.sin(tilt),
+      place = (g, x, y) => g.position.set(x1 + c1 * (x - x1) - s1 * (y - y1), y1 + ground[1] + s1 * (x - x1) + c1 * (y - y1), 0),
       put = (g, r, x, y) => {
-        g.rotation.z = r;
-        g.position.set(x, y, 0);
+        g.rotation.z = r + tilt;
+        place(g, x, y);
       };
     put(body, a, px, py);
-    hub[0].position.set(px + c * fx - s * fy, py + s * fx + c * fy, 0);
+    place(hub[0], px + c * fx - s * fy, py + s * fx + c * fy);
+    place(hub[1], x1, y1);
     if (arms) {
       put(arms[0], a, px + (c * fork[0] - s * fork[1]) * front, py + (s * fork[0] + c * fork[1]) * front);
       if (P0) {

@@ -1,6 +1,7 @@
 /* How a vehicle stands on its springs: what acceleration, brakes, the road and the rider's weight do to the front and to the rear, each by itself.
    When a vehicle speeds up, part of its weight goes from the front wheel to the rear one, and back again when it brakes: as much as acceleration x height of the centre of gravity : wheelbase. Each end gives way by that load over the stiffness of its springs, and swings there and back with its own damping.
    The front of a motorcycle comes up as far as the fork is pressed together at rest, and no further. When the engine pulls as hard as it can be used at all, the front wheel carries almost nothing any more, and then it leaves the road for a little.
+   V.ride() is told two things: how far the springs are pressed together and how high the road is under each wheel. Given only the first, the body would jump and the wheels stand still.
    Where the road is not even (bumps, of the place: { every: metres after which they come again, list: as physics/spring.js wants them, or height(x) instead: metres }) the wheels follow it and the body comes after; what the body feels of that goes on to the rider.
    The heights and stiffnesses are the usual ones for their kind, not measured on each vehicle.  A motorcycle whose fork and mudguard are part of its body (no parts with arm, veh.js) moves only as far as that does not show */
 import { clamp } from '../util.js';
@@ -18,9 +19,12 @@ const KIND = {
   car: { h: 0.4, front: 0.14, rear: 0.14, low: [-0.035, -0.035], high: [0.035, 0.035], pull: 1, hz: [1.8, 1.9], good: [0.45, 0.45], road: 0.8 }
 };
 const WHEEL = 0.3, // metres, half a wheel
+  /* the tyre gives way before the wheel moves: on that it swings, times a second, and how well that is damped */
+  TYRE = [13, 0.6],
   STEP = 0.15; // metres between two looks at the road: one picture at speed goes over a whole joint
 /* how high a wheel stands all along an uneven road, looked at every POINT metres once and for all: a road can have hundreds of holes. bumps: see above; the same ones always give the same table */
 const POINT = 0.05,
+  LONG = 1.5,
   tables = new WeakMap();
 function table(bumps) {
   const { every, height = road(bumps.list) } = bumps;
@@ -30,13 +34,24 @@ function table(bumps) {
       round = i => ((i % n) + n) % n,
       plain = Float32Array.from({ length: n }, (_, i) => height(i * POINT)),
       over = wheel(x => plain[round(Math.round(x / POINT))], WHEEL, WHEEL / POINT),
-      high = Float32Array.from({ length: n }, (_, i) => over(i * POINT));
-    at = x => {
-      const q = x / POINT,
-        i = Math.floor(q),
-        a = high[round(i)];
-      return a + (high[round(i + 1)] - a) * (q - i);
-    };
+      high = Float32Array.from({ length: n }, (_, i) => over(i * POINT)),
+      between = l => x => {
+        const q = x / POINT,
+          i = Math.floor(q),
+          a = l[round(i)];
+        return a + (l[round(i + 1)] - a) * (q - i);
+      },
+      /* the long waves of the road: the mean of what lies LONG metres before and behind */
+      m = Math.round(LONG / POINT),
+      long = new Float32Array(n);
+    let sum = 0;
+    for (let i = -m; i <= m; i++) sum += high[round(i)];
+    for (let i = 0; i < n; i++) {
+      long[i] = sum / (2 * m + 1);
+      sum += high[round(i + m + 1)] - high[round(i - m)];
+    }
+    at = between(high);
+    at.long = between(long);
     tables.set(bumps, at);
   }
   return at;
@@ -66,6 +81,7 @@ export function chassis() {
   let over = null,
     ground = null,
     passed = 0;
+  const tyres = [0, 1].map(() => new Spring(...TYRE));
   const at = [0, 0],
     rise = [0, 0]; // of each wheel: how high it stood, and how fast it went up
   function paved(bumps) {
@@ -115,7 +131,15 @@ export function chassis() {
               at[k] = y;
               rise[k] = up;
             });
-          ends.go(dt / n, to, high.map(y => y * K.road), fresh);
+          ends.go(
+            dt / n,
+            to,
+            tyres.map((q, k) => {
+              if (fresh) q.at(high[k] * K.road);
+              return fresh ? q.x : q.go(dt / n, high[k] * K.road);
+            }),
+            fresh
+          );
           this.felt += (ends.felt[0] + ends.felt[1]) / 2 / n;
         }
         this.felt = clamp(this.felt, -MOST, MOST);
@@ -135,7 +159,8 @@ export function chassis() {
         a = was = up.x;
       }
       this.moves = Math.abs(f - V.stand[0]) + Math.abs(r - V.stand[1]) + Math.abs(a - V.stand[2]) > 2e-5;
-      V.ride(f, r, a);
+      /* The picture shows the road level, without its long waves: they shake the springs, but the wheels would float above the picture or sink into it by some centimetres */
+      V.ride(f, r, a, ground ? V.meta.ax.map((a, i) => ends.high[i] + ends.pressed[i] - ground.long(o.at[0] + a) * K.road) : EVEN);
     }
   };
 }

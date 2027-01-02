@@ -8,7 +8,7 @@ export default function EngineCore() {
   const CL = 1024, GL = 4096;   // delay line lengths (per cylinder / per exhaust bank)
   const LHV = 44e6, AFR = 14.7;
   const LOOP = 300, C0 = 343;   // roadside listening: the road closes on itself every 2 x LOOP metres; speed of sound in air
-  const GRAVEL = .4, HOLE = .5;   // how loud loose stones and a hole are, next to the other sounds of the tyres
+  const GRAVEL = .12, HOLE = 2;   // how loud loose stones and a hole are, next to the other sounds of the tyres
   const DRIVER = 75, ETA = .92, ETA_BELT = .82, GRIP = .85;   // kg on board, driveline efficiency, tyre grip in g unless the car sets its own
 
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -516,7 +516,7 @@ export default function EngineCore() {
       const two = this.ng > 1, tur = (two ? .3 : .5) * c.vAir * this.az * (tb1 ? 1.5 : 1), calm = 1.8e-4 / this.Gx, wander = 5.5 * c.vary * Math.min(1, this.dT / 40);
       const sh = Math.min(1, this.show);                    // start-up bark: the hot gas sweeps the pipes through their resonances, so the level is held more firmly than while driving
       /* what the wheels meet on a road that is not even (ground): once struck, a hole is done with, and rings on */
-      let hF = c.hitF, hR = c.hitR; c.hitF = c.hitR = 0; if (c.loose || hF || hR) this.gT0 = 1; else if (this.gT0) this.gT0 = Math.max(0, this.gT0 - N / fs); const rough = this.gT0 > 0;
+      let hF = c.hitF, hR = c.hitR; c.hitF = c.hitR = 0; if (c.loose || hF || hR) this.gT0 = 1; else if (this.gT0) this.gT0 = Math.max(0, this.gT0 - N / fs); const rough = this.gT0 > 0; this.gG = GRAVEL * Math.sqrt(this.roll) * Math.min(1, this.v / 3) * Math.sqrt(Math.max(.3, this.v) / 14);
       for (let s = 0; s < N; s++) {
         if (k-- <= 0) { this.control(32 / fs); k = 31; }
         let s0 = 0, s1 = 0; for (let q = 0; q < this.K; q++) { this.tick(); s0 += sn[0]; s1 += sn[1]; }
@@ -588,19 +588,19 @@ export default function EngineCore() {
       y[o] += k * y[o + 1]; y[o + 1] += k * (w - y[o] - 1.1 * y[o + 1]); y[o + 2] += .012 * (w - y[o + 2]); return this.gT * (y[o + 1] + 2.2 * y[o + 2]);
     }
     /* One axle on gravel and through holes, one sample; y: its memory.
-       loose: how much of the ground is loose stones, 0 .. 1. Nothing hisses there: single stones are squeezed, turned over and thrown aside, some 28 in every metre, each a crack of a few thousandths of a second with a pitch of its own, and a dull push into the ground below. So it crackles slowly when the vehicle crawls and becomes a roar as it speeds up.
-       hit: how hard the wheel struck the edge of a hole just now, m/s: the tyre booms, the suspension knocks */
+       loose: how much of the ground is loose stones, 0 .. 1. Stones are squeezed and turned over, some 20 in every metre: each a short, dull crunch without a pitch, and below them the tyre rolls over what is uneven. Nothing in it may ring: a filter that rings makes bubbles out of stones, and out of a hole a drum.
+       hit: how hard the wheel struck the edge of a hole just now, m/s: a low thud that swells within some thousandths of a second and is gone after a tenth */
     ground(fs, y, loose, hit) {
-      const die = () => (this.gd = this.gd * 48271 % 2147483647) / 2147483647, w = 2 * die() - 1, v = this.v, bike = this.roll < 1; let o = 0;
+      const die = () => (this.gd = this.gd * 48271 % 2147483647) / 2147483647, w = 2 * die() - 1, v = this.v, low = f => 2 * PI * f / fs;
+      if (hit) y[6] = Math.min(1.5, y[6] + hit / 4); y[6] *= 1 - 32 / fs; y[7] += 190 / fs * (y[6] - y[7]);
+      const k = low(95); y[4] += k * (w - y[4]); y[5] += k * (y[4] - y[5]);
+      let o = y[7] * HOLE * y[5];
       if (loose) {
-        if (die() < Math.min(1400, 28 * v) / fs) { const a = .3 + die() ** 2 * 1.2; y[0] += a; y[1] = 2 * Math.sin(PI * (800 + 2600 * die() ** 2) / fs); y[3] += a * .05; }
-        y[0] *= 1 - 420 / fs; const k = y[1]; y[2] += k * y[8]; y[8] += k * (w * y[0] - y[2] - .8 * y[8]);
-        const q = 2 * Math.sin(PI * 210 / fs); y[3] += q * y[4]; y[4] += q * (w * .25 * Math.min(1, v / 8) - y[3] - .7 * y[4]);
-        o = loose * Math.sqrt(this.roll) * GRAVEL * Math.min(1, v / 2) * Math.pow(Math.max(.3, v) / 14, .3) * (y[8] + 1.1 * y[4]);
+        const many = Math.min(600, 20 * v); if (die() < many / fs) y[0] += (.4 + die()) * 14 / Math.sqrt(many + 30); y[0] *= 1 - 230 / fs;
+        const t = low(700 + 15 * Math.min(40, v)); y[1] += t * (w * y[0] - y[1]); y[2] += t * (y[1] - y[2]); y[3] += low(170) * (y[2] - y[3]);
+        o += loose * this.gG * (y[2] - y[3] + 2.5 * y[5]);
       }
-      if (hit) { const a = Math.min(1.3, hit / 3); y[6] += a; y[7] += a; }
-      const b = 2 * Math.sin(PI * (bike ? 84 : 58) / fs); y[5] += b * y[6]; y[6] -= b * (y[5] + .28 * y[6]); y[7] *= 1 - 75 / fs;
-      return o + HOLE * (bike ? 1.4 : 1) * (y[6] + .22 * y[7] * y[7] * w);
+      return o;
     }
     /* wind, one sample: a low rush that grows faster than anything else */
     wind(fs, y) { const a = 1 - Math.exp(-2 * PI * (160 + 9 * this.v) / fs); y[3] += a * (this.rnd() - y[3]); y[4] += a * (y[3] - y[4]); return this.gW * 5 * y[4]; }
@@ -709,9 +709,11 @@ export default function EngineCore() {
     const V = cfg.rotors ? cfg.rotors * swept(cfg) * 1.5 / 1e3 : cfg.cyl.length * PI / 4 * cfg.bore ** 2 * cfg.stroke / 1e6, box = buf(); box[0] = 2; for (const [f, t, a] of [[150 / Math.cbrt(V / 2), .03, .10], [330 / Math.cbrt(V / 2), .02, .12], [690, .012, .14], [1240, .008, .12]]) mode(box, f, t, a); lowpass(box, inside ? 2600 : 5200); norm(box);
     const block = buf(); [620, 940, 1310, 1720, 2260, 2890, 3650, 4600].forEach((f, i) => mode(block, f * Math.pow(Math.max(.3, V / cfg.cyl.length) / .5, -.18), .011 - .0007 * i, (i % 2 ? -1 : 1) * (1 - .07 * i))); if (inside) lowpass(block, 1800); norm(block);
     const air = buf(); air[0] = 1; lowpass(air, inside ? 2200 : 9000); norm(air); const open = air.subarray(0, Math.round(fs * .006));
+    /* the tyres, in a closed car: through floor and wheel arches comes the rumble, hardly any of the hiss */
+    const under = inside ? norm(lowpass(lowpass(open.slice(), 420), 800)) : open;
     /* the tyres of both axles together are as loud as it says here; the nearer axle has the larger share of it */
     const axles = (all, S) => { const p = EAR(cfg), [f, r] = S.map(q => inside ? 1 : loud(q, Ears.way(q, p, 0, 1, 0).r, 0)), n = all / Math.hypot(f, r); return [f * n, r * n]; }, gain = inside ? [.7, .7, .9, .7, .6, ...axles(.6, sources(cfg).slice(5, 7)), .6] : [1, 1, .4, car ? .12 : .3, .4, ...axles(.4, sources(cfg).slice(5, 7)), .4];
-    return [...pipe, box, block, open, open, open, open].map((h, i) => even(h, reach(cfg, inside ? 'in' : 'out', fs, h, i, null), gain[i]));
+    return [...pipe, box, block, open, under, under, open].map((h, i) => even(h, reach(cfg, inside ? 'in' : 'out', fs, h, i, null), gain[i]));
   }
   /* Rough ground and things around the vehicle: what they scatter comes from everywhere, a little later and different at each ear. hits: when and how loud, [left, right]; the treble is lost on the way (dull) */
   const dull = (h, fs) => { const k = 1 - Math.exp(-2 * PI * 2600 / fs); let y = 0; for (let i = 0; i < h.length; i++) h[i] = y += k * (h[i] - y); return h; };

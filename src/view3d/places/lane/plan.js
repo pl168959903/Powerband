@@ -23,7 +23,7 @@ export const HOLES = Array.from({ length: EVERY / HOLE }, (_, i) => {
     if (r(2) > (bad ? 0.72 : loose ? 0.36 : 0.06)) return null;
     const long = loose ? between(0.8, 1.7, r(3)) : between(0.5, 1.3, r(3)),
       wide = loose ? between(0.7, 1.4, r(4)) : between(0.5, 1.15, r(4)),
-      mine = r(5) < 0.55; // in the way of a motorcycle
+      mine = r(5) < 0.35; // in the way of a motorcycle: whoever rides here keeps out of most of them
     return { at, long, wide, deep: loose ? between(0.018, 0.038, r(6)) : between(0.022, 0.052, r(6)), z: mine ? between(-0.2, 0.2, r(7)) : (r(8) < 0.5 ? -1 : 1) * between(0.65, 1.4, r(7)) };
   }),
   PATCHES = Array.from({ length: EVERY / PATCH }, (_, i) => {
