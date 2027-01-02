@@ -14,11 +14,11 @@ const STEP = 1 / 60, FROM = 0, SPEED = 80, WARM = 40, MANY = 300, DRIVE = 20, EA
 /* a picture is a stutter when it took so many times as long as the usual one, and at least so many ms more */
 const LATE = 1.6, MORE = 8, BUSY = 1.5;
 
-/* the same small sum every time: takes longer only when the device itself is slower just then, because its clock is down or something else is at work */
+/* the same small sum every time: takes longer only when the device itself is slower just then, because its clock is down or something else is at work. It has to stay small: three milliseconds of it in every picture may keep the clock up and hide what is looked for. Single figures are coarse, only the mean of many says something */
 function pulse() {
   const t = performance.now();
   let a = 1;
-  for (let i = 0; i < 300000; i++) a = Math.imul(a ^ i, 16777619) + (a >>> 13) | 0;
+  for (let i = 0; i < 16000; i++) a = Math.imul(a ^ i, 16777619) + (a >>> 13) | 0;
   return pulse.last = a, performance.now() - t;
 }
 const beat = () => new Promise(requestAnimationFrame), mean = l => l.reduce((a, b) => a + b, 0) / l.length, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], round = (x, n = 1) => +x.toFixed(n);
@@ -56,7 +56,7 @@ export async function trial(scene, { W, H, F }, tell, note) {
   }
 
   async function run(fx) {
-    const name = called(fx), l = { cpu: [], gpu: [], calls: [], tris: [] };
+    const name = called(fx), l = { cpu: [], same: [], gpu: [], calls: [], tris: [] };
     await settle(fx, name);
     x = FROM;
     let t0 = 0;
@@ -67,12 +67,12 @@ export async function trial(scene, { W, H, F }, tell, note) {
       if (++i === WARM) t0 = performance.now();
       if (i <= WARM) continue;
       const q = scene.stats();
-      l.cpu.push(cpu); l.calls.push(q.calls); l.tris.push(q.tris);
+      l.cpu.push(cpu); l.same.push(pulse()); l.calls.push(q.calls); l.tris.push(q.tris);
       if (q.gpu) l.gpu.push(q.gpu);
       if (i % 15 === 0) go(i / (WARM + MANY), name);
     }
     const ms = (performance.now() - t0) / MANY;
-    return { name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: scene.stats().size };
+    return { name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), same: mean(l.same), gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: scene.stats().size };
   }
 
   /* as in use. Of every picture: how long after the last one it came, and what might tell why */
@@ -127,7 +127,7 @@ export async function trial(scene, { W, H, F }, tell, note) {
     n++;
     const r = await run(fx);
     runs.push(r);
-    note(r.name, { 每張: round(r.ms, 2), 程式: round(r.cpu, 2), 顯示卡自報: r.gpu && round(r.gpu, 2), 繪製: Math.round(r.calls), 三角形: Math.round(r.tris), 解析度: r.size });
+    note(r.name, { 每張: round(r.ms, 2), 程式: round(r.cpu, 2), 固定的計算: round(r.same, 3), 顯示卡自報: r.gpu && round(r.gpu, 2), 繪製: Math.round(r.calls), 三角形: Math.round(r.tris), 解析度: r.size });
   }
   /* what the unchanged picture would have taken at the moment of each run */
   const bases = runs.flatMap((r, i) => r.base ? [i] : []), at = i => { const b = bases.find(k => k >= i), a = bases.findLast(k => k <= i); return a === b ? runs[a].ms : runs[a].ms + (runs[b].ms - runs[a].ms) * (i - a) / (b - a); };

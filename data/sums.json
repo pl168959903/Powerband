@@ -1,5 +1,5 @@
 {
- "name": "v1.39.0 試用 5",
+ "name": "v1.39.0 試用 6",
  "page": "c7d77bab0ad4",
  "files": {
   "data/cards.bin": "4ec04eb85da93a7f017712c493129914c223ac4be76b69904dab4d614706acc6",
@@ -81,7 +81,7 @@
   "src/ui/pages/listen/previews.js": "691f8dfa05f38f0122d59303e4d3d921c7daa963e59ed72a6d6a4ec285f3c127",
   "src/ui/pages/listen/rest.js": "41012a04c2e8acb840134c051a493e73aba935b10a1f48435003c56b53cfb2dd",
   "src/ui/pages/listen/roadmap.js": "ed5bbe9710fb5e5ad09c4ad1a0b95d16f8bcef439c85d53045e8db90ad153201",
-  "src/ui/pages/listen/trial.js": "d92b2fd6c1b2ac0dc3d400c21373ebccdffefdce649f59c5d64e559b381e4827",
+  "src/ui/pages/listen/trial.js": "319496b2a322d6e7d9a2a608fc7de34c6242f3d4f465a9b56d2b54147473143e",
   "src/ui/pages/listen/views/chase/index.js": "cea599ee48b6e96cb56ad44500db35c0801145ad060e38089a1d7e22270a3a1a",
   "src/ui/pages/listen/views/chase/orbit.js": "ba68cf266348a860fa78f4080ad83f2ac44fde4fd00daca59074a4a1f5095f04",
   "src/ui/pages/listen/views/driver/index.js": "963ce6318ecded52c41e325ecc9a3a9f59857210e91dc5c6a92afc99e2b56dd6",
@@ -127,7 +127,7 @@
   "src/ui/start/neon.js": "6bcd36dc1ec5554fc1eace59cece02257366870d49436b532a93a6db377067be",
   "src/ui/start/shots.js": "6982ddf88fb0d3125a20b9b2a2fe36fc580c1b6feb308fe235a3a868f3a8677b",
   "src/util.js": "bc10a354d83a9e1d03c509927e6e45d30a3456aff0ea21ebd1dd302d8eff8713",
-  "src/version.js": "ddac4e26061faec354f5e11dc4394328154c163b1ab7792c4051b779c8055670",
+  "src/version.js": "ad2468e3c6e00e17e7321df930fe066d82ef5b25748a5ad3b49533103275fe5d",
   "src/view3d/ahead.js": "bafa696c6a96f17bdb29ec9359ecc3881b86a4da891cdc4660a1ea4b42f4c9eb",
   "src/view3d/arrive.js": "2bef17ae302a14d1f87dc5b7df9678831a346a0c5e75ab488160ce4c752475d3",
   "src/view3d/camera.js": "8482766f8fae69ccaba3a37ab9f95586ec2bc9604b047a9be48ad4fb16f10f70",
