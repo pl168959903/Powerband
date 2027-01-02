@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.42.1', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.43.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/io/sums.js', 'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -37,41 +37,42 @@ const FILES = /* files */ [
   'src/view3d/show/tell.js', 'src/view3d/show/where.js', 'src/view3d/kit/mood.js', 'src/view3d/places/index.js', 'src/view3d/places/garage.js',
   'src/view3d/places/garage/floor.js', 'src/view3d/places/garage/plan.js', 'src/view3d/places/garage/lamps.js', 'src/view3d/kit/placing.js',
   'src/view3d/places/garage/pillars.js', 'src/view3d/places/garage/pipes.js', 'src/view3d/places/garage/shell.js', 'src/view3d/places/garage/stuff.js',
-  'src/view3d/places/motorway.js', 'src/view3d/city.js', 'src/view3d/dome.js', 'src/view3d/skies.js', 'src/view3d/places/motorway/above.js',
-  'src/view3d/signs.js', 'src/view3d/places/motorway/plan.js', 'src/view3d/places/motorway/barriers.js', 'src/view3d/places/motorway/green.js',
-  'src/view3d/places/motorway/ground.js', 'src/view3d/places/motorway/stuff.js', 'src/view3d/places/race.js', 'src/view3d/places/race/edges.js',
-  'src/view3d/places/race/plan.js', 'src/view3d/places/race/shapes.js', 'src/view3d/places/race/words.js', 'src/view3d/places/race/stuff.js',
-  'src/view3d/places/race/fair.js', 'src/view3d/places/race/people.js', 'src/view3d/places/race/gates.js', 'src/view3d/places/race/ground.js',
-  'src/view3d/places/race/pits.js', 'src/view3d/places/race/lamps.js', 'src/view3d/places/race/land.js', 'src/view3d/places/race/paddock.js',
-  'src/view3d/places/race/stands.js', 'src/view3d/places/race/yard.js', 'src/view3d/places/sea.js', 'src/view3d/places/sea/cables.js',
-  'src/view3d/places/sea/plan.js', 'src/view3d/places/sea/signs.js', 'src/view3d/places/sea/deck.js', 'src/view3d/places/sea/isles.js',
-  'src/view3d/places/sea/parapets.js', 'src/view3d/places/sea/road.js', 'src/view3d/places/sea/ships.js', 'src/view3d/places/sea/sparks.js',
-  'src/view3d/places/sea/stuff.js', 'src/view3d/places/sea/towers.js', 'src/view3d/places/sea/water.js', 'src/view3d/places/tunnel.js',
-  'src/view3d/places/tunnel/along.js', 'src/view3d/places/tunnel/plan.js', 'src/view3d/places/tunnel/doors.js', 'src/view3d/places/tunnel/fans.js',
-  'src/view3d/places/tunnel/lamps.js', 'src/view3d/places/tunnel/shell.js', 'src/view3d/places/tunnel/stuff.js', 'src/view3d/places/viaduct.js',
-  'src/view3d/places/viaduct/below.js', 'src/view3d/places/viaduct/plan.js', 'src/view3d/places/viaduct/beside.js', 'src/view3d/places/viaduct/decks.js',
-  'src/view3d/places/viaduct/road.js', 'src/view3d/places/viaduct/stuff.js', 'src/view3d/places/viaduct/town.js', 'src/view3d/turnover.js',
-  'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/pages/listen/previews.js', 'src/io/pictures.js', 'src/ui/frame/thumbs.js',
-  'src/ui/pages/listen/trial.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js', 'src/ui/pages/listen/views/moves/index.js',
-  'src/ui/pages/listen/views/moves/auto.js', 'src/ui/pages/listen/views/moves/board.js', 'src/ui/pages/listen/views/moves/mount.js',
-  'src/ui/pages/listen/views/moves/play.js', 'src/ui/pages/listen/views/moves/settings.js', 'src/ui/pages/listen/views/moves/close.js',
-  'src/ui/pages/listen/views/moves/crane.js', 'src/ui/pages/listen/views/moves/drone.js', 'src/ui/pages/listen/views/moves/fpv.js',
-  'src/ui/pages/listen/views/moves/front.js', 'src/ui/pages/listen/views/moves/side.js', 'src/ui/pages/listen/views/moves/street.js',
-  'src/ui/pages/listen/views/moves/tail.js', 'src/ui/pages/listen/views/moves/flyby.js', 'src/ui/pages/listen/views/moves/run.js',
-  'src/ui/pages/listen/views/moves/stand.js', 'src/ui/pages/listen/views/moves/low.js', 'src/ui/pages/listen/views/moves/reel.js',
-  'src/ui/pages/listen/views/chase.js', 'src/ui/pages/listen/views/driver.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js',
-  'src/ui/pages/curve/chart.js', 'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js',
-  'src/ui/pages/data/table.js', 'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js',
-  'src/ui/dev/index.js', 'src/render/figures.js', 'src/ui/dev/items.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js',
-  'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js',
-  'src/ui/settings/device.js', 'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js', 'src/ui/settings/effects.js',
-  'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/trial.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js',
-  'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json',
-  'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2',
-  'fonts/num700.woff2', 'fonts/tc.woff2'
+  'src/view3d/places/lane.js', 'src/view3d/dome.js', 'src/view3d/city.js', 'src/view3d/skies.js', 'src/view3d/places/lane/ground.js',
+  'src/view3d/places/lane/plan.js', 'src/view3d/places/lane/things.js', 'src/view3d/signs.js', 'src/view3d/places/motorway.js',
+  'src/view3d/places/motorway/above.js', 'src/view3d/places/motorway/plan.js', 'src/view3d/places/motorway/barriers.js',
+  'src/view3d/places/motorway/green.js', 'src/view3d/places/motorway/ground.js', 'src/view3d/places/motorway/stuff.js', 'src/view3d/places/race.js',
+  'src/view3d/places/race/edges.js', 'src/view3d/places/race/plan.js', 'src/view3d/places/race/shapes.js', 'src/view3d/places/race/words.js',
+  'src/view3d/places/race/stuff.js', 'src/view3d/places/race/fair.js', 'src/view3d/places/race/people.js', 'src/view3d/places/race/gates.js',
+  'src/view3d/places/race/ground.js', 'src/view3d/places/race/pits.js', 'src/view3d/places/race/lamps.js', 'src/view3d/places/race/land.js',
+  'src/view3d/places/race/paddock.js', 'src/view3d/places/race/stands.js', 'src/view3d/places/race/yard.js', 'src/view3d/places/sea.js',
+  'src/view3d/places/sea/cables.js', 'src/view3d/places/sea/plan.js', 'src/view3d/places/sea/signs.js', 'src/view3d/places/sea/deck.js',
+  'src/view3d/places/sea/isles.js', 'src/view3d/places/sea/parapets.js', 'src/view3d/places/sea/road.js', 'src/view3d/places/sea/ships.js',
+  'src/view3d/places/sea/sparks.js', 'src/view3d/places/sea/stuff.js', 'src/view3d/places/sea/towers.js', 'src/view3d/places/sea/water.js',
+  'src/view3d/places/tunnel.js', 'src/view3d/places/tunnel/along.js', 'src/view3d/places/tunnel/plan.js', 'src/view3d/places/tunnel/doors.js',
+  'src/view3d/places/tunnel/fans.js', 'src/view3d/places/tunnel/lamps.js', 'src/view3d/places/tunnel/shell.js', 'src/view3d/places/tunnel/stuff.js',
+  'src/view3d/places/viaduct.js', 'src/view3d/places/viaduct/below.js', 'src/view3d/places/viaduct/plan.js', 'src/view3d/places/viaduct/beside.js',
+  'src/view3d/places/viaduct/decks.js', 'src/view3d/places/viaduct/road.js', 'src/view3d/places/viaduct/stuff.js', 'src/view3d/places/viaduct/town.js',
+  'src/view3d/turnover.js', 'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/pages/listen/previews.js', 'src/io/pictures.js',
+  'src/ui/frame/thumbs.js', 'src/ui/pages/listen/trial.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js',
+  'src/ui/pages/listen/views/moves/index.js', 'src/ui/pages/listen/views/moves/auto.js', 'src/ui/pages/listen/views/moves/board.js',
+  'src/ui/pages/listen/views/moves/mount.js', 'src/ui/pages/listen/views/moves/play.js', 'src/ui/pages/listen/views/moves/settings.js',
+  'src/ui/pages/listen/views/moves/close.js', 'src/ui/pages/listen/views/moves/crane.js', 'src/ui/pages/listen/views/moves/drone.js',
+  'src/ui/pages/listen/views/moves/fpv.js', 'src/ui/pages/listen/views/moves/front.js', 'src/ui/pages/listen/views/moves/side.js',
+  'src/ui/pages/listen/views/moves/street.js', 'src/ui/pages/listen/views/moves/tail.js', 'src/ui/pages/listen/views/moves/flyby.js',
+  'src/ui/pages/listen/views/moves/run.js', 'src/ui/pages/listen/views/moves/stand.js', 'src/ui/pages/listen/views/moves/low.js',
+  'src/ui/pages/listen/views/moves/reel.js', 'src/ui/pages/listen/views/chase.js', 'src/ui/pages/listen/views/driver.js', 'src/ui/pages/load/index.js',
+  'src/ui/pages/curve/index.js', 'src/ui/pages/curve/chart.js', 'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js',
+  'src/ui/pages/data/real.js', 'src/ui/pages/data/table.js', 'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js',
+  'src/ui/frame/tree.js', 'src/ui/deck.js', 'src/ui/dev/index.js', 'src/render/figures.js', 'src/ui/dev/items.js', 'src/ui/settings/index.js',
+  'src/ui/settings/sections.js', 'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js',
+  'src/ui/settings/crank.js', 'src/ui/settings/device.js', 'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js',
+  'src/ui/settings/effects.js', 'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/trial.js', 'src/ui/settings/version.js',
+  'src/ui/settings/gears.js', 'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin',
+  'data/notes.json', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2',
+  'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '修正：高架上高速放開油門，車會被接縫彈得亂晃（物理模組 0.2.2）；接縫改照日本的實際尺寸，只有很輕的一下。「自動」畫質在手機上比較容易升回來：看程式和顯示卡中比較慢的那個有沒有餘力（渲染引擎 0.7.1）';
+const NOTE = /* note */ '新場景「產業道路」：舊柏油、補丁、坑洞和一段碎石路，看到什麼路面，車就怎麼震；可以選時間和天氣。高速公路和產業道路遠方山的接縫不再出現在路的盡頭';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
