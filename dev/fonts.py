@@ -17,7 +17,7 @@ ALL = {'tc': ('notosanstc/NotoSansTC[wght].ttf', (400, 900)), **NUM, **DIAL}
 
 signs = subprocess.run(['node', 'dev/files.mjs', '--signs'], capture_output=True, text=True).stdout; used = set(signs) | {chr(i) for i in range(32, 127)}
 # 專案文件用過的字也放進去：下一則更新說明多半用得到，不必每次重做
-used |= {c for f in ('README.md', 'CLAUDE.md', 'PROGRESS.md', 'HANDOFF.md', 'src/README.md') for c in open(f, encoding='utf8').read() if '\u4e00' <= c <= '\u9fff'}; signs = ''.join(sorted(c for c in used if ord(c) > 126))
+used |= {c for f in ('README.md', 'CLAUDE.md', 'PROGRESS.md', 'HANDOFF.md', 'src/README.md', '要求/聲音.md', '要求/畫面.md', '要求/模型.md') for c in open(f, encoding='utf8').read() if '\u4e00' <= c <= '\u9fff'}; signs = ''.join(sorted(c for c in used if ord(c) > 126))
 def source(path):
     f = os.path.join(KEEP, path.replace('/', '_'))
     if not os.path.exists(f):
