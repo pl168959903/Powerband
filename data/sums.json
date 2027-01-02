@@ -1,5 +1,5 @@
 {
- "name": "v1.39.0 試用 6",
+ "name": "v1.39.0",
  "page": "c7d77bab0ad4",
  "files": {
   "data/cards.bin": "4ec04eb85da93a7f017712c493129914c223ac4be76b69904dab4d614706acc6",
@@ -127,7 +127,7 @@
   "src/ui/start/neon.js": "6bcd36dc1ec5554fc1eace59cece02257366870d49436b532a93a6db377067be",
   "src/ui/start/shots.js": "6982ddf88fb0d3125a20b9b2a2fe36fc580c1b6feb308fe235a3a868f3a8677b",
   "src/util.js": "bc10a354d83a9e1d03c509927e6e45d30a3456aff0ea21ebd1dd302d8eff8713",
-  "src/version.js": "ad2468e3c6e00e17e7321df930fe066d82ef5b25748a5ad3b49533103275fe5d",
+  "src/version.js": "f9bce37ddf2173e186b5ec325dc97dea1b58db1a9f339a5fa428e7db612df90b",
   "src/view3d/ahead.js": "bafa696c6a96f17bdb29ec9359ecc3881b86a4da891cdc4660a1ea4b42f4c9eb",
   "src/view3d/arrive.js": "2bef17ae302a14d1f87dc5b7df9678831a346a0c5e75ab488160ce4c752475d3",
   "src/view3d/camera.js": "8482766f8fae69ccaba3a37ab9f95586ec2bc9604b047a9be48ad4fb16f10f70",
