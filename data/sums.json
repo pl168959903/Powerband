@@ -1,10 +1,10 @@
 {
- "name": "v1.42.0 試用 3",
+ "name": "v1.42.1",
  "page": "90babd20bc50",
  "files": {
   "data/cards.bin": "4ec04eb85da93a7f017712c493129914c223ac4be76b69904dab4d614706acc6",
   "data/cars.json": "0286ef6ac0b095150d2e6a77b4439be44f0c807e9ece192d380a8e4dae79e1e6",
-  "data/notes.json": "e86eca7fdf2ef804ad580bee2fbf5b8f87bb8df1d56a655a10cb242734d56a45",
+  "data/notes.json": "a68a42e55ab8c6115133fc4fdc27700fe83ce32af558d8ff71d2751c6c75a52a",
   "fonts/dial600.woff2": "3701116ed4cc5694a1a759bfdd3a801be323f87d52934b1de837e98e8eb12404",
   "fonts/dial700.woff2": "fbd4f37c696d99e9bd3b8ceb7da61c5a29f50ed6e83dcc444bd39108a07a8546",
   "fonts/num500.woff2": "85c17ae969086d1ed4486718923cc901dcde580414c1192c4a4362c7a6dc8f5f",
@@ -216,7 +216,7 @@
   "src/ui/start/neon.js": "6bcd36dc1ec5554fc1eace59cece02257366870d49436b532a93a6db377067be",
   "src/ui/start/shots.js": "6982ddf88fb0d3125a20b9b2a2fe36fc580c1b6feb308fe235a3a868f3a8677b",
   "src/util.js": "bc10a354d83a9e1d03c509927e6e45d30a3456aff0ea21ebd1dd302d8eff8713",
-  "src/version.js": "4ae25054b7c9776291770076fac0dc44f82afdca32757844fe45e4d52ddba9f9",
+  "src/version.js": "fdfe7f9e4efe19574e7b91d8d063a65bf02d5f351cfcd27e5daf9a4d5bfef2b0",
   "src/view3d/arrive.js": "30a929956ec1088cf752640713411016b7dc798e64808d7070b310c355c12217",
   "src/view3d/camera.js": "8482766f8fae69ccaba3a37ab9f95586ec2bc9604b047a9be48ad4fb16f10f70",
   "src/view3d/chassis.js": "69b7ba00cc8c8ef2713fd2e8de9b85e22720b3ff0e3a78cb2d520aa0cdb38666",

@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.42.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.42.1', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/io/sums.js', 'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -71,7 +71,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '換成渲染引擎 0.7.1。畫質選「自動」時，降下去的會自己升回來：連續 20 秒都順，而且程式和顯示卡都還有餘力，才升一項；升了又慢就馬上退回，隔更久才再試。只有用 WebGPU 時會升。騎手和避震的擺動改用獨立的物理模組 0.2.2；高架橋每 40 公尺的接縫照日本的實際尺寸，只有很輕的一下，高速放開油門時車不會亂晃';
+const NOTE = /* note */ '修正：高架上高速放開油門，車會被接縫彈得亂晃（物理模組 0.2.2）；接縫改照日本的實際尺寸，只有很輕的一下。「自動」畫質在手機上比較容易升回來：看程式和顯示卡中比較慢的那個有沒有餘力（渲染引擎 0.7.1）';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
