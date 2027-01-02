@@ -2,7 +2,7 @@
 import { every, near } from '../../kit/placing.js';
 import { boxG, extrude, join } from '../../kit/shapes.js';
 import { LOOP, NEAR, round } from '../../math.js';
-import { many } from '../../render/matter/placing.js';
+import { many } from '../../../render/parts.js';
 import { LINK, PITWALL, WALL } from './plan.js';
 import { bar } from './shapes.js';
 import { K } from './stuff.js';

@@ -2,12 +2,7 @@
 import * as T from '../../../../three.js';
 import { abs, attribute, cameraPosition, exp, fract, fwidth, length, max, normalGeometry, normalize, positionGeometry, positionWorld, screenCoordinate, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { boxG, join } from '../../kit/shapes.js';
-import { world } from '../../render/inputs/origin.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { many, slender } from '../../render/matter/placing.js';
-import { band, dither, sq } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, dither, many, mat, noise, slender, spots, sq, world } from '../../../render/parts.js';
 import { own } from '../sea.js';
 import { FIRST, HOLD, MELTS, PLANE, SPAN, STEP, TWICE, away, cable, cableAt, facets, mid0, other, twice } from './plan.js';
 import { mod1 } from './signs.js';

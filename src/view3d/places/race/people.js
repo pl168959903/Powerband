@@ -2,11 +2,7 @@
 import * as T from '../../../../three.js';
 import { dot, floor, fract, fwidth, log2, max, min, mix, mod, normalize, select, smoothstep, step, texture, vec2, vec3, vec4 } from '../../../../three.js';
 import { hash } from '../../math.js';
-import { crisp } from '../../render/detail/crisp.js';
-import { Air } from '../../render/inputs/air.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
-import { chance, sq } from '../../render/tools/nodes.js';
+import { Air, chance, crisp, many, mat, sq } from '../../../render/parts.js';
 import { TEAMS } from './plan.js';
 import { by, size } from './shapes.js';
 

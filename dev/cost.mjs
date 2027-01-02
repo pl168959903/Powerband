@@ -17,7 +17,7 @@ const site = await serve({ own: { '/': BLANK } });
 
 /* in the page: begins, then run(own) draws the same few metres of the road with these effects changed */
 async function begin({ scene, car, W, H }) {
-  const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { OPTIONS } = await import('./src/view3d/render/options.js');
+  const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { OPTIONS } = await import('./src/render/options.js');
   const X = await create(document.getElementById('c'), SHOTS, { webgl: true }), gl = X.debug().R.backend.gl, one = new Uint8Array(4), names = Object.keys(OPTIONS), best = Object.fromEntries(names.map(n => [n, 'high']));
   const st = { thr: .5, brk: 0, gear: 3, rpm: 5000, on: true, max: 9000, red: 8000, set: {}, air: {}, ...scene }, rest = () => new Promise(requestAnimationFrame);
   /* 30 pictures a second: then whatever follows at its best does so in each picture. Reading a pixel waits until all is drawn */

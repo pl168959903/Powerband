@@ -2,9 +2,8 @@
    needs: what makes a difference to that. known: what each vehicle has been made ready for. X.shown: what the picture in use shows. X.job: what is being made ready, a few thousandths of a second after every picture; main: the picture waits for it, it is not just for a button */
 
 import * as T from '../../../three.js';
-import { Frames } from '../render/index.js';
+import { Frames, idle } from '../../render/index.js';
 import { scraps } from '../veh/scraps.js';
-import { idle } from './chip.js';
 
 export function ready(X) {
   const { R, S, early, fire, grade, over, photo, say, seen, shine, shots, way } = X;
@@ -41,7 +40,7 @@ export function ready(X) {
       had = X.last,
       v = X.V,
       cut = X.fresh,
-      at0 = X.lastAt;
+      at0 = X.studio.at;
     if (q.v !== X.V) X.bring(q.v);
     X.enter(q.p, q.set);
     shine.aside(true);
@@ -54,7 +53,7 @@ export function ready(X) {
       shine.aside(false);
       shine.forget();
       X.fresh = cut;
-      X.lastAt = at0;
+      X.studio.at = at0;
       grade.pause();
     } // the time this took says nothing about how fast the device is
   }

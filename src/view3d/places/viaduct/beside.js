@@ -6,11 +6,7 @@ import { Mood } from '../../kit/mood.js';
 import { every, near as nearby } from '../../kit/placing.js';
 import { boxG, join, rod } from '../../kit/shapes.js';
 import { LOOP, NEAR, round } from '../../math.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { many, solid } from '../../render/matter/placing.js';
-import { band } from '../../render/tools/nodes.js';
+import { band, Lamps, many, mat, solid, spots } from '../../../render/parts.js';
 import { ABOVE, ARMS, BESIDE, BOARD, CROSS, FRAMES, L, LAMP, R, RAILS, STREET, WALLS, covered, edge } from './plan.js';
 
 export function beside({ G, X, post, cube }) {

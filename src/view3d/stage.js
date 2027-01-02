@@ -3,9 +3,8 @@
 import * as T from '../../three.js';
 import { Fn, output, screenUV, uniform, vec4 } from '../../three.js';
 import { Core } from '../sim/core.js';
-import { ahead } from './ahead.js';
-import { curve, shown } from './render/picture/film.js';
-import { drawn, sheet } from './render/tools/nodes.js';
+import { ahead } from '../render/index.js';
+import { curve, drawn, sheet, shown } from '../render/parts.js';
 
 export const QUIET = 2160; // degrees a second: above this every cylinder fires more than three times a second, too fast to read stroke by stroke
 /* o.webgl: draw with WebGL 2 even where there is WebGPU, for tests */

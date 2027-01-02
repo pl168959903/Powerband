@@ -3,10 +3,7 @@ import * as T from '../../../../three.js';
 import { abs, float, fract, mix, mod, select, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { near } from '../../kit/placing.js';
 import { boxG, extrude } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { solid } from '../../render/matter/placing.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, mat, noise, solid } from '../../../render/parts.js';
 import { WALL, beamAlong } from './plan.js';
 
 /* a pillar of 1 by 1 by 1 with its corners cut off */

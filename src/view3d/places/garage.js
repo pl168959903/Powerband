@@ -2,7 +2,7 @@
 import * as T from '../../../three.js';
 import { extrude } from '../kit/shapes.js';
 import { LOOP, NEAR } from '../math.js';
-import { many as all, solid } from '../render/matter/placing.js';
+import { many as all, solid } from '../../render/parts.js';
 import { floor0 } from './garage/floor.js';
 import { lamps } from './garage/lamps.js';
 import { pillars } from './garage/pillars.js';

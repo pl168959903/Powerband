@@ -3,10 +3,7 @@ import * as T from '../../../../three.js';
 import { abs, float, mix, select, step, vec2, vec3 } from '../../../../three.js';
 import { sign } from '../../kit/patterns.js';
 import { every } from '../../kit/placing.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, many, mat, noise } from '../../../render/parts.js';
 import { cell } from '../../textures.js';
 import { C, CALL, DOOR, H } from './plan.js';
 

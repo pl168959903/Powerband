@@ -3,8 +3,7 @@
 import * as T from '../../../three.js';
 import { camera } from '../camera.js';
 import { steady } from '../lens.js';
-import { Frames } from '../render/index.js';
-import { pixels } from './chip.js';
+import { Frames, pixels } from '../../render/index.js';
 
 export function stills(X) {
   const { R, gpu, grade, shots } = X;

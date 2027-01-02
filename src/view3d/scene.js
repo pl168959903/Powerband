@@ -1,7 +1,6 @@
 /* The scene around the vehicle: places, vehicles, cameras, flames, and the finished picture.
    Everything is drawn around an origin that goes through the world with the vehicle (render/inputs/origin.js). s = metres past the listener, at = where that is in the world, turn = which way the vehicle faces there (place.js).
    This file puts the parts together and says what others may do with the scene. The work is done in show/:
-     chip       opens the graphics chip and reads back from it
      where      the places
      garage     the vehicles: reading them, putting them in
      dressing   the vehicles where they belong, lamps, light
@@ -13,16 +12,14 @@
      tell       what is missing, what moves, what it costs
    Each of them is a function of X, the scene, and returns what the others may call, which is put into X as well. What only one of them needs stays a variable of its own. */
 import * as T from '../../three.js';
-import { ahead } from './ahead.js';
 import { arrival } from './arrive.js';
 import { camera } from './camera.js';
 import { chassis } from './chassis.js';
 import { company } from './company.js';
 import { flames } from './flame.js';
 import { paint } from './kit/patterns.js';
-import { fine, lighting, picture, quality, screen } from './render/index.js';
+import { ahead, fine, lighting, open, picture, quality, screen, studio, watch } from '../render/index.js';
 import { changing } from './show/changing.js';
-import { open } from './show/chip.js';
 import { darkroom } from './show/darkroom.js';
 import { dressing } from './show/dressing.js';
 import { frames } from './show/frames.js';
@@ -32,7 +29,6 @@ import { stills } from './show/stills.js';
 import { tell } from './show/tell.js';
 import { where } from './show/where.js';
 import { turnover } from './turnover.js';
-import { watch } from './watch.js';
 
 /* whoever does not listen still finds in the console of the browser what has gone wrong */
 const aloud = (level, what, data) => {
@@ -56,10 +52,9 @@ const fresh = () => ({
   ratio: 0,
   drawn: 0,
   fresh: 1,
-  /* seconds: of what moves in the scene, and of the hand that holds the camera. Where the vehicle was at the last picture */
+  /* seconds: of what moves in the scene, and of the hand that holds the camera. */
   time: 0,
   hand: 0,
-  lastAt: new T.Vector3(),
   /* headlamps: on or not, and those that the camera may look into */
   lit0: 0,
   lamps: [],
@@ -95,6 +90,7 @@ export async function create(cv, shots, o = {}) {
   X.early = ahead(R);
   X.shine = lighting(R, f => X.alone(f));
   X.photo = picture(R);
+  X.studio = studio(R, S, { light: X.shine, seen: X.seen, photo: X.photo });
   X.shapes = fine(say);
   const grade = (X.grade = quality(
     what => say('warn', '跟不上，自動降低', what),
@@ -154,7 +150,7 @@ export async function create(cv, shots, o = {}) {
       view: [...cam.matrixWorldInverse.elements],
       proj: [...cam.projectionMatrix.elements],
       eye: cam.matrixWorld.elements.slice(12, 15),
-      s: X.lastAt.x
+      s: X.studio.at.x
     }),
     /* the page is out of sight: whatever was under way is over */
     pause() {

@@ -104,7 +104,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `water` | 場景下面有水時：`{ high 水面多高, strong 反光多強, reach 往上照到幾公尺, wide 光紋的網格幾公尺, along: [從, 到] 沿路哪一段 }`。水面會把陽光反到橋墩、河岸、船身上，成為會動的光紋。露天的交給 `outdoors` |
 | `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有。露天的由 `skies.js` 給，`outdoors` 的 `misty` 是要幾成（高架、賽車場 0.3，跨海大橋 0：燈高又密的地方，霧會把整張畫面蒙白） |
 | `back`、`exposure` | 背景色、曝光 |
-| `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`view3d/render/matter/coat.js`），倒影要淡、要糊 |
+| `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`render/matter/coat.js`），倒影要淡、要糊 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
 | `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`（零件在 `places/tunnel/`）。長度見下面「場景有多長」 |
 
@@ -379,7 +379,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
   - **Low 幀**（`lows.js`）：最近 2000 張裡最慢的 1% 和 0.1%，取平均再換成每秒幾張，和一般的測試工具一樣。不到 100 張、1000 張時寫「測量中」。換車、換場景、改畫質會重新算，之後 2 秒不算，不然換的時候停的那一下會一直留著；省電中也不算。
   - **幀率圖**（`wave.js`）：一條線（使用者 2027-01-01：要像波形圖，不要整塊填滿）。橫向是時間，高度是幀率（使用者 2027-01-02），最下面是 0，上面的細線是目標，中間的細線是一半；往下掉就是卡頓。遲到之後補上來的那張不算更快，所以不會高過目標。
 - 顯示卡花的毫秒要裝置支援 `timestamp-query`。three.js r188 已經沒有 `trackTimestamp`、`resolveTimestampsAsync`，改用 `R.backend.beginTimer()`、`endTimer()`；只在有人要看時才量。
-- **效能測試**（`ui/settings/trial.js` 是按鈕和結果，`ui/pages/listen/trial.js` 做事，中間用事件 `trial`）：在賽車場雨夜同一段路反覆畫同樣的 340 張，每次拿掉一項效果。要多量一項就在 `RUNS` 加一行。照平常速度開的那一段還記下程式每一步花多久（`view3d/render/tools/steps.js`，`step('名稱')` 寫在那一步做完的地方）。
+- **效能測試**（`ui/settings/trial.js` 是按鈕和結果，`ui/pages/listen/trial.js` 做事，中間用事件 `trial`）：在賽車場雨夜同一段路反覆畫同樣的 340 張，每次拿掉一項效果。要多量一項就在 `RUNS` 加一行。照平常速度開的那一段還記下程式每一步花多久（`render/tools/steps.js`，`step('名稱')` 寫在那一步做完的地方）。
   - **看「每張」，不看顯示卡自己報的毫秒**：那個數字含等待，負擔輕時手機會降頻，單張也差很多。測試時一張接一張畫，不等螢幕，所以量到的是顯示卡全力時的時間；程式比顯示卡慢時，量到的是程式。
   - 原設定量三次，用前後兩次內插來扣掉變熱；中間那次偏離多少就是誤差，省下的比誤差少就寫「看不出」。
   - 前面先照平常的速度開 20 秒找卡頓。引擎沒有發動，所以引擎和聲音造成的卡頓不在裡面。「原因」是依當時變了什麼推測的。每張也量一次「固定的計算」（永遠一樣的一小段加法）：它變慢，表示是裝置當時變慢，不是我們多做了事。

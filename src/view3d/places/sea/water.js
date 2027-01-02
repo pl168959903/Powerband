@@ -3,15 +3,7 @@ import * as T from '../../../../three.js';
 import { If, abs, cameraPosition, dot, exp, floor, fract, fwidth, length, max, mix, pow, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { skyline } from '../../city.js';
 import { Mood } from '../../kit/mood.js';
-import { Air } from '../../render/inputs/air.js';
-import { world } from '../../render/inputs/origin.js';
-import { Sky } from '../../render/inputs/sky.js';
-import { skyAt } from '../../render/lights/dome.js';
-import { mat } from '../../render/matter/index.js';
-import { solid } from '../../render/matter/placing.js';
-import { wideWater } from '../../render/moving/water.js';
-import { chance, sq } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { Air, chance, mat, noise, Sky, skyAt, solid, sq, wideWater, world } from '../../../render/parts.js';
 import { SEA } from './plan.js';
 import { WAKES } from './ships.js';
 

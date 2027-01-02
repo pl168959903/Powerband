@@ -32,8 +32,7 @@ import {
 import { clamp } from '../util.js';
 import { boxG } from './kit/shapes.js';
 import { smooth } from './math.js';
-import { noiseAt } from './render/tools/noise.js';
-import { own } from './render/tools/nodes.js';
+import { noiseAt, own } from '../render/parts.js';
 
 /* t: how far it has burnt, e: how bright, rich: how much fuel there was, eye: the camera seen from the flame, up: the road, likewise. Each flame has these for itself, in userData.fire */
 const its = (v, k) => own(v, ({ object }) => object.userData.fire[k]),

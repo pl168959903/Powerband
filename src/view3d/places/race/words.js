@@ -3,9 +3,7 @@ import * as T from '../../../../three.js';
 import { float, mix, select, smoothstep, texture, vec2, vec3 } from '../../../../three.js';
 import { Mood } from '../../kit/mood.js';
 import { sign } from '../../kit/patterns.js';
-import { crisp } from '../../render/detail/crisp.js';
-import { mat } from '../../render/matter/index.js';
-import { noise } from '../../render/tools/noise.js';
+import { crisp, mat, noise } from '../../../render/parts.js';
 import { both } from '../../signs.js';
 
 /* ---------- boards and screens ----------

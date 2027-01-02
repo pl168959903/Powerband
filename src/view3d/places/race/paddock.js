@@ -2,8 +2,7 @@
 import { fronts, storeys } from '../../city.js';
 import { Mood } from '../../kit/mood.js';
 import { hash } from '../../math.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { many } from '../../render/matter/placing.js';
+import { Lamps, many } from '../../../render/parts.js';
 import { one } from './people.js';
 import { BAY, pits } from './pits.js';
 import { BRANDS, HOUSE } from './plan.js';

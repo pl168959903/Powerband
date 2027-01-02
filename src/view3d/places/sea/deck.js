@@ -2,10 +2,7 @@
 import { abs, cameraPosition, fract, fwidth, length, mix, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { aglow } from '../../city.js';
 import { extrude, join } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { solid } from '../../render/matter/placing.js';
-import { noise } from '../../render/tools/noise.js';
+import { mat, noise, solid, spots } from '../../../render/parts.js';
 import { L, MID, R, RIM, mid0, other } from './plan.js';
 
 export function deck({ G, X, HALF }) {

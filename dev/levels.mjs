@@ -9,7 +9,7 @@ const T0 = Date.now(), bad = [];
 const site = await serve({ own: { '/': BLANK } });
 
 async function look(gpu) {
-  const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { Q } = await import('./src/view3d/render/quality.js'), { LEVELS, OPTIONS } = await import('./src/view3d/render/options.js');
+  const { create } = await import('./src/view3d/scene.js'), { SHOTS } = await import('./src/ui/pages/listen/views/index.js'), { Q } = await import('./src/render/quality.js'), { LEVELS, OPTIONS } = await import('./src/render/options.js');
   const bad = [], X = await create(document.getElementById('c'), SHOTS, { webgl: !gpu }), rows = Object.keys(Q), to = step => Object.fromEntries(rows.filter(n => step in OPTIONS[n].steps).map(n => [n, step])), figure = (n, level) => OPTIONS[n].steps[OPTIONS[n].levels[LEVELS.indexOf(level)]], out = SHOTS.find(c => c.shot.rig === 'car' && !c.shot.inside && !c.shot.part).id, road = SHOTS.find(c => c.shot.rig === 'road').id;
   if (gpu && !X.debug().gpu) return ['這裡沒有 WebGPU'];
   const W = 96, H = 64, st = { s: 0, v: 20, thr: .5, brk: 0, gear: 2, rpm: 4000, on: true, max: 9000, red: 8000, seat: road, set: {}, place: 'open', air: {} };

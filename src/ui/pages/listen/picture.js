@@ -27,7 +27,7 @@ export default function () {
     /* the engine reports its place some sixty times a second; between reports the vehicle rolls on */
     rs.v += (s.v - rs.v) * Math.min(1, dt * 20); rs.s = near(rs.s + rs.v * dt); const e = near(s.s + off - rs.s); if (Math.abs(e) > 4 || s.v < .01) { rs.s = near(s.s + off); rs.v = s.v; } else rs.s = near(rs.s + e * Math.min(1, dt * 8));
   }
-  /* The settings of the picture: the level, and the effects that are set by hand (view3d/render/options.js). goal: so many pictures a second; more than the browser gives is no use trying */
+  /* The settings of the picture: the level, and the effects that are set by hand (render/options.js). goal: so many pictures a second; more than the browser gives is no use trying */
   let seen = 0;
   function tune() {
     if (!scene3 || S.gfx === 'off') return;

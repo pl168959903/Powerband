@@ -1,7 +1,7 @@
 /* The stands: with two tiers and a roof, below white sails, and of scaffolding */
 import { extrude, join } from '../../kit/shapes.js';
 import { hash } from '../../math.js';
-import { many } from '../../render/matter/placing.js';
+import { many } from '../../../render/parts.js';
 import { rows } from './people.js';
 import { BRANDS, FRAMES, MAIN, SAILS } from './plan.js';
 import { bar, curved, feet, flank, plate, steps } from './shapes.js';

@@ -5,9 +5,7 @@ import { Mood } from '../../kit/mood.js';
 import { every } from '../../kit/placing.js';
 import { boxG, join } from '../../kit/shapes.js';
 import { LOOP, round } from '../../math.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
+import { Lamps, many, mat } from '../../../render/parts.js';
 import { HOUSE, LAMP, LINK, ROOFS } from './plan.js';
 import { K } from './stuff.js';
 

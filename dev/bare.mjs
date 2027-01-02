@@ -1,4 +1,4 @@
-/* node dev/bare.mjs [gpu]   draws the scene of dev/bare/ (no vehicle, no road, only src/view3d/render/) from above, and looks whether each of the things that move there throws its own shadow in the sun, and lights the ground ahead of it at night, whichever way it faces
+/* node dev/bare.mjs [gpu]   draws the scene of dev/bare/ (no vehicle, no road, only src/render/) from above, and looks whether each of the things that move there throws its own shadow in the sun, and lights the ground ahead of it at night, whichever way it faces
    gpu: with WebGPU instead of WebGL 2.  OUT=folder: keeps the pictures, and one from the side for each light */
 import fs from 'fs'; import path from 'path';
 import { browser } from './browser.mjs';

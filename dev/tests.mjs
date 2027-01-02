@@ -36,21 +36,21 @@ const tools = () => {
 /* more than this many changed vehicles are not tried one by one in the page; cams and shaders look at all there are anyway */
 const some = ({ moved }) => moved.slice(0, 6);
 
-const VIEW = ['three.js', 'src/view3d'],
+const VIEW = ['three.js', 'src/render', 'src/view3d'],
   FRAME = ['src/app.js', 'src/state.js', 'src/edit.js', 'src/util.js', 'src/ui/index.js', 'src/ui/frame'];
 // prettier-ignore
 export const TESTS = [
-  { id: 'start', name: '開場', file: 'start.mjs', on: 'mac', takes: 150, of: ['index.html', 'start.css', 'src/start.js', 'src/ui/start', 'src/io', 'src/view3d/arrive.js', 'src/view3d/show/ready.js', 'lines', 'sw.js'] },
+  { id: 'start', name: '開場', file: 'start.mjs', on: 'mac', takes: 150, of: ['index.html', 'start.css', 'src/start.js', 'src/ui/start', 'src/io', 'src/render/ahead.js', 'src/view3d/arrive.js', 'src/view3d/show/ready.js', 'lines', 'sw.js'] },
   { id: 'turns', name: '切換場景', file: 'turns.mjs', on: 'mac', takes: 175, of: [...VIEW, '!src/view3d/veh', '!src/view3d/rider.js'] },
   { id: 'smooth', name: '切換時不停頓', file: 'turns.mjs', args: () => ['smooth'], on: 'mac', takes: 60, of: [...VIEW, 'src/edit.js', 'src/ui/pages/listen/picture.js', 'src/io/models.js'] },
   { id: 'rest', name: '休息', file: 'rest.mjs', on: 'mac', takes: 90, of: ['src/ui/pages/listen', 'src/ui/picker.js', 'src/view3d/show', 'src/view3d/scene.js', 'src/audio', 'src/drive.js'] },
-  { id: 'levels', name: '畫質表', file: 'levels.mjs', on: 'mac', takes: 40, of: ['three.js', 'src/view3d/render', 'src/view3d/show', 'src/ui/settings/effects.js'] },
+  { id: 'levels', name: '畫質表', file: 'levels.mjs', on: 'mac', takes: 40, of: ['three.js', 'src/render', 'src/view3d/show', 'src/ui/settings/effects.js'] },
   { id: 'scene-desk', name: '3D 畫面：電腦', file: 'scene.mjs', args: () => ['電腦'], on: 'mac', takes: 145, of: [...VIEW, ...FRAME, 'src/drive.js', 'src/ui/dev', 'src/ui/pages/listen', 'src/ui/pages/engine', 'src/ui/start'] },
   { id: 'scene-phone', name: '3D 畫面：手機', file: 'scene.mjs', args: () => ['手機'], on: 'mac', takes: 145, of: [...VIEW, ...FRAME, 'src/drive.js', 'src/ui/dev', 'src/ui/pages/listen', 'src/ui/pages/engine', 'src/ui/start'] },
   { id: 'log', name: '日誌', file: 'log.mjs', on: 'mac', takes: 45, of: ['src/diary', 'src/log.js', 'src/io/diary.js', 'src/io/save.js', 'src/ui/dev', 'src/ui/settings/diary.js', 'src/ui/settings/device.js'] },
-  { id: 'bare', name: '沒有車和路的示範場景', file: 'bare.mjs', on: 'mac', takes: 10, of: ['three.js', 'src/view3d/render', 'dev/bare'] },
+  { id: 'bare', name: '沒有車和路的示範場景', file: 'bare.mjs', on: 'mac', takes: 10, of: ['three.js', 'src/render', 'dev/bare'] },
   { id: 'model', name: '模型檢查', file: 'check.mjs', on: 'mac', takes: 15, of: ['check', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/packed.js', 'src/io/glb.js', 'src/io/reader.js', 'src/io/meshopt.js', 'src/io/unpack.js'] },
-  { id: 'studio', name: '給模型工具的拍照', file: 'studio.mjs', args: () => ['try'], on: 'linux', takes: 15, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/render', 'dev/studio.html'] },
+  { id: 'studio', name: '給模型工具的拍照', file: 'studio.mjs', args: () => ['try'], on: 'linux', takes: 15, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/render', 'dev/studio.html'] },
   { id: 'layout', name: '版面', file: 'layout.mjs', on: 'linux', takes: 90, of: ['index.html', 'style.css', 'fonts', ...FRAME, 'src/ui'] },
   { id: 'views', name: '視角和場景', file: 'views.mjs', on: 'linux', takes: 55, of: [...FRAME, 'src/ui/pages/listen', 'src/io/store.js', 'src/view3d/places'] },
   { id: 'drive', name: '駕駛', file: 'drive.mjs', on: 'linux', takes: 30, of: [...FRAME, 'src/drive.js', 'src/ui/deck.js', 'src/ui/pages/listen/views', 'src/audio', 'src/sim'] },
@@ -59,11 +59,11 @@ export const TESTS = [
   { id: 'update', name: '更新', file: 'update.mjs', args: () => [online()], on: 'linux', takes: 90, of: ['sw.js', 'src/start.js', 'src/version.js', 'src/io/pwa.js', 'src/io/keep.js', 'src/io/models.js', 'manifest.webmanifest'] },
   { id: 'sums', name: '核對檔案', file: 'sums.mjs', on: 'linux', takes: 60, of: ['src/io/sums.js', 'src/start.js', 'src/ui/start', 'data/sums.json', 'dev/files.mjs'] },
   { id: 'cams', name: '鏡頭', file: 'cams.mjs', on: 'linux', takes: 155, of: ['src/ui/pages/listen/views', 'src/view3d/camera.js', 'src/view3d/lens.js', 'src/view3d/math.js', 'src/view3d/rider.js', 'src/view3d/places', 'data/rider.bin', 'm'] },
-  { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/render', 'm'] },
+  { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/render', 'm'] },
   { id: 'pics', name: '選車清單的照片', file: 'pics.mjs', args: () => ['check'], on: 'linux', takes: 50, of: [...VIEW, 'data/cards.bin', 'm'] },
   { id: 'ears', name: '耳朵', file: 'ears.mjs', on: 'linux', takes: 10, of: ['src/sim', 'data/cars.json'] },
   { id: 'pops', name: '放炮', file: 'pops.mjs', on: 'linux', takes: 10, of: ['src/sim/core.js', 'data/cars.json'] },
-  { id: 'tools', name: '工具接口', file: 'tools.mjs', args: tools, on: 'here', takes: 15, of: ['check', 'src/sim/core.js', 'src/io/models.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/render', 'dev/studio.mjs', 'dev/small.mjs', 'dev/seat.mjs', 'dev/lines.mjs', 'dev/pics.mjs', 'THIRD_PARTY_LICENSES'] },
+  { id: 'tools', name: '工具接口', file: 'tools.mjs', args: tools, on: 'here', takes: 15, of: ['check', 'src/sim/core.js', 'src/io/models.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/render', 'dev/studio.mjs', 'dev/small.mjs', 'dev/seat.mjs', 'dev/lines.mjs', 'dev/pics.mjs', 'THIRD_PARTY_LICENSES'] },
   { id: 'seat', name: '駕駛座', file: 'seat.mjs', args: seats, on: 'here', takes: 15, of: ['m', 'src/view3d/veh', 'src/io/unpack.js'] }
 ];
 /* More Macs than this at a time are not lent to anyone, and whoever asks for one more waits for minutes. Of the others there are 15 left, and each test gets one */

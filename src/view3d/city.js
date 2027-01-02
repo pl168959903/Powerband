@@ -27,13 +27,7 @@ import {
 } from '../../three.js';
 import { Mood } from './kit/mood.js';
 import { boxG, extrude, join } from './kit/shapes.js';
-import { Clock } from './render/inputs/clock.js';
-import { Sky } from './render/inputs/sky.js';
-import { skyAt } from './render/lights/dome.js';
-import { mat } from './render/matter/index.js';
-import { many } from './render/matter/placing.js';
-import { band, chance, sq } from './render/tools/nodes.js';
-import { noise } from './render/tools/noise.js';
+import { band, chance, Clock, many, mat, noise, Sky, skyAt, sq } from '../render/parts.js';
 
 /* k0: a whole number that comes with a grain of error from between the corners; chance() would make a speck of it */
 /* how many of the windows are lit: from the lamps along the road and the lights of the town */

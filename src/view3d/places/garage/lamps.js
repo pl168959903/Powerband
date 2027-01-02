@@ -3,9 +3,7 @@ import * as T from '../../../../three.js';
 import { float, select, step, vec3 } from '../../../../three.js';
 import { sign } from '../../kit/patterns.js';
 import { near } from '../../kit/placing.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { mat } from '../../render/matter/index.js';
-import { band } from '../../render/tools/nodes.js';
+import { band, Lamps, mat } from '../../../render/parts.js';
 import { cell } from '../../textures.js';
 import { LIFT, WALL } from './plan.js';
 

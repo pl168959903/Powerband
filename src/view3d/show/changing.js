@@ -4,7 +4,7 @@
    With the device set to less motion, behind the start screen and in tests there is none of this */
 
 import { lines } from '../../io/lines.js';
-import { Frames } from '../render/index.js';
+import { Frames } from '../../render/index.js';
 
 export function changing(X) {
   const { C, R, cam, eye, over, shine } = X;
@@ -106,7 +106,7 @@ export function changing(X) {
   function between(o, F, h, dt, inside) {
     const q = X.tr,
       car = q.kind === 'car',
-      at0 = X.lastAt,
+      at0 = X.studio.at,
       sheets = (q.sheets ||= over.sheets(X.mine.A.width, X.mine.A.height)),
       [b, a] = sheets,
       keep = q.step === 'hold',
@@ -123,11 +123,11 @@ export function changing(X) {
     else if (q.step !== 'fly' && (q.live ||= q.kind !== 'dip' && (o.v > 0.01 || sees.some((x, i) => Math.abs(x - q.sees[i]) > 2e-3)))) {
       const was = q.was || X.shown,
         g = X.gone,
-        at1 = X.lastAt,
+        at1 = X.studio.at,
         first = !q.aux;
       q.aux ||= new Frames(Math.max(2, (X.mine.A.width * 0.6) | 0), Math.max(2, (X.mine.A.height * 0.6) | 0));
       X.aside({ v: X.V, p: X.placeOf(was.place), set: was.air }, () => {
-        X.lastAt = at0;
+        X.studio.at = at0;
         X.gone = car && q.step === 'in';
         X.V.root.visible = !X.gone;
         X.dress(o, inside, 0);
@@ -135,7 +135,7 @@ export function changing(X) {
         over.note(R, q.aux.A, X.fromCar(cam), b);
         X.gone = g;
       });
-      X.lastAt = at1;
+      X.studio.at = at1;
       X.V.root.visible = !X.gone;
     }
     const { min, max } = q.box || X.V.box,

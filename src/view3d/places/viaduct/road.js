@@ -4,16 +4,7 @@ import { If, abs, clamp, exp, float, floor, fract, fwidth, length, max, min, mix
 import { aglow } from '../../city.js';
 import { every } from '../../kit/placing.js';
 import { extrude } from '../../kit/shapes.js';
-import { Air } from '../../render/inputs/air.js';
-import { paved } from '../../render/matter/asphalt.js';
-import { mat } from '../../render/matter/index.js';
-import { paintLine, spots, water } from '../../render/matter/patterns.js';
-import { many, solid } from '../../render/matter/placing.js';
-import { pool } from '../../render/matter/wet.js';
-import { shadeAt } from '../../render/shadows/bridge.js';
-import { under } from '../../render/shadows/ground.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { Air, band, many, mat, noise, paintLine, paved, pool, shadeAt, solid, spots, under, water } from '../../../render/parts.js';
 import { once } from '../viaduct.js';
 import { BAY, L, R, STREET, edge, edgeAt, tilt } from './plan.js';
 

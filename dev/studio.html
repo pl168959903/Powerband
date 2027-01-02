@@ -1,5 +1,5 @@
 <!DOCTYPE html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><script type="module">
-import * as T from './three.js'; import * as Veh from './src/view3d/veh.js'; import { curve, shown } from './src/view3d/render/picture/film.js'; import { sheet } from './src/view3d/render/tools/nodes.js';
+import * as T from './three.js'; import * as Veh from './src/view3d/veh.js'; import { curve, shown } from './src/render/parts.js'; import { sheet } from './src/render/parts.js';
 /* drawn by the site's own files, always with WebGL 2: a vehicle on dark ground under the open sky. The film curve and the screen's own are done here, as in the site's scene.js */
 let S, V, sun, fl = [], shot, show; const light = T.uniform(1), DAY = 1.6 * Math.PI;
 /* the open sky by day: bright at the horizon, blue above, dark ground below, a row of far trees and houses and one soft cloud bank, so that mirror-like paint has something to show. The site itself works its sky out by place and hour */

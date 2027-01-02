@@ -24,10 +24,7 @@ import {
   vec2,
   vec3
 } from '../../../three.js';
-import { KINDS } from '../render/matter/kinds.js';
-import { Skin } from '../render/matter/skin.js';
-import { occ } from '../render/screen/index.js';
-import { C, own } from '../render/tools/nodes.js';
+import { C, KINDS, occ, own, Skin } from '../../render/parts.js';
 
 /* shared by every material: the baked soft shadow, moving reflections of lamps overhead, and patterns made from the position on the vehicle */
 export const radius = own(0.33, ({ material }) => material.userData.R ?? 0.33),

@@ -1,13 +1,7 @@
 /* The vault, the road and the raised walks */
 import { If, abs, atan, exp, float, floor, fract, length, max, min, mix, mod, normalize, select, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { extrude } from '../../kit/shapes.js';
-import { paved } from '../../render/matter/asphalt.js';
-import { mat } from '../../render/matter/index.js';
-import { paintLine, spots } from '../../render/matter/patterns.js';
-import { solid } from '../../render/matter/placing.js';
-import { under } from '../../render/shadows/ground.js';
-import { band, chance, sq } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, chance, mat, noise, paintLine, paved, solid, spots, sq, under } from '../../../render/parts.js';
 import { C, DOOR, H, away } from './plan.js';
 
 export function shell({ G, X }) {

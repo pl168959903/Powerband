@@ -1,13 +1,9 @@
-/* A scene without a vehicle and without a road, drawn with nothing but src/view3d/render/: an open square with pillars and a gate, and a few simple things that go round on it, each with lamps of its own.
-   It shows that the renderer can be taken to another page, and how little that takes: a place made of mat(), what moves as Mover, and the steps of draw() for every picture. dev/bare.mjs draws it and looks whether the light is right; index.html shows it. */
+/* A scene without a vehicle and without a road, drawn with nothing but src/render/: an open square with pillars and a gate, and a few simple things that go round on it, each with lamps of its own.
+   It shows that the renderer can be taken to another page, and how little that takes: a place made of mat(), what moves as Mover, and draw() for every picture. dev/bare.mjs draws it and looks whether the light is right; index.html shows it. */
 import * as T from '../../three.js';
 import { cameraPosition, dot, float, floor, fract, max, mix, normalize, select, smoothstep, step, vec2, vec3 } from '../../three.js';
-import { skyAt } from '../../src/view3d/render/lights/dome.js';
-import { Frames, Mover, lighting, picture, screen } from '../../src/view3d/render/index.js';
-import { mat } from '../../src/view3d/render/matter/index.js';
-import { many, solid } from '../../src/view3d/render/matter/placing.js';
-import { Skin } from '../../src/view3d/render/matter/skin.js';
-import { noise } from '../../src/view3d/render/tools/noise.js';
+import { apart, Frames, lighting, open, picture, screen, studio } from '../../src/render/index.js';
+import { many, mat, Mover, noise, Skin, skyAt, solid } from '../../src/render/parts.js';
 
 /* the light: the table that src/README.md describes */
 export const LIGHT = {
@@ -160,36 +156,15 @@ const SET = [
 
 /* ---------- drawing it ---------- */
 export async function create(canvas, { webgl = false } = {}) {
-  const R = new T.WebGPURenderer({ canvas, antialias: false, forceWebGL: webgl });
-  await R.init();
-  R.autoClear = false;
-  R.outputColorSpace = T.LinearSRGBColorSpace;
-  R.toneMapping = T.NoToneMapping;
+  const R = await open(canvas, webgl, (level, what, e) => console.error(what, e));
   const S = new T.Scene(),
     cam = new T.PerspectiveCamera(42, 1, 0.1, 2000),
     G = square(),
     all = SET.map(trolley);
   S.add(G, ...all.map(q => q.root));
-  /* parts of all there is, for pictures taken from elsewhere: render/index.js, lighting() */
-  const alone = f => {
-    const show = (c, pick) => {
-      for (const q of S.children) q.visible = pick(q);
-      R.render(S, c);
-      for (const q of S.children) q.visible = true;
-    };
-    f({
-      place: c => show(c, q => q === G),
-      others: c => show(c, q => q !== all[0].root),
-      mover: c => show(c, q => q === all[0].root),
-      all: c => show(c, () => true)
-    });
-  };
-  const light = lighting(R, alone),
+  const light = lighting(R, apart(R, S, { place: () => [G], main: () => all[0].root, others: () => all.slice(1).map(q => q.root) })),
     seen = screen(R),
-    photo = picture(R),
-    now = new T.Matrix4(),
-    back = new T.Matrix4(),
-    STILL = new T.Vector3();
+    shots = studio(R, S, { light, seen, photo: picture(R) });
   let on = null,
     first = true,
     table = null,
@@ -226,41 +201,7 @@ export async function create(canvas, { webgl = false } = {}) {
       cam.lookAt(...at);
       cam.updateMatrixWorld();
       light.moment({ at: [0, 0, 0], time });
-      light.before({ cam, on, movers: all.slice(0, there).map(q => q.mover), first });
-      now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-      back.copy(now).invert();
-      if (first) on.was.copy(now);
-      light.view({ now, was: on.was, moved: STILL, since: first ? 0 : dt });
-      seen.before(S, cam, { start: first });
-      R.setRenderTarget(on.A);
-      R.setClearColor(0, 0);
-      R.clear();
-      R.render(S, cam);
-      const scene = seen.after(on.A, cam);
-      for (const m of light.movers) m?.moved();
-      photo.finish(on, null, {
-        scene,
-        depth: on.A.depthTexture,
-        width: on.A.width,
-        height: on.A.height,
-        now,
-        back,
-        was: on.was,
-        cam,
-        lens: { soft: 0, blur: 0, clear: 1e4, fade: 40, edge: 0.2 },
-        tall: 1,
-        dt,
-        time,
-        first,
-        about: STILL,
-        speed: v,
-        moved: STILL,
-        lamps: [],
-        pipes: [],
-        warm: 0,
-        exposure: table.exposure
-      });
-      on.was.copy(now);
+      shots.draw({ on, cam, movers: all.slice(0, there).map(q => q.mover), dt, time, first, shot: { lens: { soft: 0, blur: 0, clear: 1e4, fade: 40, edge: 0.2 }, speed: v } });
       first = false;
     }
   };

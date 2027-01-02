@@ -1,6 +1,6 @@
 /* What only the places themselves ask for, and the renderer knows nothing of: in figures, like those of render/inputs/. */
 import * as T from '../../../three.js';
-import { black, tint, shared } from '../render/tools/nodes.js';
+import { black, shared, tint } from '../../render/parts.js';
 
 export const Mood = {
   /* how bright the lights far away are: a town at night */

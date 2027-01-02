@@ -3,8 +3,7 @@ import * as T from '../../../../three.js';
 import { cross, float, floor, fract, mix, normalize, select, sin, step, vec2, vec3 } from '../../../../three.js';
 import { leaves } from '../../kit/patterns.js';
 import { LOOP, hash } from '../../math.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
+import { many, mat } from '../../../render/parts.js';
 import { up } from './plan.js';
 
 export function green({ G }) {

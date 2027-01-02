@@ -4,8 +4,7 @@ import { abs, positionWorld, screenCoordinate, smoothstep } from '../../../three
 import { dome } from '../dome.js';
 import { Mood } from '../kit/mood.js';
 import { LOOP } from '../math.js';
-import { Sky } from '../render/inputs/sky.js';
-import { dither } from '../render/tools/nodes.js';
+import { dither, Sky } from '../../render/parts.js';
 import { airs, outdoors } from '../skies.js';
 import { cables } from './sea/cables.js';
 import { deck } from './sea/deck.js';

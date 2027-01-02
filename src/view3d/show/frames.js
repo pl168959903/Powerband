@@ -4,9 +4,7 @@ import { clamp } from '../../util.js';
 import { TIME } from '../arrive.js';
 import { steady } from '../lens.js';
 import { RING } from '../math.js';
-import { Frames, sharpen } from '../render/index.js';
-import { Q } from '../render/quality.js';
-import { begin, step } from '../render/tools/steps.js';
+import { begin, Frames, Q, sharpen, step } from '../../render/index.js';
 
 export function frames(X) {
   const { C, R, cam, cost, early, eye, fire, grade, queue, say, seen, shapes, shine, springs, way } = X;

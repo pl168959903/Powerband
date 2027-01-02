@@ -7,8 +7,7 @@
      { area: [[x, y], …] } { round: [x, y, wide, high, radius] } { ring: [x, y, r] }   filled with ink, or drawn as a line of the thickness line; ring also from, to
    value: speed, rpm, boost (bar), gear, fuel, temp, oil, odo.  fuel, temp and oil stand still: nothing computes them.  min: where a scale starts (left out: 0) */
 import * as T from '../../three.js';
-import { crisp } from './render/detail/crisp.js';
-import { C } from './render/tools/nodes.js';
+import { C, crisp } from '../render/parts.js';
 
 const RAD = Math.PI / 180,
   F = '"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif';

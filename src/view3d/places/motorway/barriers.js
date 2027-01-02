@@ -4,11 +4,7 @@ import { abs, floor, length, max, mix, mod, smoothstep, vec2, vec3 } from '../..
 import { near as nearby } from '../../kit/placing.js';
 import { extrude } from '../../kit/shapes.js';
 import { NEAR } from '../../math.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { many, solid } from '../../render/matter/placing.js';
-import { band, chance } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, chance, many, mat, noise, solid, spots } from '../../../render/parts.js';
 import { both } from '../../signs.js';
 
 export function rails({ G, X }) {

@@ -1,7 +1,7 @@
 /* The town around it: houses, towers, the mast */
 import { aglow, balconies, beacons, fronts, mast, neons, storeys, towers } from '../../city.js';
 import { LOOP, hash } from '../../math.js';
-import { many } from '../../render/matter/placing.js';
+import { many } from '../../../render/parts.js';
 import { ABOVE, BEND, BESIDE, CROSS, MAST, RIVER, STREET, covered } from './plan.js';
 
 export function town({ G, post, cube, piers, tube }) {

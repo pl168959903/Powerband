@@ -4,10 +4,7 @@ import { inside } from '../../city.js';
 import { Mood } from '../../kit/mood.js';
 import { boxG } from '../../kit/shapes.js';
 import { hash } from '../../math.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
-import { chance } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { chance, many, mat, noise } from '../../../render/parts.js';
 import { gone } from '../sea.js';
 import { SEA, facets, iS } from './plan.js';
 

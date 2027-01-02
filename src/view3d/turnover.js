@@ -36,8 +36,7 @@ import {
   vec3,
   vec4
 } from '../../three.js';
-import { band, drawn, luma, sheet } from './render/tools/nodes.js';
-import { noise } from './render/tools/noise.js';
+import { band, drawn, luma, noise, sheet } from '../render/parts.js';
 
 const CY = vec3(0.1, 0.89, 1),
   PK = vec3(1, 0.22, 0.68),

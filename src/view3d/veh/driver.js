@@ -1,7 +1,6 @@
 /* What is there, or is not, only for the picture from the driver's seat */
 import * as T from '../../../three.js';
-import { BODIES } from '../render/screen/index.js';
-import { C } from '../render/tools/nodes.js';
+import { BODIES, C } from '../../render/parts.js';
 import { M } from './materials.js';
 
 export function lined({ role, body, mats }) {

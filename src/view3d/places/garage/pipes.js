@@ -3,9 +3,7 @@ import * as T from '../../../../three.js';
 import { abs, floor, mod, normalize, select, smoothstep, vec2, vec3 } from '../../../../three.js';
 import { near } from '../../kit/placing.js';
 import { extrude, rod, rods } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { band, chance } from '../../render/tools/nodes.js';
+import { band, chance, mat, spots } from '../../../render/parts.js';
 
 export function pipes({ X, both }) {
   /* pipes, with a joint every 4 m, and what carries them; the duct is put together from pieces of 1.2 m, stiffened by a cross */

@@ -3,8 +3,7 @@ import * as T from '../../three.js';
 import { float, fract, select, smoothstep, step, vec3 } from '../../three.js';
 import { Mood } from './kit/mood.js';
 import { sign } from './kit/patterns.js';
-import { mover } from './render/inputs/movers.js';
-import { mat } from './render/matter/index.js';
+import { mat, mover } from '../render/parts.js';
 import { cell } from './textures.js';
 
 /* the normal of a sheet that is seen from both sides */

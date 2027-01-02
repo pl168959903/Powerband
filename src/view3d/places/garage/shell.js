@@ -1,9 +1,7 @@
 /* The walls and the ceiling */
 import { abs, exp, float, floor, length, min, mix, mod, select, smoothstep, vec2, vec3 } from '../../../../three.js';
 import { extrude } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { band, chance, sq } from '../../render/tools/nodes.js';
+import { band, chance, mat, spots, sq } from '../../../render/parts.js';
 
 export function shell({ X, both }) {
   /* cast concrete, painted: green and rubbed below, white above. Behind each bay the exhausts have left their mark. Water has run down at the joints. Both get darker into the corners */

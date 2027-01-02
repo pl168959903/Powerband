@@ -30,7 +30,7 @@ import {
   vec3,
   vec4
 } from '../../three.js';
-import { band, drawn, sheet } from './render/tools/nodes.js';
+import { band, drawn, sheet } from '../render/parts.js';
 
 export const TIME = 2.1; // seconds
 const FLIGHT = 0.4,

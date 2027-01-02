@@ -2,7 +2,7 @@
 import * as T from '../../../../three.js';
 import { boxG, join } from '../../kit/shapes.js';
 import { LOOP, hash, round } from '../../math.js';
-import { many } from '../../render/matter/placing.js';
+import { many } from '../../../render/parts.js';
 import { one } from './people.js';
 import { BANKS, ROOFS } from './plan.js';
 import { bar, curved, flags } from './shapes.js';

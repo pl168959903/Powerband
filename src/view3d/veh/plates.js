@@ -1,6 +1,6 @@
 /* The number plates */
 import * as T from '../../../three.js';
-import { crisp } from '../render/detail/crisp.js';
+import { crisp } from '../../render/parts.js';
 
 export function plates({ head, col, mats }) {
   /* number plate: text painted over the blank plates, front and rear.  look.plate = [text, paper, ink] */

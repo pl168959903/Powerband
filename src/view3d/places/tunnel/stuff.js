@@ -1,8 +1,7 @@
 /* The one material for what is small and of metal */
 import { select, vec2, vec3 } from '../../../../three.js';
 import { boxG } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { noise } from '../../render/tools/noise.js';
+import { mat, noise } from '../../../render/parts.js';
 
 export function stuff() {
   const cube = boxG(1, 1, 1),

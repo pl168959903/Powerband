@@ -1,7 +1,7 @@
 /* Where things stand on and around the bridge, metres */
 import * as T from '../../../../three.js';
 import { abs, attribute, min, mod, select, smoothstep, varying } from '../../../../three.js';
-import { sq } from '../../render/tools/nodes.js';
+import { sq } from '../../../render/parts.js';
 
 /* metres.  R, L: the edges of our half of the road; MID: the middle of the bridge, the other half is ours turned round it.  PLANE: where the cables hang, RIM: the edge of the deck.  SEA: how high the water lies.
    Along the road all comes again after 1500 m: a tower at FIRST and one SPAN further on, from both a shorter span down to the block at HOLD.  So every tower stands 150 m from the places where the listener may be (0, 600, 1200 ..). LOWEST, TOP: the cable above the road in the middle of the span and on the towers, END: so far from a tower, and so high, it goes into the block. STEP: from hanger to hanger */

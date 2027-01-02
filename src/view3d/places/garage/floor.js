@@ -1,11 +1,6 @@
 /* The floor: old painted concrete that mirrors a little */
 import { abs, clamp, exp, float, fract, length, max, mix, mod, smoothstep, step, vec2, vec3 } from '../../../../three.js';
-import { coat } from '../../render/matter/coat.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { under } from '../../render/shadows/ground.js';
-import { band, sq } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, coat, mat, noise, spots, sq, under } from '../../../render/parts.js';
 import { beside } from './plan.js';
 
 /* painted concrete, dulled by tyres and dust.  GLOSS: how strongly the paint mirrors at the most */

@@ -3,8 +3,8 @@
    The unchanged picture is taken several times, as a phone gets slower while it gets warm: each run is compared with what lies between the two around it.
    Before all that it drives for a while as it does in use, in step with the screen, and notes every picture that took far too long, with what was different about it */
 import { MOST, S, on } from '../../../state.js';
-import { choices, OPTIONS } from '../../../view3d/render/options.js';
-import { steps } from '../../../view3d/render/tools/steps.js';
+import { choices, OPTIONS } from '../../../render/options.js';
+import { steps } from '../../../render/index.js';
 import { clamp } from '../../../util.js';
 
 const WHERE = { place: 'race', air: { time: 'night', weather: 'rain' } };

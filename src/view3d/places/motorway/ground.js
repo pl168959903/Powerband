@@ -25,19 +25,7 @@ import {
 } from '../../../../three.js';
 import { Mood } from '../../kit/mood.js';
 import { extrude } from '../../kit/shapes.js';
-import { beyond } from '../../render/air/hot.js';
-import { Air } from '../../render/inputs/air.js';
-import { Clock } from '../../render/inputs/clock.js';
-import { skyAt } from '../../render/lights/dome.js';
-import { paved } from '../../render/matter/asphalt.js';
-import { mat } from '../../render/matter/index.js';
-import { paintLine, spots, water } from '../../render/matter/patterns.js';
-import { solid } from '../../render/matter/placing.js';
-import { pool } from '../../render/matter/wet.js';
-import { shadeAt } from '../../render/shadows/bridge.js';
-import { under } from '../../render/shadows/ground.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { Air, band, beyond, Clock, mat, noise, paintLine, paved, pool, shadeAt, skyAt, solid, spots, under, water } from '../../../render/parts.js';
 import { up } from './plan.js';
 
 export function ground({ G, X }) {

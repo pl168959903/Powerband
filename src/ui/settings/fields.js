@@ -6,7 +6,7 @@ import { Core } from '../../sim/core.js';
 import { MOST, S } from '../../state.js';
 import { asked } from '../../util.js';
 import { ITEMS } from '../dev/items.js';
-import { OPTIONS, choices } from '../../view3d/render/options.js';
+import { OPTIONS, choices } from '../../render/options.js';
 
 const num = (key, name, unit, min, max, step, more) => ({ key, name, unit, min, max, step, scale: 1, ...more }), pick = (key, name, options, more) => ({ key, name, options, ...more }), tick = (key, name, more) => ({ key, name, tick: true, ...more });
 const piston = { only: c => !c.rotors }, rotary = { only: c => !!c.rotors }, banks = c => !c.rotors && Math.max(...Core.groups(c)) > 0, blown = c => c.boost > 0;

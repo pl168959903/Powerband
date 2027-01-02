@@ -20,7 +20,7 @@ const server = http.createServer((q, r) => {
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const home = `http://127.0.0.1:${server.address().port}/`, b = await browser(), now = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), list = JSON.parse(now('data/sums.json'));
-const VERSION = now('src/version.js').replace(/NAME = `v/, 'NAME = `OLD v'), SUN = now('src/view3d/render/bounce/row.js') + '\n/* old */', PAGE = now('index.html').replace(/(name="edition" content=")[^"]*/, '$1before');
+const VERSION = now('src/version.js').replace(/NAME = `v/, 'NAME = `OLD v'), SUN = now('src/render/bounce/row.js') + '\n/* old */', PAGE = now('index.html').replace(/(name="edition" content=")[^"]*/, '$1before');
 
 /* opens the page until it lets one in. Gives what it says about the files, the version it runs as, and how often it was loaded */
 async function open(c) {
@@ -41,7 +41,7 @@ async function visitor() {
 const right = q => q.text?.includes('全部正確'), all = Object.keys(list.files).length;
 
 { const c = await visitor(), q = await open(c); is(right(q) && q.text.includes(`${all} 個`) && q.loads === 1, `都是新的：${q.text}（開了 ${q.loads} 次）`); await c.close(); }
-for (const [what, was] of [['舊的程式檔', { 'src/version.js': VERSION, 'src/view3d/render/bounce/row.js': SUN }], ['舊的網頁', { 'index.html': PAGE }]]) {
+for (const [what, was] of [['舊的程式檔', { 'src/version.js': VERSION, 'src/render/bounce/row.js': SUN }], ['舊的網頁', { 'index.html': PAGE }]]) {
   const c = await visitor();
   old = was;
   const first = await open(c);

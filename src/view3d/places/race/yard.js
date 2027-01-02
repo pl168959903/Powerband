@@ -2,7 +2,7 @@
 
 import * as T from '../../../../three.js';
 import { boxG } from '../../kit/shapes.js';
-import { many } from '../../render/matter/placing.js';
+import { many } from '../../../render/parts.js';
 import { folks } from './people.js';
 import { K, cover, stuff } from './stuff.js';
 import { lampwall, prints } from './words.js';

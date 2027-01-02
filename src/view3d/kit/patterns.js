@@ -1,6 +1,6 @@
 /* Leaves and lettering, from the pictures in textures.js. They give colour, and know nothing of light. What a road is made of belongs to the renderer: render/matter/patterns.js */
 import { floor, mod, vec2 } from '../../../three.js';
-import { empty, sq } from '../render/tools/nodes.js';
+import { empty, sq } from '../../render/parts.js';
 import { TREES, signTex, treeTex } from '../textures.js';
 
 const trees = empty(),

@@ -2,10 +2,7 @@
 import { abs, select, smoothstep, step, vec3 } from '../../../../three.js';
 import { every, near } from '../../kit/placing.js';
 import { NEAR } from '../../math.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { mover } from '../../render/inputs/movers.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
+import { Lamps, many, mat, mover } from '../../../render/parts.js';
 import { C } from './plan.js';
 
 export function lamps({ G, cube }) {

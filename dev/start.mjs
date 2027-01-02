@@ -10,7 +10,7 @@ const before = q => { hits.push(q.url); if (away) q.socket.destroy(); return awa
 const change = (u, b) => {
   if (/\/(around|row)\.js$/.test(u)) b = b.toString().replace(/update\(R, draw, (key|\[key.*?\]), \w+\) \{/, '$& if (this.key) return;');
   if (u.endsWith('/start/neon.js')) b = b.toString().replace('body(t); g.globalAlpha = 1;', '$& self.LINES = car ? car.B.reduce((a, v) => a + !!v, 0) : -1;');
-  if (u.endsWith('/view3d/ahead.js')) b = b.toString().replace('if (!making) late.push(', 'if (!making) (self.LATE ||= []).push(');
+  if (u.endsWith('/render/ahead.js')) b = b.toString().replace('if (!making) late.push(', 'if (!making) (self.LATE ||= []).push(');
   if (edition && u.endsWith('/made.js')) b = b.toString().replace(/( mx5: \[\d+, ')/, '$1new');      // on this address sw.js asks the server first, so the changed file is seen
   return b;
 };

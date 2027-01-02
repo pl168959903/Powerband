@@ -2,11 +2,7 @@
 import { abs, dot, exp, float, floor, fract, length, max, min, mix, mod, normalize, pow, select, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { Mood } from '../../kit/mood.js';
 import { extrude } from '../../kit/shapes.js';
-import { skyAt } from '../../render/lights/dome.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
-import { band, chance } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, chance, many, mat, noise, skyAt } from '../../../render/parts.js';
 import { TEAMS } from './plan.js';
 import { by, size } from './shapes.js';
 

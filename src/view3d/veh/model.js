@@ -3,7 +3,7 @@ import * as T from '../../../three.js';
 import { model } from '../../io/models.js';
 import { rider } from '../../io/rider.js';
 import { unpack } from '../packed.js';
-import { slim, ready as slimmer } from '../render/shadows/slim.js';
+import { ready as slimmer, slim } from '../../render/parts.js';
 
 const cache = new Map();
 /* the figures of a part as three.js takes them */

@@ -1,12 +1,7 @@
 /* What the circuit is made of: one material for all that is concrete, steel, paint and cloth (stuff), and what a roof above it changes (cover) */
 import { abs, cameraPosition, float, floor, fract, length, max, mix, mod, normalize, select, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { Mood } from '../../kit/mood.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { Sky } from '../../render/inputs/sky.js';
-import { skyAt } from '../../render/lights/dome.js';
-import { mat } from '../../render/matter/index.js';
-import { band, chance } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, chance, Lamps, mat, noise, Sky, skyAt } from '../../../render/parts.js';
 import { both } from '../../signs.js';
 import { ROOFS, TEAMS, below, inside, night, span } from './plan.js';
 

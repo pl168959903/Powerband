@@ -4,10 +4,7 @@ import { mod, smoothstep, vec2, vec3 } from '../../../../three.js';
 import { every, near } from '../../kit/placing.js';
 import { extrude, rod, rods } from '../../kit/shapes.js';
 import { NEAR } from '../../math.js';
-import { mat } from '../../render/matter/index.js';
-import { many, solid } from '../../render/matter/placing.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, many, mat, noise, solid } from '../../../render/parts.js';
 import { C } from './plan.js';
 
 export function rails({ G, X }) {

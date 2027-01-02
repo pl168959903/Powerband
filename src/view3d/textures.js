@@ -1,8 +1,7 @@
 /* Pictures painted by the program: trees and signs. Noise and the stones of a road belong to the renderer (render/tools/noise.js, render/matter/stones.js). */
 import * as T from '../../three.js';
 import { clamp } from '../util.js';
-import { crisp } from './render/detail/crisp.js';
-import { hash } from './render/tools/math.js';
+import { crisp, hash } from '../render/parts.js';
 
 /* TREES pictures side by side: four broad-leaved trees, painted leaf by leaf from the shade outwards, a slender one, and a tuft of grass */
 export const TREES = 6;

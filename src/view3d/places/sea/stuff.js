@@ -3,10 +3,7 @@ import { abs, cameraPosition, float, fract, length, max, mix, mod, select, smoot
 import { aglow } from '../../city.js';
 import { Mood } from '../../kit/mood.js';
 import { boxG } from '../../kit/shapes.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { mat } from '../../render/matter/index.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, Lamps, mat, noise } from '../../../render/parts.js';
 import { back } from '../../signs.js';
 
 export function stuff() {

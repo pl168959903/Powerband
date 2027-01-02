@@ -80,7 +80,7 @@ async function effects(p, at) {
     await p.click('#cfgBack');
   }
   for (const m of await p.evaluate(async () => {
-    const { OPTIONS, choices } = await import('./src/view3d/render/options.js');
+    const { OPTIONS, choices } = await import('./src/render/options.js');
     return Object.keys(OPTIONS).filter(
       k => !OPTIONS[k].apart && document.querySelector(`#f-${k} + .seg`)?.querySelectorAll('button').length !== choices(k).length + 1
     );

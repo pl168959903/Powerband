@@ -4,9 +4,8 @@ import * as T from '../../../three.js';
 import { positionGeometry, vec4 } from '../../../three.js';
 import { setMood } from '../kit/mood.js';
 import { PLACES } from '../places/index.js';
-import { Q } from '../render/quality.js';
-import { round } from '../render/tools/math.js';
-import { shared } from '../render/tools/nodes.js';
+import { Q } from '../../render/index.js';
+import { round, shared } from '../../render/parts.js';
 
 /* what is beyond everything: the end of a tunnel */
 const back = shared(new T.Color()),

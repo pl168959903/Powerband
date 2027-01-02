@@ -3,12 +3,7 @@ import { If, abs, cameraPosition, dot, exp, floor, fract, length, max, mix, mod,
 import { aglow } from '../../city.js';
 import { Mood } from '../../kit/mood.js';
 import { extrude } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { many, solid } from '../../render/matter/placing.js';
-import { wideWater } from '../../render/moving/water.js';
-import { chance } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { chance, many, mat, noise, solid, spots, wideWater } from '../../../render/parts.js';
 import { once } from '../viaduct.js';
 import { RIVER, STREET } from './plan.js';
 

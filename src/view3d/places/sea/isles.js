@@ -3,9 +3,7 @@ import * as T from '../../../../three.js';
 import { mix, normalize, smoothstep, vec2, vec3 } from '../../../../three.js';
 import { Mood } from '../../kit/mood.js';
 import { LOOP, hash } from '../../math.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
-import { noise } from '../../render/tools/noise.js';
+import { many, mat, noise } from '../../../render/parts.js';
 import { gone } from '../sea.js';
 import { SEA, iS } from './plan.js';
 

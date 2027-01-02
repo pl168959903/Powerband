@@ -6,10 +6,7 @@ import { Mood } from '../../kit/mood.js';
 import { every, near as nearby } from '../../kit/placing.js';
 import { boxG, extrude, join, rod } from '../../kit/shapes.js';
 import { NEAR } from '../../math.js';
-import { Lamps } from '../../render/inputs/lamps.js';
-import { mat } from '../../render/matter/index.js';
-import { spots } from '../../render/matter/patterns.js';
-import { many, solid } from '../../render/matter/placing.js';
+import { Lamps, many, mat, solid, spots } from '../../../render/parts.js';
 import { L, LAMP, MID, R, RIM, facets, mid0, other } from './plan.js';
 
 export function parapets({ G, X, HALF, post, cube }) {

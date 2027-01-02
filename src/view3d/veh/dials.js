@@ -1,7 +1,6 @@
 /* Instruments that are painted on a canvas while the engine runs: one screen (dials), or round ones (clocks) */
 import * as T from '../../../three.js';
-import { crisp } from '../render/detail/crisp.js';
-import { C } from '../render/tools/nodes.js';
+import { C, crisp } from '../../render/parts.js';
 import { M } from './materials.js';
 
 /* live instruments of a motorcycle, on the model's own display. Cars have theirs in panel.js */

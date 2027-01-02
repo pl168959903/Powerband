@@ -1,9 +1,7 @@
 /* The one material for posts, bridges, reflectors and whatever else is small */
 import { float, mix, mod, select, sin, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { boxG } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { band } from '../../render/tools/nodes.js';
-import { noise } from '../../render/tools/noise.js';
+import { band, mat, noise } from '../../../render/parts.js';
 import { back } from '../../signs.js';
 
 export function stuff() {

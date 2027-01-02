@@ -1,5 +1,5 @@
-/* 自訂: every effect of the picture on its own, over whatever the level of the whole picture says. The lines are made from the table of the renderer (view3d/render/options.js), so a new effect is there by itself. Here is what belongs to all of them: whether they count at all, how many have been chosen, and the way back. A part of the settings, see sections.js */
-import { GROUPS, OPTIONS } from '../../view3d/render/options.js';
+/* 自訂: every effect of the picture on its own, over whatever the level of the whole picture says. The lines are made from the table of the renderer (render/options.js), so a new effect is there by itself. Here is what belongs to all of them: whether they count at all, how many have been chosen, and the way back. A part of the settings, see sections.js */
+import { GROUPS, OPTIONS } from '../../render/options.js';
 import { S, emit, on } from '../../state.js';
 import { save } from '../../edit.js';
 import { $ } from '../frame/dom.js';

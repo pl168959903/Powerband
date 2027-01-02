@@ -23,10 +23,7 @@ import {
   vec3
 } from '../../../../three.js';
 import { extrude } from '../../kit/shapes.js';
-import { mat } from '../../render/matter/index.js';
-import { many } from '../../render/matter/placing.js';
-import { flying, sheet } from '../../render/moving/cloth.js';
-import { band } from '../../render/tools/nodes.js';
+import { band, cloth as sheet, flying, many, mat } from '../../../render/parts.js';
 import { both } from '../../signs.js';
 import { TEAMS } from './plan.js';
 import { says } from './words.js';

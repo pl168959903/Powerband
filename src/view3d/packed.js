@@ -1,7 +1,7 @@
 /* The second kind of model file: a .glb made by check/pack.js from what a modeller handed in. io/unpack.js makes the same list of parts of it as of the first kind; here it gets the materials and pictures of its own.
    A part has n: the place, m: what it does (body, glass, stop …, or the name of one of the site's own materials), own: which of its own materials, once: not to be mirrored, side: 1 or -1, only that wheel, needle: which one, rider */
 import * as T from '../../three.js';
-import { crisp } from './render/detail/crisp.js';
+import { crisp } from '../render/parts.js';
 
 const WRAP = { 33071: T.ClampToEdgeWrapping, 33648: T.MirroredRepeatWrapping };
 export function unpack({ meta, look, parts, glb: G }) {

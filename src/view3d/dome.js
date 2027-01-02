@@ -3,14 +3,7 @@ import * as T from '../../three.js';
 import { If, atan, cameraPosition, dot, exp, floor, fract, fwidth, length, max, mix, normalize, pow, smoothstep, step, vec2, vec3 } from '../../three.js';
 import { skyline } from './city.js';
 import { Mood } from './kit/mood.js';
-import { Air } from './render/inputs/air.js';
-import { Clock } from './render/inputs/clock.js';
-import { Sky } from './render/inputs/sky.js';
-import { skyAt } from './render/lights/dome.js';
-import { mat } from './render/matter/index.js';
-import { solid } from './render/matter/placing.js';
-import { chance } from './render/tools/nodes.js';
-import { noise } from './render/tools/noise.js';
+import { Air, chance, Clock, mat, noise, Sky, skyAt, solid } from '../render/parts.js';
 
 /* hills: true, or else the city goes all the way round.  shore: f({ c, d, az, hz, clear }) puts something else there: c: the colour so far, to be changed, d: the direction, az: its angle along the horizon, hz: the colour of the air down there, clear: how far one can see, 0 .. 1 */
 export function dome({ hills, shore }) {
