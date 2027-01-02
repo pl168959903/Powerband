@@ -1,11 +1,13 @@
 /* What is known about the device and the browser. Nothing about who uses it or where. What a browser does not tell is left out, never guessed */
 import { alone, asPage } from '../io/pwa.js';
+import { checked } from '../io/sums.js';
 import { NAME } from '../version.js';
 
 const A = navigator, GB = 1073741824;
 /* { name: text }, for the page (ui/settings/device.js) and for the log */
 export async function device() {
   const o = { 版號: NAME, 執行環境: !asPage() ? '私人頁面或檔案' : alone ? '安裝的 App' : '瀏覽器' };
+  if (checked) o.檔案核對 = checked.replace('檔案核對：', '');
   try {
     const d = await A.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']), b = d.fullVersionList.filter(x => !/Not.?A|Chromium/i.test(x.brand))[0] || d.fullVersionList[0];
     o.裝置 = [d.model, d.platform, d.platformVersion].filter(Boolean).join(' ');

@@ -64,7 +64,7 @@ export function begin({ version, road, share = 0, quiet, stands, open, shut }) {
       present(id, part);
     },
     /* something has gone wrong: this stays */
-    tell(s) { out.say.hidden = false; set(out.say, s); },
+    tell(s, good) { out.say.hidden = false; out.say.classList.toggle('good', !!good); set(out.say, s); },
     news(v, text) { if (!text || !out.news.hidden) return; out.news.dataset.v = v; set(out.news.querySelector('span'), `v${v} 更新內容`); out.news.querySelector('ul').replaceChildren(...points(text).slice(0, 3).map(t => { const e = make('li'); e.textContent = t; return e; })); out.news.hidden = false; },
     /* the vehicle that comes next: { id, name, eng } and its lines. It takes over when the present one has been seen for long enough, at once if there is none */
     car(l, lines) { if (over) return; coming = l; send({ car: lines }); },

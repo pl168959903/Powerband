@@ -5,6 +5,7 @@ import { fetchCars, missing } from './io/keep.js';
 import { lines } from './io/lines.js';
 import { ids } from './io/models.js';
 import { arrived, renew, settle } from './io/pwa.js';
+import { check as checkFiles } from './io/sums.js';
 import { keepNote, known, note } from './io/store.js';
 import { log } from './log.js';
 import { latest } from './ui/notes.js';
@@ -67,6 +68,7 @@ async function go() {
   own.first = mine ? sum([mine]) : 0; own.cars = sum(others); plan(...REST); const one = mine && bring([mine], 'first', '下載車輛', (await about(id)).name);
   const tick = () => { const l = performance.getEntriesByType('resource').filter(e => e.name.endsWith('.js')), n = Math.min(files, l.length); step('code', { name: first ? '下載程式' : '讀取程式', part: n / files, count: `${n}／${files} 個檔` }); }; tick(); const t = setInterval(tick, 100);
   try { await app; clearInterval(t); if (one) { to('first'); one.paint(); await one.end; } run = await (await app).default(id); } catch (e) { console.error(e); } finally { clearInterval(t); }
+  const sums = checkFiles(() => !over).catch(e => { console.warn(e); return null; }).then(r => { if (r) ui.tell(r.text, r.ok); });      // on the private page: are these really the files of this version?
   if (!run) return ui.ready();
   /* the others come in while the shaders for this one are made */
   const { S, on } = run; let coming = null; const fetchOthers = () => { if (!coming && others.length) coming = bring(others, 'cars', '下載車輛', '以後不用再下載'); };
@@ -77,6 +79,7 @@ async function go() {
     busy = true; for (const j of jobs) { await breath(); to(j.id); try { await j.run((part, count, say) => { step(j.id, { name: j.name, part, count, say }); return breath(); }); } catch (e) { console.warn(e); } } busy = false; hush?.rest();
     if (coming) { to('cars'); coming.paint(); const n = await coming.end; if (n) ui.tell(`有 ${n} 台車這次沒有下載到，下次打開再繼續`); }
     if (own.files) { const tell = d => step('files', { name: '存到裝置', part: d.done / d.all, count: `${d.done}／${d.all} 個檔`, say: '以後沒有網路也打得開' }); tell({ done: 0, all: files }); if (await settle(tell)) keepNote({ kept: VERSION }); }
+    await Promise.race([sums, wait(2e4)]);
     end(gpu); log.note('開場', '全部好了', { ms: Math.round(performance.now() - T0) }); sleep(); ui.ready();
   }
   /* The page 觀賞 says what its picture still lacks, or that it is there. What lies along the road there is kept for the next start */

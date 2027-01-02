@@ -32,6 +32,7 @@ export const TESTS = [
   { id: 'log', name: '日誌', file: 'log.mjs', on: 'mac', takes: 60 },
   { id: 'bare', name: '沒有車和路的示範場景', file: 'bare.mjs', on: 'mac', takes: 30 },
   { id: 'update', name: '更新', file: 'update.mjs', args: () => [online()], on: 'mac', takes: 60 },
+  { id: 'sums', name: '核對檔案', file: 'sums.mjs', on: 'linux', takes: 60 },
   { id: 'model', name: '模型檢查', file: 'check.mjs', on: 'mac', takes: 30 },
   { id: 'page-desk', name: '網頁：電腦', file: 'page.mjs', args: q => ['desk', ...some(q)], on: 'mac', takes: 200 },
   { id: 'page-phone', name: '網頁：手機', file: 'page.mjs', args: q => ['phone', ...some(q)], on: 'mac', takes: 200 },

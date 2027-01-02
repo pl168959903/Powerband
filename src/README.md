@@ -138,6 +138,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `view3d/arrive.js` | 轉場的後半：把畫好的畫面切成三角碎片，車先拼好，再來是路、路邊、天空 |
 | `io/reader.js`、`unpack.js`、`meshopt.js` | 讀模型的 worker、拆開檔案、解壓縮。模型是無損壓縮（`dev/small.mjs`），解開後每個數字都和原本相同 |
 | `io/pwa.js` | `renew`：打開時檢查新版，2 秒沒有回應就先用舊的；有新版就下載、換上、重新載入一次。`watchUpdates`：之後從背景回來時再檢查，引擎開著時改用按鈕 |
+| `io/sums.js` | 只在私人頁面（沒有 `sw.js`）做：打開時把瀏覽器留著的每個檔案算出 SHA-256，和 `data/sums.json` 比對。有舊的就重新下載並重新載入一次。結果寫在開場、裝置資訊和日誌。`data/sums.json` 由 `node dev/files.mjs` 產生，改了任何檔案都要重跑；`node dev/sums.mjs` 測它抓不抓得到舊檔 |
 | `sw.js` | 檔案存在裝置上，下載時回報進度。車輛的檔案另外存，只換改過的那幾個 |
 | `ui/notes.js`、`data/notes.json` | 版本紀錄。資料由 `dev/files.mjs` 從 `README.md` 的表格產生，不要手改 |
 
