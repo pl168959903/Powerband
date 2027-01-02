@@ -84,6 +84,7 @@
 - 太燙又一時修不好時，可以退回新光影之前：`git restore --source=2c24e28 --staged --worktree .`，再發一個新版號。
 
 ## 待辦：流程和工具
+- **「核對檔案」這支測試太慢**：在 GitHub 要 296 秒，是整套裡最慢的（發 v1.39.0 時整套 325 秒，其他的 268 秒就跑完）；`dev/tests.mjs` 裡寫的 60 秒是錯的。五種情況可以分開同時跑。
 - **「更新」這支測試時好時壞**（2027-01-02 發 v1.39.0 時）：在 GitHub 第一次沒過（126 秒，最後一步「換了一台車的模型」等不到新版），同一份程式重跑就過（78 秒）；v1.38.0 在雲端電腦單獨跑也失敗過一次（停在「修好之後再開」）。看起來是等新版的時間不夠，原因還沒查。
 - **發版時只有 `data/notes.json`、`data/sums.json` 改，也會要求下載 `powerband-cars`**：`dev/release.mjs` 把 `data/` 全部當成車輛資料。這兩個檔每次發版都會變，應該排除。
 - GitHub 的部署偶爾會失敗（錯誤是 `No artifacts named "github-pages"`）。重跑就好：`gh workflow run pages.yml --ref main`，約 30 秒。可以讓 `dev/release.mjs` 自己偵測並重跑，還沒做。
