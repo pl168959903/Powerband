@@ -27,7 +27,7 @@ for (const [, f] of code(CHECK + 'page.js').matchAll(/new URL\('\.\/([^']+)'/g))
 for (const f of fs.readdirSync(CHECK)) if (!beside.includes(CHECK + f) && f !== 'index.html') bad.push(`${CHECK + f} 沒有任何檔案載入它`); for (const f of found) if (f.startsWith(CHECK)) bad.push(`${from && Object.keys(from).find(k => !k.startsWith(CHECK) && from[k].includes(f))} 不該使用 ${f}`);
 
 /* who may use whom: a layer only knows the ones named here. sim/ and view3d/ do not know the log either: they work without this page, and are handed a function to say things with. app.js joins them, start.js is the way in; these two may use everything */
-const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], render: ['render'], view3d: ['view3d', 'render', 'sim', 'io'], diary: ['diary', 'audio', 'io'], ui: ['ui', 'diary', 'audio', 'view3d', 'render', 'sim', 'io'] }, STATE = ['audio', 'diary', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
+const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], render: ['render'], physics: ['physics'], view3d: ['view3d', 'render', 'physics', 'sim', 'io'], diary: ['diary', 'audio', 'io'], ui: ['ui', 'diary', 'audio', 'view3d', 'render', 'sim', 'io'] }, STATE = ['audio', 'diary', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
 const all = fs.readdirSync('src', { recursive: true }).map(f => 'src/' + f.split(path.sep).join('/')).filter(f => f.endsWith('.js'));
 const DOORS = ['index.js', 'parts.js', 'options.js', 'figures.js'];
 const INPUTS = [...fs.readdirSync('src/render/inputs').map(f => 'src/render/inputs/' + f), 'src/view3d/kit/mood.js'].flatMap(f => [...code(f).matchAll(/^export const ([A-Z][a-z]\w*) = \{/gm)].map(m => [m[1], f]));
@@ -47,8 +47,8 @@ for (const f of all) {
   for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);
 }
 
-/* the renderer is a copy of a version from the repository render-engine: nobody changes it here (take.mjs there puts another one in its place, and writes sum.txt) */
-{ const dir = 'src/render', h = createHash('sha256'); for (const f of fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).sort()) if (f !== 'sum.txt' && fs.statSync(path.join(dir, f)).isFile()) h.update(f + '\n').update(fs.readFileSync(path.join(dir, f))); const [v, was] = text(dir + '/sum.txt').trim().split(' '); if (h.digest('hex') !== was || v === 'now') bad.push(`${dir}/ 不是引擎 ${v} 原來的樣子：請改在 render-engine，編一個版號，再用那裡的 take.mjs 拿過來`); }
+/* the renderer and the springs are copies of a version from the repositories render-engine and physics-engine: nobody changes them here (take.mjs there puts another one in its place, and writes sum.txt) */
+for (const [dir, home] of [['src/render', 'render-engine'], ['src/physics', 'physics-engine']]) { const h = createHash('sha256'); for (const f of fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).sort()) if (f !== 'sum.txt' && fs.statSync(path.join(dir, f)).isFile()) h.update(f + '\n').update(fs.readFileSync(path.join(dir, f))); const [v, was] = text(dir + '/sum.txt').trim().split(' '); if (h.digest('hex') !== was || v === 'now') bad.push(`${dir}/ 不是 ${v} 原來的樣子：請改在 ${home}，編一個版號，再用那裡的 take.mjs 拿過來`); }
 
 /* three.js at the top holds only what is used */
 { const has = given('.'), lost = used('.').filter(n => !has.has(n)); if (lost.length) bad.push(`three.js 裡沒有 ${lost.join(', ')}，請執行 node dev/three.mjs`); }

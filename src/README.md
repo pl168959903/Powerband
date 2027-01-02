@@ -104,6 +104,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `water` | 場景下面有水時：`{ high 水面多高, strong 反光多強, reach 往上照到幾公尺, wide 光紋的網格幾公尺, along: [從, 到] 沿路哪一段 }`。水面會把陽光反到橋墩、河岸、船身上，成為會動的光紋。露天的交給 `outdoors` |
 | `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有。露天的由 `skies.js` 給，`outdoors` 的 `misty` 是要幾成（高架、賽車場 0.3，跨海大橋 0：燈高又密的地方，霧會把整張畫面蒙白） |
 | `back`、`exposure` | 背景色、曝光 |
+| `bumps` | 路不平的地方：`{ every: 幾公尺重複一次, list: [{ at, long, high }] }`，`high` 負的是坑，單位公尺；沒有就是平的。要和畫出來的接縫同一個位置（`viaduct.js` 有例子） |
 | `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`render/matter/coat.js`），倒影要淡、要糊 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
 | `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`（零件在 `places/tunnel/`）。長度見下面「場景有多長」 |
@@ -191,7 +192,8 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `render/` | **渲染引擎的複製品（存放庫 `render-engine`，哪一版看 `sum.txt`），不要在這裡改。外面只能用 `index.js`、`parts.js`、`options.js`、`figures.js`。共用的光影：燈、影子、材質、車內光、空氣（霧、薄霧、光束）、會動的東西（粒子、水面、布料）、從畫面本身算出來的（角落陰影、螢幕反射、抗鋸齒）、畫面處理（景深、動態模糊、光暈、熱浪、色調映射）、畫質總表。** 不認識任何場景和車，**只能用自己裡面的檔案和 `three.js`**（`dev/files.mjs` 會擋），說明和「怎麼加燈、材質」在 `render/README.md` |
 | `kit/` | 做場景的積木：形狀、樹葉和牌子的圖、只有場景自己要用的數字（`mood.js`：遠方的燈、熱的路面、街燈、雲） |
 | `skies.js` | 露天的光線：時間和天氣的設定，和九種組合各自的數字 |
-| `chassis.js` | 車怎麼站在避震器上：加減速時重量在前後輪之間移動，前後各自壓縮、伸長；兩輪車拉到極限時前輪離地。`veh.js` 的 `ride` 把算出來的量變成車身、輪子、前叉下段、搖臂的位置 |
+| `../physics/` | **通用彈簧擺動的複製品（存放庫 `physics-engine`，哪一版看 `sum.txt`），不要在這裡改。** 只拿了 `spring.js`：彈簧、避震 `stand`、不平的路 `road`、輪子 `wheel` |
+| `chassis.js` | 車怎麼站在避震器上：加減速時重量在前後輪之間移動，前後各自壓縮、伸長；場景有 `bumps`（路上的坑洞、凸起、接縫）時會跟著起伏，震動經過 `felt` 傳給騎手；兩輪車拉到極限時前輪離地。`veh.js` 的 `ride` 把算出來的量變成車身、輪子、前叉下段、搖臂的位置 |
 | `rider.js` | 所有兩輪車共用的騎手，見「騎手」 |
 | `city.js` | 樓房：`fronts` 路邊的（窗戶裡有房間）、`balconies` 陽台、`neons` 沒有字的燈箱、`towers` 遠一點的大樓、`beacons` 屋頂的紅燈、`mast` 鐵塔、`skyline` 遠方的天際線 |
 | `dome.js` | 天空、雲和地平線上的東西（山或一整圈城市） |
@@ -242,7 +244,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 ### 騎手
 一個人形用在所有車上（`data/rider.bin`，`io/rider.js` 讀），和車的模型分開。它由 `powerband-cars` 的 `tools/rider/` 做出來，做法寫在那裡的 `README.md`。
 - **車只說接觸點**：`meta.sit`（髖部、腳踏、握把方向、上身前傾幾度、全速時幾度、膝蓋外開幾度）和 `meta.hand`，由模型裡的 `#坐點`、`#腳踏`、`#握把` 編譯出來。有 `meta.sit` 的車，焊在自己模型裡的舊騎士就不用（`veh/model.js` 的 `seated`）；沒有的照舊。
-- **動作每格算出來**，沒有錄好的動畫：上身、脖子是彈簧，被加速度推；手抓著握把、腳踩著踏板，手肘和膝蓋由手腳的長度決定（`limb`）。油門、煞車、車速、換檔、停車放腳、熄火坐直都在 `pose` 裡。
+- **動作每格算出來**，沒有錄好的動畫：上身、脖子是彈簧，被加速度推；手抓著握把、腳踩著踏板，手肘和膝蓋由手腳的長度決定（`limb`）。每個部位多軟寫在 `BODY` 表裡。油門、煞車、車速、換檔、停車放腳、熄火坐直都在 `pose` 裡。
 - **整顆頭連下巴和安全帽綁在同一根頭骨上**，只有領口到下巴的脖子會彎。建骨軟體會把下巴綁在脖子上，低頭時下巴會從帽子下面跑出來。
 - 點在 CPU 上跟著骨頭走，影子和倒影才會一起動；約 4.6 萬個點，一次約 1 毫秒。
 - **前後避震要看得出來**，模型要把跟著輪子上下的零件標成 `#隨前輪`、`#隨後輪`，並放 `#前懸吊`、`#後懸吊`。沒標的兩輪車只動一點點（`chassis.js` 的 `stiff`），不然土除會卡進輪胎。

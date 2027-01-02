@@ -37,10 +37,10 @@ export function frames(X) {
       ax = clamp((o.v - C.lv) / dt, -14, 14);
     C.lv = o.v;
     C.ax += ((fresh ? 0 : ax) - C.ax) * (1 - Math.exp(-dt / 0.12));
-    springs.go(V, o, dt, C.ax, fresh);
+    springs.go(V, o, dt, C.ax, fresh, X.placeOf(o.place).bumps);
     C.pit = V.body.rotation.z;
     V.turn(o.s);
-    if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside });
+    if (V.rider) V.rider.pose(o, dt, fresh ? 0 : C.ax, { fresh: !!fresh, inside, felt: springs.felt });
   }
   function instruments(o, dt) {
     const { V } = X;

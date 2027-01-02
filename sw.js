@@ -28,17 +28,17 @@ const FILES = /* files */ [
   'src/render/lights/index.js', 'src/render/lights/around.js', 'src/render/lights/bulbs.js', 'src/render/lights/ripples.js', 'src/render/lights/sky.js',
   'src/render/lights/sun.js', 'src/render/matter/kinds.js', 'src/render/matter/placing.js', 'src/render/matter/skin.js', 'src/render/matter/wet.js',
   'src/render/moving/water.js', 'src/render/moving/cloth.js', 'src/ui/pages/listen/index.js', 'src/ui/pages/listen/picture.js', 'src/view3d/scene.js',
-  'src/view3d/arrive.js', 'src/view3d/camera.js', 'src/view3d/math.js', 'src/view3d/chassis.js', 'src/view3d/lens.js', 'src/view3d/company.js',
-  'src/view3d/veh.js', 'src/view3d/glasses.js', 'src/view3d/packed.js', 'src/view3d/panel.js', 'src/view3d/veh/dials.js', 'src/view3d/veh/materials.js',
-  'src/view3d/veh/driver.js', 'src/view3d/veh/parts.js', 'src/view3d/rider.js', 'src/view3d/veh/plates.js', 'src/view3d/veh/springs.js',
-  'src/view3d/veh/model.js', 'src/io/rider.js', 'src/view3d/flame.js', 'src/view3d/kit/shapes.js', 'src/view3d/kit/patterns.js', 'src/view3d/textures.js',
-  'src/view3d/show/changing.js', 'src/view3d/show/darkroom.js', 'src/view3d/show/dressing.js', 'src/view3d/show/frames.js', 'src/view3d/show/garage.js',
-  'src/view3d/show/ready.js', 'src/view3d/veh/scraps.js', 'src/view3d/show/stills.js', 'src/view3d/show/tell.js', 'src/view3d/show/where.js',
-  'src/view3d/kit/mood.js', 'src/view3d/places/index.js', 'src/view3d/places/garage.js', 'src/view3d/places/garage/floor.js',
-  'src/view3d/places/garage/plan.js', 'src/view3d/places/garage/lamps.js', 'src/view3d/kit/placing.js', 'src/view3d/places/garage/pillars.js',
-  'src/view3d/places/garage/pipes.js', 'src/view3d/places/garage/shell.js', 'src/view3d/places/garage/stuff.js', 'src/view3d/places/motorway.js',
-  'src/view3d/city.js', 'src/view3d/dome.js', 'src/view3d/skies.js', 'src/view3d/places/motorway/above.js', 'src/view3d/signs.js',
-  'src/view3d/places/motorway/plan.js', 'src/view3d/places/motorway/barriers.js', 'src/view3d/places/motorway/green.js',
+  'src/view3d/arrive.js', 'src/view3d/camera.js', 'src/view3d/math.js', 'src/view3d/chassis.js', 'src/view3d/lens.js', 'src/physics/spring.js',
+  'src/view3d/company.js', 'src/view3d/veh.js', 'src/view3d/glasses.js', 'src/view3d/packed.js', 'src/view3d/panel.js', 'src/view3d/veh/dials.js',
+  'src/view3d/veh/materials.js', 'src/view3d/veh/driver.js', 'src/view3d/veh/parts.js', 'src/view3d/rider.js', 'src/view3d/veh/plates.js',
+  'src/view3d/veh/springs.js', 'src/view3d/veh/model.js', 'src/io/rider.js', 'src/view3d/flame.js', 'src/view3d/kit/shapes.js',
+  'src/view3d/kit/patterns.js', 'src/view3d/textures.js', 'src/view3d/show/changing.js', 'src/view3d/show/darkroom.js', 'src/view3d/show/dressing.js',
+  'src/view3d/show/frames.js', 'src/view3d/show/garage.js', 'src/view3d/show/ready.js', 'src/view3d/veh/scraps.js', 'src/view3d/show/stills.js',
+  'src/view3d/show/tell.js', 'src/view3d/show/where.js', 'src/view3d/kit/mood.js', 'src/view3d/places/index.js', 'src/view3d/places/garage.js',
+  'src/view3d/places/garage/floor.js', 'src/view3d/places/garage/plan.js', 'src/view3d/places/garage/lamps.js', 'src/view3d/kit/placing.js',
+  'src/view3d/places/garage/pillars.js', 'src/view3d/places/garage/pipes.js', 'src/view3d/places/garage/shell.js', 'src/view3d/places/garage/stuff.js',
+  'src/view3d/places/motorway.js', 'src/view3d/city.js', 'src/view3d/dome.js', 'src/view3d/skies.js', 'src/view3d/places/motorway/above.js',
+  'src/view3d/signs.js', 'src/view3d/places/motorway/plan.js', 'src/view3d/places/motorway/barriers.js', 'src/view3d/places/motorway/green.js',
   'src/view3d/places/motorway/ground.js', 'src/view3d/places/motorway/stuff.js', 'src/view3d/places/race.js', 'src/view3d/places/race/edges.js',
   'src/view3d/places/race/plan.js', 'src/view3d/places/race/shapes.js', 'src/view3d/places/race/words.js', 'src/view3d/places/race/stuff.js',
   'src/view3d/places/race/fair.js', 'src/view3d/places/race/people.js', 'src/view3d/places/race/gates.js', 'src/view3d/places/race/ground.js',
@@ -71,7 +71,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '換成渲染引擎 0.7.0。畫質選「自動」時，降下去的會自己升回來：連續 20 秒都順，而且還有餘力，才升一項；升了又慢就馬上退回，隔更久才再試。只有用 WebGPU 時會升';
+const NOTE = /* note */ '換成渲染引擎 0.7.0。畫質選「自動」時，降下去的會自己升回來：連續 20 秒都順，而且還有餘力，才升一項；升了又慢就馬上退回，隔更久才再試。只有用 WebGPU 時會升。騎手和避震的擺動改用獨立的物理模組 0.2.1，動作和以前一樣；高架橋每 40 公尺的伸縮縫現在會讓車和騎手輕輕震一下';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

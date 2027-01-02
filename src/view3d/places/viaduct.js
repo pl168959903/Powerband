@@ -45,6 +45,8 @@ export default {
     more: MORE,
     misty: 0.3
   }),
+  /* the deck hangs a little between its piers and is let into steel where two of them meet: one feels it every 40 m (viaduct/road.js draws the joints at the same places) */
+  bumps: { every: 40, list: [{ at: 20, long: 3.2, high: -0.02 }, { at: 20, long: 0.45, high: 0.006, flat: 0.8 }] },
   camera: { lane: [-5.75, 2.75], far: 4.9, height: () => 1.55, ground: () => 0, top: 6.2 },
   build
 };
