@@ -52,7 +52,7 @@ v1.38.0 已上線，線上和私人頁面是同一版，程式都在 `main`。
 **先整理出現況給使用者看，他同意才改。**
 - **做完的（2027-01-02）**：規則和文件。矛盾的四條照使用者的決定改好，過期的更正，重複的各留一份。
 - **測試做完了（2027-01-02）**：14 支測試改成共用 `dev/server.mjs`；「切換場景」會比對光線。其餘項目初看沒有重複，開場、網頁、更新三項最常抓到真的問題，不要刪。
-- **舊的遠端分支**：使用者 2027-01-02 同意刪 10 個（網站：`claude/hot`、`light`、`three-upgrade`、`v1.21.0`、`v1.9.0`、`vehicles-and-design-check`、`xin`；車輛資料：`claude/three-upgrade`、`claude/xin`、`h2-new`），助手的連線不能刪（403），請他在 GitHub 按。`tests` 是測試流程在用的，`claude/base` 留著完整的修改過程，都不刪。`powerband-cars` 的 `codex/jet-sl158-front` 有 6 個沒合併的 JET 修改，先問使用者要不要用。
+- **舊的遠端分支清完了（2027-01-02）**：使用者刪了 10 個，核對過。網站剩 `main`、`tests`（測試流程在用）、`claude/base`（完整的修改過程）、`claude/perf-test`（效能測試，還沒併入）、`claude/tests`、`claude/three-trial`、`modelling`。`powerband-cars` 的 `codex/jet-sl158-front` 有 6 個沒合併的 JET 修改，還要問使用者要不要用。
 - **程式架構看完了（2027-01-02，只看沒改）**：分層清楚，不用大改。會擋到賽車原型的有兩處，寫在「三」的第 0 步，等使用者同意。
 - 還沒決定：Google Colab 有官方的指令工具（`google-colab-cli`），可以借到真的顯示卡（T4），適合比較新舊版的 GPU 時間和大量渲染，不適合發版測試。要用的話，使用者要允許 `colab.research.google.com` 連線，並用一個 Google 帳號登入。
 
