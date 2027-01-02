@@ -4,6 +4,8 @@ import fs from 'fs';
 import { PATIENCE, browser } from './browser.mjs';
 import { ROOT, serve } from './server.mjs';
 const T0 = Date.now(), bad = [], did = [], cars = fs.readdirSync(ROOT + '/m').filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4));
+/* what the device keeps for them: a model each, and the lines, which share files */
+const FILES = cars.length + fs.readdirSync(ROOT + '/lines').length;
 const sec = () => ((Date.now() - T0) / 1e3).toFixed(0) + ' 秒'; let hits = [], away = false, edition = 0;
 /* answers as GitHub does, unless the network is away; some files are changed so that the page tells what it does */
 const before = q => { hits.push(q.url); if (away) q.socket.destroy(); return away; };
@@ -22,7 +24,7 @@ async function open(what) {
   const models = hits.filter(h => /^\/(m|lines)\//.test(h)).length, seen = await p.evaluate(() => SEEN), kept = await p.evaluate(async () => { const o = { m: 0 }; for (const k of await caches.keys()) { const n = (await (await caches.open(k)).keys()).length; o[/models/.test(k) ? 'm' : 'files'] = n; } return o; });
   /* a shader that is only made while something is drawn holds up the graphics chip, and with it all that moves on the screen */
   { const l = await p.evaluate(() => self.LATE || []); if (process.env.LOG) console.log('畫的時候才做的著色器', l.length, l.slice(0, 12).join('、')); if (l.length > 2) at(`有 ${l.length} 個著色器等到畫的時候才做，開場畫面會停住：${l.slice(0, 4).join('、')}`); }
-  if (seen.some((l, i) => i && l[0] < seen[i - 1][0])) at('總進度往回走'); if (kept.m !== cars.length * 2) at(`裝置上有 ${kept.m} 個車輛的檔，應該有 ${cars.length * 2} 個（模型、線條）`); if (!kept.files) at('網頁的檔案沒有存起來'); if (process.env.LOG) console.log(await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('powerband-start')).last))); return { p, at, models, seen, kept };
+  if (seen.some((l, i) => i && l[0] < seen[i - 1][0])) at('總進度往回走'); if (kept.m !== FILES) at(`裝置上有 ${kept.m} 個車輛的檔，應該有 ${FILES} 個（模型、線條）`); if (!kept.files) at('網頁的檔案沒有存起來'); if (process.env.LOG) console.log(await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('powerband-start')).last))); return { p, at, models, seen, kept };
 }
 /* the tap leads in: the start screen goes, nothing of the way in stays behind, the controls stand where they belong, and the picture is there */
 async function enter({ p, at }, turns) {
@@ -49,7 +51,7 @@ async function slow() {
   for (const q of odd) bad.push('這個場景的路會讓開場畫面停住：' + q); await p.close(); did.push('畫面慢的時候車也一直在、每個場景的路都畫得出來');
 }
 try {
-  await slow(); const a = await open('第一次開啟'), said = a.seen.map(l => l[1].split('・')[0]); for (const w of ['下載車輛', '編譯著色器', '編譯其他場景', '準備引擎剖視圖', '渲染預覽圖', '存到裝置']) if (!said.includes(w)) a.at(`沒有「${w}」這一步`); if (a.models > cars.length * 2 + 1) a.at(`車輛的檔下載了 ${a.models} 次`); did.push(`第一次把 ${a.kept.m / 2} 台車的檔案存到裝置`); await enter(a, true); did.push('中間的車會換，點下去是哪台就進哪台'); await a.p.close();
+  await slow(); const a = await open('第一次開啟'), said = a.seen.map(l => l[1].split('・')[0]); for (const w of ['下載車輛', '編譯著色器', '編譯其他場景', '準備引擎剖視圖', '渲染預覽圖', '存到裝置']) if (!said.includes(w)) a.at(`沒有「${w}」這一步`); if (a.models > FILES + 1) a.at(`車輛的檔下載了 ${a.models} 次`); did.push(`第一次把 ${cars.length} 台車的檔案存到裝置`); await enter(a, true); did.push('中間的車會換，點下去是哪台就進哪台'); await a.p.close();
   away = true; const e = await open('沒有網路時'); await enter(e); const got = await e.p.evaluate(async l => { const { modelUrl } = await import('./src/io/models.js'); let n = 0; for (const id of l) n += (await fetch(modelUrl(id)).catch(() => ({}))).ok ? 1 : 0; return n; }, cars.filter((_, i) => i % 16 === 0)); if (got !== Math.ceil(cars.length / 16)) e.at(`六台車只換得了 ${got} 台`); did.push('沒有網路也進得去、換得了車'); await e.p.close(); away = false;
   edition = 99; const d = await open('換了一台車的模型'); if (d.models !== 1) d.at(`下載了 ${d.models} 個車輛的檔，應該只有改過的那一個`); if (d.seen.some(l => !/^存到裝置/.test(l[1]) && /下載/.test(l[1]) && !/^下載車輛/.test(l[1]))) d.at('沒有用到網路，卻寫著下載'); did.push('之後只下載改過的檔'); await d.p.close();
 } catch (e) { bad.push(e.message.split('\n')[0]); }
