@@ -47,6 +47,9 @@ for (const f of all) {
   for (const id of ids) if (new RegExp(`(preset\\.|\\b)id === '${id}'|byId\\('${id}'\\)|m/${id}\\.bin`).test(c)) bad.push(`${f} 寫死了車的代號 ${id}`);
 }
 
+/* the renderer is a copy of a version from the repository render-engine: nobody changes it here (take.mjs there puts another one in its place, and writes sum.txt) */
+{ const dir = 'src/render', h = createHash('sha256'); for (const f of fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).sort()) if (f !== 'sum.txt' && fs.statSync(path.join(dir, f)).isFile()) h.update(f + '\n').update(fs.readFileSync(path.join(dir, f))); const [v, was] = text(dir + '/sum.txt').trim().split(' '); if (h.digest('hex') !== was || v === 'now') bad.push(`${dir}/ 不是引擎 ${v} 原來的樣子：請改在 render-engine，編一個版號，再用那裡的 take.mjs 拿過來`); }
+
 /* three.js at the top holds only what is used */
 { const has = given('.'), lost = used('.').filter(n => !has.has(n)); if (lost.length) bad.push(`three.js 裡沒有 ${lost.join(', ')}，請執行 node dev/three.mjs`); }
 
@@ -68,4 +71,6 @@ write('index.html', t => t.replace(/(<!-- modules[^>]*-->\n)(<link rel="(?:modul
 /* a fingerprint of every file, for the private page (src/io/sums.js). Last of all: nothing may be written after it. The page itself is known by what stands in it, as the place that shows it may add to it */
 { const sum = b => createHash('sha256').update(b).digest('hex'), blank = t => t.replace(/(<meta name="edition" content=")[^"]*/, '$1'), page = sum(blank(text('index.html'))).slice(0, 12); write('index.html', t => t.replace(/(<meta name="edition" content=")[^"]*/, (_, a) => a + page));
   const trial = +text('src/version.js').match(/TRIAL = (\d+)/)[1], name = `v${version}${trial ? ` 試用${trial > 1 ? ' ' + trial : ''}` : ''}`; write('data/sums.json', () => JSON.stringify({ name, page, files: Object.fromEntries([...found].sort().map(f => [f, sum(fs.readFileSync(f))])) }, null, 1) + '\n'); }
+/* this is run after every change and after every merge, so here it says which tests to try now; a release finds out much later */
+if (!only && !bad.length) { const { needed } = await import('./tests.mjs'), ids = needed().picked.map(q => q.test.id); if (ids.length) console.log(`和線上不同的地方要跑 ${ids.length} 支測試：${ids.join(' ')}。用 node dev/tests.mjs need run，通過過的不會重跑`); }
 console.log(bad.length ? bad.join('\n') : `v${version}，${found.length} 個檔案，結構檢查通過`); process.exit(bad.length ? 1 : 0);
