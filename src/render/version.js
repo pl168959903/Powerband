@@ -1,2 +1,2 @@
 /* The edition of the renderer, as CHANGELOG.md of the repository render-engine describes it. An app holds a copy of one edition (take.mjs there) */
-export const VERSION = '0.7.2';
+export const VERSION = '0.8.0';

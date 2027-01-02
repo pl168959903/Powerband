@@ -13,6 +13,9 @@ export function company(S) {
     one.V.free();
   };
   return {
+    get all() {
+      return all.map(one => one.V);
+    },
     get movers() {
       return all.map(one => one.V.mover);
     },

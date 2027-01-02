@@ -1,4 +1,4 @@
-/* What is in the air when it rains: falling drops, their splashes on the road, and the spray that the wheels of the movers throw up. Three entries for drops.js; the wet road itself is a part of its surface (matter/wet.js).
+/* What is in the air when it rains: falling drops, and their splashes on the road. Two entries for drops.js; what wheels and feet throw up is in spray.js, the wet road itself is a part of its surface (matter/wet.js).
    Drops and splashes keep their place on the road while the camera goes through them */
 import { clamp, floor, fract, length, mix, mod, sin, smoothstep, step, vec2, vec3, vec4 } from '../../../three.js';
 import { Origin } from '../inputs/origin.js';
@@ -116,69 +116,4 @@ const splashes = {
   soft: 0
 };
 
-/* Spray: puffs of fine water that a wheel leaves behind. They stay back with the road, but are dragged along a little, rise behind the mover and spread out.  FROM: metres a second, from where on there is some, and as much as there can be.  LAST: seconds.  STAY: how much of the speed of the road they have.  RISE: metres, at speed */
-const FROM = [5, 29],
-  LAST = 0.85,
-  STAY = 0.72,
-  RISE = [0.05, 0.62];
-const spray = {
-  count: 460,
-  each: true,
-  much: ({ fastest }) => (fastest > FROM[0] ? 1 : 0),
-  put({ seed, clock, its, rained }) {
-    const t = clock.div(LAST).add(seed.x).toVar(),
-      u = fract(t).toVar(),
-      k = fract(floor(t).mul(0.618034).add(seed.y)).toVar(),
-      old = u.mul(u.mul(0.75).add(0.25)).toVar(),
-      wheel = floor(seed.w.mul(4)).toVar(),
-      rear = step(wheel, 2.5),
-      side = mod(wheel, 2).mul(2).sub(1),
-      speed = its.speed.toVar(),
-      fast = speed.div(30).toVar(),
-      r = old
-        .mul(0.85)
-        .mul(clamp(fast, 0.4, 1.3))
-        .add(0.12)
-        .toVar(),
-      p = its
-        .from(
-          vec3(
-            mix(its.wheels.x, its.wheels.z, rear)
-              .sub(its.wheels.y.mul(0.75))
-              .sub(speed.mul(old).mul(LAST * STAY)),
-            r
-              .mul(0.55)
-              .add(0.03)
-              .add(
-                sin(old.mul(2.6))
-                  .mul(k.mul(k).mul(RISE[1]).add(RISE[0]))
-                  .mul(clamp(fast, 0, 1.2))
-              ),
-            side.mul(its.track).add(k.sub(0.5).mul(old.mul(2.2).add(0.22)))
-          )
-        )
-        .toVar(),
-      clip = along(p, r, 1.6, its.back(vec3(1, 0, 0))).toVar();
-    return {
-      at: p,
-      clip,
-      cover: smoothstep(...FROM, speed)
-        .mul(u.oneMinus().pow(1.3))
-        .mul(smoothstep(0, 0.06, u))
-        .mul(smoothstep(0.7, 2.2, clip.w))
-        .mul(rained(p).mul(0.7).add(0.3)),
-      keep: vec4(seed.y.mul(7).add(k), seed.z.mul(5), 0, 0)
-    };
-  },
-  look({ corner, keep }) {
-    const n = noise(corner.mul(0.09).add(keep.xy));
-    return smoothstep(1, 0.1, length(corner))
-      .mul(smoothstep(0.12, 0.85, n.g.mul(0.6).add(n.b.mul(0.4))))
-      .mul(0.058);
-  },
-  light: 0.85,
-  hides: 1,
-  soft: 0.35
-};
-
-export const RAIN = [falling, splashes, spray];
+export const RAIN = [falling, splashes];

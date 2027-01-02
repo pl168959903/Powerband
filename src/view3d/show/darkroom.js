@@ -1,10 +1,18 @@
 /* Where what has been drawn becomes the finished picture: what the vehicle and the weather add to the steps that every picture takes (render/studio.js) */
 
-import { drops, Q, RAIN } from '../../render/index.js';
+import { drops, Q, RAIN, spray, wades } from '../../render/index.js';
+import { ruts } from '../kit/standing.js';
+import { wheels } from '../wading.js';
 
 export function darkroom(X) {
-  const { R, fire, others, shine, studio } = X;
-  const raining = drops(RAIN);
+  const { R, fire, others, studio } = X;
+  /* what flies through the air when it rains, for each way in which water lies on the road (deep, of the place) */
+  const kinds = new Map(),
+    raining = () => {
+      const deep = X.here.deep || ruts;
+      if (!kinds.has(deep)) kinds.set(deep, drops([...RAIN, ...spray(deep)]));
+      return kinds.get(deep);
+    };
   /* The finished picture: the scene is drawn on the frames `on`, and render/picture/ makes a photograph of it, onto `to` (null: the page).  C, cam: the camera. h: height in page pixels, of which F is the free part. first: nothing to streak from.
      Only the picture in use (mine) gets what takes several pictures: see render/screen/index.js */
   function develop(on, to, C, cam, F, h, o, dt, first) {
@@ -49,14 +57,16 @@ export function darkroom(X) {
   function rain(on, A, C, cam, o) {
     if (!X.air.wet || !Q.drops.value || (o.calm && !o.still)) return null;
     const wet = on.other('rain');
-    raining.draw(R, wet, A, {
+    const time = o.still ? 3 : X.hand;
+    wades(wheels([X.V, ...others.all], time));
+    raining().draw(R, wet, A, {
       cam,
-      time: o.still ? 3 : X.hand,
+      time,
+      small: on.other('mist', 2),
       speed: o.v,
       way: X.course,
       rides: C.use.rig !== 'road',
-      all: o.all,
-      movers: shine.movers
+      all: o.all
     });
     return wet.texture;
   }

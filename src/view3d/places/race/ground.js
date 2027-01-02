@@ -22,7 +22,8 @@ import {
 import { Mood } from '../../kit/mood.js';
 import { extrude } from '../../kit/shapes.js';
 import { LOOP } from '../../math.js';
-import { Air, band, beyond, chance, Clock, mat, noise, paintLine, pool, relief, shadeAt, skyAt, solid, spots, sq, under, water } from '../../../render/parts.js';
+import { Air, band, beyond, chance, Clock, mat, noise, paintLine, pool, relief, shadeAt, skyAt, solid, spots, sq, under } from '../../../render/parts.js';
+import { water } from '../../kit/standing.js';
 import { BAY } from './pits.js';
 import { HOUSE, L, LANE, LINE, LINK, PITWALL, R, ROOFS, TEAMS, WALL, inside, some, span, up } from './plan.js';
 import { GARAGE, bright } from './stuff.js';

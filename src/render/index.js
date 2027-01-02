@@ -12,7 +12,7 @@
      bounce/      what the ground, the walls and all else throw back onto each other
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
-     moving/      small things that fall and fly: rain, splashes, spray
+     moving/      small things that fall and fly: rain, splashes, spray; and an explosion
      screen/      what is worked out from the picture itself: shade in corners, reflections, smooth edges
      picture/     what the camera and the film make of the finished scene
      detail/      how finely shapes are drawn, how sharp the pictures on them are
@@ -48,8 +48,11 @@ export { engine } from './engine.js';
 export { sharpen } from './detail/crisp.js';
 export { fine } from './detail/fine.js';
 export { flow } from './flow.js';
+export { burst } from './moving/burst.js';
 export { drops } from './moving/drops.js';
 export { RAIN } from './moving/rain.js';
+export { spray } from './moving/spray.js';
+export { wades } from './inputs/wades.js';
 export { Frames, picture } from './picture/index.js';
 export { Q, quality } from './quality.js';
 export { screen } from './screen/index.js';

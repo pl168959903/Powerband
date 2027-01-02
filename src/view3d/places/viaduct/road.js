@@ -4,7 +4,8 @@ import { If, abs, clamp, exp, float, floor, fract, fwidth, length, max, min, mix
 import { aglow } from '../../city.js';
 import { every } from '../../kit/placing.js';
 import { extrude } from '../../kit/shapes.js';
-import { Air, band, many, mat, noise, paintLine, paved, pool, shadeAt, solid, spots, under, water } from '../../../render/parts.js';
+import { Air, band, many, mat, noise, paintLine, paved, pool, shadeAt, solid, spots, under } from '../../../render/parts.js';
+import { water } from '../../kit/standing.js';
 import { once } from '../viaduct.js';
 import { BAY, L, R, STREET, edge, edgeAt, tilt } from './plan.js';
 
