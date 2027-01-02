@@ -15,6 +15,7 @@
 import * as T from '../../../three.js';
 import { If, Loop, dot, int, renderGroup, uniformArray, vec3 } from '../../../three.js';
 import { shared } from '../tools/nodes.js';
+import { edition } from './editions.js';
 
 export const MOST = 8;
 const ROWS = 13,
@@ -66,16 +67,14 @@ export const each = f =>
     });
   });
 
-/* The same for the shader of a surface. A loop makes a shader slow to make, and there are hundreds of those: with loops the start took twice as long. So as long as there is nobody but the one in slot 0, they know only that one; when others come they are all made anew.
+/* The same for the shader of a surface. A loop makes a shader slow to make, and there are hundreds of those: with loops the start took twice as long (editions.js). So as long as there is nobody but the one in slot 0, they know only that one; when others come they are all made anew.
      alone         nobody else is there: whatever moves belongs to the one in slot 0
      eachOnThis    each(), for a surface
-     twofold       a function for shaders that has eachOnThis() in it: it is written once for either case
-     surface       a material whose shader has: three.js makes it anew when its version is another, and keeps those with another name apart */
-let others = false,
-  turns = 0;
+     twofold       a function for shaders that has eachOnThis() in it: it is written once for either case */
+let others = false;
 export function setOthers(on) {
-  if (on !== others) turns++;
   others = on;
+  edition('others', on);
 }
 export const alone = () => !others;
 export const eachOnThis = f => {
@@ -89,19 +88,6 @@ export const twofold = make => {
   const made = {};
   return (...a) => (made[others] ||= make())(...a);
 };
-export function surface(material) {
-  let own = 0;
-  const name = material.customProgramCacheKey;
-  Object.defineProperties(material, {
-    version: { get: () => own + turns, set: v => (own = v - turns) },
-    customProgramCacheKey: {
-      value() {
-        return name.call(this) + (others ? ' others' : '');
-      }
-    }
-  });
-}
-
 const put = (i, k, ...q) => rows[i * ROWS + k].set(...q);
 const matrix = (i, k, m, by = 1) => {
   const e = m.elements;

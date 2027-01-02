@@ -1,4 +1,4 @@
-/* How long the program takes for each step of a picture, for whoever looks for what holds it up (ui/pages/listen/trial.js). Nobody asks: nothing is done.
+/* How long the program takes for each step of a picture, for whoever looks for what holds it up (trial.js). Nobody asks: nothing is done.
    begin(): a picture begins.  step(name): all since the last call was this step; what comes again is added up.  steps.of: { name: ms } of the last picture */
 export const steps = { on: false, of: {} };
 let last = 0;

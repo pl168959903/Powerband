@@ -33,7 +33,7 @@ import { MOST, fromSheet, sideOf } from '../mirrors/six.js';
 import { Q } from '../quality.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 
-/* COUNT points, EVERY metres apart along x (a world that comes again must hold a round number of rows), at the height HIGH, a little beside the middle of the road, which is at z = 0: nothing may stand exactly there.  SIZE: points of one side of a picture, RAYS: looks for each direction
+/* COUNT points, EVERY metres apart along x (a world that comes again must hold a round number of rows), at the height HIGH, a little beside the middle of the road, which is at z = 0: nothing may stand exactly there. A place may ask for another row: lie().  SIZE: points of one side of a picture, RAYS: looks for each direction
    ECHO: under a roof light does not get away: it is thrown to and fro until it has become so many times what one throw gives
    REACH: so far ahead and behind they are used, metres; further on there is the mean of them all.  FIRST: so many sides are drawn at once after everything has changed */
 const COUNT = 10,
@@ -124,11 +124,16 @@ export class Row {
     this.sheet = camera.sheet();
     this.light = target(COUNT);
     this.mean = target(1);
+    this.lie();
     this.forget();
   }
   use() {
     light.value = this.light.texture;
     mean.value = this.mean.texture;
+  }
+  /* where the row lies: metres above the ground and beside z = 0 */
+  lie({ high = HIGH, beside = BESIDE } = {}) {
+    Object.assign(this, { high, beside });
   }
   forget() {
     /* has: which point of the way each of them was measured at. now: the one that is being measured: [its place in the row, its point, the sides that are done] */
@@ -170,7 +175,7 @@ export class Row {
   /* one side of what is seen from the point k of the way. Without the lamps of the vehicle: those go on, this stays */
   side(R, draw, k, i) {
     on.value = 0;
-    withoutLamps(() => this.camera.take(this.sheet, i, since(AT.set(k * EVERY, HIGH, BESIDE), AT).negate(), draw));
+    withoutLamps(() => this.camera.take(this.sheet, i, since(AT.set(k * EVERY, this.high, this.beside), AT).negate(), draw));
     on.value = 1;
   }
   put(R, i, k, all) {

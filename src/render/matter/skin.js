@@ -28,7 +28,8 @@ import {
   vec3
 } from '../../../three.js';
 import { cabin } from '../cabin.js';
-import { alone, mover, surface } from '../inputs/movers.js';
+import { surface } from '../inputs/editions.js';
+import { alone, mover } from '../inputs/movers.js';
 import { View } from '../inputs/view.js';
 import { ON_MOVERS } from '../lights/index.js';
 import { live, seenBehind } from '../mirrors/rear.js';

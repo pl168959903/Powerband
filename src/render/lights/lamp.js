@@ -4,6 +4,7 @@
      s.diffuse(E)              light that was added up already, as from rows of lamps. E: how bright it makes a white surface
      s.mirrors                 the layers of the surface that mirror, such as paint and the clear coat on it, or a road and the water on that. Each has rough and N, add(L) for what is seen in it, when, if it is not always there, and level: it always lies flat, as water does
      s.ambient(E, look)        light from all around, and look(direction, rough): what it looks like there
+   when(): whether there is any in this world: where not, no shader has anything of it (inputs/editions.js)
    Colours are linear, E and L in the same unit as the picture */
 import * as T from '../../../three.js';
 import { cameraPosition, cameraViewMatrix, diffuseContribution, int, normalWorld, normalize, positionWorld, vec3, vec4 } from '../../../three.js';
@@ -37,7 +38,7 @@ function surface(builder) {
     }
   };
 }
-export function lamp(name, shine) {
+export function lamp(name, shine, when = () => true) {
   class Lamp extends T.Light {
     constructor() {
       super();
@@ -49,7 +50,7 @@ export function lamp(name, shine) {
       return name + 'Node';
     }
     setup(builder) {
-      shine(surface(builder));
+      if (when()) shine(surface(builder));
     }
   }
   Lamp.registerNode(LampNode);

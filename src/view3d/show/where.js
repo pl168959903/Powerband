@@ -39,7 +39,7 @@ export function where(X) {
     const G = (built[p.id] ||= p.build());
     if (G.parent !== S) S.add(G);
     setMood(l);
-    shine.place(l, G, p.loop);
+    shine.place(l, G, { loop: p.loop });
     back.value.setRGB(...l.back);
     X.fresh = 1;
   }

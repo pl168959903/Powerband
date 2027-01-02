@@ -5,16 +5,29 @@ import { Q } from './quality.js';
 
 const NONE = new T.Matrix4().multiplyScalar(0);
 
+const NOWHERE = new T.Vector3(),
+  /* what has no lamps and does not roll */
+  plain = ({ min, max }) => ({
+    half: [Math.max(-min.x, max.x), max.y, Math.max(-min.z, max.z)],
+    head: NOWHERE,
+    tail: NOWHERE,
+    wheels: [0, 0].map(x => ({ x, r: 1 })),
+    between: [0, 0],
+    track: 0
+  });
+
 /* One of them. It is told once what it is:
      root      all that belongs to it. Where root is, it is; the scene moves and turns that
      box       the space that it takes up, in its own metres
      size      half: half its length, its height, half its width.  head, tail: where its lamps are, those on its right.  wheels: [front, rear], each { x, r }.  between: how far to the side they begin and end.  track: how far to the side they touch the road
      stands()  something that changes when its parts move against each other, as far as its shadow shows that
      glasses   its looking glasses (mirrors/rear.js), body: what these are fixed to
+     middle    where the picture of its surroundings is taken from that it mirrors (mirrors/around.js), in its own metres
+   All but root and box can be left out: then it has no lamps, no wheels and no glasses.
    and for each picture how it goes: speed, head and tail (how strong its lamps are), there, flash */
 export class Mover {
-  constructor({ root, box, size, stands = () => '', glasses = [], body = root }) {
-    Object.assign(this, { root, box, size, stands, glasses, body });
+  constructor({ root, box, size, stands = () => '', glasses = [], body = root, middle }) {
+    Object.assign(this, { root, box, size: { ...plain(box), ...size }, stands, glasses, body, middle });
     this.speed = this.head = this.tail = 0;
     this.there = true;
     this.flash = { strong: 0, at: new T.Vector3(), colour: [1, 0.55, 0.22] };

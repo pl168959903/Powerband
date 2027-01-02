@@ -59,6 +59,12 @@ export class ShadowMap {
     out.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(FIT);
     return gpu ? out : out.premultiply(HALF);
   }
+  /* nothing is in it */
+  clear(R) {
+    R.setRenderTarget(this.target);
+    R.clear();
+    R.setRenderTarget(null);
+  }
   /* views: [[scene, camera, [x, y, w, h] in parts of the map, y from below]], usually one.  some: only these parts are drawn anew, the others stay */
   draw(R, views, some) {
     R.setRenderTarget(this.target);

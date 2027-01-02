@@ -36,7 +36,7 @@ import { haze } from '../air/haze.js';
 import { Air } from '../inputs/air.js';
 import { world } from '../inputs/origin.js';
 import { skyAt } from '../lights/dome.js';
-import { surface } from '../inputs/movers.js';
+import { surface } from '../inputs/editions.js';
 import { ON_PLACE } from '../lights/index.js';
 import { occ } from '../screen/index.js';
 import { KINDS, roughOf } from './kinds.js';

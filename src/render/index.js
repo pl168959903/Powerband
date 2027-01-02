@@ -50,6 +50,7 @@ export { Frames, picture } from './picture/index.js';
 export { Q, quality } from './quality.js';
 export { screen } from './screen/index.js';
 export { apart, studio } from './studio.js';
+export { trial } from './trial.js';
 export { begin, step, steps } from './tools/steps.js';
 
 /* What is drawn for a mirror does not mirror in its turn, and a flame lights it only where all there is stands in it. Lamps that shine are left out unless they are asked for: their light is worked out (lights/rows.js) */
@@ -87,11 +88,13 @@ export function lighting(R, alone) {
   };
   use(sets[0]);
   return {
-    /* the place is G now, in the light p.  loop: after how many metres along x it comes again, nothing: it does not */
-    place(p, G, loop) {
+    /* the place is G now, in the light p (the table in src/README.md, 加一個場景).  What kind of world it is, all of it may be left out:
+       loop: after how many metres along x it comes again, nothing: it does not.  reach: how far around the picture its shadows are drawn (shadows/world.js).  row: where it is measured what things throw back (bounce/row.js) */
+    place(p, G, { loop, reach, row } = {}) {
       light = p;
       setLight(p, loop);
-      world.place(G);
+      for (const s of sets) s.row.lie(row);
+      world.place(G, reach);
     },
     /* another moment: where the origin is, the time: inputs/index.js */
     moment: setMoment,

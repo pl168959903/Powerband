@@ -39,7 +39,7 @@ import { drawn, shared, sheet } from '../tools/nodes.js';
 import { fromFold, toFold } from './fold.js';
 import { fromSheet, sideOf } from './six.js';
 
-/* CENTRE: where it is taken from, as the mover sees it, metres. Not at x = 0: surfaces are cut there, and a corner exactly beside the camera spoils the picture on some chips.  SIZE: points of one side; WHOLE: of the unfolded picture; MID, SMALL: of the soft ones
+/* CENTRE: where it is taken from, as the mover sees it, metres. A mover may say so itself (middle).  Not at x = 0: surfaces are cut there, and a corner exactly beside the camera spoils the picture on some chips.  SIZE: points of one side; WHOLE: of the unfolded picture; MID, SMALL: of the soft ones
    GLOSS: how rough the surfaces are that the soft pictures are meant for, as three.js counts it. RAYS: how many looks one point of them is made of
    HASTE: how soon a side is out of date: what it goes towards or away from, what is beside it, and above and below it. What is beside it goes by the fastest */
 const CENTRE = new T.Vector3(0.31, 0.9, 0.013),
@@ -227,7 +227,7 @@ export class Around {
   update(R, draw, [key, lit, stirs], main) {
     on.value = Q.around.value ? 1 : 0;
     if (!on.value) return this.forget();
-    C.value.copy(CENTRE);
+    C.value.copy(main?.middle || CENTRE);
     if (main) C.value.applyMatrix4(main.place);
     const gone = (i, to) => since(FROM.copy(this.at[i]).sub(C.value), to),
       way = this.at.map((a, i) => (a ? gone(i, WAYS[i]).length() : NaN));

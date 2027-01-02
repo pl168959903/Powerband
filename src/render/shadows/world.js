@@ -8,20 +8,21 @@ import { asIfAt, origin, since, world } from '../inputs/origin.js';
 import { Q } from '../quality.js';
 import { drawn, shared, sheet } from '../tools/nodes.js';
 import { shadeAt } from './bridge.js';
+import { bulbShadows } from './bulbs.js';
 import { ShadowMap, soften } from './map.js';
 
-/* long: metres to either side along x, wide: along z, high: how far up things are that take a shadow, step: metres along x, y and z until it is drawn anew; points; lift: metres a point is moved off its surface */
+/* long: metres to either side along x, wide: along z, high: how far up things are that take a shadow, step: metres along x, y and z until it is drawn anew; points; lift: metres a point is moved off its surface.  This is for a long road; another kind of place says so itself (place(), reach) */
 const LEVELS = [
   { long: 68, wide: 44, high: 13, step: [26, 2, 6], size: [2048, 1024], lift: 0.07 },
   { long: 520, wide: 90, high: 16, step: [230, 4, 14], size: [2048, 1024], lift: 0.5 }
 ];
-const levels = LEVELS.map(l => ({ ...l, map: new ShadowMap(...l.size), moved: shared(new T.Vector3()), at: null })),
+const levels = LEVELS.map(l => ({ ...l, off: shared(l.lift), map: new ShadowMap(...l.size), moved: shared(new T.Vector3()), at: null })),
   on = shared(0), // there is a place
   shines = shared(0); // and its shadows in the sun are wanted
 /* whether the origin has gone too far from where a map was drawn.  by: how far it has come since */
 const beyond = (by, step) => Math.abs(by.x) > step[0] || Math.abs(by.y) > step[1] || Math.abs(by.z) > step[2];
 
-const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.lift)).add(l.moved), 1)).xyz;
+const look = (l, P, N) => l.map.matrix.mul(vec4(P.add(N.mul(l.off)).add(l.moved), 1)).xyz;
 /* how much of the sun arrives at P */
 export const sunOnWorld = Fn(
   ([P, N]) => {
@@ -179,6 +180,7 @@ export function worldShadows(R) {
     up = new T.OrthographicCamera(FIELD[0] / 2, -FIELD[0] / 2, FIELD[1] / 2, -FIELD[1] / 2, 0, HIGH - LOW),
     scenes = new Map(),
     out = new T.RenderTarget(...SKY, { type: T.HalfFloatType, depthBuffer: false });
+  const bulbs = bulbShadows(R);
   let scene = null,
     key = '',
     skyFrom = null;
@@ -207,11 +209,16 @@ export function worldShadows(R) {
     return s;
   };
   return {
-    /* the place is now G */
-    place(G) {
+    /* the place is now G.  reach: what of LEVELS is different there, one for the fine map and one for the coarse one: { long, wide, high, step, lift } */
+    place(G, reach = []) {
+      levels.forEach((l, i) => {
+        Object.assign(l, LEVELS[i], reach[i]);
+        l.off.value = l.lift;
+      });
       if (!scenes.has(G)) scenes.set(G, throwers(G));
       scene = scenes.get(G);
       if (!scene.children.length) scene = null;
+      bulbs.draw(scene);
       this.forget();
     },
     forget() {

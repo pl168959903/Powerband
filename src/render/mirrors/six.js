@@ -5,7 +5,7 @@ import { abs, clamp, float, floor, length, min, mod, select, texture, uv, vec2, 
 import { drawn, sheet } from '../tools/nodes.js';
 
 /* which way each side looks, and what is up in its picture */
-const SIDES = [
+export const SIDES = [
     [
       [1, 0, 0],
       [0, 1, 0]
@@ -30,8 +30,8 @@ const SIDES = [
       [0, 0, -1],
       [0, 1, 0]
     ]
-  ],
-  NEAR = 0.1,
+  ];
+const NEAR = 0.1,
   FAR = 3000;
 /* the furthest that is told: the sky */
 export const MOST = 1000;
