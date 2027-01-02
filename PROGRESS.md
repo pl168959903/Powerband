@@ -87,6 +87,7 @@
 - 太燙又一時修不好時，可以退回新光影之前：`git restore --source=2c24e28 --staged --worktree .`，再發一個新版號。
 
 ## 待辦：流程和工具
+- **發版指令看不出 GitHub 部署失敗，只會等 7 分鐘**（2027-01-02，v1.41.0）：原因是 GitHub 找不到剛上傳的網站檔案，和網站內容無關。不要重跑同一次，那樣會變成兩份檔案，一樣失敗；要另外開一次新的：`gh api -X POST repos/pl168959903/powerband/actions/workflows/pages.yml/dispatches -f ref=main`。可以改成讓發版指令自己發現、自己做。
 - **測試「休息」偶爾會沒過**（2027-01-02，同樣的內容三次過兩次）：「休息時換車，3D 沒有醒來」。它每 0.1 秒看一次 `S.rest` 有沒有變成 0，機器忙的時候，換車那一下主程式停住，醒來的短短一段就看漏了；同一次後面的檢查（新車的預覽圖、再休息、碰了會醒）都對。改成數換車之後有沒有重畫（`N`），不要看 `S.rest`。
 - **私人頁面最多放 512 個檔案，v1.40.0 起剛好放滿**：再多一個檔就放不下。要先減少，例如把 `lines/` 的 94 個檔合成一個。圖示、`manifest.webmanifest` 和說明文件不用放，那是安裝用的。
 - GitHub 的部署偶爾會失敗（錯誤是 `No artifacts named "github-pages"`）。重跑就好：`gh workflow run pages.yml --ref main`，約 30 秒。可以讓 `dev/release.mjs` 自己偵測並重跑，還沒做。
