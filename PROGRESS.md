@@ -84,6 +84,7 @@
 - 太燙又一時修不好時，可以退回新光影之前：`git restore --source=2c24e28 --staged --worktree .`，再發一個新版號。
 
 ## 待辦：流程和工具
+- **私人頁面最多放 512 個檔案，v1.40.0 起剛好放滿**：再多一個檔就放不下。要先減少，例如把 `lines/` 的 94 個檔合成一個。圖示、`manifest.webmanifest` 和說明文件不用放，那是安裝用的。
 - GitHub 的部署偶爾會失敗（錯誤是 `No artifacts named "github-pages"`）。重跑就好：`gh workflow run pages.yml --ref main`，約 30 秒。可以讓 `dev/release.mjs` 自己偵測並重跑，還沒做。
 - `dev/release.mjs` 不認得 `.claude/skills/` 裡的程式，會停下來；改過 skill 的工具時，先把它和說明提交到 `main` 再發版。發版前不要自己先提交版號的改動，讓它提交。
 - 測試「選車」2027-01-02 在分支 `claude/range` 失敗過一次（手機：油門定住時換車，引擎沒有自己發動，`dev/pick.mjs`），單獨重跑和之後整輪都通過。再出現時才查。

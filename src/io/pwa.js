@@ -55,3 +55,8 @@ export function watchUpdates(idle, tell) {
     if (r.waiting) offer(r.waiting); watch(r.installing); r.addEventListener('updatefound', () => watch(r.installing)); document.addEventListener('visibilitychange', () => { if (document.hidden) return; busy = false; back = performance.now(); if (r.waiting) offer(r.waiting); else r.update().catch(() => { }); });
   }).catch(() => { });
 }
+
+/* ---------- the versions so far ----------
+   data/notes.json: see ui/notes.js. Read when somebody wants to see it */
+let got = null;
+export const notes = () => got ||= fetch('data/notes.json').then(r => { if (!r.ok) throw Error('HTTP ' + r.status); return r.json(); }).catch(e => { got = null; throw e; });

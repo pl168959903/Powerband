@@ -1,5 +1,5 @@
 /* 版本紀錄: what each version has brought. A sheet that comes up from below, opened from the start screen and from the settings. The table is data/notes.json, made from the one in README.md by dev/files.mjs: [[version, date, text]], the newest first */
-import { notes } from '../io/notes.js';
+import { notes } from '../io/pwa.js';
 import { on } from '../state.js';
 import { enter, leave, make } from './frame/dom.js';
 

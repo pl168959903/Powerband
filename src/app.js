@@ -11,7 +11,6 @@ import { S, begin, byId, emit, on } from './state.js';
 import { calm, moves } from './util.js';
 import { NAME } from './version.js';
 
-import nodata from './ui/nodata.js';
 import tree from './ui/index.js';
 import frame from './ui/frame/index.js';
 import menus from './ui/frame/menus.js';
@@ -48,3 +47,8 @@ export default id => vehicles.then(({ cars, first }) => new Promise(ok => {
   });
   const ro = new ResizeObserver(() => { emit('resize'); emit('refresh'); }); for (const id of ['view', 'charts', 'scope', 'revTicks']) ro.observe(document.getElementById(id));
 }), e => { log.error('車輛資料', '讀不到', e); nodata(); return null; });
+
+/* shown when the vehicle data cannot be read */
+function nodata() {
+  const m = document.createElement('p'); m.id = 'noData'; m.setAttribute('role', 'alert'); m.append('讀不到車輛資料，請確認網路後再試一次。', Object.assign(document.createElement('button'), { type: 'button', textContent: '重新載入', onclick: () => location.reload() })); document.body.append(m);
+}
