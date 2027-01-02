@@ -82,7 +82,6 @@ export async function create(cv, shots, o = {}) {
     S = (X.S = new T.Scene()),
     cam = (X.cam = new T.PerspectiveCamera(40, 1, 0.06, 3000)),
     cost = (X.cost = watch(R, gpu));
-  X.queue = gpu && R.backend.device.queue;
   /* what draws it, and what goes from one picture to the next: render/, turnover.js, arrive.js */
   X.way = arrival(gpu);
   X.over = turnover(gpu);

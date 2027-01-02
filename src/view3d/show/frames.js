@@ -4,14 +4,13 @@ import { clamp } from '../../util.js';
 import { TIME } from '../arrive.js';
 import { steady } from '../lens.js';
 import { RING } from '../math.js';
-import { begin, Frames, Q, sharpen, step } from '../../render/index.js';
+import { begin, flow, Frames, Q, sharpen, step } from '../../render/index.js';
 
 export function frames(X) {
-  const { C, R, cam, cost, early, eye, fire, grade, queue, say, seen, shapes, shine, springs, way } = X;
+  const { C, R, cam, cost, early, eye, fire, grade, say, seen, shapes, shine, springs, way } = X;
+  const line = flow(R);
   let W = 0,
     H = 0, // the size of the page
-    given = 0, // pictures that the chip has not finished yet
-    waiting = [], // who wants to know when there is room for another
     owed = 0, // time that went by while none was drawn
     lastS, // where the vehicle was, on the ring
     laps = 0,
@@ -104,8 +103,7 @@ export function frames(X) {
   function frame(o, dt, w, h, F) {
     if (X.dead || !(X.V || X.next)) return false;
     if (X.full) return true;
-    /* WebGPU does not wait for the pictures it was given: it gets no third one while two are not done */
-    if (given > 1 && !X.fixed) {
+    if (line.full && !X.fixed) {
       owed += dt;
       return true;
     }
@@ -162,17 +160,7 @@ export function frames(X) {
     X.drawn++;
     step('收尾');
     X.go();
-    if (queue) {
-      const busy = given++;
-      queue
-        .onSubmittedWorkDone()
-        .catch(() => {})
-        .then(() => {
-          given--;
-          for (const f of waiting.splice(0)) f();
-          pace(performance.now(), busy, o.easy);
-        });
-    } else pace(t0, false, o.easy);
+    line.sent(t0, (at, busy) => pace(at, busy, o.easy));
     return true;
   }
   /* one picture, and what it costs. A shader that only shows to be missing while the picture is drawn holds it up */
@@ -195,8 +183,5 @@ export function frames(X) {
     return ok;
   };
 
-  /* resolves when the chip takes another picture, for whoever draws them one right after the other. Without a queue to ask it is the next beat of the screen */
-  const room = () => (queue ? (given > 1 ? new Promise(ok => waiting.push(ok)) : Promise.resolve()) : new Promise(requestAnimationFrame));
-
-  return { shoot, room };
+  return { shoot, room: line.room };
 }

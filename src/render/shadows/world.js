@@ -183,7 +183,8 @@ export function worldShadows(R) {
   const bulbs = bulbShadows(R);
   let scene = null,
     key = '',
-    skyFrom = null;
+    skyFrom = null,
+    stale = true; // the lamps that stand anywhere have not been drawn for
   cam.coordinateSystem = up.coordinateSystem = R.coordinateSystem;
   up.position.set(0, LOW, 0);
   up.up.set(0, 0, -1);
@@ -218,12 +219,12 @@ export function worldShadows(R) {
       if (!scenes.has(G)) scenes.set(G, throwers(G));
       scene = scenes.get(G);
       if (!scene.children.length) scene = null;
-      bulbs.draw(scene);
       this.forget();
     },
     forget() {
       for (const l of levels) l.at = null;
       skyFrom = null;
+      stale = true;
     },
     /* before a picture: draws what is out of date. key: something that changes with the light */
     draw() {
@@ -231,6 +232,8 @@ export function worldShadows(R) {
         sun = Sky.sunlight.value.r > 0 && Q.shade.value > 0;
       on.value = scene ? 1 : 0;
       shines.value = scene && sun ? 1 : 0;
+      if (stale) bulbs.draw(scene);
+      stale = false;
       if (!scene) return;
       const k = [Sky.sun.value.x, Sky.sun.value.y, Sky.sun.value.z].join();
       if (k !== key) {

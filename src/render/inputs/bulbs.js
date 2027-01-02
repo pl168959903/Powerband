@@ -5,7 +5,7 @@ import { renderGroup, uniformArray } from '../../../three.js';
 import { shared } from '../tools/nodes.js';
 import { edition } from './editions.js';
 
-export const MOST_BULBS = 6;
+export const MOST_BULBS = 8;
 const places = Array.from({ length: MOST_BULBS }, () => new T.Vector4()),
   colours = Array.from({ length: MOST_BULBS }, () => new T.Vector4());
 /* at: where, and its reach; light: its colour as strong as it shines, and how wide it is; one for each */

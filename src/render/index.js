@@ -1,7 +1,7 @@
 /* The way into the renderer for whoever draws a picture (who builds a place or something that moves: parts.js). In short: open(canvas) gives R, lighting(R) the light, screen(R) and picture(R) the rest, studio(R, S, { light, seen, photo }).draw() a picture. dev/bare/scene.js is the shortest example.
    What lies behind it is nobody's business outside this folder:
      studio.js    the steps of one picture, in their order
-     chip.js, ahead.js, cost.js, trial.js  the graphics chip: opening it, shaders made before they are needed, what a picture costs, and what each effect does
+     chip.js, flow.js, ahead.js, cost.js, trial.js  the graphics chip: opening it, not giving it too much at once, shaders made before they are needed, what a picture costs, and what each effect does
      movers.js    what moves through the world by itself, such as vehicles: where each is, its lamps, and who of them shaders know
      inputs/      what the world is like at this moment, in figures: where the picture is, the movers, the sky, lamps, air
      lights/      how each kind of light falls on a surface
@@ -44,6 +44,7 @@ export { idle, open, pixels } from './chip.js';
 export { watch } from './cost.js';
 export { sharpen } from './detail/crisp.js';
 export { fine } from './detail/fine.js';
+export { flow } from './flow.js';
 export { drops } from './moving/drops.js';
 export { RAIN } from './moving/rain.js';
 export { Frames, picture } from './picture/index.js';
@@ -52,6 +53,7 @@ export { screen } from './screen/index.js';
 export { apart, studio } from './studio.js';
 export { trial } from './trial.js';
 export { begin, step, steps } from './tools/steps.js';
+export { VERSION } from './version.js';
 
 /* What is drawn for a mirror does not mirror in its turn, and a flame lights it only where all there is stands in it. Lamps that shine are left out unless they are asked for: their light is worked out (lights/rows.js) */
 const plainly = (draw, floor) => {

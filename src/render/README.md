@@ -1,6 +1,31 @@
-# 共用的光影
+# 渲染引擎
 
-場景和車只說自己長什麼樣，光影都在這裡算。**這個資料夾不認識任何一個場景、任何一台車，也不使用外面的任何檔案**（只用最上層的 `three.js`；`dev/files.mjs` 會擋），所以整個搬到別的遊戲也能用。 `dev/bare/` 就是這樣的一個小場景：沒有車、沒有路，只用這個資料夾（打開 `dev/bare/index.html` 看，`node dev/bare.mjs` 檢查）。要拿去別的地方用，從它開始看最快。給使用者看的架構圖是私人頁面「Powerband 渲染架構」。
+遊戲只說自己的東西長什麼樣，光影都在這裡算。**這個資料夾不認識任何一款遊戲、場景或車，也不使用外面的任何檔案**（只用 `src/` 旁邊的 `three.js`；`dev/check.mjs` 會擋）。下面的例子多半來自 Powerband，它的檔名（`show/`、`places/`、`kit/`、`src/README.md`、`skies.js`、`veh/`）指的是 Powerband 的存放庫。
+
+## 從外面怎麼用
+外面只能用三個檔案：
+
+| 檔案 | 給誰 | 有什麼 |
+|---|---|---|
+| `index.js` | 畫一張圖的人 | `open` 打開顯示晶片；`lighting`、`screen`、`picture` 三個部分；`studio` 把它們照順序畫成一張圖；`apart` 分出場景、主角和其他；`Frames` 畫在哪裡；`quality` 畫質；`flow` 不要一次給晶片太多張；`ahead` 先做好著色器；`watch` 一張圖花多少；`trial` 效能測試；`VERSION` |
+| `parts.js` | 做場景和會動的東西的人 | `mat`、`many`、`solid` 場景；`Mover`、`Skin` 會動的東西；`noise`、`world`、`under`、`coat` 等花紋和小工具 |
+| `options.js` | 設定頁 | 畫質的表，不需要 three.js |
+
+最短的用法是 `demo/scene.js`；有房間、燈泡和第一人稱的是 shooting-range 的 `src/view.js`。
+
+```js
+const R = await open(canvas, false, console.error), light = lighting(R, apart(R, S, { place: () => [G], main: () => 主角, others: () => 其他 })),
+  seen = screen(R), shots = studio(R, S, { light, seen, photo: picture(R) });
+light.place(光線, G, { loop, reach, row });            // 換了地點、時間或天氣
+light.moment({ at: [x, y, z], time });                 // 每一張：原點在世界的哪裡
+shots.draw({ on, cam, movers, dt, time, first });      // 畫
+```
+
+**什麼樣的世界**由場景說，都可以不寫：`loop` 沿著 x 幾公尺重複一次；`reach` 太陽的影子畫多遠、多細（不寫是一條長路用的）；`row` 在多高、偏多少的地方量反彈光。
+
+**燈泡**（`inputs/bulbs.js`）：光線的表寫 `bulbs: [{ at, color, bright, reach, wide }]`，最多 8 盞，放在哪裡都可以，站著不動的東西會擋住它的光。成排的路燈用 `lamps`，那種可以有幾百盞。
+
+**還留著的限制**：量反彈光的點沿著 x 排成一排，所以很寬、很多房間的地方只是大概；會動的東西擋得住太陽和路燈，擋不住燈泡；還沒有人物的骨架動畫。
 
 ```
 places/<場景>.js                          車（veh.js）
@@ -8,10 +33,10 @@ places/<場景>.js                          車（veh.js）
   燈的數字：lamps、sun、fog                     │
   表面：mat(看起來怎樣)                         │
         └────────────┬────────────────────────┘
-render/index.js      ▼  唯一的入口：lighting(R)、screen(R)、picture(R)、quality()、new Mover()，scene.js 和 show/ 只用它
+render/index.js      ▼  和 parts.js、options.js 一起是唯一的入口
   movers.js    會動的物體（車、人、船，什麼都可以）：在哪裡、朝哪邊、燈多亮，和誰可以讓著色器認得
   inputs/      現在的世界，寫成數字，一件事一個檔：原點在世界的哪裡（Origin）、時間（Clock）、鏡頭（View）、天空（Sky）、路燈（Lamps）、空氣（Air）、水（Water）、會動的物體（Movers：各自的位置、大小、燈、火光）。換時間、天氣只改這裡，不重編著色器
-  lights/      燈怎麼照：sun、dome（天空是什麼顏色）、sky（天空照下來的光）、rows（成排的路燈和頂燈）、beams（車燈）、sparks（火光）、ripples（水面反上來的光紋）
+  lights/      燈怎麼照：sun、dome（天空是什麼顏色）、sky（天空照下來的光）、rows（成排的路燈和頂燈）、bulbs（放在任何地方的燈泡）、beams（車燈）、sparks（火光）、ripples（水面反上來的光紋）
   shadows/     什麼擋住光：world（場景投到車和路上、遮住天空）、movers（會動的物體擋太陽和燈）、ground（它們在路面的影子）
   matter/      表面是什麼做的：Matter（場景）、Skin（車）、KINDS（種類）、relief（凹凸）、asphalt（柏油路）、wet（積水）、coat（漆面地板）、patterns（斑點、裂縫、標線）、stones（石子的圖）、placing（同一個東西放很多個、怎麼跟著路走）
   mirrors/     映出來的東西：around（車身映出當下的周圍）、rear（後照鏡）、road（濕路面、車庫地板）
@@ -41,7 +66,7 @@ three.js：物理材質、光線公式、著色器        meshoptimizer：把車
 每個著色器都讀這些數字，例如 `Sky.sun`（太陽的方向）、`Origin.at`（原點在世界的哪裡）。**一個檔管一件事，只有那個檔自己的函式可以改它的數字**，其他檔只讀（`dev/files.mjs` 會擋），所以數字不對時只要看一個檔。
 
 從外面改只有三步，都在 `lighting(R)`：
-- `place(光線, 場景, loop)`：換了地點、時間或天氣。光線的欄位見 `src/README.md` 的「加一個場景」。`loop`：這個世界沿著 x 幾公尺重複一次，不寫就是不重複。
+- `place(光線, 場景, { loop, reach, row })`：換了地點、時間或天氣。光線的欄位見 Powerband `src/README.md` 的「加一個場景」。
 - `moment({ at: [x, y, z], time, inside, bridge })`：每一張畫面。`at` 是原點要放在世界的哪裡，平常就是正在看的那台車。
 - `before({ cam, on, movers, … })`：要畫了。`movers` 是這張畫面裡所有會動的物體，見下一節。
 
