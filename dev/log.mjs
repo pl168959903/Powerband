@@ -71,7 +71,8 @@ try {
   await p.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });
   await c.setOffline(true);
   await p.evaluate(async () => (await import('./src/edit.js')).loadCar('ae86'));
-  await p.waitForTimeout(2500);
+  /* not a fixed time: on a busy computer it took longer than 2.5 s until the failure stood in the log, and the page was gone first */
+  await until('沒有網路時讀不到車，日誌沒有馬上寫下來', async () => { const d = await import('./src/io/diary.js'), [h] = d.sessions(); return /讀模型：失敗.*ae86/.test((await d.text(h)).map(b => new TextDecoder().decode(b)).join('')); });
   await c.setOffline(false);
   const cdp = await c.newCDPSession(p);
   cdp.send('Page.crash').catch(() => { });
