@@ -4,8 +4,9 @@ import { isGlb, open } from './glb.js';
 import { MADE } from './made.js';
 import { layout } from './unpack.js';
 
-/* What there is for each vehicle, made before the page is put online: its 3D model, and itself as lines (lines.js). ?v= is the edition of this one file, taken from its content: when that changes, only this one is fetched again (sw.js) */
-const url = kind => id => `${kind}/${id}.bin?v=${MADE[kind][id]?.[1]}`; export const modelUrl = url('m'), linesUrl = url('lines');
+/* What there is for each vehicle, made before the page is put online: its 3D model, and itself as lines (lines.js). ?v= is the edition of this one file, taken from its content: when that changes, only this one is fetched again (sw.js).
+The lines of some vehicles share a file, so what stands there for each is [its part of the bytes, edition, name of the file] */
+const url = kind => id => `${kind}/${MADE[kind][id]?.[2] ?? id}.bin?v=${MADE[kind][id]?.[1]}`; export const modelUrl = url('m'), linesUrl = url('lines');
 /* the vehicles there are files for, and all files of one: [{ url, size }], the small ones that are shown first at the beginning. STORE: where they are kept on the device (keep.js, sw.js) */
 export const ids = Object.keys(MADE.m), goods = id => ['lines', 'm'].filter(k => MADE[k][id]).map(k => ({ url: url(k)(id), size: MADE[k][id][0] })), STORE = 'powerband-models-10';
 const kept = async url => { try { return await self.caches?.match(url, { cacheName: STORE }); } catch (e) { } };

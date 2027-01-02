@@ -1,6 +1,9 @@
-/* A vehicle as lines (lines/<id>.bin), for the start screen and the list of vehicles. dev/lines.mjs makes them from the model and stores them small: curves, in whole millimetres, column by column.
+/* A vehicle as lines (lines/, some vehicles to a file: made.js says which), for the start screen and the list of vehicles. dev/lines.mjs makes them from the model and stores them small: curves, in whole millimetres, column by column.
    Gives whole numbers, nine for each line: two points in tenths of a millimetre, and the direction in which that spot faces, ten thousand long. The first nine say how many lines the body, the front and the rear wheel have, then x of the axle and radius of both wheels */
 import { bytes, linesUrl } from './models.js';
+
+/* those of one vehicle out of what such a file holds: how long its list is, the list { id: [where it begins after the list, how long] }, and then all of them */
+const out = (b, id) => { const n = new DataView(b).getUint32(0, true), [o, long] = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))[id]; return b.slice(4 + n + o, 4 + n + o + long); };
 
 const had = new Map();
 export function unpack(buf) {
@@ -10,4 +13,4 @@ export function unpack(buf) {
   return out;
 }
 /* the lines of a vehicle; from the device when they have been fetched before */
-export function lines(id) { const url = linesUrl(id); if (!had.has(url)) { had.set(url, bytes(url).then(unpack)); had.get(url).catch(() => had.delete(url)); if (had.size > 100) had.delete(had.keys().next().value); } return had.get(url); }
+export function lines(id) { if (!had.has(id)) { had.set(id, bytes(linesUrl(id)).then(b => unpack(out(b, id)))); had.get(id).catch(() => had.delete(id)); if (had.size > 100) had.delete(had.keys().next().value); } return had.get(id); }

@@ -15,13 +15,15 @@ async function each(l, n, f) { const q = [...l]; await Promise.all(Array(Math.mi
 /* which vehicles are not all here yet: [{ id, size, files: what is missing of it }], the largest first, or so the last one would keep everybody waiting; null where nothing can be kept */
 export async function missing() {
   const c = store(); if (!c) return null;
-  try { const box = await c.open(STORE), keys = await box.keys(), have = new Set(keys.map(r => r.url)); for (const r of keys) if (/\/pics\//.test(r.url)) box.delete(r); /* the pictures of the menus, from before 1.33 */ return ids.map(id => ({ id, files: goods(id).filter(q => !have.has(full(q.url))) })).filter(q => q.files.length).map(q => ({ ...q, size: q.files.reduce((a, f) => a + f.size, 0) })).sort((a, b) => b.size - a.size); } catch (e) { return null; }
+  try { const box = await c.open(STORE), keys = await box.keys(), have = new Set(keys.map(r => r.url)); const own = new Set(ids.flatMap(id => goods(id).map(q => full(q.url)))); for (const r of keys) if (/\/pics\//.test(r.url) || /\/lines\//.test(r.url) && !own.has(r.url)) box.delete(r); /* the pictures of the menus, from before 1.33, and the lines from when every vehicle had a file of its own */ return ids.map(id => ({ id, files: goods(id).filter(q => !have.has(full(q.url))) })).filter(q => q.files.length).map(q => ({ ...q, size: q.files.reduce((a, f) => a + f.size, 0) })).sort((a, b) => b.size - a.size); } catch (e) { return null; }
 }
 /* fetches them. tell({ done, all: bytes, n, of: vehicles, id: the one that has just been completed }).  Gives how many could not be had; they are tried again at the next start */
 export async function fetchCars(l, tell) {
   const box = await store().open(STORE), all = l.reduce((a, q) => a + q.size, 0); let done = 0, n = 0, failed = 0, lost = 0; navigator.storage?.persist?.().catch(() => { });      // asks the browser not to clear it away
   const say = id => tell({ done: Math.min(done, all), all, n, of: l.length, id });
-  async function one({ url, size }) {
+  /* several vehicles may share a file: it is fetched once, and each counts its part */
+  const asked = new Map(), one = async q => { const first = asked.get(q.url); if (first) { const ok = await first; if (ok) done += q.size; return ok; } const p = get(q); asked.set(q.url, p); return p; };
+  async function get({ url, size }) {
     for (let k = 0; ; k++) {
       let got = 0; try {
         if (!await box.match(url)) { const r = await pull(url, b => { got += b; done += b; say(); }); await box.put(url, r); done += size - got; for (const o of await box.keys(url, { ignoreSearch: true })) if (o.url !== full(url)) box.delete(o); } else done += size; lost = 0; return true;
