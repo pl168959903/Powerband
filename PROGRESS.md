@@ -84,6 +84,8 @@
 - 太燙又一時修不好時，可以退回新光影之前：`git restore --source=2c24e28 --staged --worktree .`，再發一個新版號。
 
 ## 待辦：流程和工具
+- **「更新」這支測試時好時壞**（2027-01-02 發 v1.39.0 時）：在 GitHub 第一次沒過（126 秒，最後一步「換了一台車的模型」等不到新版），同一份程式重跑就過（78 秒）；v1.38.0 在雲端電腦單獨跑也失敗過一次（停在「修好之後再開」）。看起來是等新版的時間不夠，原因還沒查。
+- **發版時只有 `data/notes.json`、`data/sums.json` 改，也會要求下載 `powerband-cars`**：`dev/release.mjs` 把 `data/` 全部當成車輛資料。這兩個檔每次發版都會變，應該排除。
 - GitHub 的部署偶爾會失敗（錯誤是 `No artifacts named "github-pages"`）。重跑就好：`gh workflow run pages.yml --ref main`，約 30 秒。可以讓 `dev/release.mjs` 自己偵測並重跑，還沒做。
 - `dev/release.mjs` 不認得 `.claude/skills/` 裡的程式，會停下來；改過 skill 的工具時，先把它和說明提交到 `main` 再發版。發版前不要自己先提交版號的改動，讓它提交。
 - `dev/start.mjs` 和 `dev/rest.mjs` 不要同時跑：開場有一分鐘的時限，會因為搶資源而失敗。
