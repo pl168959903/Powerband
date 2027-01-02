@@ -143,6 +143,7 @@ export async function create(cv, shots, o = {}) {
     zoom: eye.zoom,
     home: eye.home,
     ear: eye.ear,
+    way: () => X.springs.way,
     lens: () => ({
       view: [...cam.matrixWorldInverse.elements],
       proj: [...cam.projectionMatrix.elements],

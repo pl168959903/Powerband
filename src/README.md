@@ -104,7 +104,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `water` | 場景下面有水時：`{ high 水面多高, strong 反光多強, reach 往上照到幾公尺, wide 光紋的網格幾公尺, along: [從, 到] 沿路哪一段 }`。水面會把陽光反到橋墩、河岸、船身上，成為會動的光紋。露天的交給 `outdoors` |
 | `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有。露天的由 `skies.js` 給，`outdoors` 的 `misty` 是要幾成（高架、賽車場 0.3，跨海大橋 0：燈高又密的地方，霧會把整張畫面蒙白） |
 | `back`、`exposure` | 背景色、曝光 |
-| `bumps` | 路不平的地方：`{ every: 幾公尺重複一次, list: [{ at, long, high }] }`，`high` 負的是坑，單位公尺；沒有就是平的。東西很多時改給 `height: x => 公尺`（`places/lane/plan.js` 有例子：坑洞、補丁同一份清單，畫的和震的都讀它）。要和畫出來的接縫同一個位置（`viaduct.js` 有例子） |
+| `bumps` | 路不平的地方：`{ every: 幾公尺重複一次, list: [{ at, long, high }] }`，`high` 負的是坑，單位公尺；沒有就是平的。東西很多時改給 `height: x => 公尺`（`places/lane/plan.js` 有例子：坑洞、補丁同一份清單，畫的和震的都讀它）。另外給 `loose: x => 0 到 1`（那裡有多少是鬆的碎石）就會有輪胎壓石子、撞到坑的聲音；沒給的場景聲音不變。要和畫出來的接縫同一個位置（`viaduct.js` 有例子） |
 | `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`render/matter/coat.js`），倒影要淡、要糊 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
 | `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`（零件在 `places/tunnel/`）。長度見下面「場景有多長」 |
@@ -329,6 +329,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 
 - `sources` 是八個聲音從車上哪裡出來：兩邊的尾管用這台車 3D 模型裡每支排氣管的位置和朝向（`cfg.pipes`，編譯車輛資料時從 `m/<車>.bin` 讀出來，不用手寫），進氣、引擎本體、渦輪或增壓（連同起動馬達）從引擎室出來，引擎不在車頭的車，位置寫在它的 `engine.json`（`ahead`）；**前輪和後輪的胎噪**從輪子碰到路面的地方出來（`cfg.axles`，也是編譯時從模型讀的），離耳朵近的那一側才算；**風切**從擋風玻璃出來，機車是騎士的頭和上身（`cfg.eye`）。
 - 每個聲音照距離變小（`fall`、`size`），高音在空氣裡消失，從地面反射（`STEEP`、`LOW`），兩隻耳朵有左右差別，路上花的時間也照算，所以都卜勒會自己出現。
+- **碎石和坑洞**（`sim/core.js` 的 `ground`）：3D 每格把前後輪壓到什麼交出去（`chassis.js` 的 `way`，經 `host.js` 的 `rolls`），和胎噪從同一個地方出來。石頭一顆一顆算，所以慢的時候是一聲一聲，快了才連成一片。大小聲是檔頭的 `GRAVEL`、`HOLE`；沒有畫面時沒有這個聲音。
 - **尾管有方向**：低音往四周散，高音順著管口往後射（`beam`，分界是 `SPLIT`）；離車越遠越明顯，靠近時聲音會繞過車身（`WRAP`）。引擎室在車尾後方被車身擋住（`bay` 的 `k`）。所以車來的時候悶，衝線後尾管正對你，排氣和放炮才整個打開。
 - **錄音音量**（`LEVEL`）：和錄影時一樣，位置越小聲就調得越大，但不會完全補平，近的還是比遠的大聲。在路邊是照整趟最大聲的那一刻調，所以由遠到近、再到遠的起伏不變。
 - **隧道、車庫的回音**另外算（第四個輸出 `V`，在 `host.js` 接到 `walls`）：車旁 `HALL` 公尺內到處一樣大（`WALLS`），更遠只慢慢變小（`ROOM`）。不能拿耳朵聽到的聲音去做回音，那樣鏡頭一繞到車頭，整個隧道就變小聲（v1.22.0 的錯）。

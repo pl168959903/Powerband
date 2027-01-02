@@ -41,7 +41,8 @@ function table(bumps) {
   }
   return at;
 }
-const soft = (x, end) => end * Math.tanh(x / end);
+const mod = (x, d) => ((x % d) + d) % d,
+  soft = (x, end) => end * Math.tanh(x / end);
 export function chassis() {
   let V = null,
     K,
@@ -65,6 +66,8 @@ export function chassis() {
   let over = null,
     ground = null,
     passed = 0;
+  const at = [0, 0],
+    rise = [0, 0]; // of each wheel: how high it stood, and how fast it went up
   function paved(bumps) {
     if (bumps === over) return;
     over = bumps;
@@ -75,6 +78,8 @@ export function chassis() {
     moves: false,
     /* what the rider feels of the road through the springs: m/s², upwards */
     felt: 0,
+    /* for the sound of the tyres, where the place says what its ground is made of (bumps.loose): loose: how much of it is loose stones, hit: how hard the front and the rear wheel struck something in this picture, m/s */
+    way: { loose: 0, hit: [0, 0] },
     /* ax: acceleration, m/s², already smoothed. fresh: at once, without swinging there. bumps: of the road, if it has any; o.at: where on it */
     go(v, o, dt, ax, fresh, bumps) {
       if (v !== V) {
@@ -91,13 +96,25 @@ export function chassis() {
       );
       paved(bumps);
       this.felt = 0;
+      const { way: told } = this,
+        heard = bumps?.loose;
+      told.loose = heard ? heard(mod(o.at[0], bumps.every)) : 0;
+      told.hit[0] = told.hit[1] = 0;
       if (ground) {
         const x = o.at[0],
           way = fresh || Math.abs(x - passed) > 20 ? 0 : x - passed,
           n = Math.max(1, Math.ceil(Math.abs(way) / STEP));
         for (let i = 1; i <= n; i++) {
           const here = x - way * (1 - i / n);
-          ends.go(dt / n, to, V.meta.ax.map(a => ground(here + a) * K.road), fresh);
+          const high = V.meta.ax.map(a => ground(here + a));
+          if (heard)
+            high.forEach((y, k) => {
+              const up = way ? ((y - at[k]) * n) / dt : 0;
+              told.hit[k] = Math.max(told.hit[k], Math.abs(up - rise[k]));
+              at[k] = y;
+              rise[k] = up;
+            });
+          ends.go(dt / n, to, high.map(y => y * K.road), fresh);
           this.felt += (ends.felt[0] + ends.felt[1]) / 2 / n;
         }
         this.felt = clamp(this.felt, -MOST, MOST);

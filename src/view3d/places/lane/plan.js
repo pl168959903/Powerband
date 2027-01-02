@@ -59,6 +59,8 @@ const under = ({ at, z, long, wide }, high, more) => {
 /* how high the road is, metres, x metres along it, 0 .. EVERY */
 export const height = x => things(x) + settled(x) * (inside(x, BROKEN) || inside(x, GRAVEL) ? 1.3 : 1) + (inside(x, GRAVEL) ? stones(x) + lie(x) * Math.sin(RIPPLE * x) : 0);
 
+/* how much of the ground is loose stones, 0 .. 1, for the sound of the tyres */
+export const loose = x => Math.min(1, Math.max(0, (x - GRAVEL[0]) / 1.5), Math.max(0, (GRAVEL[1] - x) / 1.5));
 /* DITCH: a channel of concrete for the water of the fields, on the right: from, to, how deep.  FIELD: how low the fields lie.  POLES: for the wires, on the left; every third one has a lamp */
 export const DITCH = [3.05, 3.65, -0.42],
   FIELD = -0.35,

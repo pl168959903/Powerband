@@ -8,6 +8,7 @@ export default function EngineCore() {
   const CL = 1024, GL = 4096;   // delay line lengths (per cylinder / per exhaust bank)
   const LHV = 44e6, AFR = 14.7;
   const LOOP = 300, C0 = 343;   // roadside listening: the road closes on itself every 2 x LOOP metres; speed of sound in air
+  const GRAVEL = .4, HOLE = .5;   // how loud loose stones and a hole are, next to the other sounds of the tyres
   const DRIVER = 75, ETA = .92, ETA_BELT = .82, GRIP = .85;   // kg on board, driveline efficiency, tyre grip in g unless the car sets its own
 
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -43,7 +44,7 @@ export default function EngineCore() {
       this.phi = 0; this.w = 95; this.wi = 0; this.rs = 12345;
       this.fixed = false;       // hold crank speed exactly (steady-state dyno points)
       this.ctl = { thr: 0, ign: 1, start: 0, mode: 'free', target: 3000, loadT: 50, grade: 0, gear: 0, brake: 0, auto: 0,
-                   vEx: 1, vIn: .5, vMech: .35, vAir: .5, vary: 1, rasp: .8, pops: .4, vol: .7, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1 };
+                   vEx: 1, vIn: .5, vMech: .35, vAir: .5, vary: 1, rasp: .8, pops: .4, vol: .7, vTur: 1, bov: 1, vRoll: 1, dyn: 1, bark: 1, vSt: 1, popV: 1, loose: 0, hitF: 0, hitR: 0 };
       this.gear = 0; this.reqGear = 0; this.shiftT = 0; this.clutch = 1; this.v = 0; this.shiftUp = false;
       this.az = this.rz = 1; this.thr = 0; this.idleI = 1; this.idleA = 1; this.trim = 0; this.thrA = 0; this.dN = 0; this.rN = 0; this.pb = 0; this.loadI = 0; this.Tload = 0; this.cut = false;
       this.ppl = P0 * .28; this.Tex = 800; this.t = 0; this.s = 0;
@@ -55,7 +56,7 @@ export default function EngineCore() {
       this.env = .1; this.ease = 1; this.bt = 9; this.bw = this.late = this.show = this.bo = this.br = 0; this.hold = 0; this.lit = true; this.tq = 0; this.tqp = 1; this.sw = this.sv = this.mw = this.sL = this.sN = this.sK = 0; this.tS = this.sa1 = 9; this.sp = new Float64Array(24); this.up = 1;
       this.lastEnd = [0, 0]; this.lastIn = 0; this.inLP = 0; this.mlp = 0; this.mbp = 0;
       this.time0 = -1; this.t100 = 0;
-      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(8); this.dice = 7; this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.glow = 0; this.left = 0; this.blip = 0; this.bang = 0;
+      this.aud = false; this._sn = new Float64Array(2); this.wob = new Float64Array(2); this.tb = new Float64Array(2); this.dc = new Float64Array(8); this.lps = new Float64Array(4); this.tl = new Float64Array(8); this.rn = new Float64Array(8); this.gF = new Float64Array(9); this.gR = new Float64Array(9); this.gd = 4711; this.dice = 7; this.gT = 0; this.gW = 0; this.Fw = 0; this.popW = 0; this.popR = 0; this.popA = 0; this.glow = 0; this.left = 0; this.blip = 0; this.bang = 0;
       if (cfg) this.configure(cfg);
     }
 
@@ -514,6 +515,8 @@ export default function EngineCore() {
       const tb1 = this.tn && !cfg.blower ? 1 : 0, kT = 1 - Math.exp(-2 * PI * 620 / fs), kF = 1 - Math.exp(-2 * PI * 520 / fs), kR = 1 - Math.exp(-2 * PI * 230 / fs), kQ = 1 - Math.exp(-2 * PI * 55 / fs), rum = 2.3 * c.vAir * this.rz * Math.sqrt(fs / 48000), tl = this.tl, rn = this.rn, blow = this.tn && !cfg.blower ? .35 : cfg.itb ? 1.6 : .8, kI = cfg.itb ? .4 : .22;
       const two = this.ng > 1, tur = (two ? .3 : .5) * c.vAir * this.az * (tb1 ? 1.5 : 1), calm = 1.8e-4 / this.Gx, wander = 5.5 * c.vary * Math.min(1, this.dT / 40);
       const sh = Math.min(1, this.show);                    // start-up bark: the hot gas sweeps the pipes through their resonances, so the level is held more firmly than while driving
+      /* what the wheels meet on a road that is not even (ground): once struck, a hole is done with, and rings on */
+      let hF = c.hitF, hR = c.hitR; c.hitF = c.hitR = 0; if (c.loose || hF || hR) this.gT0 = 1; else if (this.gT0) this.gT0 = Math.max(0, this.gT0 - N / fs); const rough = this.gT0 > 0;
       for (let s = 0; s < N; s++) {
         if (k-- <= 0) { this.control(32 / fs); k = 31; }
         let s0 = 0, s1 = 0; for (let q = 0; q < this.K; q++) { this.tick(); s0 += sn[0]; s1 += sn[1]; }
@@ -541,7 +544,8 @@ export default function EngineCore() {
         if (two) { const d = .85 * (a - b); lps[3] += kv * (d - lps[3]); const ld = Math.abs(d) * .85 + Math.abs(d - lps[3]) * .65; lv = .85 * Math.sqrt(lv * lv + ld * ld); }   // two tailpipes in opposite phase cancel in the sum but not in the ears
         this.env += (lv - this.env) * (lv > this.env ? 26 + 50 * sh : 2.2 + 12 * sh) / fs; if (c.start && this.bt < 0 && this.env < .05) this.env = .05; const gv = c.vol * .81 * this.ease * this.up * (.62 + .38 * fl) * (c.dyn === 1 ? this.lev : Math.pow(this.lev, c.dyn)) / Math.pow(.0016 + this.env, .6) * (sh > .01 ? Math.pow(.07 / (.0016 + this.env), .4 * sh) : 1);
         A[s] = a * gv; B[s] = b * gv; if (I) { I[s] = x * gv; M[s] = m * gv; } if (C) C[s] = ((this.tn ? this.charge(fs) * c.vTur : 0) + (this.sv > .001 ? this.starter(fs) * c.vSt : 0)) * c.vol;
-        if (F) { const g = this.v > .3 ? c.vRoll * c.vol : 0; F[s] = g && g * this.tread(fs, rn, 0, this.rnd()); R[s] = g && g * this.tread(fs, rn, 5, (this.dice = this.dice * 16807 % 2147483647) / 1073741823.5 - 1); W[s] = g && g * this.wind(fs, rn); }      // the rear tyres have dice of their own
+        if (F) { const g = this.v > .3 ? c.vRoll * c.vol : 0; F[s] = g && g * this.tread(fs, rn, 0, this.rnd()); R[s] = g && g * this.tread(fs, rn, 5, (this.dice = this.dice * 16807 % 2147483647) / 1073741823.5 - 1); W[s] = g && g * this.wind(fs, rn);
+          if (rough && g) { F[s] += g * this.ground(fs, this.gF, c.loose, hF); R[s] += g * this.ground(fs, this.gR, c.loose, hR); hF = hR = 0; } }      // the rear tyres have dice of their own
       }
       this.ck = k;
     }
@@ -582,6 +586,21 @@ export default function EngineCore() {
     tread(fs, y, o, w) {
       const k = 2 * Math.sin(PI * clamp(this.v * this.fT, 160, 1900) / fs);
       y[o] += k * y[o + 1]; y[o + 1] += k * (w - y[o] - 1.1 * y[o + 1]); y[o + 2] += .012 * (w - y[o + 2]); return this.gT * (y[o + 1] + 2.2 * y[o + 2]);
+    }
+    /* One axle on gravel and through holes, one sample; y: its memory.
+       loose: how much of the ground is loose stones, 0 .. 1. Nothing hisses there: single stones are squeezed, turned over and thrown aside, some 28 in every metre, each a crack of a few thousandths of a second with a pitch of its own, and a dull push into the ground below. So it crackles slowly when the vehicle crawls and becomes a roar as it speeds up.
+       hit: how hard the wheel struck the edge of a hole just now, m/s: the tyre booms, the suspension knocks */
+    ground(fs, y, loose, hit) {
+      const die = () => (this.gd = this.gd * 48271 % 2147483647) / 2147483647, w = 2 * die() - 1, v = this.v, bike = this.roll < 1; let o = 0;
+      if (loose) {
+        if (die() < Math.min(1400, 28 * v) / fs) { const a = .3 + die() ** 2 * 1.2; y[0] += a; y[1] = 2 * Math.sin(PI * (800 + 2600 * die() ** 2) / fs); y[3] += a * .05; }
+        y[0] *= 1 - 420 / fs; const k = y[1]; y[2] += k * y[8]; y[8] += k * (w * y[0] - y[2] - .8 * y[8]);
+        const q = 2 * Math.sin(PI * 210 / fs); y[3] += q * y[4]; y[4] += q * (w * .25 * Math.min(1, v / 8) - y[3] - .7 * y[4]);
+        o = loose * Math.sqrt(this.roll) * GRAVEL * Math.min(1, v / 2) * Math.pow(Math.max(.3, v) / 14, .3) * (y[8] + 1.1 * y[4]);
+      }
+      if (hit) { const a = Math.min(1.3, hit / 3); y[6] += a; y[7] += a; }
+      const b = 2 * Math.sin(PI * (bike ? 84 : 58) / fs); y[5] += b * y[6]; y[6] -= b * (y[5] + .28 * y[6]); y[7] *= 1 - 75 / fs;
+      return o + HOLE * (bike ? 1.4 : 1) * (y[6] + .22 * y[7] * y[7] * w);
     }
     /* wind, one sample: a low rush that grows faster than anything else */
     wind(fs, y) { const a = 1 - Math.exp(-2 * PI * (160 + 9 * this.v) / fs); y[3] += a * (this.rnd() - y[3]); y[4] += a * (y[3] - y[4]); return this.gW * 5 * y[4]; }

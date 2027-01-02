@@ -1,6 +1,6 @@
 /* The picture of the page 觀賞: the vehicle seen from the view in use, in 3D where that is possible, else as a map. */
 import * as Scene3D from '../../../view3d/scene.js';
-import { listen, takeBang } from '../../../audio/host.js';
+import { listen, rolls, takeBang } from '../../../audio/host.js';
 import { running } from '../../../drive.js';
 import { log, sayer } from '../../../log.js';
 import { Core } from '../../../sim/core.js';
@@ -89,5 +89,5 @@ export default function () {
   for (const e of ['gfx', 'look']) on(e, tune);
   /* what the picture costs, for the plate and the log. The time of the graphics chip is only measured when somebody wants to see it */
   const clock = () => scene3?.clock(S.dev.on && (S.dev.gpu || S.dev.deep)); for (const e of ['dev', 'boot']) on(e, clock); on('gauge', o => { if (scene3 && !noScene && app.classList.contains('scene')) o.draw = scene3.stats(); });
-  on('frame', (s, dt, now) => { let ear = null; if (S.view === 'listen') { if (drawScene(s, dt, now)) ear = scene3 && scene3.ear(); else drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); listen(ear); });      // the ear goes where the picture is seen from; without a picture it is at its usual place
+  on('frame', (s, dt, now) => { let ear = null, way; if (S.view === 'listen') { if (drawScene(s, dt, now)) { ear = scene3 && scene3.ear(); way = scene3?.way(); } else drawRoad(s); } else if (app.classList.contains('scene')) setScene(false); listen(ear); rolls(way); });      // the ear goes where the picture is seen from; without a picture it is at its usual place
 }
