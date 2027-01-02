@@ -15,8 +15,13 @@ export async function install() { seen = true; try { localStorage.setItem(KEY, 1
 /* ---------- a new version ----------
    take: it takes over, and the page is loaded again. keep(): what the start screen goes on with (arrived), asked for at the last moment */
 let asked = false;
-function take(w, keep) {
-  asked = true; sw.addEventListener('controllerchange', () => { if (!asked) return; asked = false; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, ...keep?.() })); } catch (e) { } location.reload(); }); w.postMessage('go');
+/* The browser only hands over when the sw.js in use has nothing to do. Asked for a file in just that moment, it wakes up again, and then the new one waits for half a minute. So: wait until the page has asked for nothing for a while, but not for long */
+async function calm() {
+  let last = performance.now(); const end = last + 3e3, o = new PerformanceObserver(() => { last = performance.now(); }); o.observe({ type: 'resource' });
+  while (performance.now() < end && performance.now() - last < 400) await later(50); o.disconnect();
+}
+async function take(w, keep) {
+  asked = true; sw.addEventListener('controllerchange', () => { if (!asked) return; asked = false; try { sessionStorage.setItem(CAME, JSON.stringify({ from: VERSION, ...keep?.() })); } catch (e) { } location.reload(); }); await calm(); w.postMessage('go');
 }
 /* the page has just been loaded again for that: { from, and what tell() gave (renew) }, once */
 export function arrived() { try { const s = sessionStorage.getItem(CAME); sessionStorage.removeItem(CAME); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -24,7 +29,7 @@ export function arrived() { try { const s = sessionStorage.getItem(CAME); sessio
    tell(state): { step: check | load | swap, v, note: what is new, done, all, file }; it answers a function that says what the page is to find again after it has been loaded anew.  Returns why it goes on with this version: first (nothing kept yet), same, away (no answer), failed */
 export async function renew(tell) {
   let r = null; try { r = asPage() && sw && await sw.getRegistration(); } catch (e) { } if (!r || !sw.controller) return 'first';
-  const ready = w => { take(w, tell({ step: 'swap', v })); return later(6e3, 'failed'); }; let v = '', moved = 0; if (r.waiting) return ready(r.waiting);
+  const ready = w => { take(w, tell({ step: 'swap', v })); return later(9e3, 'failed'); }; let v = '', moved = 0; if (r.waiting) return ready(r.waiting);
   tell({ step: 'check' }); const got = await Promise.race([r.update().then(() => 'same', () => 'away'), later(2e3, 'away')]), w = r.installing || r.waiting; if (!w) return got; if (w === r.waiting) return ready(w);
   /* the new sw.js reports what it has fetched. Without a word from it for ten seconds the start goes on; it may still finish, and then a button offers it */
   return new Promise(ok => {

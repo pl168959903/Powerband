@@ -84,7 +84,6 @@
 - 太燙又一時修不好時，可以退回新光影之前：`git restore --source=2c24e28 --staged --worktree .`，再發一個新版號。
 
 ## 待辦：流程和工具
-- **下一版要併入分支 `claude/update-swap`**（只改 `src/io/pwa.js` 十行）：新版下載好、要接手的那一刻，網頁若剛好又讀一個檔，Chrome 就不換，要等很久；使用者會看到「這次沒有更新完成，下次打開再試」。「更新」測試時好時壞就是抓到這個，不是測試的問題，不要加重試。修法是等網頁安靜下來再交接。併入之前，「更新」這支偶爾還是會沒過。
 - GitHub 的部署偶爾會失敗（錯誤是 `No artifacts named "github-pages"`）。重跑就好：`gh workflow run pages.yml --ref main`，約 30 秒。可以讓 `dev/release.mjs` 自己偵測並重跑，還沒做。
 - `dev/release.mjs` 不認得 `.claude/skills/` 裡的程式，會停下來；改過 skill 的工具時，先把它和說明提交到 `main` 再發版。發版前不要自己先提交版號的改動，讓它提交。
 - 測試「選車」2027-01-02 在分支 `claude/range` 失敗過一次（手機：油門定住時換車，引擎沒有自己發動，`dev/pick.mjs`），單獨重跑和之後整輪都通過。再出現時才查。

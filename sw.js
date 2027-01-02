@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.39.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.40.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/io/sums.js', 'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -72,7 +72,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '新增「效能測試」（設定 → 開發者選項）：按一下，用現在這台車在賽車場的雨夜自動開約 2 分鐘，輪流關掉各項效果，量出每一項在你的裝置上花多少時間，也記下卡頓時程式在做什麼；結果會寫進除錯日誌，測完設定不變。濕路面和地板的倒影裡，車改用簡單的模型，手機畫得比較快（只有 GT-R 和 H2 有差，其他車本來就簡單）；設定 → 畫質的「反射模型細節」選「高」就是原本的樣子。效能顯示的幀時間圖改成「幀率圖」：橫向是時間，高度是幀率，往下掉就是卡頓。車開動時，路邊的反射光改成每張畫面只重畫一小部分，不再每隔幾張就一次畫完而卡一下；車燈陰影的資料也不再每畫一樣東西就重送一次。私人頁面開啟時會核對每個檔案是不是這一版的，結果寫在開場畫面、裝置資訊和日誌；有舊檔會自動換成新的再開一次';
+const NOTE = /* note */ '渲染引擎改成獨立的專案，這一版用引擎 0.4.0，畫面和操作應該和之前一樣。修正：換解析度之後（例如自動調畫質）有時第一張畫面畫不出來；更新時偶爾停在「這次沒有更新完成，下次打開再試」。效能測試多記各步驟和讀記憶體的時間';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
