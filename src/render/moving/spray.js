@@ -28,7 +28,7 @@ function born({ seed, clock, its }, last, deep, aside) {
       .sub(its.way.mul(its.came(t)))
       .add(its.side.mul(aside(k)))
       .toVar();
-  return { u, t, k, from, speed: its.went(t).toVar(), deep: float(deep(world(from).xz)).clamp(0, 1).toVar() };
+  return { u, t, k, from, speed: its.went(t).toVar(), deep: float(deep(world(from).xz.toVar())).clamp(0, 1).toVar() };
 }
 /* to which side: -1, 1, and how much gets out there */
 const sides = (k, its) => {
@@ -218,7 +218,7 @@ const clouds = deep => ({
       clip,
       cover: fast
         .mul(its.cloud)
-        .mul(mix(0.38, 1, q.deep))
+        .mul(mix(0.55, 1, q.deep))
         .mul(u.oneMinus().pow(1.6))
         .mul(smoothstep(0, 0.03, u))
         .mul(smoothstep(0.8, 4, clip.w))
@@ -230,7 +230,7 @@ const clouds = deep => ({
     const n = noise(corner.mul(0.085).add(keep.xy));
     return smoothstep(1, 0.05, length(corner))
       .mul(smoothstep(keep.z.mul(0.2).add(0.05), 0.8, n.g.mul(0.6).add(n.b.mul(0.4))))
-      .mul(0.32);
+      .mul(0.37);
   },
   light: 1.3,
   hides: 1,

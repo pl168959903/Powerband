@@ -55,7 +55,7 @@ export function wheels(list, time) {
           left: side > 0 ? kind.inner : 1,
           right: side < 0 ? kind.inner : 1,
           trail: [half[2] * (bike ? 1.3 : 1), half[1] * (bike ? 0.65 : 0.75)],
-          cloud: i ? 1 : 0.4 // the rear wheels stand in the way of what the front ones throw up
+          cloud: (i ? 1 : 0.4) * (bike ? 1.6 : 1) // the rear wheels stand in the way of what the front ones throw up
         });
       }
   }

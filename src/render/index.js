@@ -12,7 +12,7 @@
      bounce/      what the ground, the walls and all else throw back onto each other
      cabin.js     light inside a closed car
      air/         haze, mist, light that is seen in the air
-     moving/      small things that fall and fly: rain, splashes, spray; and an explosion
+     moving/      small things that fall and fly: rain, splashes, water that is thrown up; and an explosion
      screen/      what is worked out from the picture itself: shade in corners, reflections, smooth edges
      picture/     what the camera and the film make of the finished scene
      detail/      how finely shapes are drawn, how sharp the pictures on them are

@@ -9,7 +9,7 @@
      high    how high that water gets at the most: little under a mudguard
      left, right   how much of what it presses aside gets out there, 0 .. 1: none where something stands beside it
      trail   [half as wide, as high] as the cloud gets that stays behind: about as large as what it belongs to
-     cloud   how much of such a cloud it leaves, 0 .. 1: less where something behind it catches the water */
+     cloud   how much of such a cloud it leaves, 1: as much as one wheel of a car, less where something behind it catches the water */
 import * as T from '../../../three.js';
 import { clamp, cross, dot, renderGroup, uniformArray, vec3, vec4 } from '../../../three.js';
 
@@ -51,15 +51,15 @@ export const Wades = {
       /* how fast it was in each of the four parts */
       was = e.sub(vec4(0, e.xyz)).div(PART).toVar();
     return {
-      at: a.xyz,
+      at: a.xyz.toVar(), // a part of a part, as in a.xyz.y, is more than Chrome 153 can compile with WebGPU
       wide: a.w,
-      way: b.xyz,
+      way: b.xyz.toVar(),
       side: cross(b.xyz, vec3(0, 1, 0)).toVar(), // to its right
       left: c.x,
       right: c.y,
       high: c.z,
       behind: c.w,
-      trail: d.xy,
+      trail: { x: d.x, y: d.y },
       cloud: d.z,
       /* t seconds ago: how far back it was, and how fast */
       came: t => dot(clamp(vec4(t).sub(vec4(0, 1, 2, 3).mul(PART)), 0, PART), was),
