@@ -1,17 +1,20 @@
 /* The rider: one figure for all vehicles (io/rider.js), who sits on whatever has a place to sit (meta.sit) and rides it. Nothing in here knows a vehicle by name.
    What a vehicle says, in metres on its right side: hand: where the grip is held; sit.hip: [x, y] of the hip joints, about .09 above the seat; sit.foot: the middle of the sole on the peg; sit.bar: which way the grip points; sit.lean: degrees the trunk leans ahead at the least, sit.tuck: at full speed; sit.knee: degrees the knees point outwards; sit.tall: height in metres.
    What the rider does follows from what the vehicle does: throttle, brakes, speed, gear, and the push of the acceleration.
-   The trunk, the neck and the seat are springs that hold themselves up (Spring), pushed by the acceleration; the hands and the feet hold on to the vehicle, and arms and legs are as long as they are (limb): elbows and knees go where that leaves them. So a rider that is pushed back straightens the arms, and one that lies down bends them.
+   The trunk, the neck and the seat are springs that hold themselves up (physics/spring.js), pushed by the acceleration; the hands and the feet hold on to the vehicle, and arms and legs are as long as they are (limb): elbows and knees go where that leaves them. So a rider that is pushed back straightens the arms, and one that lies down bends them.
    The figure is bent here and not on the graphics chip: that needs no shaders of its own, and its shadow and its mirror image take the same points */
 import * as T from '../../three.js';
 import { clamp } from '../util.js';
 import { wander } from './lens.js';
-import { Spring, mix, smooth } from './math.js';
+import { springs } from '../physics/spring.js';
+import { mix, smooth } from './math.js';
 
 const RAD = Math.PI / 180,
   G = 9.81,
   REST = 38,
   TALL = 1.76; // REST: how far the figure in the file leans ahead, TALL: how tall it is
+/* How loose the rider is: swings a second, and how soon that comes to rest (physics/spring.js). lie: the trunk, nod: the neck, slide and bump: on the seat, to and fro and up and down, wrist, toe, foot: to the ground and back, sitUp: the hands off the bar */
+const BODY = { lie: [1.5, 0.62], nod: [2.6, 0.5], slide: [1.9, 0.6], bump: [3.2, 0.4], wrist: [5, 0.9], toe: [7, 0.8], footR: [1.1, 1], footL: [1.1, 1], sitUp: [0.75, 1] };
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   sub = (a, b) => add(a, b, -1),
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -66,7 +69,7 @@ const limb = (a, c, l1, l2, pole) => {
   return { mid: add(add(a, e, k), q, Math.sqrt(Math.max(0, l1 * l1 - k * k))), end: add(a, e, D), q };
 };
 
-/* F: the figure, meta: what the vehicle says, mats: its materials by name.  group: to be put on the body. pose(o, dt, ax, { fresh, inside }): moves; ax: acceleration, m/s², fresh: at once, inside: seen with the rider's own eyes. weight: how far ahead the rider's weight is, metres. along(inside): at once as when riding along, for a still; gives what puts the rider back as it was */
+/* F: the figure, meta: what the vehicle says, mats: its materials by name.  group: to be put on the body. pose(o, dt, ax, { fresh, inside, felt }): moves; ax: acceleration, m/s², fresh: at once, inside: seen with the rider's own eyes, felt: what the springs of the vehicle let through from the road, m/s² upwards. weight: how far ahead the rider's weight is, metres. along(inside): at once as when riding along, for a still; gives what puts the rider back as it was */
 export function sit(F, meta, mats) {
   const J = F.joints,
     N = F.bones,
@@ -131,14 +134,9 @@ export function sit(F, meta, mats) {
     knee0 = side('thigh', 'shin', 'foot'),
     hold0 = sub(J.grip, J.hand),
     sole0 = sub(J.foot, J.sole);
-  const lie = new Spring(1.5, 0.62),
-    nod = new Spring(2.6, 0.5),
-    slide = new Spring(1.9, 0.6),
-    bump = new Spring(3.2, 0.4),
-    wrist = new Spring(5, 0.9),
-    toe = new Spring(7, 0.8),
-    foot = [new Spring(1.1, 1), new Spring(1.1, 1)],
-    sitUp = new Spring(0.75, 1);
+  const { of: body, keep } = springs(BODY),
+    { lie, nod, slide, bump, wrist, toe, sitUp } = body,
+    foot = [body.footR, body.footL];
   let gear = 0,
     tap = 0,
     still = 0,
@@ -146,8 +144,7 @@ export function sit(F, meta, mats) {
     eager = 0,
     first = true,
     t = 0;
-  const out = { group, pose, along, pos, weight: 0, moves: false },
-    springs = [lie, nod, slide, bump, wrist, toe, ...foot, sitUp];
+  const out = { group, pose, along, pos, weight: 0, moves: false };
   let own = false;
 
   /* one bone: turned by R about the joint j of the file, which comes to lie at p. right: 1, left: -1, for which the file has the mirror image */
@@ -161,7 +158,7 @@ export function sit(F, meta, mats) {
       }
     };
 
-  function pose(o, dt, ax, { fresh, inside } = {}) {
+  function pose(o, dt, ax, { fresh, inside, felt = 0 } = {}) {
     const v = Math.abs(o.v),
       on = !!o.on,
       brake = o.brk || 0;
@@ -201,8 +198,8 @@ export function sit(F, meta, mats) {
       force = (-clamp(ax, -12, 12) / 0.42) * 0.34,
       lean0 = go(lie, wish * RAD, v > 0.02 || Math.abs(ax) > 0.05 ? force : 0),
       back = go(slide, -0.03 * fast - 0.018 * Math.max(0, eager) + 0.022 * Math.max(0, -eager)),
-      hop = go(bump, 0, rough * wander(t * 13, 2) * 1.5),
-      tip = go(nod, 0, clamp(ax, -12, 12) * -1.4 + rough * wander(t * 9, 5) * 3 + wind * wander(t * 23, 1) * 5);
+      hop = go(bump, 0, rough * wander(t * 13, 2) * 1.5 - felt),
+      tip = go(nod, 0, clamp(ax, -12, 12) * -1.4 + rough * wander(t * 9, 5) * 3 + wind * wander(t * 23, 1) * 5 - felt * 1.2);
     const feet = foot.map((s, i) => clamp(go(s, i ? still : still && relax, 0), 0, 1)),
       turn = go(wrist, (o.thr || 0) * 42 * RAD),
       press = go(toe, 0, 0) + tap * 0.16;
@@ -355,7 +352,7 @@ export function sit(F, meta, mats) {
     bendAll(fresh);
   }
   function along(inside) {
-    const l = springs.map(s => [s.x, s.v]),
+    const back = keep(),
       had = [gear, tap, still, off, eager, first, t],
       see = own,
       before = M.slice(),
@@ -363,10 +360,7 @@ export function sit(F, meta, mats) {
     still = off = tap = eager = 0;
     pose({ v: 14, thr: 0.12, on: true, gear }, 0, 0, { fresh: true, inside });
     return () => {
-      l.forEach(([x, v], i) => {
-        springs[i].x = x;
-        springs[i].v = v;
-      });
+      back();
       [gear, tap, still, off, eager, first, t] = had;
       own = see;
       heads.forEach(q => (q.visible = !own));

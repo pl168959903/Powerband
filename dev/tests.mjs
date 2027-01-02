@@ -36,7 +36,7 @@ const tools = () => {
 /* more than this many changed vehicles are not tried one by one in the page; cams and shaders look at all there are anyway */
 const some = ({ moved }) => moved.slice(0, 6);
 
-const VIEW = ['three.js', 'src/render', 'src/view3d'],
+const VIEW = ['three.js', 'src/render', 'src/physics', 'src/view3d'],
   FRAME = ['src/app.js', 'src/state.js', 'src/edit.js', 'src/util.js', 'src/ui/index.js', 'src/ui/frame'];
 // prettier-ignore
 export const TESTS = [
@@ -58,7 +58,7 @@ export const TESTS = [
   { id: 'tune', name: '改引擎的數字', file: 'tune.mjs', on: 'linux', takes: 35, of: ['src/state.js', 'src/edit.js', 'src/ui/settings', 'src/sim', 'src/io/store.js'] },
   { id: 'update', name: '更新', file: 'update.mjs', args: () => [online()], on: 'linux', takes: 90, of: ['sw.js', 'src/start.js', 'src/version.js', 'src/io/pwa.js', 'src/ui/start', 'src/io/keep.js', 'src/io/models.js', 'manifest.webmanifest'] },
   { id: 'sums', name: '核對檔案', file: 'sums.mjs', on: 'linux', takes: 45, of: ['src/io/sums.js', 'src/start.js', 'src/ui/start', 'data/sums.json', 'dev/files.mjs'] },
-  { id: 'cams', name: '鏡頭', file: 'cams.mjs', on: 'linux', takes: 155, of: ['src/ui/pages/listen/views', 'src/view3d/camera.js', 'src/view3d/lens.js', 'src/view3d/math.js', 'src/view3d/rider.js', 'src/view3d/places', 'data/rider.bin', 'm'] },
+  { id: 'cams', name: '鏡頭', file: 'cams.mjs', on: 'linux', takes: 155, of: ['src/ui/pages/listen/views', 'src/view3d/camera.js', 'src/view3d/lens.js', 'src/view3d/math.js', 'src/view3d/rider.js', 'src/physics', 'src/view3d/places', 'data/rider.bin', 'm'] },
   { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/render', 'm'] },
   { id: 'pics', name: '選車清單的照片', file: 'pics.mjs', args: () => ['check'], on: 'linux', takes: 50, of: [...VIEW, 'data/cards.bin', 'm'] },
   { id: 'ears', name: '耳朵', file: 'ears.mjs', on: 'linux', takes: 10, of: ['src/sim', 'data/cars.json'] },
