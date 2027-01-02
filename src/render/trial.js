@@ -19,26 +19,26 @@ function pulse() {
   for (let i = 0; i < 16000; i++) a = Math.imul(a ^ i, 16777619) + (a >>> 13) | 0;
   return pulse.last = a, performance.now() - t;
 }
+/* the same, but with memory: every step has to wait for what the one before has read, from anywhere in 4 MB. When the program is slower while pulse() is not, this tells whether reading is what has become slow, or whether it is neither: then it waits for something */
+const FIELD = 1 << 20;
+let way = null;
+function reach() {
+  if (!way) { way = new Int32Array(FIELD); for (let i = 0; i < FIELD; i++) way[i] = (i * 1664525 + 1013904223) & (FIELD - 1); }
+  const t = performance.now();
+  let a = reach.last || 0;
+  for (let i = 0; i < 1500; i++) a = way[a];
+  return reach.last = a, performance.now() - t;
+}
 const beat = () => new Promise(requestAnimationFrame), mean = l => l.reduce((a, b) => a + b, 0) / l.length, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], round = (x, n = 1) => +x.toFixed(n);
 const called = fx => Object.entries(fx).map(([k, v]) => `${OPTIONS[k].name}：${choices(k).find(o => o[0] === v)[1]}`).join('、') || '原設定';
 /* thrown when it ends early */
 class Stopped extends Error { stopped = true; }
 
-/* app: what is measured:
-     start()     back to where the way begins
-     draw(dt)    one picture, dt seconds further on. Gives how long the program took for it, ms, or null when there was no room for one more
-     tune(own)   the best level, with these effects set by hand: quality.js, set()
-     ready()     the scene stands, and nothing is being made any more
-     room()      resolves when the chip takes another picture
-     stats()     { calls, tris, shaders, textures, geometries, gpu, size } of the last picture
-     cap         ms from one picture to the next, at least, as in use: 0, as the screen asks for them
-     page()      ms that the rest of the page took for the last picture, if it does anything besides
-   tell(part, what) answers false when it is to end.  note(what, data) writes it down.  Gives { runs: [{ name, base, ms, saves, cpu, gpu, calls, tris, size }], noise, drive } */
-export async function trial(app, tell, note) {
-  const page = app.page || (() => 0);
-  const all = RUNS.length + 1;
-  let n = 0;
-  const go = (part, what) => { if (document.hidden) throw new Stopped('切到別的畫面，測試就停了'); if (tell((n + part) / all, what) === false) throw new Stopped(''); };
+/* one run, for the log */
+const told = r => ({ 每張: round(r.ms, 2), 程式: round(r.cpu, 2), 固定的計算: round(r.same, 3), 固定的讀記憶體: round(r.read, 3), 步驟: Object.fromEntries(Object.entries(r.parts).map(([k, ms]) => [k, round(ms, 2)])), 顯示卡自報: r.gpu && round(r.gpu, 2), 繪製: Math.round(r.calls), 三角形: Math.round(r.tris), 解析度: r.size });
+/* what both tests are made of, for the app of trial() */
+function bench(app, tell) {
+  const go = (part, what) => { if (document.hidden) throw new Stopped('切到別的畫面，測試就停了'); if (tell(part, what) === false) throw new Stopped(''); };
   /* until the place stands, its shaders are there and the shapes have the number of triangles that they are to have */
   async function settle(fx, what) {
     app.tune(fx);
@@ -51,25 +51,45 @@ export async function trial(app, tell, note) {
     }
   }
 
-  async function run(fx) {
-    const name = called(fx), l = { cpu: [], same: [], gpu: [], calls: [], tris: [] };
+  /* one way through it with MANY pictures, or as many as it is told */
+  async function run(fx, name = called(fx), many = MANY) {
+    const l = { cpu: [], same: [], read: [], gpu: [], calls: [], tris: [] };
+    const parts = {};
     await settle(fx, name);
+    steps.on = true;
     app.start();
     let t0 = 0;
-    for (let i = 0; i < WARM + MANY;) {
+    for (let i = 0; i < WARM + many;) {
       const cpu = app.draw(STEP);
       await app.room();
       if (cpu === null) { await beat(); continue; }
       if (++i === WARM) t0 = performance.now();
       if (i <= WARM) continue;
       const q = app.stats();
-      l.cpu.push(cpu); l.same.push(pulse()); l.calls.push(q.calls); l.tris.push(q.tris);
+      l.cpu.push(cpu); l.same.push(pulse()); l.read.push(reach()); for (const [k, ms] of Object.entries(steps.of)) parts[k] = (parts[k] || 0) + ms / many; l.calls.push(q.calls); l.tris.push(q.tris);
       if (q.gpu) l.gpu.push(q.gpu);
-      if (i % 15 === 0) go(i / (WARM + MANY), name);
+      if (i % 15 === 0) go(i / (WARM + many), name);
     }
-    const ms = (performance.now() - t0) / MANY;
-    return { name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), same: mean(l.same), gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: app.stats().size };
+    const ms = (performance.now() - t0) / many;
+    return { name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), same: mean(l.same), read: mean(l.read), parts, gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: app.stats().size };
   }
+  return { go, settle, run: (...a) => run(...a).finally(() => { steps.on = false; }) };
+}
+
+/* app: what is measured:
+     start()     back to where the way begins
+     draw(dt)    one picture, dt seconds further on. Gives how long the program took for it, ms, or null when there was no room for one more
+     tune(own)   the best level, with these effects set by hand: quality.js, set()
+     ready()     the scene stands, and nothing is being made any more
+     room()      resolves when the chip takes another picture
+     stats()     { calls, tris, shaders, textures, geometries, gpu, size } of the last picture
+     cap         ms from one picture to the next, at least, as in use: 0, as the screen asks for them
+     page()      ms that the rest of the page took for the last picture, if it does anything besides
+   tell(part, what) answers false when it is to end.  note(what, data) writes it down.  Gives { runs: [{ name, base, ms, saves, cpu, gpu, calls, tris, size }], noise, drive } */
+export async function trial(app, tell, note) {
+  const page = app.page || (() => 0), all = RUNS.length + 1;
+  let n = 0;
+  const { go, settle, run } = bench(app, (part, what) => tell((n + part) / all, what));
 
   /* as in use. Of every picture: how long after the last one it came, and what might tell why */
   async function drive() {
@@ -81,10 +101,10 @@ export async function trial(app, tell, note) {
       const now = await beat();
       if (now < due - 2) continue;
       due = now - due > cap ? now + cap : due + cap;
-      const cpu = app.draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3, same = pulse();
+      const cpu = app.draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3, same = pulse(), read = reach();
       if (cpu === null) continue;
       const { calls, tris, shaders, textures, geometries, gpu } = app.stats();
-      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: page() }, t, took: now - last, cpu: cpu + page(), same, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
+      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: page() }, t, took: now - last, cpu: cpu + page(), same, read, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
       last = now;
       if (rows.length % 15 === 0) go(Math.min(1, t / DRIVE), what);
       if (t > DRIVE) break;
@@ -112,6 +132,7 @@ export async function trial(app, tell, note) {
     const worst = rows.map(r => r.took).sort((a, b) => b - a).slice(0, Math.max(1, Math.round(rows.length / 100)));
     note('照平常的速度開', { 秒: DRIVE - EASE, 張數: rows.length, fps: round(1e3 / mean(rows.map(r => r.took))), 最慢1百分比fps: round(1e3 / mean(worst)), 一般間隔: round(usual.took), 程式: round(mean(rows.map(r => r.cpu))), 卡頓: late.length, 原因: reasons });
     const quick = rows.filter(r => r.cpu <= own * BUSY), plain = r => r.calls <= usual.calls * 1.1;
+    note('固定的讀記憶體', { 平常: round(mean(quick.map(r => r.read)), 3), 忙的時候: slow.length ? round(mean(slow.map(r => r.read)), 3) : 0 });
     note('固定的計算', { 平常: round(mean(quick.map(r => r.same)), 3), 忙的時候: slow.length ? round(mean(slow.map(r => r.same)), 3) : 0, 忙而且繪製多: slow.filter(r => !plain(r)).length, 忙但繪製照常: slow.filter(plain).length });
     for (const q of late.slice(0, 60)) note('卡頓', { 秒: round(q.t, 2), 間隔: round(q.took), 原因: q.why, 程式: round(q.cpu), 顯示卡: q.gpu ? round(q.gpu) : undefined, 繪製: q.calls, 三角形: q.tris, 步驟: over(q).slice(0, 3).map(([k, ms]) => `${k} +${round(ms)}`).join(' ') });
     for (let i = 0; i < rows.length; i += 60) note('每張間隔的毫秒', { 從第幾張: i, 間隔: rows.slice(i, i + 60).map(r => round(r.took)).join(' '), 程式: rows.slice(i, i + 60).map(r => round(r.cpu)).join(' '), 繪製: rows.slice(i, i + 60).map(r => r.calls).join(' '), 固定的計算: rows.slice(i, i + 60).map(r => round(r.same, 2)).join(' ') });
@@ -123,7 +144,7 @@ export async function trial(app, tell, note) {
     n++;
     const r = await run(fx);
     runs.push(r);
-    note(r.name, { 每張: round(r.ms, 2), 程式: round(r.cpu, 2), 固定的計算: round(r.same, 3), 顯示卡自報: r.gpu && round(r.gpu, 2), 繪製: Math.round(r.calls), 三角形: Math.round(r.tris), 解析度: r.size });
+    note(r.name, told(r));
   }
   /* what the unchanged picture would have taken at the moment of each run */
   const bases = runs.flatMap((r, i) => r.base ? [i] : []), at = i => { const b = bases.find(k => k >= i), a = bases.findLast(k => k <= i); return a === b ? runs[a].ms : runs[a].ms + (runs[b].ms - runs[a].ms) * (i - a) / (b - a); };
@@ -135,4 +156,37 @@ export async function trial(app, tell, note) {
   const [a, m, z] = bases, noise = Math.max(.3, Math.abs(runs[m].ms - runs[a].ms - (runs[z].ms - runs[a].ms) * (m - a) / (z - a)));
   note('結果', { 誤差: round(noise, 2), 省下的毫秒: Object.fromEntries(once.filter(r => !r.base).map(r => [r.name, round(r.saves, 2)])) });
   return { runs: once, noise, drive: drove };
+}
+
+/* How much can be drawn until it is no longer fluent, and what gives in first: the program or the chip. The same way again and again, with more and more in the scene.
+   app: as above, and load(i): puts the i-th load into the scene, 0 is none, and gives its name, or nothing when there is no such load.
+   Ends after the first one that takes longer than a picture may at 60 a second. Then once more without any load: whether the device has become slower by itself.
+   Gives { runs: [{ name, ms, cpu, calls, tris, by, fluent }], after } */
+const SHORT = 150, PICTURE = 1e3 / 60;
+export async function climb(app, tell, note) {
+  const runs = [];
+  let part = 0;
+  const { run } = bench(app, (p, what) => tell(part + p * .1, what));
+  const one = async (i, more = '') => {
+    const name = app.load(i);
+    if (!name) return null;
+    const r = await run({}, name + more, SHORT);
+    Object.assign(r, { by: r.cpu > r.ms * .75 ? '程式' : '顯示卡', fluent: r.ms <= PICTURE });
+    note('壓力測試 ' + r.name, { ...told(r), 撐不住的是: r.fluent ? '還撐得住' : r.by });
+    return r;
+  };
+  try {
+    for (let i = 0; ; i++) {
+      const r = await one(i);
+      if (!r) break;
+      runs.push(r);
+      part += (.9 - part) / 4;
+      if (!r.fluent) break;
+    }
+    part = .9;
+    const after = await one(0, '，最後再量一次');
+    return { runs, after };
+  } finally {
+    app.load(0);
+  }
 }

@@ -149,6 +149,7 @@ export function settle({ px, past, clip, deep, look }) {
     },
     size(x, y) {
       for (const t of two) t.setSize(x, y);
+      k = 0; // so that the next picture is not drawn onto the one it reads
       last = two[0].texture;
     },
     /* before the picture is drawn: the camera is shifted, until draw(). on: whether that is wanted. For the rest see before() in index.js */

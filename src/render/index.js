@@ -51,7 +51,7 @@ export { Frames, picture } from './picture/index.js';
 export { Q, quality } from './quality.js';
 export { screen } from './screen/index.js';
 export { apart, studio } from './studio.js';
-export { trial } from './trial.js';
+export { climb, trial } from './trial.js';
 export { begin, step, steps } from './tools/steps.js';
 export { VERSION } from './version.js';
 
