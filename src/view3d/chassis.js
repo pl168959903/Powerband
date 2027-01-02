@@ -109,8 +109,9 @@ export function chassis() {
           const high = V.meta.ax.map(a => ground(here + a));
           if (heard)
             high.forEach((y, k) => {
-              const up = way ? ((y - at[k]) * n) / dt : 0;
-              told.hit[k] = Math.max(told.hit[k], Math.abs(up - rise[k]));
+              /* by the distance, not by the time: a picture that comes late would make a hole harder than it is */
+              const up = way ? (((y - at[k]) * n) / way) * o.v : 0;
+              if (way) told.hit[k] = Math.max(told.hit[k], Math.abs(up - rise[k]));
               at[k] = y;
               rise[k] = up;
             });
