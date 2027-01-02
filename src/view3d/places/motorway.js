@@ -1,11 +1,11 @@
 /* Expressway at the edge of a city. The light, by time of day and weather, comes from skies.js. */
 import * as T from '../../../three.js';
+import { beacons, towers } from '../city.js';
 import { dome } from '../dome.js';
-import { LOOP } from '../math.js';
+import { LOOP, hash } from '../math.js';
 import { AIR, outdoors } from '../skies.js';
 import { above } from './motorway/above.js';
 import { divider, rails } from './motorway/barriers.js';
-import { city } from './motorway/city.js';
 import { green } from './motorway/green.js';
 import { ground } from './motorway/ground.js';
 import { BRIDGES, POSTS, up } from './motorway/plan.js';
@@ -31,6 +31,18 @@ export default {
   camera: { lane: [-8, 5.1], height: z => Math.max(1.35, z * 0.21), ground: z => up(z), top: 9 },
   build
 };
+/* the city behind the trees */
+function city({ G }) {
+  /* towers, the nearest 130 m away, higher in three places */
+  const N = LOOP / 13,
+    C = Array.from({ length: N }, (_, i) => {
+      const l = i % 3,
+        z = l ? -130 - 230 * hash(i + 0.5) : 150 + 200 * hash(i + 0.5),
+        h = 16 + (50 + 34 * Math.sin((i / N) * 6.283 * 3 + 1.2)) * hash(i + 0.9) ** 2;
+      return [((i + hash(i + 0.1) * 0.8) * LOOP) / N, l ? 5 : 8, z, 0, 14 + 20 * hash(i + 0.2), h, 14 + 22 * hash(i + 0.3), i];
+    });
+  G.add(towers(C), beacons(C));
+}
 function build() {
   const G = new T.Group(),
     X = 1500;

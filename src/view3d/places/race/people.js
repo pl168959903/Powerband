@@ -7,8 +7,8 @@ import { Air } from '../../render/inputs/air.js';
 import { mat } from '../../render/matter/index.js';
 import { many } from '../../render/matter/placing.js';
 import { chance, sq } from '../../render/tools/nodes.js';
+import { TEAMS } from './plan.js';
 import { by, size } from './shapes.js';
-import { TEAMS } from './teams.js';
 
 /* ---------- people ----------
    One picture, 16 by 2: above, people on their seats and two empty seats (each .56 by 1.12 m); below, people who stand (.9 by 1.8 m): 0-4 visitors, 5-6 marshals, 7-10 a crew, 11-12 photographers, 13-15 visitors with their arms up. What is painted in pure magenta takes the colour of a shirt, in pure cyan that of the seats */

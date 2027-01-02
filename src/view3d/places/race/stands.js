@@ -3,10 +3,9 @@ import { extrude, join } from '../../kit/shapes.js';
 import { hash } from '../../math.js';
 import { many } from '../../render/matter/placing.js';
 import { rows } from './people.js';
-import { FRAMES, MAIN, SAILS } from './plan.js';
+import { BRANDS, FRAMES, MAIN, SAILS } from './plan.js';
 import { bar, curved, feet, flank, plate, steps } from './shapes.js';
 import { K, cover } from './stuff.js';
-import { BRANDS } from './teams.js';
 import { banner } from './words.js';
 
 export function stands({ G, screens, printed, card, flagged, post, canvas, box, C }) {

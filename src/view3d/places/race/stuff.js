@@ -8,8 +8,7 @@ import { mat } from '../../render/matter/index.js';
 import { band, chance } from '../../render/tools/nodes.js';
 import { noise } from '../../render/tools/noise.js';
 import { both } from '../../signs.js';
-import { ROOFS, below, inside, night, span } from './plan.js';
-import { TEAMS } from './teams.js';
+import { ROOFS, TEAMS, below, inside, night, span } from './plan.js';
 
 export const GARAGE = vec3(1, 0.97, 0.92),
   bright = () => mix(0.62, 0.85, night());

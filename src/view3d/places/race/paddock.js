@@ -6,10 +6,9 @@ import { Lamps } from '../../render/inputs/lamps.js';
 import { many } from '../../render/matter/placing.js';
 import { one } from './people.js';
 import { BAY, pits } from './pits.js';
-import { HOUSE } from './plan.js';
+import { BRANDS, HOUSE } from './plan.js';
 import { curved } from './shapes.js';
 import { K, cover } from './stuff.js';
-import { BRANDS } from './teams.js';
 import { banner, facing, said } from './words.js';
 
 export function paddock({ G, screens, printed, card, persons, flagged, post, box, C, O }) {

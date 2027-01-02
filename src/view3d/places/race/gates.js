@@ -7,10 +7,9 @@ import { mover } from '../../render/inputs/movers.js';
 import { mat } from '../../render/matter/index.js';
 import { many } from '../../render/matter/placing.js';
 import { one } from './people.js';
-import { BRIDGES, GATE, GATES, PITWALL, POSTS, WALL } from './plan.js';
+import { BRANDS, BRIDGES, GATE, GATES, PITWALL, POSTS, WALL } from './plan.js';
 import { bar } from './shapes.js';
 import { K } from './stuff.js';
-import { BRANDS } from './teams.js';
 import { banner, facing, said } from './words.js';
 
 export function gates({ G, screens, printed, persons, post, box, C }) {

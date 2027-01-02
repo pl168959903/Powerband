@@ -36,9 +36,8 @@ import { under } from '../../render/shadows/ground.js';
 import { band, chance, sq } from '../../render/tools/nodes.js';
 import { noise } from '../../render/tools/noise.js';
 import { BAY } from './pits.js';
-import { HOUSE, L, LANE, LINE, LINK, PITWALL, R, ROOFS, WALL, inside, some, span, up } from './plan.js';
+import { HOUSE, L, LANE, LINE, LINK, PITWALL, R, ROOFS, TEAMS, WALL, inside, some, span, up } from './plan.js';
 import { GARAGE, bright } from './stuff.js';
-import { TEAMS } from './teams.js';
 import { said, says } from './words.js';
 
 /* grass in three sizes, mown in stripes. close: 1 where one sees the blades */

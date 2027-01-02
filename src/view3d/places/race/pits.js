@@ -7,8 +7,8 @@ import { mat } from '../../render/matter/index.js';
 import { many } from '../../render/matter/placing.js';
 import { band, chance } from '../../render/tools/nodes.js';
 import { noise } from '../../render/tools/noise.js';
+import { TEAMS } from './plan.js';
 import { by, size } from './shapes.js';
-import { TEAMS } from './teams.js';
 
 /* ---------- the pit building ----------
    list: [x, 0, 0, 0, long, 1, 1, number of its first garage]. SHELL: from the back of the roof over the road down to the back wall of the garages, which are real rooms, BAY wide */
