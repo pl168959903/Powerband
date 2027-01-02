@@ -129,6 +129,7 @@ export async function create(cv, shots, o = {}) {
     stands: id => !!X.V && X.V.id === id && !X.next && !X.tr && !!X.shown && X.drawn > 0,
     /* pictures: frames.js, stills.js */
     frame: X.shoot,
+    room: X.room,
     snap: X.snap,
     get drawn() {
       return X.drawn;

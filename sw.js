@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.38.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.39.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -54,7 +54,7 @@ const FILES = /* files */ [
   'src/view3d/places/viaduct/plan.js', 'src/view3d/places/viaduct/beside.js', 'src/view3d/places/viaduct/decks.js', 'src/view3d/places/viaduct/road.js',
   'src/view3d/places/viaduct/stuff.js', 'src/view3d/places/viaduct/town.js', 'src/view3d/turnover.js', 'src/view3d/watch.js',
   'src/ui/pages/listen/rest.js', 'src/ui/pages/listen/roadmap.js', 'src/ui/pages/listen/previews.js', 'src/io/pictures.js', 'src/ui/frame/thumbs.js',
-  'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js', 'src/ui/pages/listen/views/moves/index.js',
+  'src/ui/pages/listen/trial.js', 'src/ui/pages/listen/places.js', 'src/ui/pages/listen/views/index.js', 'src/ui/pages/listen/views/moves/index.js',
   'src/ui/pages/listen/views/moves/auto.js', 'src/ui/pages/listen/views/moves/board.js', 'src/ui/pages/listen/views/moves/mount.js',
   'src/ui/pages/listen/views/moves/play.js', 'src/ui/pages/listen/views/moves/settings.js', 'src/ui/pages/listen/views/moves/close.js',
   'src/ui/pages/listen/views/moves/crane.js', 'src/ui/pages/listen/views/moves/drone.js', 'src/ui/pages/listen/views/moves/fpv.js',
@@ -68,12 +68,13 @@ const FILES = /* files */ [
   'src/ui/dev/items.js', 'src/ui/dev/lows.js', 'src/ui/dev/wave.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js',
   'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js',
   'src/ui/settings/device.js', 'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js', 'src/ui/settings/effects.js',
-  'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js',
-  'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json', 'manifest.webmanifest',
-  'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
+  'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/trial.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js',
+  'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json',
+  'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2',
+  'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '3D 畫面的底層重新整理完成：世界有自己的座標，車可以在任何位置、朝任何方向，同一個畫面可以有很多台車，各自有影子和車燈。這是之後做平原、彎路、對手車的基礎；現在的畫面和操作應該和之前一樣。修好：用某些版本的 Chrome 時，濕路面、水面和車身的反射、角落的陰影會整個不見；熄火停著時，「正在渲染預覽圖 100%」會一直留在畫面上';
+const NOTE = /* note */ '新增「效能測試」（設定 → 開發者選項）：按一下，用現在這台車在賽車場的雨夜自動開約 2 分鐘，輪流關掉各項效果，量出每一項在你的裝置上花多少時間，也記下卡頓時程式在做什麼；結果會寫進除錯日誌，測完設定不變';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

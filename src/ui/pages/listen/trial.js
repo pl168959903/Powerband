@@ -1,0 +1,121 @@
+/* 效能測試: what does each effect cost on this device? The same vehicle goes over the same stretch of the same place again and again, at the best level, each time with one effect taken back (RUNS). The settings of the user are neither read nor changed, and the engine is left alone.
+   Every run draws the same pictures: the time in the picture goes on by STEP with each of them, however long it took. They are drawn one right after the other, not in step with the screen, so that the chip is never idle: what counts is how long all of them took. The figure that the chip gives for itself also holds its waiting, and it slows down when it has little to do.
+   The unchanged picture is taken several times, as a phone gets slower while it gets warm: each run is compared with what lies between the two around it.
+   Before all that it drives for a while as it does in use, in step with the screen, and notes every picture that took far too long, with what was different about it */
+import { MOST, S, on } from '../../../state.js';
+import { choices, OPTIONS } from '../../../view3d/render/options.js';
+import { clamp } from '../../../util.js';
+
+const WHERE = { place: 'race', air: { time: 'night', weather: 'rain' } };
+const RUNS = [{}, { pixels: 'mid' }, { floor: 'off' }, { mirrors: 'off' }, { corners: 'off' }, { edges: 'low' }, {}, { mirrors: 'off', corners: 'off', edges: 'low' }, { around: 'off' }, { air: 'off' }, { glint: 'low' }, { shape: 'low' }, {}];
+/* FROM: metres along the road, SPEED: metres a second, WARM: pictures before it counts, MANY: those that count.  DRIVE: seconds in step with the screen, the first EASE of them do not count.  PATIENCE: so long it waits for the place or the shapes, ms */
+const STEP = 1 / 60, FROM = 0, SPEED = 80, WARM = 40, MANY = 300, DRIVE = 20, EASE = 2, PATIENCE = 120000, RING = 600;
+/* a picture is a stutter when it took so many times as long as the usual one, and at least so many ms more */
+const LATE = 1.6, MORE = 8;
+
+const beat = () => new Promise(requestAnimationFrame), mean = l => l.reduce((a, b) => a + b, 0) / l.length, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], round = (x, n = 1) => +x.toFixed(n);
+const called = fx => Object.entries(fx).map(([k, v]) => `${OPTIONS[k].name}：${choices(k).find(o => o[0] === v)[1]}`).join('、') || '原設定';
+/* thrown when it ends early */
+class Stopped extends Error { stopped = true; }
+
+let app = 0;
+on('worked', ms => { app = ms; });
+
+/* scene: view3d/scene.js.  size: { W, H, F }, as for its frame().  tell(part, what) answers false when it is to end.  note(what, data) writes it down.  Gives { runs: [{ name, base, ms, saves, cpu, gpu, calls, tris, size }], noise, drive } */
+export async function trial(scene, { W, H, F }, tell, note) {
+  const view = S.cams.find(c => c.shot.rig === 'car' && !c.shot.inside && !c.shot.part) || S.cams[0], set = Object.fromEntries((view.settings || []).filter(q => 'value' in q && typeof q.value !== 'function').map(q => [q.id, q.value]));
+  const { redline, gears, cvt } = S.cfg, still = { ...WHERE, seat: view.id, set, v: SPEED, thr: 1, brk: 0, gear: gears.length, cvt: !!cvt, rpm: redline * .9, boost: 0, on: true, max: Math.ceil(redline * 1.06 / 1000) * 1000, red: redline, bangs: 0, calm: false, easy: false };
+  const all = RUNS.length + 1;
+  let n = 0, x = FROM;
+  const go = (part, what) => { if (document.hidden) throw new Stopped('切到別的畫面，測試就停了'); if (tell((n + part) / all, what) === false) throw new Stopped(''); };
+  /* gives how long the program took for it, or null when the scene had no room for one more */
+  function draw(dt) {
+    const was = scene.drawn, t = performance.now();
+    x += SPEED * dt;
+    scene.frame({ ...still, s: x - RING * Math.round(x / RING), at: [x, 0, 0] }, dt, W, H, F);
+    return scene.drawn > was ? performance.now() - t : null;
+  }
+  /* until the place stands, its shaders are there and the shapes have the number of triangles that they are to have */
+  async function settle(fx, what) {
+    scene.tune({ level: 'high', own: fx, goal: () => 60 });
+    for (let t0 = performance.now(), calm = 0; calm < 20;) {
+      go(0, what);
+      draw(STEP);
+      await beat();
+      calm = scene.busy() || scene.stats().shapes.left ? 0 : calm + 1;
+      if (performance.now() - t0 > PATIENCE) throw Error('場景一直沒有準備好');
+    }
+  }
+
+  async function run(fx) {
+    const name = called(fx), l = { cpu: [], gpu: [], calls: [], tris: [] };
+    await settle(fx, name);
+    x = FROM;
+    let t0 = 0;
+    for (let i = 0; i < WARM + MANY;) {
+      const cpu = draw(STEP);
+      await scene.room();
+      if (cpu === null) { await beat(); continue; }
+      if (++i === WARM) t0 = performance.now();
+      if (i <= WARM) continue;
+      const q = scene.stats();
+      l.cpu.push(cpu); l.calls.push(q.calls); l.tris.push(q.tris);
+      if (q.gpu) l.gpu.push(q.gpu);
+      if (i % 15 === 0) go(i / (WARM + MANY), name);
+    }
+    const ms = (performance.now() - t0) / MANY;
+    return { name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: scene.stats().size };
+  }
+
+  /* as in use. Of every picture: how long after the last one it came, and what might tell why */
+  async function drive() {
+    const what = '記錄卡頓', rows = [], cap = S.look.fps < MOST ? 1e3 / S.look.fps : 0;
+    await settle({}, '準備場景');
+    x = FROM;
+    for (let t0 = performance.now(), last = t0, due = 0; ;) {
+      const now = await beat();
+      if (now < due - 2) continue;
+      due = now - due > cap ? now + cap : due + cap;
+      const cpu = draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3;
+      if (cpu === null) continue;
+      const { calls, tris, shaders, textures, geometries, gpu } = scene.stats();
+      if (t > EASE) rows.push({ t, took: now - last, cpu: cpu + app, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
+      last = now;
+      if (rows.length % 15 === 0) go(Math.min(1, t / DRIVE), what);
+      if (t > DRIVE) break;
+    }
+    const usual = { took: middle(rows.map(r => r.took)), calls: middle(rows.map(r => r.calls)), tris: middle(rows.map(r => r.tris)) };
+    /* the picture that was late, and the one before it, which the chip may still have been busy with */
+    const why = (r, p) => {
+      const most = k => Math.max(r[k], p[k]);
+      if (r.shaders !== p.shaders) return '編譯著色器';
+      if (most('cpu') > r.took * .6) return '程式忙';
+      if (r.heap < p.heap - 2e6) return '清理記憶體';
+      if (r.kept !== p.kept) return '傳模型或貼圖到顯示卡';
+      if (most('tris') > usual.tris * 1.15 || most('calls') > usual.calls * 1.15) return '重畫陰影或反射';
+      return '顯示卡或系統';
+    };
+    const late = rows.slice(1).flatMap((r, i) => r.took > usual.took * LATE && r.took > usual.took + MORE ? [{ ...r, why: why(r, rows[i]) }] : []), reasons = {};
+    for (const q of late) reasons[q.why] = (reasons[q.why] || 0) + 1;
+    const worst = rows.map(r => r.took).sort((a, b) => b - a).slice(0, Math.max(1, Math.round(rows.length / 100)));
+    note('照平常的速度開', { 秒: DRIVE - EASE, 張數: rows.length, fps: round(1e3 / mean(rows.map(r => r.took))), 最慢1百分比fps: round(1e3 / mean(worst)), 一般間隔: round(usual.took), 程式: round(mean(rows.map(r => r.cpu))), 卡頓: late.length, 原因: reasons });
+    for (const q of late.slice(0, 60)) note('卡頓', { 秒: round(q.t, 2), 間隔: round(q.took), 原因: q.why, 程式: round(q.cpu), 顯示卡: q.gpu ? round(q.gpu) : undefined, 繪製: q.calls, 三角形: q.tris });
+    for (let i = 0; i < rows.length; i += 60) note('每張間隔的毫秒', { 從第幾張: i, 間隔: rows.slice(i, i + 60).map(r => round(r.took)).join(' '), 程式: rows.slice(i, i + 60).map(r => round(r.cpu)).join(' ') });
+    return { fps: 1e3 / mean(rows.map(r => r.took)), low: 1e3 / mean(worst), late: late.length, reasons, seconds: DRIVE - EASE };
+  }
+
+  const drove = await drive(), runs = [];
+  for (const fx of RUNS) {
+    n++;
+    const r = await run(fx);
+    runs.push(r);
+    note(r.name, { 每張: round(r.ms, 2), 程式: round(r.cpu, 2), 顯示卡自報: r.gpu && round(r.gpu, 2), 繪製: Math.round(r.calls), 三角形: Math.round(r.tris), 解析度: r.size });
+  }
+  /* what the unchanged picture would have taken at the moment of each run */
+  const bases = runs.flatMap((r, i) => r.base ? [i] : []), at = i => { const b = bases.find(k => k >= i), a = bases.findLast(k => k <= i); return a === b ? runs[a].ms : runs[a].ms + (runs[b].ms - runs[a].ms) * (i - a) / (b - a); };
+  runs.forEach((r, i) => { r.saves = r.base ? 0 : at(i) - r.ms; });
+  /* how far the one in the middle lies from the line between the first and the last: less than that is no difference */
+  const [a, m, z] = bases, noise = Math.max(.3, Math.abs(runs[m].ms - runs[a].ms - (runs[z].ms - runs[a].ms) * (m - a) / (z - a)));
+  note('結果', { 誤差: round(noise, 2), 省下的毫秒: Object.fromEntries(runs.filter(r => !r.base).map(r => [r.name, round(r.saves, 2)])) });
+  return { runs, noise, drive: drove };
+}

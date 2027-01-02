@@ -16,6 +16,7 @@ import diary from './diary.js';
 import effects, { groups } from './effects.js';
 import previews from './previews.js';
 import rate from './rate.js';
+import trial from './trial.js';
 import version from './version.js';
 import gears from './gears.js';
 import * as help from './help.js';
@@ -60,6 +61,7 @@ export const SECTIONS = [
   { id: 'credits', tab: 'about', name: '模型與授權', html: help.CREDITS },
   { id: 'dev', tab: 'dev', name: '除錯', rows: F.DEV, of: 'dev', open: true },
   { id: 'watch', tab: 'dev', name: '效能監視', now: () => `${F.WATCH.filter(q => S.dev[q.key]).length}／${F.WATCH.length} 項`, rows: F.WATCH, of: 'dev', only: () => S.dev.on },
+  { id: 'trial', tab: 'dev', name: '效能測試', part: trial, only: () => S.dev.on },
   { id: 'log', tab: 'dev', name: '除錯日誌', part: diary, rows: F.LOG, of: 'dev', only: () => S.dev.on },
   { id: 'device', tab: 'dev', name: '裝置資訊', part: device, only: () => S.dev.on }
 ];

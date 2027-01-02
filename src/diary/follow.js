@@ -58,7 +58,7 @@ export default function () {
   /* nobody draws the scene behind the start screen, nor while all small pictures are taken: that is not slow */
   let away = true;
   on('entered', () => { away = false; });
-  on('prerender', o => { if (o.done) { away = true; o.done.finally(() => { away = false; }); } });
+  for (const e of ['prerender', 'trial']) on(e, o => { if (o.done) { away = true; o.done.catch(() => { }).finally(() => { away = false; }); } });
   on('worked', ms => { cost = ms; });
   on('drew', () => { pics++; });
   on('frame', (s, dt, now) => {

@@ -9,6 +9,7 @@ import { $ } from '../../frame/dom.js';
 import { pause } from './rest.js';
 import { roadmap } from './roadmap.js';
 import { previews } from './previews.js';
+import { trial } from './trial.js';
 import { every } from '../../frame/thumbs.js';
 import { calm, clamp } from '../../../util.js';
 
@@ -61,6 +62,11 @@ export default function () {
   on('prerender', o => {
     if (!scene3 || noScene || !scene3.ready()) return;
     o.done = (async () => { held = true; try { while (scene3.busy() && app.classList.contains('scene')) await new Promise(ok => setTimeout(ok, 50)); still = true; return await pre.everything(scene3, at3(), o.tell); } finally { held = still = false; tBox = 0; } })();      // held: what is changing at the moment is brought to its end first, though nobody sees it
+  });
+  /* what each effect costs on this device, for whoever asks (ui/settings/trial.js): it drives the scene by itself, and afterwards all is as it was */
+  on('trial', o => {
+    if (!scene3 || noScene || still || !gap || !scene3.ready() || S.view !== 'listen' || !app.classList.contains('scene')) return;
+    o.done = (async () => { held = true; try { while (scene3.busy()) await new Promise(ok => setTimeout(ok, 50)); still = true; S.rest = 0; scene3.clock(true); return await trial(scene3, gap, o.tell, o.note); } finally { held = still = false; tBox = 0; tune(); clock(); } })();
   });
   function drawScene(s, dt, now) {
     if (S.view !== 'listen') { setScene(false); return false; } if (S.gfx === 'off' || noScene) { tell(false); setScene(false); return false; }

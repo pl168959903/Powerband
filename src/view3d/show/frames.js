@@ -12,6 +12,7 @@ export function frames(X) {
   let W = 0,
     H = 0, // the size of the page
     given = 0, // pictures that the chip has not finished yet
+    waiting = [], // who wants to know when there is room for another
     owed = 0, // time that went by while none was drawn
     lastS, // where the vehicle was, on the ring
     laps = 0,
@@ -165,6 +166,7 @@ export function frames(X) {
         .catch(() => {})
         .then(() => {
           given--;
+          for (const f of waiting.splice(0)) f();
           pace(performance.now(), busy, o.easy);
         });
     } else pace(t0, false, o.easy);
@@ -190,5 +192,8 @@ export function frames(X) {
     return ok;
   };
 
-  return { shoot };
+  /* resolves when the chip takes another picture, for whoever draws them one right after the other. Without a queue to ask it is the next beat of the screen */
+  const room = () => (queue ? (given > 1 ? new Promise(ok => waiting.push(ok)) : Promise.resolve()) : new Promise(requestAnimationFrame));
+
+  return { shoot, room };
 }
