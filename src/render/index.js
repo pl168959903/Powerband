@@ -1,5 +1,6 @@
-/* The way into the renderer for whoever draws a picture (who builds a place or something that moves: parts.js). In short: open(canvas) gives R, lighting(R) the light, screen(R) and picture(R) the rest, studio(R, S, { light, seen, photo }).draw() a picture. dev/bare/scene.js is the shortest example.
+/* The way into the renderer for whoever draws a picture (who builds a place or something that moves: parts.js). In short: engine(canvas, { alone }) puts all parts together, and its picture() is called for every picture. demo/scene.js of the repository render-engine is the shortest example.
    What lies behind it is nobody's business outside this folder:
+     engine.js    all parts put together, and what every app has to see to from one picture to the next
      studio.js    the steps of one picture, in their order
      chip.js, flow.js, ahead.js, cost.js, trial.js  the graphics chip: opening it, not giving it too much at once, shaders made before they are needed, what a picture costs, and what each effect does
      movers.js    what moves through the world by itself, such as vehicles: where each is, its lamps, and who of them shaders know
@@ -16,6 +17,7 @@
      picture/     what the camera and the film make of the finished scene
      detail/      how finely shapes are drawn, how sharp the pictures on them are
      tools/       small helpers for figures and for shaders, and the noise that all take what is irregular from
+     figures.js   how fluent it is, for the plate of an app
      options.js   all that can be turned up, turned down or left out, as one table
      quality.js   how much of it the device is given to do
    None of these files knows a certain place or vehicle. */
@@ -42,6 +44,7 @@ import { step } from './tools/steps.js';
 export { ahead } from './ahead.js';
 export { idle, open, pixels } from './chip.js';
 export { watch } from './cost.js';
+export { engine } from './engine.js';
 export { sharpen } from './detail/crisp.js';
 export { fine } from './detail/fine.js';
 export { flow } from './flow.js';

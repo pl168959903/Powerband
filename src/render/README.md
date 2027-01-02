@@ -3,23 +3,36 @@
 遊戲只說自己的東西長什麼樣，光影都在這裡算。**這個資料夾不認識任何一款遊戲、場景或車，也不使用外面的任何檔案**（只用 `src/` 旁邊的 `three.js`；`dev/check.mjs` 會擋）。下面的例子多半來自 Powerband，它的檔名（`show/`、`places/`、`kit/`、`src/README.md`、`skies.js`、`veh/`）指的是 Powerband 的存放庫。
 
 ## 從外面怎麼用
-外面只能用三個檔案：
+外面只能用四個檔案，這四個就是**固定接口**：名稱和用法要改時，版號加中號，並在 `CHANGELOG.md` 寫出用的人要改什麼。其他檔案是內部的，隨時會改。
 
 | 檔案 | 給誰 | 有什麼 |
 |---|---|---|
-| `index.js` | 畫一張圖的人 | `open` 打開顯示晶片；`lighting`、`screen`、`picture` 三個部分；`studio` 把它們照順序畫成一張圖；`apart` 分出場景、主角和其他；`Frames` 畫在哪裡；`quality` 畫質；`flow` 不要一次給晶片太多張；`ahead` 先做好著色器；`watch` 一張圖花多少；`trial` 效能測試；`VERSION` |
+| `index.js` | 畫一張圖的人 | `engine` 一次組好全部，平常只用它；`apart` 分出場景、主角和其他；`Frames` 畫在哪裡；`Q` 現在每種效果用多少；`trial`、`climb` 效能測試和壓力測試；`VERSION`。`engine` 裡的零件也能單獨拿來組（`open`、`lighting`、`screen`、`picture`、`studio`、`quality`、`flow`、`ahead`、`watch`） |
 | `parts.js` | 做場景和會動的東西的人 | `mat`、`many`、`solid` 場景；`Mover`、`Skin` 會動的東西；`noise`、`world`、`under`、`coat` 等花紋和小工具 |
 | `options.js` | 設定頁 | 畫質的表，不需要 three.js |
+| `figures.js` | 效能面板 | `level` 一張圖多久算慢、`lows` 最慢的 1%、`line` 幀率圖，不需要 three.js |
 
-最短的用法是 `demo/scene.js`；有房間、燈泡和第一人稱的是 shooting-range 的 `src/view.js`。
+最短的用法是 `demo/scene.js`；有房間、燈泡和第一人稱的是 shooting-range 的 `src/view.js`；有很多場景、會換車的是 Powerband 的 `src/view3d/scene.js`。
 
 ```js
-const R = await open(canvas, false, console.error), light = lighting(R, apart(R, S, { place: () => [G], main: () => 主角, others: () => 其他 })),
-  seen = screen(R), shots = studio(R, S, { light, seen, photo: picture(R) });
-light.place(光線, G, { loop, reach, row });            // 換了地點、時間或天氣
-light.moment({ at: [x, y, z], time });                 // 每一張：原點在世界的哪裡
-shots.draw({ on, cam, movers, dt, time, first });      // 畫
+const E = await engine(canvas, { say, alone: (R, S) => apart(R, S, { place: () => [G], main: () => 主角, others: () => 其他 }) });
+E.S.add(G, 主角, ...其他);
+E.light.place(光線, G, { loop, reach, row }); E.fresh = true;     // 換了地點、時間或天氣
+E.picture({ dt, w, h }, dt => {                                  // 每一張；晶片還沒畫完前兩張時不畫，時間留到下一張
+  E.light.moment({ at: [x, y, z], time });                       // 原點在世界的哪裡
+  E.shots.draw({ on: E.on, cam, movers, dt, time, first: E.fresh });
+});
 ```
+
+| `engine()` 給的 | 做什麼 |
+|---|---|
+| `picture({ dt, w, h, sure }, make)` | 下一張。換解析度、控制送圖速度、太慢時降畫質、量花多少，都在裡面。回答有沒有畫 |
+| `fresh` | 下一張沒有前一張可以接著算（換場景、換鏡頭）。自己設成 `true`，畫完會自動變回 `false` |
+| `stats()` | 繪製次數、三角形、顯示晶片時間、記憶體、解析度、畫質。效能面板和 `trial` 用它 |
+| `light`、`shots`、`grade`、`early`、`cost`、`seen`、`photo` | 各個零件：光、畫一張、畫質、先做著色器、花多少、螢幕空間、照片 |
+| `S`、`R`、`gpu`、`on`、`W`、`H`、`ratio`、`drawn`、`size`、`room` | three.js 的場景和渲染器、是不是 WebGPU、畫在哪裡、頁面大小、每點幾個像素、畫了幾張 |
+
+只有一個專案用到的東西不放進接口；第二個專案也要用時才搬進來。
 
 **什麼樣的世界**由場景說，都可以不寫：`loop` 沿著 x 幾公尺重複一次；`reach` 太陽的影子畫多遠、多細（不寫是一條長路用的）；`row` 在多高、偏多少的地方量反彈光。
 

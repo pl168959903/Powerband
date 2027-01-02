@@ -109,7 +109,7 @@ try {
   if (size[0] > 110 || size[1] > 185) bad.push(`效能監視全部打開時有 ${size.join('×')}，太大了`);
   if (await p.$$eval('#meter p', l => l.some(e => e.scrollWidth > e.clientWidth))) bad.push('效能監視有一行太長');
   /* of a thousand pictures ten are slow, one of them more so */
-  const low = await p.evaluate(async () => { const q = (await import('./src/ui/dev/lows.js')).lows(), few = []; for (let i = 0; i < 1000; i++) { if (i === 99 || i === 100) few.push(q.of([.01])[0]); q.add(i % 100 === 5 ? i === 505 ? 100 : 45 : 10); } return [few[0], few[1], ...q.of([.01, .001])].map(x => x && Math.round(x * 10) / 10); });
+  const low = await p.evaluate(async () => { const q = (await import('./src/render/figures.js')).lows(), few = []; for (let i = 0; i < 1000; i++) { if (i === 99 || i === 100) few.push(q.of([.01])[0]); q.add(i % 100 === 5 ? i === 505 ? 100 : 45 : 10); } return [few[0], few[1], ...q.of([.01, .001])].map(x => x && Math.round(x * 10) / 10); });
   if (`${low}` !== ',22.2,19.8,10') bad.push(`Low 幀算錯了：${low}`);
   say.push(plate.join('｜'));
   if (OUT) await p.screenshot({ path: `${OUT}/log-plate.png` });

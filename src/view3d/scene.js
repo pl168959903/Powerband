@@ -18,7 +18,7 @@ import { chassis } from './chassis.js';
 import { company } from './company.js';
 import { flames } from './flame.js';
 import { paint } from './kit/patterns.js';
-import { ahead, fine, lighting, open, picture, quality, screen, studio, watch } from '../render/index.js';
+import { engine, fine } from '../render/index.js';
 import { changing } from './show/changing.js';
 import { darkroom } from './show/darkroom.js';
 import { dressing } from './show/dressing.js';
@@ -46,12 +46,10 @@ const fresh = () => ({
   here: null,
   air: null,
   last: undefined,
-  /* what the picture shows ({ place, air, seat, set }), the frames it is drawn on (render/picture/frames.js), how many device pixels to one of the page, how many pictures there have been, and whether the next one has nothing to go on from */
+  /* what the picture shows ({ place, air, seat, set }); and of the one asked for last: from which seat, and whether it is no hurry */
   shown: null,
-  mine: null,
-  ratio: 0,
-  drawn: 0,
-  fresh: 1,
+  seat: '',
+  easy: false,
   /* seconds: of what moves in the scene, and of the hand that holds the camera. */
   time: 0,
   hand: 0,
@@ -75,30 +73,30 @@ const fresh = () => ({
 /* cv = canvas. o.webgl: draw with WebGL 2 even where there is WebGPU, for tests. o.say(level, what, data): what goes wrong here and what takes a while (levels: src/log.js) */
 export async function create(cv, shots, o = {}) {
   const say = o.say || aloud,
-    R = await open(cv, o.webgl, say);
-  if (!R) return null;
-  const X = { ...fresh(), R, shots, say },
-    gpu = (X.gpu = R.backend.isWebGPUBackend === true),
-    S = (X.S = new T.Scene()),
-    cam = (X.cam = new T.PerspectiveCamera(40, 1, 0.06, 3000)),
-    cost = (X.cost = watch(R, gpu));
-  /* what draws it, and what goes from one picture to the next: render/, turnover.js, arrive.js */
+    X = { ...fresh(), shots, say },
+    E = await engine(cv, {
+      webgl: o.webgl,
+      say,
+      alone: () => f => X.alone(f),
+      idle: name => name === 'movers' && !X.others.roots.length,
+      easy: () => X.easy || !!(X.job || X.entry || X.tr),
+      where: () => ({ 場景: X.here?.id, 視角: X.seat })
+    });
+  if (!E) return null;
+  const { R, S, gpu, cost, grade } = E,
+    cam = new T.PerspectiveCamera(40, 1, 0.06, 3000);
+  Object.assign(X, { E, R, S, gpu, cost, grade, cam, seen: E.seen, early: E.early, shine: E.light, photo: E.photo, studio: E.shots });
+  /* what the pictures in use are drawn on, how many there have been, and whether the next one has nothing to go on from: render/engine.js */
+  Object.defineProperties(X, {
+    mine: { get: () => E.on },
+    ratio: { get: () => E.ratio },
+    drawn: { get: () => E.drawn },
+    fresh: { get: () => E.fresh, set: yes => (E.fresh = yes) }
+  });
+  /* what goes from one picture to the next: turnover.js, arrive.js */
   X.way = arrival(gpu);
   X.over = turnover(gpu);
-  X.seen = screen(R);
-  X.early = ahead(R);
-  X.shine = lighting(R, f => X.alone(f));
-  X.photo = picture(R);
-  X.studio = studio(R, S, { light: X.shine, seen: X.seen, photo: X.photo });
   X.shapes = fine(say);
-  const grade = (X.grade = quality(
-    what => say('warn', '跟不上，自動降低', what),
-    name => name === 'movers' && !X.others.roots.length
-  ));
-  say(gpu || o.webgl ? 'note' : 'warn', gpu ? '用 WebGPU 畫' : '沒有 WebGPU，改用 WebGL 畫', {
-    晶片: cost.figures.chip,
-    量得到時間: cost.figures.gpu !== undefined
-  });
   paint();
   /* what is in it, besides the place and the vehicle */
   X.others = company(S);

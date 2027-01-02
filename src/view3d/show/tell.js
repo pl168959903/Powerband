@@ -1,7 +1,7 @@
 /* What others may ask the scene: what is still missing, whether anything moves, what a picture costs */
 
 export function tell(X) {
-  const { C, cam, cost, early, eye, grade, shapes, springs } = X;
+  const { C, E, cam, eye, shapes, springs } = X;
   /* what is still missing, or nothing */
   const lacks = () => {
     if (X.state === 'loading') return { step: 'read', ...X.read };
@@ -13,15 +13,8 @@ export function tell(X) {
   const busy = () => !!(X.tr || X.entry || X.job || X.next || X.full || !X.drawn || eye.gliding || X.state === 'loading');
   const alive = () => !X.mild && (!!X.air?.wet || C.use?.rig === 'road' || springs.moves || !!X.V?.rider?.moves);
   const stats = () => {
-    const { level, pixels, down, own } = grade.given;
     return {
-      ...cost.figures,
-      shaders: early.made,
-      size: X.mine ? `${X.mine.A.width}×${X.mine.A.height}` : '',
-      level,
-      share: pixels,
-      down,
-      own,
+      ...E.stats(),
       shapes: shapes.now,
       eye: cam.matrixWorld.elements.slice(12, 15)
     };

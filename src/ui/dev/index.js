@@ -1,15 +1,28 @@
 /* The plate with figures for whoever looks for a fault, in the corner of every page: what it shows is ticked in the settings (開發者選項), and written in items.js. With nothing ticked, or the switch off, nothing of it is there and nothing is worked out.
    With 詳細記錄 on it has the button 標記 as well: at hand when something sounds wrong (diary/mark.js) */
 import { mark, marking } from '../../diary/mark.js';
+import { line, lows } from '../../render/figures.js';
 import { S, gauge, on } from '../../state.js';
 import { $, make } from '../frame/dom.js';
 import { ITEMS } from './items.js';
-import { lows } from './lows.js';
-import { wave } from './wave.js';
 
 /* EVERY: so often the figures are written.  SETTLE: so long after a change the pictures do not count among the slowest: what was made for it says nothing about how it runs */
 const EVERY = 500, SETTLE = 2000, NONE = '不支援';
 const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
+
+/* the line that shows how many pictures a second there are (drawn by render/figures.js), with the figures beside it: what is wanted at the top, 0 at the bottom */
+function wave() {
+  const e = make('div', 'wave', '<span><i></i><i>0</i></span><canvas></canvas>'), most = e.querySelector('i'), l = line(e.lastChild);
+  let aim = 0;      // how many a second there should have been
+  return {
+    e,
+    clear: l.clear,
+    add(ms, goal) {
+      if (goal !== aim) most.textContent = Math.round(aim = goal);
+      l.add(ms, goal);
+    }
+  };
+}
 
 export default function () {
   const box = $('meter'), text = make('div'), graph = wave(), slow = lows(), press = make('button', '', '標記');

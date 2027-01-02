@@ -29,7 +29,7 @@ for (const f of fs.readdirSync(CHECK)) if (!beside.includes(CHECK + f) && f !== 
 /* who may use whom: a layer only knows the ones named here. sim/ and view3d/ do not know the log either: they work without this page, and are handed a function to say things with. app.js joins them, start.js is the way in; these two may use everything */
 const LAYERS = { sim: ['sim'], io: ['io'], audio: ['audio', 'sim'], render: ['render'], view3d: ['view3d', 'render', 'sim', 'io'], diary: ['diary', 'audio', 'io'], ui: ['ui', 'diary', 'audio', 'view3d', 'render', 'sim', 'io'] }, STATE = ['audio', 'diary', 'ui'], layer = f => f.split('/').length > 2 ? f.split('/')[1] : '';
 const all = fs.readdirSync('src', { recursive: true }).map(f => 'src/' + f.split(path.sep).join('/')).filter(f => f.endsWith('.js'));
-const DOORS = ['index.js', 'parts.js', 'options.js'];
+const DOORS = ['index.js', 'parts.js', 'options.js', 'figures.js'];
 const INPUTS = [...fs.readdirSync('src/render/inputs').map(f => 'src/render/inputs/' + f), 'src/view3d/kit/mood.js'].flatMap(f => [...code(f).matchAll(/^export const ([A-Z][a-z]\w*) = \{/gm)].map(m => [m[1], f]));
 const ids = JSON.parse(text('data/cars.json')).cars.map(c => c.id), OUTSIDE = /\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|caches|serviceWorker)\b/;
 for (const f of all) {

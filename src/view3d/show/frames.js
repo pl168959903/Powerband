@@ -4,42 +4,16 @@ import { clamp } from '../../util.js';
 import { TIME } from '../arrive.js';
 import { steady } from '../lens.js';
 import { RING } from '../math.js';
-import { begin, flow, Frames, Q, sharpen, step } from '../../render/index.js';
+import { Q, sharpen, step } from '../../render/index.js';
 
 export function frames(X) {
-  const { C, R, cam, cost, early, eye, fire, grade, say, seen, shapes, shine, springs, way } = X;
-  const line = flow(R);
+  const { C, E, R, cam, eye, fire, shapes, springs, way } = X;
   let W = 0,
     H = 0, // the size of the page
-    owed = 0, // time that went by while none was drawn
     lastS, // where the vehicle was, on the ring
     laps = 0,
     dialT = 1, // since the instruments were drawn
-    dialsOf = null, // of which vehicle
-    told = 0; // how many missing shaders have been reported
-  function size(w, h, r) {
-    if (w === W && h === H && r === X.ratio) return;
-    X.fresh = 1;
-    if (X.entry && (w !== W || h !== H)) X.entry.fit = false;
-    W = w;
-    H = h;
-    X.ratio = r;
-    R.setPixelRatio(r);
-    R.setSize(w, h, false);
-    if (X.mine) {
-      X.mine.dispose();
-      shine.drop();
-    }
-    const x = Math.max(2, Math.floor(w * r)),
-      y = Math.max(2, Math.floor(h * r));
-    X.mine = new Frames(x, y);
-    seen.size(x, y);
-  }
-  /* Slower devices are given less to do (render/quality.js). at: when a picture was finished. busy: the chip had another to finish first, so a long time is not a pause */
-  function pace(at, busy, easy) {
-    if (easy || X.job || X.entry || X.tr) grade.pause();
-    else grade.pace(at, busy);
-  }
+    dialsOf = null; // of which vehicle
   /* What is shown of what is asked for: that, or, as long as it is not ready, what was there before. Nothing: there is nothing to show yet */
   function shows(o) {
     if (X.tr) return X.underWay(o);
@@ -101,22 +75,15 @@ export function frames(X) {
   /* o = { s, v, thr, brk, gear, rpm, boost (bar), seat (which shot), set (its settings, by name), place, air (the settings of the place, by name), bangs, on }; and for another way than straight along the road: at, where in the world it is, turn, which way it faces (place.js), from, where the origin is, if not there, others: how the vehicles asked for with invite() go (company.js).
      F: the free part of the picture, see camera.js */
   function frame(o, dt, w, h, F) {
-    if (X.dead || !(X.V || X.next)) return false;
-    if (X.full) return true;
-    if (line.full && !X.fixed) {
-      owed += dt;
-      return true;
+    if (w !== W || h !== H) {
+      W = w;
+      H = h;
+      if (X.entry) X.entry.fit = false;
     }
-    dt += owed;
-    owed = 0;
-    begin();
-    const t0 = performance.now(),
-      dpr = Math.min(devicePixelRatio || 1, 2);
-    size(w, h, clamp(dpr * grade.pixels, 0.5, 2));
     o = shows(o);
     if (!o) {
       X.go();
-      return true;
+      return false;
     }
     /* s runs round the ring; the road through the world goes along x, and is several rings long */
     laps += Math.round(((lastS ?? o.s) - o.s) / RING);
@@ -156,32 +123,17 @@ export function frames(X) {
       }
     } else X.develop(X.mine, sheet, C, cam, F, h, o, dt, X.fresh);
     entered(sheet, dt);
-    X.fresh = 0;
-    X.drawn++;
     step('收尾');
     X.go();
-    line.sent(t0, (at, busy) => pace(at, busy, o.easy));
+  }
+  /* false: there is no vehicle to show */
+  function shoot(o, dt, w, h, F) {
+    if (X.dead || !(X.V || X.next)) return false;
+    X.easy = !!o.easy;
+    X.seat = o.seat;
+    if (!X.full) E.picture({ dt, w, h, sure: X.fixed }, dt => frame(o, dt, w, h, F));
     return true;
   }
-  /* one picture, and what it costs. A shader that only shows to be missing while the picture is drawn holds it up */
-  const shoot = (...a) => {
-    const n = X.drawn;
-    let ok = false;
-    cost.picture(() => {
-      ok = frame(...a);
-      return X.drawn > n;
-    });
-    if (early.late.length > told) {
-      say('warn', '畫到一半才發現少了著色器', {
-        缺的: early.late.slice(told, told + 8).join('、'),
-        共: early.late.length - told,
-        場景: X.here?.id,
-        視角: a[0].seat
-      });
-      told = early.late.length;
-    }
-    return ok;
-  };
 
-  return { shoot, room: line.room };
+  return { shoot, room: E.room };
 }

@@ -25,7 +25,7 @@ export function thrower(set) {
   m.userData.surface = null;
   return m;
 }
-/* makes a part of a map empty again: clearing would take all of it */
+/* makes a part of a map empty again: clearing would take all of it. Drawn with R.render, not with its own render(): that one puts another vertexNode in, with the depth 0, and then all of the part lies in the shade */
 const wiper = new T.QuadMesh(thrower({ depthFunc: T.AlwaysDepth, vertexNode: vec4(positionGeometry.xy, 1, 1) }));
 
 export class ShadowMap {
@@ -73,7 +73,7 @@ export class ShadowMap {
       v = this.target.viewport;
     for (const [scene, cam, [x, y, a, b] = [0, 0, 1, 1]] of views) {
       v.set(x * w, (1 - y - b) * h, a * w, b * h);
-      if (some) wiper.render(R);
+      if (some) R.render(wiper, wiper.camera);
       R.render(scene, cam);
     }
     v.set(0, 0, w, h);
