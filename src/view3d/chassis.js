@@ -1,7 +1,7 @@
 /* How a vehicle stands on its springs: what acceleration, brakes, the road and the rider's weight do to the front and to the rear, each by itself.
    When a vehicle speeds up, part of its weight goes from the front wheel to the rear one, and back again when it brakes: as much as acceleration x height of the centre of gravity : wheelbase. Each end gives way by that load over the stiffness of its springs, and swings there and back with its own damping.
    The front of a motorcycle comes up as far as the fork is pressed together at rest, and no further. When the engine pulls as hard as it can be used at all, the front wheel carries almost nothing any more, and then it leaves the road for a little.
-   Where the road is not even (bumps, of the place: { every: metres after which they come again, list: as physics/spring.js wants them }) the wheels follow it and the body comes after; what the body feels of that goes on to the rider.
+   Where the road is not even (bumps, of the place: { every: metres after which they come again, list: as physics/spring.js wants them, or height(x) instead: metres }) the wheels follow it and the body comes after; what the body feels of that goes on to the rider.
    The heights and stiffnesses are the usual ones for their kind, not measured on each vehicle.  A motorcycle whose fork and mudguard are part of its body (no parts with arm, veh.js) moves only as far as that does not show */
 import { clamp } from '../util.js';
 import { wander } from './lens.js';
@@ -19,6 +19,28 @@ const KIND = {
 };
 const WHEEL = 0.3, // metres, half a wheel
   STEP = 0.15; // metres between two looks at the road: one picture at speed goes over a whole joint
+/* how high a wheel stands all along an uneven road, looked at every POINT metres once and for all: a road can have hundreds of holes. bumps: see above; the same ones always give the same table */
+const POINT = 0.05,
+  tables = new WeakMap();
+function table(bumps) {
+  const { every, height = road(bumps.list) } = bumps;
+  let at = tables.get(bumps);
+  if (!at) {
+    const n = Math.round(every / POINT),
+      round = i => ((i % n) + n) % n,
+      plain = Float32Array.from({ length: n }, (_, i) => height(i * POINT)),
+      over = wheel(x => plain[round(Math.round(x / POINT))], WHEEL, WHEEL / POINT),
+      high = Float32Array.from({ length: n }, (_, i) => over(i * POINT));
+    at = x => {
+      const q = x / POINT,
+        i = Math.floor(q),
+        a = high[round(i)];
+      return a + (high[round(i + 1)] - a) * (q - i);
+    };
+    tables.set(bumps, at);
+  }
+  return at;
+}
 const soft = (x, end) => end * Math.tanh(x / end);
 export function chassis() {
   let V = null,
@@ -46,8 +68,7 @@ export function chassis() {
   function paved(bumps) {
     if (bumps === over) return;
     over = bumps;
-    const even = bumps && wheel(road(bumps.list), WHEEL);
-    ground = even && (x => even(((x % bumps.every) + bumps.every) % bumps.every));
+    ground = bumps && table(bumps);
   }
   return {
     /* it has not come to rest yet */
