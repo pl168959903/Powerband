@@ -26,13 +26,13 @@ export function studio(R, S, { light, seen, photo }) {
       at = p;
     },
     /* on: what it is drawn on (Frames), to: where it goes, null: the page.  cam: the camera, in place.  dt, time: seconds since the picture before, and altogether.  first: there was none before, nothing to streak from
-       movers: as for before() in index.js, as are seat, every, ground, key
+       movers: as for before() in index.js, as are seat, glass, every, ground, key
        alone: it is not one of a row of pictures, so it goes without what takes several of them (screen/index.js).  hands: see there
        over(A): draws what is to be laid over it and gives a texture, or nothing
        shot: what else picture/index.js is told, as far as it is not plain: a sharp picture of a place in which nothing has lamps or pipes */
-    draw({ on, to = null, cam, movers = [], dt, time, first, seat, every, ground, key, alone, hands, over, shot }) {
+    draw({ on, to = null, cam, movers = [], dt, time, first, seat, glass, every, ground, key, alone, hands, over, shot }) {
       const { A, was } = on;
-      light.before({ cam, on, movers, first, seat, every, ground, key });
+      light.before({ cam, on, movers, first, seat, glass, every, ground, key });
       now.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       back.copy(now).invert();
       if (first) was.copy(now);

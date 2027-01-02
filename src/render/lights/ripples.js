@@ -31,7 +31,7 @@ export const ripples = lamp('Ripples', ({ P, N, seen, vehicle, diffuse }) => {
       b = noise(q.yx.mul(0.17).sub(vec2(t.mul(0.7), t))).b,
       high = up.div(REACH).toVar(),
       along = lap(from.x).toVar(),
-      there = step(Water.along.x, along).mul(step(along, Water.along.y)),
+      there = step(Water.along.x, along).mul(step(along, Water.along.y)).mul(step(Water.along.z, from.z)).mul(step(from.z, Water.along.w)),
       net = pow(
         max(
           0,

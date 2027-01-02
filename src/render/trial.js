@@ -40,7 +40,8 @@ const told = r => ({ 每張: round(r.ms, 2), 程式: round(r.cpu, 2), 固定的�
 function bench(app, tell) {
   const go = (part, what) => { if (document.hidden) throw new Stopped('切到別的畫面，測試就停了'); if (tell(part, what) === false) throw new Stopped(''); };
   /* until the place stands, its shaders are there and the shapes have the number of triangles that they are to have */
-  async function settle(fx, what) {
+  async function settle(fx, what, spot) {
+    if (spot) app.start(spot);
     app.tune(fx);
     for (let t0 = performance.now(), calm = 0; calm < 20;) {
       go(0, what);
@@ -52,12 +53,12 @@ function bench(app, tell) {
   }
 
   /* one way through it with MANY pictures, or as many as it is told */
-  async function run(fx, name = called(fx), many = MANY) {
+  async function run(fx, name = called(fx), many = app.many || MANY, spot) {
     const l = { cpu: [], same: [], read: [], gpu: [], calls: [], tris: [] };
     const parts = {};
-    await settle(fx, name);
+    await settle(fx, name, spot);
     steps.on = true;
-    app.start();
+    app.start(spot);
     let t0 = 0;
     for (let i = 0; i < WARM + many;) {
       const cpu = app.draw(STEP);
@@ -71,7 +72,7 @@ function bench(app, tell) {
       if (i % 15 === 0) go(i / (WARM + many), name);
     }
     const ms = (performance.now() - t0) / many;
-    return { name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), same: mean(l.same), read: mean(l.read), parts, gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: app.stats().size };
+    return { name, spot: spot?.name, base: !Object.keys(fx).length, ms, cpu: mean(l.cpu), same: mean(l.same), read: mean(l.read), parts, gpu: l.gpu.length ? mean(l.gpu) : null, calls: mean(l.calls), tris: mean(l.tris), size: app.stats().size };
   }
   return { go, settle, run: (...a) => run(...a).finally(() => { steps.on = false; }) };
 }
@@ -84,10 +85,12 @@ function bench(app, tell) {
      room()      resolves when the chip takes another picture
      stats()     { calls, tris, shaders, textures, geometries, gpu, size } of the last picture
      cap         ms from one picture to the next, at least, as in use: 0, as the screen asks for them
+     many        pictures that count in every run, if not MANY
+     spots       places that show some effects each, instead of RUNS: [{ name, runs: [effects set by hand, …] }]. start(spot) then goes to the beginning of the way there. Every run there is compared with the unchanged picture of the same spot, taken before and after
      page()      ms that the rest of the page took for the last picture, if it does anything besides
    tell(part, what) answers false when it is to end.  note(what, data) writes it down.  Gives { runs: [{ name, base, ms, saves, cpu, gpu, calls, tris, size }], noise, drive } */
 export async function trial(app, tell, note) {
-  const page = app.page || (() => 0), all = RUNS.length + 1;
+  const page = app.page || (() => 0), plan = app.spots ? app.spots.flatMap(spot => [{}, ...spot.runs, {}].map(fx => ({ fx, spot }))) : RUNS.map(fx => ({ fx })), all = plan.length + 1;
   let n = 0;
   const { go, settle, run } = bench(app, (part, what) => tell((n + part) / all, what));
 
@@ -140,21 +143,26 @@ export async function trial(app, tell, note) {
   }
 
   const drove = await drive().finally(() => { steps.on = false; }), runs = [];
-  for (const fx of RUNS) {
+  for (const { fx, spot } of plan) {
     n++;
-    const r = await run(fx);
+    const r = await run(fx, undefined, undefined, spot);
     runs.push(r);
-    note(r.name, told(r));
+    note(spot ? `${spot.name}：${r.name}` : r.name, told(r));
   }
   /* what the unchanged picture would have taken at the moment of each run */
   const bases = runs.flatMap((r, i) => r.base ? [i] : []), at = i => { const b = bases.find(k => k >= i), a = bases.findLast(k => k <= i); return a === b ? runs[a].ms : runs[a].ms + (runs[b].ms - runs[a].ms) * (i - a) / (b - a); };
   runs.forEach((r, i) => { r.saves = r.base ? 0 : at(i) - r.ms; });
+  /* How far the unchanged picture itself goes up and down: less than that is no difference. At a spot it is taken before and after, otherwise three times: how far the one in the middle lies from the line between the others */
+  const spread = spot => {
+    const [a, b, c] = bases.filter(i => runs[i].spot === spot);
+    return Math.max(.3, c === undefined ? Math.abs(runs[b].ms - runs[a].ms) / 2 : Math.abs(runs[b].ms - runs[a].ms - (runs[c].ms - runs[a].ms) * (b - a) / (c - a)));
+  };
+  for (const r of runs) r.noise = spread(r.spot);
   /* what was taken more than once counts as one, with the mean of what it saves */
-  const once = runs.filter((r, i) => r.base || runs.findIndex(q => q.name === r.name) === i);
-  for (const r of once) if (!r.base) r.saves = mean(runs.filter(q => q.name === r.name).map(q => q.saves));
-  /* how far the one in the middle lies from the line between the first and the last: less than that is no difference */
-  const [a, m, z] = bases, noise = Math.max(.3, Math.abs(runs[m].ms - runs[a].ms - (runs[z].ms - runs[a].ms) * (m - a) / (z - a)));
-  note('結果', { 誤差: round(noise, 2), 省下的毫秒: Object.fromEntries(once.filter(r => !r.base).map(r => [r.name, round(r.saves, 2)])) });
+  const same = (q, r) => q.name === r.name && q.spot === r.spot, once = runs.filter((r, i) => runs.findIndex(q => same(q, r)) === i);
+  for (const r of once) if (!r.base) r.saves = mean(runs.filter(q => same(q, r)).map(q => q.saves));
+  const noise = Math.max(...once.map(r => r.noise));
+  note('結果', { 誤差: round(noise, 2), 省下的毫秒: Object.fromEntries(once.filter(r => !r.base).map(r => [r.spot ? `${r.spot}：${r.name}` : r.name, round(r.saves, 2)])) });
   return { runs: once, noise, drive: drove };
 }
 

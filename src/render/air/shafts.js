@@ -36,7 +36,7 @@ import { Q } from '../quality.js';
 import { sunPastMovers } from '../shadows/movers.js';
 import { sunPastWorld } from '../shadows/world.js';
 import { drawn, sheet } from '../tools/nodes.js';
-import { around, fromMovers } from './lit.js';
+import { around, fromMovers, fromBulbs, lit as rebuilt } from './lit.js';
 import { mistAt, throughMist } from './mist.js';
 
 /* MOST: no more steps than that. REACH: nothing is looked for further away, metres. NEAR: where the walk begins, in the open and from inside a closed car: there is no mist in the cabin. SUNNY: how far away the shafts of the sun fade, metres: what the sun does to all the air behind them is in the colours of sky and haze already */
@@ -102,7 +102,7 @@ export function shafts(view) {
           P = eye.add(way.mul(t)).toVar(),
           step = far.mul(x).mul(2).div(Q.air).toVar(),
           mist = mistAt(P).toVar(),
-          lit = fromMovers(P).mul(BEAM).toVar();
+          lit = fromMovers(P).mul(BEAM).add(fromBulbs(P)).toVar();
         If(Sky.sunlight.r.greaterThan(0), () => {
           lit.addAssign(
             sun
@@ -126,6 +126,7 @@ export function shafts(view) {
     });
     return vec4(light, left);
   });
+  rebuilt(walk.material);
   /* the mean of the sixteen around a point, of those that are as far away as it is */
   const even = sheet(() => {
     const q = turned(screenUV).toVar(),

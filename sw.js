@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.40.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.41.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/io/sums.js', 'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -71,7 +71,7 @@ const FILES = /* files */ [
   'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '渲染引擎改成獨立的專案，這一版用引擎 0.4.0，畫面和操作應該和之前一樣。修正：換解析度之後（例如自動調畫質）有時第一張畫面畫不出來；更新時偶爾停在「這次沒有更新完成，下次打開再試」；換成汽缸數相同的車之後，引擎偶爾點著了又馬上熄掉。效能測試多記各步驟和讀記憶體的時間';
+const NOTE = /* note */ '換成渲染引擎 0.6.0，並改用它的固定接口：開顯示晶片、換解析度、控制送圖速度、自動調畫質都由引擎做，網站不再自己接。畫面和操作應該和之前一樣';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

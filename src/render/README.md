@@ -128,9 +128,9 @@ shine.before({ …, movers: [主角, ...其他] });
 | 薄霧、光束 | 場景或 `skies.js` 給數字就有：`mist: [多濃, 多高, 多散]`、`dust: 多少`。不給就完全不畫，不花時間 |
 | 任何要花力氣的東西 | 在 `options.js` 的 `OPTIONS` 加一列，程式裡讀 `Q.名稱.value`，著色器裡讀 `Q.名稱`。設定頁、開發者選項、`dev/levels.mjs`、`dev/cost.mjs` 都照那張表，不用改 |
 | 發亮的燈具 | 做成自己一個網格，寫 `userData.lamp = true`。拍反射圖時會藏起來，因為它的倒影由 `lights/` 另外算；忘了寫，燈會被算兩次，車身出現亮點 |
-| 鏡子 | 車的材質寫 `looking: true`（`veh/materials.js` 的 `mirror`）。`glasses.js` 會自己找出左右和車內各一面 |
+| 鏡子 | 材質寫 `looking: true`，它的 `Mover` 寫 `glasses`：每面在哪裡、朝哪邊、照到多寬（欄位看 `mirrors/rear.js`）。坐在主角裡看後照鏡時給 `seat`，看別的東西身上的鏡子時給 `glass: 那個 Mover`（例如 shooting-range 牆上的鏡子） |
 | 透光的燈殼 | 材質加上 `...KINDS.lens` |
-| 一片水（海、河、池塘） | 材質用 `kind: 'light'`，`glow` 寫 `wideWater(…).light`（`moving/water.js`）。場景再給 `water: { high, strong, reach, wide, along }`，旁邊的東西就有光紋。見下面「水面」 |
+| 一片水（海、河、池塘） | 材質用 `kind: 'light'`，`glow` 寫 `wideWater(…).light`（`moving/water.js`）。場景再給 `water: { high, strong, reach, wide, along, across }`（`along`、`across` 是水面從哪裡到哪裡），旁邊的東西就有光紋。見下面「水面」 |
 | 旗子、布條 | 網格用 `sheet()`，材質寫 `kind: 'cloth'` 和 `shape: flying()`（`moving/cloth.js`） |
 | 會反光的地板 | `film: coat(V, 多光亮, 磨損)`（`matter/coat.js`），場景寫 `mirror: true` |
 | 半透明的網、柵欄 | 材質寫 `share`：那一點有多少是實的，後面的東西會透出來 |
@@ -158,7 +158,7 @@ mat(({ W, P, N, V, wx, k, uv, front }) => ({ color, gloss, … }), { kind: 'stee
 `drops.js` 是通用的機器，只負責移動、打光、畫；`rain.js` 是一張表，三列：落下的雨、落地的水花、輪胎的水霧。
 
 - 每一個在哪裡，是由時間和它自己的四個亂數直接算出來的，不記上一張的狀態，處理器也不用算。
-- **亮度讀空氣裡那一點有多亮**（`air/lit.js` 的 `inAir`）：經過路燈下會亮，車燈前面會亮，陰影裡會暗。表裡只寫「接到多少」。
+- **亮度讀空氣裡那一點有多亮**（`air/lit.js` 的 `inAir`）：經過路燈、燈泡下會亮，車燈前面會亮，陰影裡會暗。表裡只寫「接到多少」。
 - 頭上有東西就不下雨：`shadows/world.js` 的 `underSky(P)` 讀「天空被什麼遮住」那張圖。高架的上層橋面下、路旁的天橋下都沒有雨絲和水花；輪胎的水霧留三成，因為路面還是濕的。那張圖只管到 22 公尺高。
 - 畫在自己的一張圖上，最後才疊上去：抗鋸齒會把前後幾張合在一起，這麼小、這麼快的東西會被抹掉。
 - 數量由 `Q.drops` 決定，只改畫幾個，不重編著色器。

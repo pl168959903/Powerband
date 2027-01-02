@@ -1,11 +1,16 @@
 /* How much light there is at a point in the air, P: for whatever floats or falls there. */
-import { Fn, If, dot, float, mix, step, vec3 } from '../../../three.js';
+import { Fn, If, Loop, dot, float, max, mix, step, vec3 } from '../../../three.js';
+import { Bulbs, bulbs } from '../inputs/bulbs.js';
+import { surface } from '../inputs/editions.js';
 import { Lamps } from '../inputs/lamps.js';
+import { world } from '../inputs/origin.js';
 import { Sky } from '../inputs/sky.js';
 import { each } from '../inputs/movers.js';
 import { beamsPast } from '../lights/beams.js';
 import { lampsPast } from '../lights/rows.js';
 import { RED } from '../lights/sparks.js';
+import { pastPlace } from '../shadows/bulbs.js';
+import { sq } from '../tools/nodes.js';
 
 /* from the sky, or from the walls under a roof: the same on all sides */
 export const around = () => mix(Sky.horizon, Sky.above, 0.5);
@@ -36,5 +41,31 @@ export const fromMovers = P => {
   });
   return o;
 };
+/* from lamps that stand anywhere (inputs/bulbs.js), past what stands before them. Not for drops: their light is worked out at their corners, where no shadow map can be asked (open).  NEXT: no nearer to one than that, metres, or a single drop would be a flash.  Where there are none, no shader has anything of it: so its material has to be told, lit() */
+const NEXT = 0.35,
+  FREE = vec3(0);
+export const fromBulbs = (P, open) => {
+  const o = vec3(0).toVar();
+  if (!bulbs().length) return o;
+  const W = world(P).toVar();
+  Loop(Bulbs.count.toInt(), ({ i }) => {
+    const k = i.toVar(),
+      at = Bulbs.at.element(k).toVar(),
+      D = W.sub(at.xyz).toVar(),
+      d2 = dot(D, D).toVar(),
+      ends = max(0, sq(sq(d2.div(sq(at.w)))).oneMinus()).toVar();
+    If(ends.greaterThan(0), () => {
+      const gets = Bulbs.light.element(k).xyz.mul(ends).div(d2.add(NEXT * NEXT));
+      o.addAssign(open ? gets : gets.mul(pastPlace(float(k), D, FREE)));
+    });
+  });
+  return o;
+};
+/* for a material that asks fromBulbs() or inAir() */
+export const lit = material => surface(material, ['bulbs']);
 /* what a drop catches of all that (moving/drops.js) */
-export const inAir = Fn(([P]) => around().add(fromRows(P)).add(fromMovers(P).mul(0.8)), { P: 'vec3', return: 'vec3' });
+const most = P => around().add(fromRows(P)).add(fromMovers(P).mul(0.8)),
+  SHAPE = { P: 'vec3', return: 'vec3' },
+  plain = Fn(([P]) => most(P), SHAPE),
+  withBulbs = Fn(([P]) => most(P).add(fromBulbs(P, true)), SHAPE);
+export const inAir = P => (bulbs().length ? withBulbs(P) : plain(P));

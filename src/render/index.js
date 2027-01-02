@@ -119,10 +119,13 @@ export function lighting(R, alone) {
       return who.taken;
     },
     /* Before every picture (cam: its camera, on: what it is made on, picture/frames.js): draws the shadow maps that are out of date and all that is mirrored, and measures the light in the cabin.
-       movers: all of them (movers.js), the one that the picture is about first; nothing there: it is about none of them.  first: there was no picture before.  seat: it is taken from where the driver of the first one sits.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
-    before({ cam, on, movers, first, seat, every, ground: how, key }) {
+       movers: all of them (movers.js), the one that the picture is about first; nothing there: it is about none of them.  first: there was no picture before.  seat: it is taken from where the driver of the first one sits.  glass: another of the movers whose looking glasses are to show what is in front of them.  every: also the looking glasses that are out of sight, to make everything ready.  ground: 'wet', 'painted' or nothing: how the ground mirrors.  key: something that changes when the lamps stand elsewhere, nothing: draw the shade on the ground in any case */
+    before({ cam, on, movers, first, seat, glass = null, every, ground: how, key }) {
       const taken = who.pick(movers, cam, first),
-        [main] = taken;
+        [main] = taken,
+        /* whoever has the looking glasses: the vehicle one sits in, or something else, such as a mirror on a wall. That one is not seen in its own glass */
+        owner = seat ? main : glass,
+        slot = taken.indexOf(owner);
       world.draw();
       step('場景陰影');
       cast.draw(taken);
@@ -135,7 +138,7 @@ export function lighting(R, alone) {
         step('全域光照');
         mirrors.around.update(R, draw.others, now, main);
         step('環境反射');
-        if (seat && main?.there && Q.rear.value) mirrors.rear.update(main, cam, draw, now, every);
+        if (owner?.there && slot >= 0 && Q.rear.value) mirrors.rear.update(owner, slot, cam, slot ? { ...draw, mover() {} } : draw, now, every);
         else notBehind();
         if (how && Q.floor.value) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();

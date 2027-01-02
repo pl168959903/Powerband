@@ -32,7 +32,7 @@ import {
   vec3,
   vec4
 } from '../../../three.js';
-import { inAir } from '../air/lit.js';
+import { inAir, lit } from '../air/lit.js';
 import { MOST, each, mover } from '../inputs/movers.js';
 import { Q } from '../quality.js';
 import { underSky } from '../shadows/world.js';
@@ -165,6 +165,7 @@ export function drops(table) {
           .toVar();
       return vec4(light.mul(k), k.mul(row.hides));
     })();
+    lit(m);
     const mesh = new T.Mesh(sheets(row.count, row.count * (row.each ? MOST : 1)), m);
     mesh.frustumCulled = false;
     S.add(mesh);

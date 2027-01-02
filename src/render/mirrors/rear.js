@@ -31,8 +31,10 @@ const all = drawn(),
   );
 const tile = (i, at) => vec2(at.x.add(i).div(MOST), at.y);
 
+/* whose: the slot of the mover that the glasses belong to (inputs/movers.js) */
+export const whose = shared(0);
 /* middles, looks: as the vehicle sees them: it turns, and they with it */
-const car = mover(0);
+const car = mover(whose);
 /* what the glass at P shows in the direction D. a: 1 if there is a picture of that */
 export const seenBehind = Fn(
   ([P, D]) => {
@@ -113,8 +115,9 @@ export class RearCamera {
   }
 }
 
-/* TURNED: when the vehicle has turned, or others have moved, a picture is as much out of date as if it had come so many metres */
+/* WIDE: how far a glass reaches from its middle, metres, where it does not say so itself (wide).  TURNED: when the vehicle has turned, or others have moved, a picture is as much out of date as if it had come so many metres */
 const TURNED = 1,
+  WIDE = 0.12,
   P = new T.Vector3(),
   AT = new T.Vector3(),
   FROM = new T.Vector3(),
@@ -146,7 +149,8 @@ export class Rear {
     this.look?.forEach((m, i) => looks.array[i].copy(m));
   }
   /* Before a picture from the seat (cam). V: the mover.  draw: { others(cam, lamps), mover(cam) }.  key: another place or another light, lit, stirs: something that changes when the lamps of movers do, or when others move.  every: also glasses that are out of sight */
-  update(V, cam, draw, [key, lit, stirs], every) {
+  update(V, slot, cam, draw, [key, lit, stirs], every) {
+    whose.value = slot;
     const list = V.glasses.slice(0, MOST);
     on.value = list.length ? 1 : 0;
     if (!list.length) return;
@@ -164,7 +168,7 @@ export class Rear {
       ahead = [place[0], place[2], stirs].join(),
       old = i =>
         this.at[i] ? since(FROM.copy(this.at[i]).sub(AT.setFromMatrixPosition(V.place)), P).length() + (this.way[i] === ahead ? 0 : TURNED) : Infinity,
-      seen = list.map((g, i) => i).filter(i => every || SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), 0.12)));
+      seen = list.map((g, i) => i).filter(i => every || SIGHT.intersectsSphere(new T.Sphere(P.copy(list[i].at).applyMatrix4(body), list[i].wide || WIDE)));
     for (const i of seen.sort((a, b) => old(b) - old(a))) {
       if (this.due < 1 || !old(i)) break;
       this.due--;
@@ -186,5 +190,6 @@ export class Rear {
 }
 /* there is nobody in the seat: glasses show what the paint does */
 export const notBehind = () => {
+  whose.value = 0;
   on.value = 0;
 };

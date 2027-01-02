@@ -9,6 +9,7 @@
 import * as T from '../../../three.js';
 import { cameraPosition, cameraViewMatrix, diffuseContribution, int, normalWorld, normalize, positionWorld, vec3, vec4 } from '../../../three.js';
 import { alone } from '../inputs/movers.js';
+import { Q } from '../quality.js';
 
 const NOBODY = int(-1);
 function surface(builder) {
@@ -55,4 +56,11 @@ export function lamp(name, shine, when = () => true) {
   }
   Lamp.registerNode(LampNode);
   return new Lamp();
+}
+/* When a layer of `mirrors` shows the lamps, one answer for each. The uppermost layer that is there shows them best; those below it are left out first (Q.glint) */
+export function shines(mirrors) {
+  const top = mirrors.at(-1),
+    some = Q.glint.greaterThan(0),
+    more = Q.glint.greaterThan(1);
+  return mirrors.map(m => (m === top ? (top.when ? some.and(top.when) : some) : top.when ? more.or(some.and(top.when.not())) : more).toVar());
 }

@@ -28,11 +28,10 @@ import {
 import { Lamps } from '../inputs/lamps.js';
 import { Sky } from '../inputs/sky.js';
 import { Origin, world } from '../inputs/origin.js';
-import { Q } from '../quality.js';
 import { lampOnItself } from '../shadows/movers.js';
 import { bridge } from '../shadows/world.js';
 import { sq } from '../tools/nodes.js';
-import { lamp } from './lamp.js';
+import { lamp, shines } from './lamp.js';
 
 const { x: HIGH, y: SIDE, z: EVERY, w: LONG } = Lamps.rows,
   SIDES = [-1, 1];
@@ -254,8 +253,7 @@ export const rows = lamp('Rows', s => {
     else if (s.moves) If(s.mover.equal(0), () => e.assign(lampsOnIt(P, N))).Else(plain);
     else plain();
     s.diffuse(Lamps.colour.mul(e.x).mul(s.seen));
-    /* The uppermost layer that is there shows the lamps best; those below it are left out first (Q.glint) */
-    const [top, ...below] = [...s.mirrors].reverse(),
+    const when = shines(s.mirrors),
       seenIn = m =>
         m.level
           ? select(Sky.open.greaterThan(0), streaks(P, V, m.rough), glint(P, m.N, V, m.rough).mul(Lamps.shine))
@@ -267,9 +265,6 @@ export const rows = lamp('Rows', s => {
             .mul(e.y)
             .mul(s.seen)
         );
-    const some = Q.glint.greaterThan(0),
-      more = Q.glint.greaterThan(1);
-    If(top.when ? some.and(top.when) : some, add(top));
-    for (const m of below) If(top.when ? more.or(some.and(top.when.not())) : more, add(m));
+    s.mirrors.forEach((m, j) => If(when[j], add(m)));
   });
 });

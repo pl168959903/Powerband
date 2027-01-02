@@ -32,7 +32,7 @@ import { surface } from '../inputs/editions.js';
 import { alone, mover } from '../inputs/movers.js';
 import { View } from '../inputs/view.js';
 import { ON_MOVERS } from '../lights/index.js';
-import { live, seenBehind } from '../mirrors/rear.js';
+import { live, seenBehind, whose } from '../mirrors/rear.js';
 import { refl } from '../screen/index.js';
 import { own } from '../tools/nodes.js';
 
@@ -44,6 +44,8 @@ const FLAKES = 0.6,
   slot = own(-1, ({ material }) => material.slot),
   /* 1: it is the one that the picture is about.  how high a point lies above what it stands on */
   isMain = () => (alone() ? SEEN : step(slot.abs(), 0.5)),
+  /* 1: the looking glasses of its mover are the ones that show what is behind */
+  shows = () => (alone() ? SEEN : step(slot.sub(whose).abs(), 0.5)),
   height = () => (alone() ? mover(0).to(positionWorld).y : select(slot.lessThan(0), positionWorld.y, mover(slot.max(0)).to(positionWorld).y)),
   baked = varying(attribute('ao', 'float'));
 
@@ -75,7 +77,7 @@ class SkinLight extends T.PhysicalLightingModel {
     c.irradiance.mulAssign(mirrors);
     if (this.looking) {
       const behind = seenBehind(positionWorld, away).toVar();
-      c.radiance.assign(mix(c.radiance, behind.rgb, behind.a.mul(isMain())));
+      c.radiance.assign(mix(c.radiance, behind.rgb, behind.a.mul(shows())));
     }
     for (const layer of [c.radiance, ...(this.clearcoat ? [this.clearcoatRadiance] : [])]) {
       layer.mulAssign(mirrors);
@@ -138,7 +140,7 @@ export class Skin extends T.MeshPhysicalNodeMaterial {
   mirrors({ context }, N) {
     const model = context.lightingModel,
       coat = this.useClearcoat,
-      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(this.looking ? share.mul(live.mul(isMain()).oneMinus()) : share)) });
+      layer = (rough, N, share) => ({ rough, N, add: L => model.lamps.addAssign(L.mul(this.looking ? share.mul(live.mul(shows()).oneMinus()) : share)) });
     const own = layer(
       coat ? roughness.max(metalness.mul(2).min(1).mul(FLAKES)) : roughness,
       N,
