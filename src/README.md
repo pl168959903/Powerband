@@ -193,7 +193,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `places/<場景>.js`、`places/<場景>/` | 一個場景一個檔，零件在同名的資料夾，見「加一個場景」。賽車場的看台 `shapes`、觀眾 `people`、看板 `words`、維修大樓 `pits` 都在 `places/race/` |
 | `signs.js` | 路牌和電子看板的材質、面向來車的牌子 |
 | `veh.js`、`veh/` | 一台車：把模型的零件裝起來，和它會做的事（開、避震、燈、儀表）。`model` 讀檔、`materials` 材質、`parts` 零件放哪裡、`plates` 車牌、`dials` 儀表、`driver` 從駕駛座看時不一樣的地方、`springs` 避震、`scraps` 開場準備著色器用的。**`powerband-cars` 的 `tools/glb/convert.py` 直接從 `veh/materials.js` 的文字讀顏色和粗糙度，所以 `名稱: P({ color: …, roughness: … })` 的寫法不要改** |
-| `place.js`、`company.js` | 車站在世界的哪裡、朝哪邊；畫面裡的其他車。`scene.invite([{ id }])` 請它們來，之後每張畫面用 `others: [{ at: [x, y, z], turn, v, … }]` 說各自在哪裡。怎麼開、誰來開，不在這裡決定 |
+| `show/dressing.js`、`company.js` | 車站在世界的哪裡、朝哪邊（`put`）；畫面裡的其他車。`scene.invite([{ id }])` 請它們來，之後每張畫面用 `others: [{ at: [x, y, z], turn, v, … }]` 說各自在哪裡。怎麼開、誰來開，不在這裡決定 |
 | `packed.js` | 讀模型師接手的車（`.glb`）：材質、貼圖、指針。讀完和舊格式一樣是一串零件，交給 `veh.js` |
 | `glasses.js` | 後照鏡的鏡面：找出左右和車內各一面，轉向駕駛的眼睛 |
 | `scene.js`、`show/` | 把上面這些合成一個畫面。`scene.js` 只負責接起來，和說明別人可以叫它做什麼；事情在 `show/` 做：`chip` 開顯示晶片、`where` 場景、`garage` 換車、`dressing` 擺車和開燈、`darkroom` 畫好的變成成品、`changing` 轉場、`ready` 準備著色器、`stills` 預覽圖、`frames` 一張接一張、`tell` 回報狀態。共用的狀態都在 `X`，一項一項寫在 `scene.js` 的 `fresh`；只有一個檔用的留在那個檔 |
@@ -219,7 +219,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 - 天空由程式算（`skyAt`），車身的反射圖在開車時從場景自己拍（`render/mirrors/around.js`），不用下載圖片。
 - 濕路面把整個場景從路面下方再拍一次，畫面是上下顛倒的，再依距離抹開（`render/mirrors/road.js`），由 `render/matter/wet.js` 的 `pool` 疊到路面上；雨滴的漣漪會把它推歪（`render/moving/water.js` 的 `puddle`）。路燈的倒影不在那張圖裡，另外算，所以拍的時候要把燈藏起來。所有東西仍站在不動的路面上，倒影不會讓車腳下扭動。
 - 雨不能跟場景畫在一起：抗鋸齒會把前後幾格混合，雨絲很細，會被抹掉。所以雨畫在自己的一張圖上，最後才疊上去（`render/picture/index.js`）。
-- 車在地上的影子分三層：陽光（`render/shadows/vehicle.js`）、天光的接觸陰影和燈光（`render/shadows/ground.js`）。燈光的每盞燈各算一個影子再相加，所以經過兩盞中間時不會跳；車停著就不重算。地面的 `open`、`seen` 用 `under(P)` 才有後兩種。
+- 車在地上的影子分三層：陽光（`render/shadows/movers.js`）、天光的接觸陰影和燈光（`render/shadows/ground.js`）。燈光的每盞燈各算一個影子再相加，所以經過兩盞中間時不會跳；車停著就不重算。地面的 `open`、`seen` 用 `under(P)` 才有後兩種。
 - 照在**車身**上的陰影：最近的四盞燈各有一張影子圖，車開過去時慢慢換成下一盞，不會跳。
 - 要藏起車，把 `V.root.visible` 設成 `false`，三層影子和地板倒影都會跟著不見；影子的總開關是 `Vehicle.there`（0 或 1），每張畫面照 `V.root.visible` 設定。
 - 車庫地板和濕路面的倒影共用一張暫存圖（`render/mirrors/road.js`），兩種不會同時出現。暫存圖第一次用到才建立，所以錯誤可能只在某個順序出現：v1.28.0 先畫車庫、再畫雨天就會整頁卡住。改完執行 `node dev/turns.mjs`，它把每一種場景和光線互相切換一遍（約 1 分鐘，發版時會自動跑）。
@@ -313,7 +313,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `turn(C, k, dx, dy, pix)`、`grab(C, k, 射線)` | 手指拖了幾像素、手指按下的地方。沒有 `turn` 就不能拖。轉了多少放 `C.orbit` |
 | `zoom` | `[最小, 最大]` 縮放倍率，自己用 `lens.js` 的 `zoomed` 套進 `fov`。沒有就不能縮放 |
 
-`view3d/lens.js` 是共用的：`focus(C, whole(…))` 設定景深，給運鏡用：車和比車近的都清楚，車後越遠越模糊。繞著車看的和車內的鏡頭不用。`whole` 算出放得下整台車的視角，`seen` 算一個點出現在畫面哪裡，`wander`、`tremor` 是手持的晃動，一定要乘上 `rolling(車速)`，車停著時才會完全靜止。只有路邊例外：`moves/stand.js` 的 `HAND` 是手持的輕晃，停著時也在，要調強弱就改它。裝置設定成減少動態時完全不晃。
+`view3d/lens.js` 是共用的：`focus(C, whole(…))` 設定景深，給運鏡用（強弱是 `OPEN` .028；使用者嫌 .168 和 .084 太深、車體太突出）：車和比車近的都清楚，車後越遠越模糊。繞著車看的和車內的鏡頭不用。`whole` 算出放得下整台車的視角，`seen` 算一個點出現在畫面哪裡，`wander`、`tremor` 是手持的晃動，一定要乘上 `rolling(車速)`，車停著時才會完全靜止。只有路邊例外：`moves/stand.js` 的 `HAND` 是手持的輕晃，停著時也在，要調強弱就改它。裝置設定成減少動態時完全不晃。
 
 ## 聲音怎麼跟著鏡頭
 模擬算出八個聲音（發聲，`SOUNDS`）→ `acoustics`（消音器和車身的音色，每個一張濾波器）→ `Ears`（空間：從車上的位置到兩隻耳朵的路）→ 音量和場景的迴音。都在 `sim/core.js`。
