@@ -113,6 +113,7 @@ export async function engine(canvas, { webgl = false, say = () => {}, alone, idl
       const t0 = performance.now();
       size(w, h);
       let done = false;
+      cost.need(grade.waiting);
       cost.picture(() => (done = make(dt) !== false));
       const { late } = early;
       if (late.length > told) {
@@ -122,10 +123,15 @@ export async function engine(canvas, { webgl = false, say = () => {}, alone, idl
       if (!done) return false;
       fresh = false;
       drawn++;
-      line.sent(t0, (at, busy, took) => {
+      const spent = performance.now() - t0;
+      line.sent(t0, (at, busy, took, work) => {
         whole = took ?? null;
         if (easy()) grade.pause();
-        else grade.pace(at, busy, took);
+        else {
+          /* the chip's own clock, where there is one, knows better than the page when it was done */
+          const { gpu } = cost.figures;
+          grade.pace(at, busy, gpu ? Math.max(spent, gpu) : work);
+        }
       });
       return true;
     },

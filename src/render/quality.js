@@ -105,7 +105,7 @@ export function quality(tell = () => {}, idle = () => false) {
       exact = slow = 0;
       apply();
     },
-    /* A picture was finished at this time, in thousandths of a second. busy: there was another one to finish first, so that a long time is no pause.  took: from its beginning to its end, if that is known.
+    /* A picture was finished at this time, in thousandths of a second. busy: there was another one to finish first, so that a long time is no pause.  took: how long the slower one of program and chip was busy with it, if that is known (flow.js).
        slow counts late pictures and slowly forgets them */
     pace(at, busy, took) {
       const since = at - last,
@@ -128,6 +128,10 @@ export function quality(tell = () => {}, idle = () => false) {
         }
       }
       last = at;
+    },
+    /* something was given up and may be taken back: then it matters how long a picture takes */
+    get waiting() {
+      return !firm && !fixed && gone.length > 0;
     },
     /* the next picture says nothing about how fast the device is */
     pause() {
