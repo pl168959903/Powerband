@@ -31,7 +31,7 @@ export async function engine(canvas, { webgl = false, say = () => {}, alone, idl
     light = lighting(R, alone(R, S)),
     photo = picture(R),
     shots = studio(R, S, { light, seen, photo }),
-    grade = quality(what => say('warn', '跟不上，自動降低', what), idle),
+    grade = quality(what => (what.up ? say('note', '有餘裕，自動升回', what) : say('warn', '跟不上，自動降低', what)), idle),
     line = flow(R);
   say(gpu || webgl ? 'note' : 'warn', gpu ? '用 WebGPU 畫' : webgl ? '用 WebGL 畫' : '沒有 WebGPU，改用 WebGL 畫', { 晶片: cost.figures.chip, 量得到時間: cost.figures.gpu !== undefined });
   let on = null,
@@ -41,7 +41,8 @@ export async function engine(canvas, { webgl = false, say = () => {}, alone, idl
     fresh = true,
     drawn = 0,
     owed = 0,
-    told = 0;
+    told = 0,
+    whole = null;
   /* the page is w by h now. Gives whether the pictures have another size than before */
   function size(w, h) {
     const r = Math.min(2, Math.max(0.5, Math.min(globalThis.devicePixelRatio || 1, 2) * grade.pixels));
@@ -121,7 +122,11 @@ export async function engine(canvas, { webgl = false, say = () => {}, alone, idl
       if (!done) return false;
       fresh = false;
       drawn++;
-      line.sent(t0, (at, busy) => (easy() ? grade.pause() : grade.pace(at, busy)));
+      line.sent(t0, (at, busy, took) => {
+        whole = took ?? null;
+        if (easy()) grade.pause();
+        else grade.pace(at, busy, took);
+      });
       return true;
     },
     /* resolves when the chip has room, for whoever draws one right after the other */
@@ -129,7 +134,8 @@ export async function engine(canvas, { webgl = false, say = () => {}, alone, idl
     /* what the picture costs and how good it is: what the plate and the log of an app show (figures.js), and what trial() reads */
     stats() {
       const { level, pixels, down, own } = grade.given;
-      return { ...cost.figures, shaders: early.made, size: on ? on.size.join('×') : '', level, share: pixels, down, own };
+      /* whole: from the beginning of the last picture to the chip having finished it, null where that is not known */
+      return { ...cost.figures, whole, shaders: early.made, size: on ? on.size.join('×') : '', level, share: pixels, down, own };
     }
   };
 }

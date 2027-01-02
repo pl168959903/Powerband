@@ -9,7 +9,7 @@ export function flow(R) {
     get full() {
       return given >= MOST;
     },
-    /* A picture was handed over, begun at t0. done(at, busy): when it was finished; busy: the chip had another to finish first, so a long time is not a pause. What quality() wants to know: pace */
+    /* A picture was handed over, begun at t0. done(at, busy, took): when it was finished, and how long after t0, undefined where that cannot be told; busy: the chip had another to finish first, so a long time is not a pause. What quality() wants to know: pace */
     sent(t0, done = () => {}) {
       if (!queue) return done(t0, false);
       const busy = given++;
@@ -19,7 +19,8 @@ export function flow(R) {
         .then(() => {
           given--;
           for (const f of waiting.splice(0)) f();
-          done(performance.now(), busy);
+          const at = performance.now();
+          done(at, busy, at - t0);
         });
     },
     /* resolves when there is room, for whoever draws one right after the other */

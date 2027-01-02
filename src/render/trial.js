@@ -106,8 +106,8 @@ export async function trial(app, tell, note) {
       due = now - due > cap ? now + cap : due + cap;
       const cpu = app.draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3, same = pulse(), read = reach();
       if (cpu === null) continue;
-      const { calls, tris, shaders, textures, geometries, gpu } = app.stats();
-      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: page() }, t, took: now - last, cpu: cpu + page(), same, read, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
+      const { calls, tris, shaders, textures, geometries, gpu, whole } = app.stats();
+      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: page() }, t, took: now - last, cpu: cpu + page(), same, read, calls, tris, whole, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
       last = now;
       if (rows.length % 15 === 0) go(Math.min(1, t / DRIVE), what);
       if (t > DRIVE) break;
@@ -133,7 +133,7 @@ export async function trial(app, tell, note) {
     for (const k of names) sum[k] = slow.length ? round(mean(slow.map(r => r.parts[k] || 0)), 2) : 0;
     note('程式的步驟', { 一般: Object.fromEntries(names.map(k => [k, round(calm[k], 2)])), 忙的張數: slow.length, 忙的時候: sum, 多花最多的步驟: most });
     const worst = rows.map(r => r.took).sort((a, b) => b - a).slice(0, Math.max(1, Math.round(rows.length / 100)));
-    note('照平常的速度開', { 秒: DRIVE - EASE, 張數: rows.length, fps: round(1e3 / mean(rows.map(r => r.took))), 最慢1百分比fps: round(1e3 / mean(worst)), 一般間隔: round(usual.took), 程式: round(mean(rows.map(r => r.cpu))), 卡頓: late.length, 原因: reasons });
+    note('照平常的速度開', { 秒: DRIVE - EASE, 張數: rows.length, fps: round(1e3 / mean(rows.map(r => r.took))), 最慢1百分比fps: round(1e3 / mean(worst)), 一般間隔: round(usual.took), 程式: round(mean(rows.map(r => r.cpu))), 從開始畫到畫完: rows.some(r => r.whole) ? round(mean(rows.map(r => r.whole || 0))) : undefined, 卡頓: late.length, 原因: reasons });
     const quick = rows.filter(r => r.cpu <= own * BUSY), plain = r => r.calls <= usual.calls * 1.1;
     note('固定的讀記憶體', { 平常: round(mean(quick.map(r => r.read)), 3), 忙的時候: slow.length ? round(mean(slow.map(r => r.read)), 3) : 0 });
     note('固定的計算', { 平常: round(mean(quick.map(r => r.same)), 3), 忙的時候: slow.length ? round(mean(slow.map(r => r.same)), 3) : 0, 忙而且繪製多: slow.filter(r => !plain(r)).length, 忙但繪製照常: slow.filter(plain).length });
