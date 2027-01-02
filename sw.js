@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.43.3', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.43.4', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/io/sums.js', 'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -22,17 +22,18 @@ const FILES = /* files */ [
   'src/render/picture/soften.js', 'src/render/picture/gather.js', 'src/render/picture/glow.js', 'src/render/picture/heat.js', 'src/render/air/hot.js',
   'src/render/picture/streaks.js', 'src/render/picture/frames.js', 'src/render/screen/index.js', 'src/render/screen/corners.js',
   'src/render/screen/space.js', 'src/render/screen/first.js', 'src/render/screen/reflections.js', 'src/render/screen/settle.js', 'src/render/studio.js',
-  'src/render/detail/fine.js', 'src/render/detail/coarse.js', 'src/render/detail/worker.js', 'src/render/moving/drops.js', 'src/render/moving/rain.js',
-  'src/render/trial.js', 'src/render/version.js', 'src/render/parts.js', 'src/render/matter/asphalt.js', 'src/render/matter/patterns.js',
-  'src/render/matter/relief.js', 'src/render/matter/coat.js', 'src/render/matter/index.js', 'src/render/matter/matter.js', 'src/render/air/haze.js',
-  'src/render/lights/index.js', 'src/render/lights/around.js', 'src/render/lights/bulbs.js', 'src/render/lights/ripples.js', 'src/render/lights/sky.js',
-  'src/render/lights/sun.js', 'src/render/matter/kinds.js', 'src/render/matter/placing.js', 'src/render/matter/skin.js', 'src/render/matter/wet.js',
-  'src/render/moving/water.js', 'src/render/moving/cloth.js', 'src/ui/pages/listen/index.js', 'src/ui/pages/listen/picture.js', 'src/view3d/scene.js',
-  'src/view3d/arrive.js', 'src/view3d/camera.js', 'src/view3d/math.js', 'src/view3d/chassis.js', 'src/view3d/lens.js', 'src/physics/spring.js',
-  'src/view3d/company.js', 'src/view3d/veh.js', 'src/view3d/glasses.js', 'src/view3d/packed.js', 'src/view3d/panel.js', 'src/view3d/veh/dials.js',
-  'src/view3d/veh/materials.js', 'src/view3d/veh/driver.js', 'src/view3d/veh/parts.js', 'src/view3d/rider.js', 'src/view3d/veh/plates.js',
-  'src/view3d/veh/springs.js', 'src/view3d/veh/model.js', 'src/io/rider.js', 'src/view3d/flame.js', 'src/view3d/kit/shapes.js',
-  'src/view3d/kit/patterns.js', 'src/view3d/textures.js', 'src/view3d/show/changing.js', 'src/view3d/show/darkroom.js', 'src/view3d/show/dressing.js',
+  'src/render/detail/fine.js', 'src/render/detail/coarse.js', 'src/render/detail/worker.js', 'src/render/moving/burst.js', 'src/render/moving/drops.js',
+  'src/render/moving/rain.js', 'src/render/moving/spray.js', 'src/render/inputs/wades.js', 'src/render/trial.js', 'src/render/version.js',
+  'src/render/parts.js', 'src/render/matter/asphalt.js', 'src/render/matter/patterns.js', 'src/render/matter/relief.js', 'src/render/matter/coat.js',
+  'src/render/matter/index.js', 'src/render/matter/matter.js', 'src/render/air/haze.js', 'src/render/lights/index.js', 'src/render/lights/around.js',
+  'src/render/lights/bulbs.js', 'src/render/lights/ripples.js', 'src/render/lights/sky.js', 'src/render/lights/sun.js', 'src/render/matter/kinds.js',
+  'src/render/matter/placing.js', 'src/render/matter/skin.js', 'src/render/matter/wet.js', 'src/render/moving/water.js', 'src/render/moving/cloth.js',
+  'src/ui/pages/listen/index.js', 'src/ui/pages/listen/picture.js', 'src/view3d/scene.js', 'src/view3d/arrive.js', 'src/view3d/camera.js',
+  'src/view3d/math.js', 'src/view3d/chassis.js', 'src/view3d/lens.js', 'src/physics/spring.js', 'src/view3d/company.js', 'src/view3d/veh.js',
+  'src/view3d/glasses.js', 'src/view3d/packed.js', 'src/view3d/panel.js', 'src/view3d/veh/dials.js', 'src/view3d/veh/materials.js',
+  'src/view3d/veh/driver.js', 'src/view3d/veh/parts.js', 'src/view3d/rider.js', 'src/view3d/veh/plates.js', 'src/view3d/veh/springs.js',
+  'src/view3d/veh/model.js', 'src/io/rider.js', 'src/view3d/flame.js', 'src/view3d/kit/shapes.js', 'src/view3d/kit/patterns.js', 'src/view3d/textures.js',
+  'src/view3d/show/changing.js', 'src/view3d/show/darkroom.js', 'src/view3d/kit/standing.js', 'src/view3d/wading.js', 'src/view3d/show/dressing.js',
   'src/view3d/show/frames.js', 'src/view3d/show/garage.js', 'src/view3d/show/ready.js', 'src/view3d/veh/scraps.js', 'src/view3d/show/stills.js',
   'src/view3d/show/tell.js', 'src/view3d/show/where.js', 'src/view3d/kit/mood.js', 'src/view3d/places/index.js', 'src/view3d/places/garage.js',
   'src/view3d/places/garage/floor.js', 'src/view3d/places/garage/plan.js', 'src/view3d/places/garage/lamps.js', 'src/view3d/kit/placing.js',
@@ -72,7 +73,7 @@ const FILES = /* files */ [
   'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '修正：產業道路上，車身會突然跳動，現在輪子和車身跟著路面平順地起伏。石子和坑洞的聲音重做，比較小聲、不再有拖長的尾音；坐在車內時，輪胎聲隔著車身，比較悶';
+const NOTE = /* note */ '下雨時，輪胎壓過積水的水花重做：往兩側噴、從後面甩出水滴、高速時拖出一片水霧，速度越快、積水越深就越大。路面的積水深度不一，也比較不規則（渲染引擎 0.9.0）';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

@@ -1,7 +1,8 @@
 /* Both roads of the bridge, and the shade that the bridge throws onto the sea */
 import { If, abs, clamp, exp, float, floor, fract, fwidth, max, min, mix, mod, select, smoothstep, step, vec2, vec3 } from '../../../../three.js';
 import { extrude, join } from '../../kit/shapes.js';
-import { Air, band, mat, noise, paintLine, paved, pool, solid, spots, under, water } from '../../../render/parts.js';
+import { Air, band, mat, noise, paintLine, paved, pool, solid, spots, under } from '../../../render/parts.js';
+import { water } from '../../kit/standing.js';
 import { back } from '../../signs.js';
 import { FIRST, HOLD, L, MID, R, RIM, SPAN, TWICE, mid0, other } from './plan.js';
 

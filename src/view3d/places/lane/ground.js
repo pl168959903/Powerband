@@ -2,7 +2,8 @@
 import * as T from '../../../../three.js';
 import { If, abs, cameraPosition, clamp, cos, exp, float, floor, fract, length, max, mix, mod, normalize, select, sin, smoothstep, step, texture, vec2, vec3 } from '../../../../three.js';
 import { extrude } from '../../kit/shapes.js';
-import { Air, band, chance, mat, noise, paved, pool, relief, solid, spots, sq, under, water } from '../../../render/parts.js';
+import { Air, band, chance, mat, noise, paved, pool, relief, solid, spots, sq, under } from '../../../render/parts.js';
+import { water } from '../../kit/standing.js';
 import { DITCH, EVERY, GRAVEL, HALF, HOLE, HOLES, PATCH, PATCHES, up } from './plan.js';
 
 /* the lists of plan.js for the shader, one thing in a column. Rows: the holes (the middle, from the middle of its stretch and of the road, half as long, half as wide), how deep they are, the patches */
@@ -26,8 +27,19 @@ const DEEPEST = Math.max(...HOLES.map(q => q?.deep || 0)),
   COARSE = 3.4,
   EARTH = vec3(0.17, 0.142, 0.105);
 
+let table = null;
+const list = (row, i) => (table ||= lists())(row, i);
+/* how much water stands at w when it rains, for what drives through it (wading.js): the holes are full */
+export const deep = w => {
+  const along = mod(w.x, EVERY).toVar(),
+    i = floor(along.div(HOLE)).toVar(),
+    hole = list(0, i).toVar(),
+    far = length(vec2(along.sub(i.add(0.5).mul(HOLE)), w.y).sub(hole.xy).div(hole.zw));
+  return max(water(w, w.y).mul(0.8), smoothstep(1.05, 0.75, far).mul(step(0.001, list(1, i).x)));
+};
+
 export function ground({ G, X }) {
-  const of = lists(),
+  const of = list,
     [D0, D1, DEEP] = DITCH,
     sides = [3.9, 4.7, 9, 18, 30, 45, 70, 95, 110, 180, 420];
   const prof = [

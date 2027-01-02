@@ -1,6 +1,7 @@
 /* The main straight of a race circuit: the pits on the left, the stands on the right. The light comes from skies.js; its parts are in the folder race/. */
 import * as T from '../../../three.js';
 import { dome } from '../dome.js';
+import { plain } from '../kit/standing.js';
 import { LOOP } from '../math.js';
 import { airs, outdoors } from '../skies.js';
 import { edges } from './race/edges.js';
@@ -47,6 +48,7 @@ export default {
     more: MORE,
     misty: 0.3
   }),
+  deep: plain,
   camera: { lane: [-11.2, 7.9], far: 7.9, height: () => 1.5, ground: () => 0, top: 6 },
   build
 };

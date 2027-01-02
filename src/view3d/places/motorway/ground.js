@@ -25,7 +25,8 @@ import {
 } from '../../../../three.js';
 import { Mood } from '../../kit/mood.js';
 import { extrude } from '../../kit/shapes.js';
-import { Air, band, beyond, Clock, mat, noise, paintLine, paved, pool, shadeAt, skyAt, solid, spots, under, water } from '../../../render/parts.js';
+import { Air, band, beyond, Clock, mat, noise, paintLine, paved, pool, shadeAt, skyAt, solid, spots, under } from '../../../render/parts.js';
+import { water } from '../../kit/standing.js';
 import { up } from './plan.js';
 
 export function ground({ G, X }) {
