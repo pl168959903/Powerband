@@ -45,8 +45,8 @@ export default {
     more: MORE,
     misty: 0.3
   }),
-  /* the deck hangs a little between its piers and is let into steel where two of them meet: one feels it every 40 m (viaduct/road.js draws the joints at the same places) */
-  bumps: { every: 40, list: [{ at: 20, long: 3.2, high: -0.02 }, { at: 20, long: 0.45, high: 0.006, flat: 0.8 }] },
+  /* where two decks meet: steel combs (viaduct/road.js draws them at the same places), 2 mm below the asphalt, as the Japanese rules for building them want it (0 to 2 mm, 要求/畫面.md): a light tick, and no more */
+  bumps: { every: 40, list: [{ at: 20, long: 0.45, high: -0.002, flat: 0.8 }] },
   camera: { lane: [-5.75, 2.75], far: 4.9, height: () => 1.55, ground: () => 0, top: 6.2 },
   build
 };

@@ -44,10 +44,12 @@ export function springs(table) {
 }
 /* What stands on springs, each end by itself: a vehicle on its front and its rear, a cart on four wheels, a platform.
    ends: for each { hz, good, low, high, back } (spring.js), in metres of how far it is pressed together, 0 at rest.
+   Pressed together it strikes its end at high. At low nothing strikes: the spring is as long as it gets, the wheel hangs in the air for a moment, and the body goes on as it did.
    go(dt, load, road, fresh): load: how far each end would be pressed together by the weight on it alone; road: how high the ground is under each, metres; fresh: at once, without swinging there.
    Gives itself: pressed: how far each end is pressed together; high: how high the body is above its rest there; felt: the acceleration that the body has there, upwards, m/s²: what sits on it or hangs from it gets that as its push, the other way round */
 export function stand(ends) {
-  const S = ends.map(({ hz, good, ...more }) => new Spring(hz, good, more)),
+  const S = ends.map(({ hz, good, low, ...more }) => new Spring(hz, good, more)),
+    least = ends.map(e => e.low ?? -Infinity),
     was = ends.map(() => ({ road: 0, up: 0 })), // the ground there, and how fast it went up
     O = {
       springs: S,
@@ -57,7 +59,7 @@ export function stand(ends) {
       go(dt, load = [], road = [], fresh = false) {
         S.forEach((s, i) => {
           const r = road[i] ?? 0,
-            to = load[i] ?? 0,
+            to = Math.max(least[i], load[i] ?? 0),
             q = was[i];
           if (fresh || !(dt > 0)) {
             if (fresh) s.at(to);
@@ -72,7 +74,7 @@ export function stand(ends) {
             q.up = up;
           }
           q.road = r;
-          O.pressed[i] = s.x;
+          O.pressed[i] = Math.max(least[i], s.x);
           O.high[i] = r - s.x;
         });
         return O;

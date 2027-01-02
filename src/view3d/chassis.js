@@ -11,7 +11,7 @@ import { smooth } from './math.js';
 const G = 9.81,
   EVEN = [0, 0],
   MOST = 15; // m/s² that the seat hands on
-/* per kind: h: height of the centre of gravity, as a share of the wheelbase (motorcycle) or of the vehicle's height; front, rear: metres an end moves when all the weight went there; low, high: how far it can go, metres, + is pressed together, and the closer to that the stiffer (above the mudguard of a motorcycle there is no more room than this); pull: how much of the squat is left under power, because the chain holds against it; hz, good: how the ends swing (physics/spring.js); road: how much of an uneven road gets through to them: where there is little room, all of it would only strike the ends */
+/* per kind: h: height of the centre of gravity, as a share of the wheelbase (motorcycle) or of the vehicle's height; front, rear: metres an end moves when all the weight went there; low, high: how far it can go, metres, + is pressed together, and the closer to that the stiffer, both ways, so that a vehicle that slows down for long does not lie against the end (above the mudguard of a motorcycle there is no more room than this); pull: how much of the squat is left under power, because the chain holds against it; hz, good: how the ends swing (physics/spring.js); road: how much of an uneven road gets through to them: where there is little room, all of it would only strike the ends */
 const KIND = {
   bike: { h: 0.45, front: 0.155, rear: 0.14, low: [-0.034, -0.036], high: [0.045, 0.045], pull: 0.4, hz: [2.3, 2.6], good: [0.42, 0.45], road: 1 },
   stiff: { h: 0.45, front: 0.05, rear: 0.05, low: [-0.016, -0.014], high: [0.014, 0.016], pull: 1, hz: [2.1, 2.1], good: [0.55, 0.55], road: 0.35 },
@@ -19,6 +19,7 @@ const KIND = {
 };
 const WHEEL = 0.3, // metres, half a wheel
   STEP = 0.15; // metres between two looks at the road: one picture at speed goes over a whole joint
+const soft = (x, end) => end * Math.tanh(x / end);
 export function chassis() {
   let V = null,
     K,
@@ -65,7 +66,7 @@ export function chassis() {
         w = V.rider ? V.rider.weight * 0.025 : 0,
         free = V.arms;
       const to = [-s * K.front + w, s * K.rear * (s > 0 ? K.pull : 1) - w].map(
-        (x, i) => (x > 0 ? K.high[i] * Math.tanh(x / K.high[i]) : Math.max(x, K.low[i])) + wander(t * 11, 4 + i * 5) * rough * (free ? 0.004 : 0.002)
+        (x, i) => soft(x, x > 0 ? K.high[i] : K.low[i]) + wander(t * 11, 4 + i * 5) * rough * (free ? 0.004 : 0.002)
       );
       paved(bumps);
       this.felt = 0;
