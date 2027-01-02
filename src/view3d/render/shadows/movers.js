@@ -35,7 +35,7 @@ const sunMap = new ShadowMap(SUN, SUN),
   tiles = uniformArray(
     Array.from({ length: 6 }, () => new T.Matrix4()),
     'mat4'
-  ),
+  ).setGroup(renderGroup), // without it three.js would send them again for every single thing that is drawn
   on = shared(0);
 const material = thrower();
 

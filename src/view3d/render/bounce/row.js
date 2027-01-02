@@ -149,7 +149,9 @@ export class Row {
     on.value = 1;
     if (few) return;
     const full = this.has.every(k => !Number.isNaN(k));
-    this.due = Math.min(this.due + (full ? Q.bounce.value : FIRST), 6);
+    /* no more than what one picture may take: what is left over while there is nothing to measure must not pile up, or a whole point would be drawn at once */
+    const many = full ? Q.bounce.value : FIRST;
+    this.due = Math.min(this.due + many, Math.max(many, 1));
     while (this.due >= 1) {
       if (!this.now) {
         const next = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5].map(d => k0 + d).find(k => this.has[turn(k, COUNT)] !== named(k));

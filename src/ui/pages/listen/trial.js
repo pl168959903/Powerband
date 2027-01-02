@@ -14,6 +14,13 @@ const STEP = 1 / 60, FROM = 0, SPEED = 80, WARM = 40, MANY = 300, DRIVE = 20, EA
 /* a picture is a stutter when it took so many times as long as the usual one, and at least so many ms more */
 const LATE = 1.6, MORE = 8, BUSY = 1.5;
 
+/* the same small sum every time: takes longer only when the device itself is slower just then, because its clock is down or something else is at work */
+function pulse() {
+  const t = performance.now();
+  let a = 1;
+  for (let i = 0; i < 300000; i++) a = Math.imul(a ^ i, 16777619) + (a >>> 13) | 0;
+  return pulse.last = a, performance.now() - t;
+}
 const beat = () => new Promise(requestAnimationFrame), mean = l => l.reduce((a, b) => a + b, 0) / l.length, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], round = (x, n = 1) => +x.toFixed(n);
 const called = fx => Object.entries(fx).map(([k, v]) => `${OPTIONS[k].name}：${choices(k).find(o => o[0] === v)[1]}`).join('、') || '原設定';
 /* thrown when it ends early */
@@ -78,10 +85,10 @@ export async function trial(scene, { W, H, F }, tell, note) {
       const now = await beat();
       if (now < due - 2) continue;
       due = now - due > cap ? now + cap : due + cap;
-      const cpu = draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3;
+      const cpu = draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3, same = pulse();
       if (cpu === null) continue;
       const { calls, tris, shaders, textures, geometries, gpu } = scene.stats();
-      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: app }, t, took: now - last, cpu: cpu + app, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
+      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: app }, t, took: now - last, cpu: cpu + app, same, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
       last = now;
       if (rows.length % 15 === 0) go(Math.min(1, t / DRIVE), what);
       if (t > DRIVE) break;
@@ -108,8 +115,10 @@ export async function trial(scene, { W, H, F }, tell, note) {
     note('程式的步驟', { 一般: Object.fromEntries(names.map(k => [k, round(calm[k], 2)])), 忙的張數: slow.length, 忙的時候: sum, 多花最多的步驟: most });
     const worst = rows.map(r => r.took).sort((a, b) => b - a).slice(0, Math.max(1, Math.round(rows.length / 100)));
     note('照平常的速度開', { 秒: DRIVE - EASE, 張數: rows.length, fps: round(1e3 / mean(rows.map(r => r.took))), 最慢1百分比fps: round(1e3 / mean(worst)), 一般間隔: round(usual.took), 程式: round(mean(rows.map(r => r.cpu))), 卡頓: late.length, 原因: reasons });
+    const quick = rows.filter(r => r.cpu <= own * BUSY), plain = r => r.calls <= usual.calls * 1.1;
+    note('固定的計算', { 平常: round(mean(quick.map(r => r.same)), 3), 忙的時候: slow.length ? round(mean(slow.map(r => r.same)), 3) : 0, 忙而且繪製多: slow.filter(r => !plain(r)).length, 忙但繪製照常: slow.filter(plain).length });
     for (const q of late.slice(0, 60)) note('卡頓', { 秒: round(q.t, 2), 間隔: round(q.took), 原因: q.why, 程式: round(q.cpu), 顯示卡: q.gpu ? round(q.gpu) : undefined, 繪製: q.calls, 三角形: q.tris, 步驟: over(q).slice(0, 3).map(([k, ms]) => `${k} +${round(ms)}`).join(' ') });
-    for (let i = 0; i < rows.length; i += 60) note('每張間隔的毫秒', { 從第幾張: i, 間隔: rows.slice(i, i + 60).map(r => round(r.took)).join(' '), 程式: rows.slice(i, i + 60).map(r => round(r.cpu)).join(' ') });
+    for (let i = 0; i < rows.length; i += 60) note('每張間隔的毫秒', { 從第幾張: i, 間隔: rows.slice(i, i + 60).map(r => round(r.took)).join(' '), 程式: rows.slice(i, i + 60).map(r => round(r.cpu)).join(' '), 繪製: rows.slice(i, i + 60).map(r => r.calls).join(' '), 固定的計算: rows.slice(i, i + 60).map(r => round(r.same, 2)).join(' ') });
     return { fps: 1e3 / mean(rows.map(r => r.took)), low: 1e3 / mean(worst), late: late.length, reasons, seconds: DRIVE - EASE };
   }
 

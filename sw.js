@@ -74,7 +74,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '新增「效能測試」（設定 → 開發者選項）：按一下，用現在這台車在賽車場的雨夜自動開約 2 分鐘，輪流關掉各項效果，量出每一項在你的裝置上花多少時間，也記下卡頓時程式在做什麼；結果會寫進除錯日誌，測完設定不變。濕路面和地板的倒影裡，車改用簡單的模型，手機畫得比較快（只有 GT-R 和 H2 有差，其他車本來就簡單）；設定 → 畫質的「反射模型細節」選「高」就是原本的樣子。效能顯示的幀時間圖改成「幀率圖」：橫向是時間，高度是幀率，往下掉就是卡頓';
+const NOTE = /* note */ '新增「效能測試」（設定 → 開發者選項）：按一下，用現在這台車在賽車場的雨夜自動開約 2 分鐘，輪流關掉各項效果，量出每一項在你的裝置上花多少時間，也記下卡頓時程式在做什麼；結果會寫進除錯日誌，測完設定不變。濕路面和地板的倒影裡，車改用簡單的模型，手機畫得比較快（只有 GT-R 和 H2 有差，其他車本來就簡單）；設定 → 畫質的「反射模型細節」選「高」就是原本的樣子。效能顯示的幀時間圖改成「幀率圖」：橫向是時間，高度是幀率，往下掉就是卡頓。車開動時，路邊的反射光改成每張畫面只重畫一小部分，不再每隔幾張就一次畫完而卡一下；車燈陰影的資料也不再每畫一樣東西就重送一次';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
