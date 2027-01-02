@@ -156,24 +156,30 @@ export default function EngineCore() {
 
       this.off = cfg.cyl.map(cylOffset);
       this.uE = cfg.cyl.map((_, i) => .1 * Math.sin(i * 12.9898 + 4.1)); this.uS = cfg.cyl.map((_, i) => 2.4 * Math.sin(i * 78.233 + 1.7));   // no two cylinders breathe quite alike
-      if (!this.cp || this.cp.length !== n) {
-        this.cp = new Float64Array(n).fill(P0); this.cm = new Float64Array(n); this.cx = new Float64Array(n);
-        this.cV = new Float64Array(n); this.cg = new Float64Array(n).fill(1.35); this.ch = new Float64Array(n);
-        this.cQ = new Float64Array(n); this.cs = new Float64Array(n); this.cd = new Float64Array(n).fill(50); this.cf = new Float64Array(n);
-        this.cx0 = new Float64Array(n); this.cth = new Float64Array(n); this.bk = new Float64Array(n); this.burn = new Uint8Array(n);
-        this.pop = new Float64Array(n); this.unb = new Float64Array(n);
-        this.lI1 = new Float64Array(n); this.lI2 = new Float64Array(n); this.lE1 = new Float64Array(n); this.lE2 = new Float64Array(n);
-        this.IA = new Float32Array(n * CL); this.IB = new Float32Array(n * CL); this.EA = new Float32Array(n * CL); this.EB = new Float32Array(n * CL);
-        this.G = new Float32Array(12 * GL); this.gl = new Float64Array(12); this.mg = new Float64Array(2);
-        for (let i = 0; i < n; i++) {
-          const th = (this.phi + this.off[i]) % 720, V = this.vol(th);
-          this.cV[i] = V; this.cth[i] = th; this.cx[i] = .1; this.cm[i] = P0 * V / (RG * 400);
-        }
-      } else for (let i = 0; i < n; i++) {   // geometry edit on a running engine: keep the gas, adopt the new volume
+      if (!this.cp || this.cp.length !== n) this.fill(n);
+      else for (let i = 0; i < n; i++) {   // geometry edit on a running engine: keep the gas, adopt the new volume
         const th = (this.phi + this.off[i]) % 720, V = this.vol(th);
         this.cV[i] = V; this.cm[i] = Math.max(1e-7, this.cp[i] * V / (RG * Math.max(300, Math.min(2600, this.cp[i] * this.cV[i] / (this.cm[i] * RG))))); this.cth[i] = th;
       }
       this.setExSpeed();
+    }
+
+    /* the engine stands still, and another one comes in its place (configure): what was in the cylinders and pipes of the old one is gone. With as many cylinders it would be kept, as in an edit, and now and then the new engine died of it right after it had caught */
+    halt() { this.w = 0; this.fill(this.n); }
+    /* n cylinders with air in them, and nothing going on in the pipes */
+    fill(n) {
+      this.cp = new Float64Array(n).fill(P0); this.cm = new Float64Array(n); this.cx = new Float64Array(n);
+      this.cV = new Float64Array(n); this.cg = new Float64Array(n).fill(1.35); this.ch = new Float64Array(n);
+      this.cQ = new Float64Array(n); this.cs = new Float64Array(n); this.cd = new Float64Array(n).fill(50); this.cf = new Float64Array(n);
+      this.cx0 = new Float64Array(n); this.cth = new Float64Array(n); this.bk = new Float64Array(n); this.burn = new Uint8Array(n);
+      this.pop = new Float64Array(n); this.unb = new Float64Array(n);
+      this.lI1 = new Float64Array(n); this.lI2 = new Float64Array(n); this.lE1 = new Float64Array(n); this.lE2 = new Float64Array(n);
+      this.IA = new Float32Array(n * CL); this.IB = new Float32Array(n * CL); this.EA = new Float32Array(n * CL); this.EB = new Float32Array(n * CL);
+      this.G = new Float32Array(12 * GL); this.gl = new Float64Array(12); this.mg = new Float64Array(2);
+      for (let i = 0; i < n; i++) {
+        const th = (this.phi + this.off[i]) % 720, V = this.vol(th);
+        this.cV[i] = V; this.cth[i] = th; this.cx[i] = .1; this.cm[i] = P0 * V / (RG * 400);
+      }
     }
 
     vol(th) { const x = th * 2, k = x | 0; return this.tV[k] + (this.tV[k + 1] - this.tV[k]) * (x - k); }

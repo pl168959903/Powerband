@@ -8,7 +8,7 @@ import { touch } from '../util.js';
 
 export let sim = null, live = 'page';      // live: page, worklet or script (worklets blocked)
 let ac = null, node = null, lim = null, gain, walls, flat, small, dry, wet, conv, paths = [], ears = null, pathKey = '', filled = '', tPath = 0, spot = null, wait = 0, told = '', boom = 0, gearWait = 0;      // ears: only when worklets are blocked
-export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.stop) sim.w = 0; if (o.calm) sim.calm = 1; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
+export const send = o => { if (live === 'worklet') node.port.postMessage(o); else { if (o.ctl) Object.assign(sim.ctl, o.ctl); if (o.crank) sim.crank(); if (o.park) sim.v = sim.s = 0; if (o.stop) sim.halt(); if (o.calm) sim.calm = 1; if (o.run) sim.launch(...o.run); if (o.road && ears) Object.assign(ears, o.road); } };
 export const setCtl = (o, more) => { Object.assign(S.ctl, o); if ('gear' in o) gearWait = performance.now() + 400; send({ ctl: o, ...more }); };
 export function beginSound() { sim = new Core.Sim(48000, S.cfg); sim.w = 0; setCtl({ ...S.ctl, ...S.mix }); }
 

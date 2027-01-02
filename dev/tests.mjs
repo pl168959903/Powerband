@@ -62,6 +62,7 @@ export const TESTS = [
   { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/render', 'm'] },
   { id: 'pics', name: '選車清單的照片', file: 'pics.mjs', args: () => ['check'], on: 'linux', takes: 50, of: [...VIEW, 'data/cards.bin', 'm'] },
   { id: 'ears', name: '耳朵', file: 'ears.mjs', on: 'linux', takes: 10, of: ['src/sim', 'data/cars.json'] },
+  { id: 'starts', name: '換車後發動', file: 'starts.mjs', on: 'linux', takes: 25, of: ['src/sim/core.js', 'data/cars.json'] },
   { id: 'pops', name: '放炮', file: 'pops.mjs', on: 'linux', takes: 10, of: ['src/sim/core.js', 'data/cars.json'] },
   { id: 'tools', name: '工具接口', file: 'tools.mjs', args: tools, on: 'here', takes: 15, of: ['check', 'src/sim/core.js', 'src/io/models.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/render', 'dev/studio.mjs', 'dev/small.mjs', 'dev/seat.mjs', 'dev/lines.mjs', 'dev/pics.mjs', 'THIRD_PARTY_LICENSES'] },
   { id: 'seat', name: '駕駛座', file: 'seat.mjs', args: seats, on: 'here', takes: 15, of: ['m', 'src/view3d/veh', 'src/io/unpack.js'] }

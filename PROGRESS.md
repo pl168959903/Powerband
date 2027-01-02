@@ -87,7 +87,6 @@
 - **私人頁面最多放 512 個檔案，v1.40.0 起剛好放滿**：再多一個檔就放不下。要先減少，例如把 `lines/` 的 94 個檔合成一個。圖示、`manifest.webmanifest` 和說明文件不用放，那是安裝用的。
 - GitHub 的部署偶爾會失敗（錯誤是 `No artifacts named "github-pages"`）。重跑就好：`gh workflow run pages.yml --ref main`，約 30 秒。可以讓 `dev/release.mjs` 自己偵測並重跑，還沒做。
 - `dev/release.mjs` 不認得 `.claude/skills/` 裡的程式，會停下來；改過 skill 的工具時，先把它和說明提交到 `main` 再發版。發版前不要自己先提交版號的改動，讓它提交。
-- **引擎發動中很快又換一次車，新的車有時不會自己發動**（v1.39.0 就有，和換引擎無關；要再按「發動」）。`S.ctl.ign` 是 1，轉速卻起不來。2027-01-02 在電腦上重現：連續 `loadCar` 兩次，隔 200 到 400 毫秒，兩個版本各 16 次裡出現 1 次。測試「選車」因此偶爾沒過（`dev/pick.mjs`：油門定住時換車），機器忙的時候比較常見，不要加重試。先看 `src/drive.js` 的 `startUp` 和 `src/audio/host.js` 的 `ignite`：停止和發動的指令有沒有先後錯亂。
 - `dev/start.mjs` 和 `dev/rest.mjs` 不要同時跑：開場有一分鐘的時限，會因為搶資源而失敗。
 - GitHub 每次推送都有一個舊的自動建置失敗，不影響網站。要由使用者把 Settings → Pages → Source 改成 GitHub Actions。
 - 環境設定腳本（自動裝建模套件、連結兩個存放庫）還沒在真正的新對話驗證：下次開新對話時確認 `./car.sh <車>` 不必再裝套件。

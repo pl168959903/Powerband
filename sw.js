@@ -72,7 +72,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '渲染引擎改成獨立的專案，這一版用引擎 0.4.0，畫面和操作應該和之前一樣。修正：換解析度之後（例如自動調畫質）有時第一張畫面畫不出來；更新時偶爾停在「這次沒有更新完成，下次打開再試」。效能測試多記各步驟和讀記憶體的時間';
+const NOTE = /* note */ '渲染引擎改成獨立的專案，這一版用引擎 0.4.0，畫面和操作應該和之前一樣。修正：換解析度之後（例如自動調畫質）有時第一張畫面畫不出來；更新時偶爾停在「這次沒有更新完成，下次打開再試」；換成汽缸數相同的車之後，引擎偶爾點著了又馬上熄掉。效能測試多記各步驟和讀記憶體的時間';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
