@@ -34,14 +34,16 @@ export function dome({ hills, shore }) {
           });
           return { glow: c };
         }
-        const h1 = noise(vec2(az.mul(0.32), 0.13))
+        /* the hills begin and end across the road, on the left, and not at the end of it, where one would see it */
+        const way = atan(d.x, d.z).toVar(),
+          h1 = noise(vec2(way.mul(0.32), 0.13))
             .g.mul(0.03)
             .add(0.01)
-            .add(noise(vec2(az.mul(2.1), 0.7)).b.mul(0.006)),
-          h2 = noise(vec2(az.mul(0.53).add(0.4), 0.43))
+            .add(noise(vec2(way.mul(2.1), 0.7)).b.mul(0.006)),
+          h2 = noise(vec2(way.mul(0.53).add(0.4), 0.43))
             .b.mul(0.018)
             .add(0.004)
-            .add(noise(vec2(az.mul(3.3), 0.2)).g.mul(0.004)),
+            .add(noise(vec2(way.mul(3.3), 0.2)).g.mul(0.004)),
           e = max(fwidth(d.y), 2e-4).toVar();
         c.assign(mix(c, hz.mul(vec3(0.5, 0.56, 0.68)), smoothstep(h1.add(e), h1.sub(e), d.y).mul(clear)));
         If(d.y.lessThan(0.08), () => {

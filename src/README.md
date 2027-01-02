@@ -104,7 +104,7 @@ ui/pages/listen/views/<視角>/   moves、chase、driver。運鏡、設定、功
 | `water` | 場景下面有水時：`{ high 水面多高, strong 反光多強, reach 往上照到幾公尺, wide 光紋的網格幾公尺, along: [從, 到] 沿路哪一段 }`。水面會把陽光反到橋墩、河岸、船身上，成為會動的光紋。露天的交給 `outdoors` |
 | `dust`、`mist` | 空氣裡看得見的光束和貼地薄霧。`dust`：每公尺的灰塵把多少光照進眼睛（隧道 0.018，晴天黃昏 0.003）；`mist`：`[貼地每公尺遮掉多少光, 高度（公尺）, 多散（0 均勻，1 一團一團）]`。不寫就沒有。露天的由 `skies.js` 給，`outdoors` 的 `misty` 是要幾成（高架、賽車場 0.3，跨海大橋 0：燈高又密的地方，霧會把整張畫面蒙白） |
 | `back`、`exposure` | 背景色、曝光 |
-| `bumps` | 路不平的地方：`{ every: 幾公尺重複一次, list: [{ at, long, high }] }`，`high` 負的是坑，單位公尺；沒有就是平的。要和畫出來的接縫同一個位置（`viaduct.js` 有例子） |
+| `bumps` | 路不平的地方：`{ every: 幾公尺重複一次, list: [{ at, long, high }] }`，`high` 負的是坑，單位公尺；沒有就是平的。東西很多時改給 `height: x => 公尺`（`places/lane/plan.js` 有例子：坑洞、補丁同一份清單，畫的和震的都讀它）。要和畫出來的接縫同一個位置（`viaduct.js` 有例子） |
 | `mirror` | `true`：地板映出車子和場景。地板的材質把 `film` 寫成 `coat(V, 多光亮, 磨損)`（`render/matter/coat.js`），倒影要淡、要糊 |
 | `camera` | `height(z)` 路邊鏡頭平常的高度；`ground(z)` 那裡的地面多高；`top` 路邊的鏡頭最高能到哪裡；`far` 最遠能站多遠；`side` 左右牆、`ceiling` 天花板，鏡頭不會穿過去；`lane` 跟著車走的鏡頭左右最多能到哪裡（不撞護欄和柱子） |
 | `build()` | 回傳 `Group`（`import { Group } from '../../../three.js'`）。形狀和排列用 `kit/shapes.js`（`extrude` 沿路拉長的斷面、`rod` 沿路的管子、`boxG`）、`kit/placing.js`（`many` 和 `every` 重複的東西、`solid`）；花紋用 `kit/patterns.js`（`noise`、`sign(cell(名稱), uv)` 告示牌，全部畫在 `textures.js` 的一張圖上）；材質用 `render/matter/index.js` 的 `mat`，柏油路用 `render/matter/asphalt.js` 的 `paved`，寫法和 `W`、`P` 兩種位置的差別見 `render/README.md`。車會停在上面的地面，`open` 和 `seen` 要用 `render/shadows/ground.js` 的 `under(P)`，才有車影。最好的範例是 `places/tunnel.js`（零件在 `places/tunnel/`）。長度見下面「場景有多長」 |
