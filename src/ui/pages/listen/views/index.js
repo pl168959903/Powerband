@@ -1,9 +1,9 @@
-/* All views. A view is a folder: index.js says what it is called and what can be set and done in it, and beside it stand its shots (the camera moves) and whatever else belongs to it alone. A new shot is a file there and a name in `shots`; a new view is a folder and a name in this list. What goes into the files is in src/README.md. */
+/* All views. A view is a folder, or one file when it has a single shot: index.js says what it is called and what can be set and done in it, and beside it stand its shots (the camera moves) and whatever else belongs to it alone. A new shot is a file there and a name in `shots`; a new view is a folder and a name in this list. What goes into the files is in src/README.md. */
 import { look } from '../../../../edit.js';
 import { S, airOf, cam } from '../../../../state.js';
 import moves from './moves/index.js';
-import chase from './chase/index.js';
-import driver from './driver/index.js';
+import chase from './chase.js';
+import driver from './driver.js';
 
 export const VIEWS = [moves, chase, driver];
 for (const v of VIEWS) {

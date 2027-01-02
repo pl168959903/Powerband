@@ -1,7 +1,8 @@
+/* Third person: going along with the vehicle and turning around it as one likes. */
 /* Three metres behind the tail, or wherever it has been turned to: the vehicle is the middle of a ball, and the camera slides over it. */
-import * as T from '../../../../../../three.js';
-import { clamp } from '../../../../../util.js';
-import { seen, wander, whole, zoomed } from '../../../../../view3d/lens.js';
+import * as T from '../../../../../three.js';
+import { clamp } from '../../../../util.js';
+import { seen, wander, whole, zoomed } from '../../../../view3d/lens.js';
 
 const A = { p: new T.Vector3(), t: new T.Vector3() }, UPWARD = .17, NEARER = .62;      // UPWARD: how far above the tail it starts. NEARER: under a low ceiling it may come this much closer to look down from higher up
 const base = V => (V.meta.bike ? 2.75 : 3.0) + V.meta.L / 2, middle = V => V.top * .46;
@@ -15,7 +16,7 @@ function pose(k, a, b, more, zoom, S = A) {
   const ds = dist, aw = (L * Math.abs(sa) + 2 * hw * Math.abs(ca)) / (ds - L * .42 * Math.abs(ca)), av = top / (ds - L * .40 * Math.abs(ca)), fov = Math.max(2 * Math.atan(aw / 2 / .74) / Math.max(asp, .4), 2 * Math.atan(av / 2 / (asp > 2 ? .74 : .60)));
   S.fov = zoomed(Math.max(clamp(fov, .3, 1.35), Math.min(whole(S.p, S.t, V.box, asp, .96, .96).fov, 2.2)), zoom); return S;
 }
-export default {
+const orbit = {
   id: 'out', name: '繞著車看', rig: 'car', edge: .5, zoom: [.7, 5],
   start: ({ V, asp }) => (V.meta.bike ? .42 : .34) * (asp < 1 ? .8 : 1),
   aim(C, k) {
@@ -31,3 +32,5 @@ export default {
     O.a -= dx / Math.max(sx, .15 * pix); O.b = clamp(b + dy / Math.max(sy, .15 * pix), lo, hi) - UPWARD;
   }
 };
+
+export default { id: 'chase', name: '第三人稱', shots: [orbit] };

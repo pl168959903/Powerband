@@ -1,8 +1,9 @@
+/* On board: what the driver sees, or the rider. */
 /* The driver's own eyes, or the rider's. */
-import { clamp } from '../../../../../util.js';
-import { rolling, wander, zoomed } from '../../../../../view3d/lens.js';
+import { clamp } from '../../../../util.js';
+import { rolling, wander, zoomed } from '../../../../view3d/lens.js';
 
-export default {
+const seat = {
   id: 'in', name: '駕駛的眼睛', rig: 'car', inside: true, edge: .5, zoom: [.8, 3],
   aim(C, k) {
     const { o, V, time, asp } = k, m = V.meta, bk = !!m.bike, e = V.eye, O = C.orbit;
@@ -13,3 +14,5 @@ export default {
   /* what the finger has hold of stays under it; pix = how many pixels one radian is */
   turn(C, k, dx, dy, pix) { const O = C.orbit; O.a = clamp(O.a - dx / pix, -2.6, 2.6); O.b = clamp(O.b + dy / pix, -.7, .6); }
 };
+
+export default { id: 'driver', name: '駕駛位', shots: [seat] };

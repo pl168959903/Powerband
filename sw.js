@@ -59,16 +59,16 @@ const FILES = /* files */ [
   'src/ui/pages/listen/views/moves/front.js', 'src/ui/pages/listen/views/moves/side.js', 'src/ui/pages/listen/views/moves/street.js',
   'src/ui/pages/listen/views/moves/tail.js', 'src/ui/pages/listen/views/moves/flyby.js', 'src/ui/pages/listen/views/moves/run.js',
   'src/ui/pages/listen/views/moves/stand.js', 'src/ui/pages/listen/views/moves/low.js', 'src/ui/pages/listen/views/moves/reel.js',
-  'src/ui/pages/listen/views/chase/index.js', 'src/ui/pages/listen/views/chase/orbit.js', 'src/ui/pages/listen/views/driver/index.js',
-  'src/ui/pages/listen/views/driver/seat.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js', 'src/ui/pages/curve/chart.js',
-  'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js', 'src/ui/pages/data/table.js',
-  'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js', 'src/ui/dev/index.js',
-  'src/render/figures.js', 'src/ui/dev/items.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js', 'src/ui/settings/fields.js',
-  'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js', 'src/ui/settings/device.js',
-  'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js', 'src/ui/settings/effects.js', 'src/ui/settings/previews.js',
-  'src/ui/settings/rate.js', 'src/ui/settings/trial.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js', 'src/ui/settings/help.js',
-  'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json', 'manifest.webmanifest',
-  'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
+  'src/ui/pages/listen/views/chase.js', 'src/ui/pages/listen/views/driver.js', 'src/ui/pages/load/index.js', 'src/ui/pages/curve/index.js',
+  'src/ui/pages/curve/chart.js', 'src/ui/pages/data/index.js', 'src/ui/pages/data/cylinder.js', 'src/ui/pages/data/live.js', 'src/ui/pages/data/real.js',
+  'src/ui/pages/data/table.js', 'src/ui/frame/index.js', 'src/ui/frame/tools.js', 'src/ui/frame/menus.js', 'src/ui/frame/tree.js', 'src/ui/deck.js',
+  'src/ui/dev/index.js', 'src/render/figures.js', 'src/ui/dev/items.js', 'src/ui/settings/index.js', 'src/ui/settings/sections.js',
+  'src/ui/settings/fields.js', 'src/ui/settings/checks.js', 'src/sim/checks.js', 'src/sim/layout.js', 'src/ui/settings/crank.js',
+  'src/ui/settings/device.js', 'src/ui/settings/diary.js', 'src/diary/report.js', 'src/io/save.js', 'src/diary/zip.js', 'src/ui/settings/effects.js',
+  'src/ui/settings/previews.js', 'src/ui/settings/rate.js', 'src/ui/settings/trial.js', 'src/ui/settings/version.js', 'src/ui/settings/gears.js',
+  'src/ui/settings/help.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/ui/install.js', 'data/cars.json', 'data/cards.bin', 'data/notes.json',
+  'manifest.webmanifest', 'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2',
+  'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
 const NOTE = /* note */ '換成渲染引擎 0.7.0。畫質選「自動」時，降下去的會自己升回來：連續 20 秒都順，而且還有餘力，才升一項；升了又慢就馬上退回，隔更久才再試。只有用 WebGPU 時會升';
