@@ -1,6 +1,6 @@
 /* Keeps the whole page on the device, so the installed app opens at once and without a network.
    The version and the list of files are written by  node dev/files.mjs  (from src/version.js and the imports); do not edit them here. A new version is what makes installed copies fetch the new files, all together, so old and new files never mix. */
-const VERSION = '1.43.0', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
+const VERSION = '1.43.1', SHELL = 'powerband-' + VERSION, CARS = 'powerband-models-10', DEV = /^(localhost|127\.)/.test(location.hostname);
 const FILES = /* files */ [
   './', 'style.css', 'start.css', 'src/start.js', 'src/diary/index.js', 'src/log.js', 'src/version.js', 'src/diary/device.js', 'src/io/pwa.js',
   'src/io/sums.js', 'src/diary/keep.js', 'src/io/diary.js', 'src/diary/words.js', 'src/io/cars.js', 'src/io/keep.js', 'src/io/models.js', 'src/io/glb.js',
@@ -12,11 +12,11 @@ const FILES = /* files */ [
   'src/render/inputs/editions.js', 'src/render/inputs/origin.js', 'src/render/tools/math.js', 'src/render/mirrors/six.js', 'src/render/quality.js',
   'src/render/options.js', 'src/render/cabin.js', 'src/render/inputs/lamps.js', 'src/render/inputs/view.js', 'src/render/lights/rows.js',
   'src/render/shadows/movers.js', 'src/render/shadows/map.js', 'src/render/shadows/slim.js', 'src/render/shadows/world.js', 'src/render/shadows/bridge.js',
-  'src/render/shadows/bulbs.js', 'src/render/inputs/bulbs.js', 'src/render/lights/lamp.js', 'src/render/mirrors/around.js', 'src/render/lights/dome.js',
-  'src/render/mirrors/fold.js', 'src/render/inputs/index.js', 'src/render/inputs/air.js', 'src/render/inputs/clock.js', 'src/render/inputs/water.js',
-  'src/render/matter/stones.js', 'src/render/detail/crisp.js', 'src/render/mirrors/rear.js', 'src/render/mirrors/road.js', 'src/render/movers.js',
-  'src/render/shadows/ground.js', 'src/render/tools/noise.js', 'src/render/tools/steps.js', 'src/render/ahead.js', 'src/render/chip.js',
-  'src/render/cost.js', 'src/render/engine.js', 'src/render/flow.js', 'src/render/picture/index.js', 'src/render/air/shafts.js',
+  'src/render/shadows/bulbs.js', 'src/render/inputs/bulbs.js', 'src/render/tools/drop.js', 'src/render/lights/lamp.js', 'src/render/mirrors/around.js',
+  'src/render/lights/dome.js', 'src/render/mirrors/fold.js', 'src/render/inputs/index.js', 'src/render/inputs/air.js', 'src/render/inputs/clock.js',
+  'src/render/inputs/water.js', 'src/render/matter/stones.js', 'src/render/detail/crisp.js', 'src/render/mirrors/rear.js', 'src/render/mirrors/road.js',
+  'src/render/movers.js', 'src/render/shadows/ground.js', 'src/render/tools/noise.js', 'src/render/tools/steps.js', 'src/render/ahead.js',
+  'src/render/chip.js', 'src/render/cost.js', 'src/render/engine.js', 'src/render/flow.js', 'src/render/picture/index.js', 'src/render/air/shafts.js',
   'src/render/picture/view.js', 'src/render/air/lit.js', 'src/render/lights/beams.js', 'src/render/lights/sparks.js', 'src/render/air/mist.js',
   'src/render/picture/dazzle.js', 'src/render/picture/edges.js', 'src/render/picture/film.js', 'src/render/picture/focus.js',
   'src/render/picture/soften.js', 'src/render/picture/gather.js', 'src/render/picture/glow.js', 'src/render/picture/heat.js', 'src/render/air/hot.js',
@@ -72,7 +72,7 @@ const FILES = /* files */ [
   'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '新場景「產業道路」：舊柏油、補丁、坑洞和一段碎石路，看到什麼路面，車就怎麼震；可以選時間和天氣。高速公路和產業道路遠方山的接縫不再出現在路的盡頭';
+const NOTE = /* note */ '雨平常很淡，只有路燈和車頭燈的光打到的地方才明顯，白天也一樣（渲染引擎 0.7.2）';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };

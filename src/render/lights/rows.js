@@ -5,6 +5,7 @@ import {
   Loop,
   abs,
   atan,
+  cameraPosition,
   clamp,
   cross,
   dot,
@@ -30,6 +31,7 @@ import { Sky } from '../inputs/sky.js';
 import { Origin, world } from '../inputs/origin.js';
 import { lampOnItself } from '../shadows/movers.js';
 import { bridge } from '../shadows/world.js';
+import { seenAt } from '../tools/drop.js';
 import { sq } from '../tools/nodes.js';
 import { lamp, shines } from './lamp.js';
 
@@ -66,19 +68,25 @@ export const lampsAt = Fn(
   },
   { P: 'vec3', N: 'vec3', return: 'float' }
 );
-/* how much light of the lamps goes past P: for what falls through the air */
+/* how much light of the lamps goes past P: for what falls through the air.  turns: as in seenAt() (tools/drop.js) */
 export const lampsPast = Fn(
-  ([P]) => {
+  ([P, turns]) => {
     const k = nearest(P),
       e = float(0).toVar();
     Loop(6, ({ i }) => {
       const D = toLamp(P, k.add(mod(float(i), 3)).sub(1), step(3, float(i)).mul(2).sub(1)),
         d2 = dot(D, D).toVar();
-      e.addAssign(max(0, D.y).mul(inverseSqrt(d2)).mul(bridge(P, D)).div(d2.add(1)));
+      e.addAssign(
+        max(0, D.y)
+          .mul(inverseSqrt(d2))
+          .mul(bridge(P, D))
+          .mul(seenAt(D.negate(), cameraPosition.sub(P), turns))
+          .div(d2.add(1))
+      );
     });
     return e.mul(Lamps.strength);
   },
-  { P: 'vec3', return: 'float' }
+  { P: 'vec3', turns: 'float', return: 'float' }
 );
 /* The cones of light below the lamps, as they are seen in air that is not quite clear: how much of their light comes along a line of sight, from the point `eye` in the direction `way`, between near and far metres.
    Steps along the line would miss the cones, which are narrow at the top. So what one lamp gives between the two points where the line enters its cone and leaves it is worked out in one go: the integral of 1 / distance squared is an arc tangent.
