@@ -29,7 +29,7 @@ if (fs.existsSync(CARS + '/tools/compile.js')) {
   const m = need('../' + CARS + '/tools/made.js').check(); if (m.forgot.length) stop('模型改過，還沒放進網站：' + m.forgot.join(' ') + '。先在 powerband-cars/tools 執行 ./one <車>，看過再 ./one <車> save'); if (m.foreign.length) stop('網站的模型不是 ./one <車> save 放進去的：' + m.foreign.join(' ')); if (m.unknown.length) log('注意：無法判斷網站的模型是不是最新：' + m.unknown.join(' '));
   const g = (...a) => run('git', ['-C', CARS, ...a]).trim(); if (g('status', '--porcelain')) (dry ? log : stop)('powerband-cars 有還沒提交的改動，要先提交並推送，不然資料會遺失'); else { let n = '0'; try { n = g('rev-list', '--count', '@{u}..HEAD'); } catch (e) { } if (n !== '0') (dry ? log : stop)(`powerband-cars 有 ${n} 個提交還沒推送`); }
   log(`車輛資料是最新的（${r.dirs.length} 台核對過）`);
-} else { if (files.some(f => /^(m|data)\//.test(f))) stop('模型或車輛資料有改，但這裡沒有 powerband-cars，無法核對。先執行 ./car.sh <車>'); log('沒有下載 powerband-cars，車輛資料也沒有改，略過核對'); }
+} else { if (files.some(f => /^(m\/|data\/(cars\.json|rider\.bin)$)/.test(f))) stop('模型或車輛資料有改，但這裡沒有 powerband-cars，無法核對。先執行 ./car.sh <車>'); log('沒有下載 powerband-cars，車輛資料也沒有改，略過核對'); }
 
 /* 3. version, list of files, notes */
 if (!dry) {
