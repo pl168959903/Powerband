@@ -4,6 +4,7 @@
    Before all that it drives for a while as it does in use, in step with the screen, and notes every picture that took far too long, with what was different about it */
 import { MOST, S, on } from '../../../state.js';
 import { choices, OPTIONS } from '../../../view3d/render/options.js';
+import { steps } from '../../../view3d/render/tools/steps.js';
 import { clamp } from '../../../util.js';
 
 const WHERE = { place: 'race', air: { time: 'night', weather: 'rain' } };
@@ -11,7 +12,7 @@ const RUNS = [{}, { twin: 'high' }, { floor: 'off' }, { pixels: 'mid' }, { mirro
 /* FROM: metres along the road, SPEED: metres a second, WARM: pictures before it counts, MANY: those that count.  DRIVE: seconds in step with the screen, the first EASE of them do not count.  PATIENCE: so long it waits for the place or the shapes, ms */
 const STEP = 1 / 60, FROM = 0, SPEED = 80, WARM = 40, MANY = 300, DRIVE = 20, EASE = 2, PATIENCE = 120000, RING = 600;
 /* a picture is a stutter when it took so many times as long as the usual one, and at least so many ms more */
-const LATE = 1.6, MORE = 8;
+const LATE = 1.6, MORE = 8, BUSY = 1.5;
 
 const beat = () => new Promise(requestAnimationFrame), mean = l => l.reduce((a, b) => a + b, 0) / l.length, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1], round = (x, n = 1) => +x.toFixed(n);
 const called = fx => Object.entries(fx).map(([k, v]) => `${OPTIONS[k].name}：${choices(k).find(o => o[0] === v)[1]}`).join('、') || '原設定';
@@ -72,6 +73,7 @@ export async function trial(scene, { W, H, F }, tell, note) {
     const what = '記錄卡頓', rows = [], cap = S.look.fps < MOST ? 1e3 / S.look.fps : 0;
     await settle({}, '準備場景');
     x = FROM;
+    steps.on = true;
     for (let t0 = performance.now(), last = t0, due = 0; ;) {
       const now = await beat();
       if (now < due - 2) continue;
@@ -79,11 +81,12 @@ export async function trial(scene, { W, H, F }, tell, note) {
       const cpu = draw(clamp((now - last) / 1e3, .001, .05)), t = (now - t0) / 1e3;
       if (cpu === null) continue;
       const { calls, tris, shaders, textures, geometries, gpu } = scene.stats();
-      if (t > EASE) rows.push({ t, took: now - last, cpu: cpu + app, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
+      if (t > EASE) rows.push({ parts: { ...steps.of, 網頁其他: app }, t, took: now - last, cpu: cpu + app, calls, tris, shaders, kept: textures + geometries, gpu, heap: performance.memory?.usedJSHeapSize || 0 });
       last = now;
       if (rows.length % 15 === 0) go(Math.min(1, t / DRIVE), what);
       if (t > DRIVE) break;
     }
+    steps.on = false;
     const usual = { took: middle(rows.map(r => r.took)), calls: middle(rows.map(r => r.calls)), tris: middle(rows.map(r => r.tris)) };
     /* the picture that was late, and the one before it, which the chip may still have been busy with */
     const why = (r, p) => {
@@ -97,14 +100,20 @@ export async function trial(scene, { W, H, F }, tell, note) {
     };
     const late = rows.slice(1).flatMap((r, i) => r.took > usual.took * LATE && r.took > usual.took + MORE ? [{ ...r, why: why(r, rows[i]) }] : []), reasons = {};
     for (const q of late) reasons[q.why] = (reasons[q.why] || 0) + 1;
+    /* which step takes longer than usual in the pictures with much to do for the program (BUSY times the usual), and how much of the time that is too long it makes up */
+    const names = [...new Set(rows.flatMap(r => Object.keys(r.parts)))], calm = Object.fromEntries(names.map(k => [k, middle(rows.map(r => r.parts[k] || 0))]));
+    const own = middle(rows.map(r => r.cpu)), slow = rows.filter(r => r.cpu > own * BUSY), over = r => names.map(k => [k, (r.parts[k] || 0) - calm[k]]).sort((a, b) => b[1] - a[1]), most = {}, sum = {};
+    for (const r of slow) { const [k] = over(r)[0]; most[k] = (most[k] || 0) + 1; }
+    for (const k of names) sum[k] = slow.length ? round(mean(slow.map(r => r.parts[k] || 0)), 2) : 0;
+    note('程式的步驟', { 一般: Object.fromEntries(names.map(k => [k, round(calm[k], 2)])), 忙的張數: slow.length, 忙的時候: sum, 多花最多的步驟: most });
     const worst = rows.map(r => r.took).sort((a, b) => b - a).slice(0, Math.max(1, Math.round(rows.length / 100)));
     note('照平常的速度開', { 秒: DRIVE - EASE, 張數: rows.length, fps: round(1e3 / mean(rows.map(r => r.took))), 最慢1百分比fps: round(1e3 / mean(worst)), 一般間隔: round(usual.took), 程式: round(mean(rows.map(r => r.cpu))), 卡頓: late.length, 原因: reasons });
-    for (const q of late.slice(0, 60)) note('卡頓', { 秒: round(q.t, 2), 間隔: round(q.took), 原因: q.why, 程式: round(q.cpu), 顯示卡: q.gpu ? round(q.gpu) : undefined, 繪製: q.calls, 三角形: q.tris });
+    for (const q of late.slice(0, 60)) note('卡頓', { 秒: round(q.t, 2), 間隔: round(q.took), 原因: q.why, 程式: round(q.cpu), 顯示卡: q.gpu ? round(q.gpu) : undefined, 繪製: q.calls, 三角形: q.tris, 步驟: over(q).slice(0, 3).map(([k, ms]) => `${k} +${round(ms)}`).join(' ') });
     for (let i = 0; i < rows.length; i += 60) note('每張間隔的毫秒', { 從第幾張: i, 間隔: rows.slice(i, i + 60).map(r => round(r.took)).join(' '), 程式: rows.slice(i, i + 60).map(r => round(r.cpu)).join(' ') });
     return { fps: 1e3 / mean(rows.map(r => r.took)), low: 1e3 / mean(worst), late: late.length, reasons, seconds: DRIVE - EASE };
   }
 
-  const drove = await drive(), runs = [];
+  const drove = await drive().finally(() => { steps.on = false; }), runs = [];
   for (const fx of RUNS) {
     n++;
     const r = await run(fx);

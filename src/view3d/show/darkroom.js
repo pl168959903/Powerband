@@ -3,6 +3,7 @@
 import * as T from '../../../three.js';
 import { RAIN, drops } from '../render/index.js';
 import { Q } from '../render/quality.js';
+import { step } from '../render/tools/steps.js';
 
 export function darkroom(X) {
   const { R, S, fire, others, photo, seen, shine } = X;
@@ -38,10 +39,12 @@ export function darkroom(X) {
     lastTime = X.time;
     X.lastAt = shine.at;
     if (live) seen.before(S, cam, { start: !!first, hands: C.use.inside && o.rpm });
+    step('深度與螢幕空間');
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
     R.clear();
     R.render(S, cam);
+    step('主畫面');
     const scene = live ? seen.after(A, cam) : A.texture;
     if (live) for (const m of shine.movers) m?.moved();
     /* the exhaust gets hot in a second and takes longer to cool down */
@@ -61,6 +64,7 @@ export function darkroom(X) {
       });
       rain = wet.texture;
     }
+    step('合成與雨');
     photo.finish(on, to, {
       scene,
       depth: A.depthTexture,
@@ -89,6 +93,7 @@ export function darkroom(X) {
       rough: live && Q.edges.value === 1
     });
     was.copy(now);
+    step('後處理');
   }
 
   return { develop };

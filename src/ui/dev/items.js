@@ -29,5 +29,5 @@ export const ITEMS = [
   { key: 'tris', name: '多邊形數', small: 'TRI', show: q => q.draw ? [['TRI', `${(q.draw.tris / 1e6).toFixed(2)} M`]] : [] },
   { key: 'mem', name: '記憶體用量', small: 'JS、VRAM', show: q => [['JS', q.js ? MB(q.js) : null], ...q.draw ? [['VRAM', MB(q.draw.bytes)]] : []] },
   { key: 'quality', name: '解析度與畫質', small: 'RES、Q', show: q => q.draw ? [['RES', q.draw.size], ['Q', (QUALITY[q.draw.level] || q.draw.level) + some('降', q.draw.down.length) + some('自訂', Object.keys(q.draw.own).length), q.draw.down.length ? 1 : 0]] : [] },
-  { key: 'wave', name: '幀時間圖', small: 'FRAME', show: q => [['FRAME', q.took ? ms(q.took) : '', q.idle ? 0 : level(q.took, q.goal)]] }      // and the line below it, drawn by wave.js
+  { key: 'wave', name: '幀率圖', small: 'FRAME', show: q => [['FRAME', q.took ? ms(q.took) : '', q.idle ? 0 : level(q.took, q.goal)]] }      // and the line below it, drawn by wave.js
 ];

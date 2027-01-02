@@ -34,6 +34,7 @@ import { shades } from './shadows/ground.js';
 import { moverShadows } from './shadows/movers.js';
 import { worldShadows } from './shadows/world.js';
 import { paintNoise } from './tools/noise.js';
+import { step } from './tools/steps.js';
 
 export { sharpen } from './detail/crisp.js';
 export { fine } from './detail/fine.js';
@@ -104,17 +105,22 @@ export function lighting(R, alone) {
       const taken = who.pick(movers, cam, first),
         [main] = taken;
       world.draw();
+      step('場景陰影');
       cast.draw(taken);
+      step('車的陰影');
       ground.cast(taken, Lamps.strength.value > 0 && Q.shadows.value > 0, key);
       alone(f => {
         const draw = plainly(f, floor),
           now = [light, lit(), stirs()];
         mirrors.row.update(R, draw.place, light, mirrors !== sets[0]);
+        step('全域光照');
         mirrors.around.update(R, draw.others, now, main);
+        step('環境反射');
         if (seat && main?.there && Q.rear.value) mirrors.rear.update(main, cam, draw, now, every);
         else notBehind();
         if (how && Q.floor.value) floor.take(on, cam, draw.all, how === 'wet');
         else floor.none();
+        step('平面反射');
       });
       if (View.inside.value) cabin.measure();
     },

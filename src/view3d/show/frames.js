@@ -6,6 +6,7 @@ import { steady } from '../lens.js';
 import { RING } from '../math.js';
 import { Frames, sharpen } from '../render/index.js';
 import { Q } from '../render/quality.js';
+import { begin, step } from '../render/tools/steps.js';
 
 export function frames(X) {
   const { C, R, cam, cost, early, eye, fire, grade, queue, say, seen, shapes, shine, springs, way } = X;
@@ -112,6 +113,7 @@ export function frames(X) {
     }
     dt += owed;
     owed = 0;
+    begin();
     const t0 = performance.now(),
       dpr = Math.min(devicePixelRatio || 1, 2);
     size(w, h, clamp(dpr * grade.pixels, 0.5, 2));
@@ -138,6 +140,7 @@ export function frames(X) {
     lastS = o.s;
     moves(o, dt, inside);
     const lit = X.dress(o, inside, dt);
+    step('車的動作');
     shapes.use(V.root, Q.shape.value, Q.floor.value > 0 && Q.twin.value < 2 && !!(X.here.mirror || X.air.wet));
     sharpen(Q.maps.value);
     instruments(o, dt);
@@ -147,6 +150,7 @@ export function frames(X) {
     fire.burn(dt, o.v, cam, V);
     X.glare(lit);
     const sheet = enters(inside);
+    step('鏡頭與火焰');
     if (tr) {
       V.root.visible = !X.gone;
       try {
@@ -158,6 +162,7 @@ export function frames(X) {
     entered(sheet, dt);
     X.fresh = 0;
     X.drawn++;
+    step('收尾');
     X.go();
     if (queue) {
       const busy = given++;
