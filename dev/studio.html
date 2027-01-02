@@ -1,0 +1,24 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><script type="module">
+import * as T from './three.js'; import * as Veh from './src/view3d/veh.js'; import { curve, shown } from './src/view3d/render/picture/film.js'; import { sheet } from './src/view3d/render/tools/nodes.js';
+/* drawn by the site's own files, always with WebGL 2: a vehicle on dark ground under the open sky. The film curve and the screen's own are done here, as in the site's scene.js */
+let S, V, sun, fl = [], shot, show; const light = T.uniform(1), DAY = 1.6 * Math.PI;
+/* the open sky by day: bright at the horizon, blue above, dark ground below, a row of far trees and houses and one soft cloud bank, so that mirror-like paint has something to show. The site itself works its sky out by place and hour */
+function sky() { const g = new T.SphereGeometry(50, 96, 64), P = g.attributes.position, C = new Float32Array(P.count * 3), mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 50, a = Math.atan2(P.getZ(i), P.getX(i)); let c = y > 0 ? mix([.95, 1, 1.08], [.22, .36, .70], st(0, .75, y)) : mix([.20, .20, .20], [.07, .07, .075], st(0, -.5, y)); const far = .05 + .05 * Math.abs(Math.sin(a * 3.1) * Math.sin(a * 7.7 + 1)); if (y > 0 && y < far) c = mix([.10, .11, .10], c, st(far - .02, far, y)); if (y > .1) c = mix(c, [1.25, 1.24, 1.22], .7 * st(.35, .8, Math.sin(a * 2 + 1) * .5 + .5) * st(.12, .3, y) * (1 - st(.5, .8, y))); C.set(c, i * 3); }
+  g.setAttribute('color', new T.BufferAttribute(C, 3)); const s = new T.Scene(); s.add(new T.Mesh(g, new T.MeshBasicNodeMaterial({ vertexColors: true, side: T.BackSide }))); return s; }
+async function setup(w, h) {
+  const R = window.R = new T.WebGPURenderer({ antialias: false, forceWebGL: true }); await R.init(); R.setSize(w, h); document.body.appendChild(R.domElement); R.outputColorSpace = T.LinearSRGBColorSpace; R.toneMapping = T.NoToneMapping; R.setClearColor(0, 0);
+  S = new T.Scene(); S.environment = new T.PMREMGenerator(R).fromScene(sky(), .02).texture; sun = new T.DirectionalLight(0xfff0dc, DAY); sun.position.set(-4, 6, 3); S.add(sun);
+  const g = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshStandardNodeMaterial({ color: 0x15171a, roughness: .95 })); g.rotation.x = -Math.PI / 2; S.add(g); shot = new T.RenderTarget(w, h, { samples: 4, type: T.HalfFloatType });
+  const back = new T.Color(0x20262c); show = sheet(() => { const c = T.texture(shot.texture, T.screenUV).toVar(); return T.vec4(T.mix(T.vec3(back.r, back.g, back.b), shown(curve(c.rgb.div(T.max(c.a, .01)).mul(light.div(.36)))), c.a), 1); });
+}
+async function put(u, l) {
+  if (V) S.remove(V.root); fl.forEach(m => S.remove(m)); fl = []; V = Veh.make(await Veh.load(u), l); S.add(V.root); const m = V.meta;
+  (m.exh || []).forEach((e, i) => { const d = new T.Vector3(...((m.exhd || [])[i] || m.exdir || [-1, 0, 0])); d.x = -Math.abs(d.x); d.normalize(); const c = new T.Mesh(new T.ConeGeometry((e[3] || .06) * .5, .28, 14), new T.MeshBasicNodeMaterial({ color: 0xff9a30 })); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); c.position.set(e[0], e[1], e[2]).addScaledVector(d, .14); c.visible = false; S.add(c); fl.push(c); }); return { bike: !!m.bike, L: m.L };
+}
+function pic(o) {
+  V.lights(o.on, o.brk, o.key); V.move(0, o.on, o.v || 0); fl.forEach(f => f.visible = !!o.fire); sun.intensity = DAY * (o.dark ? .18 : 1); light.value = o.dark ? .35 : 1;
+  const c = new T.PerspectiveCamera(o.fov, o.w / o.h, .05, 100); c.position.set(...o.p); c.lookAt(...o.t); R.setRenderTarget(shot); R.render(S, c); R.setRenderTarget(null); show.render(R);
+}
+Object.assign(window, { setup, put, pic });
+</script>
