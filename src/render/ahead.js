@@ -1,5 +1,7 @@
 /* Shaders made ahead of the picture that needs them. three.js makes a shader when something is first drawn, and the page stands still meanwhile; here a picture is gone through without drawing it, what it lacks is noted down, and made bit by bit while the present picture goes on. The browser translates them on the side.
    This reaches into three.js r188, which the site brings along (three.js at the top): dev/turns.mjs tells when a newer one no longer fits. */
+import { Frustum } from '../../three.js';
+
 export function ahead(R) {
   const P = R._pipelines,
     N = R._nodes,
@@ -109,14 +111,17 @@ export function ahead(R) {
     });
   };
   return {
-    /* goes through what f draws and gives the list of what is missing. Nothing is drawn */
+    /* goes through what f draws and gives the list of what is missing. Nothing is drawn. What is out of sight counts too: it will be seen after the next turn */
     look(f) {
+      const sees = Frustum.prototype.intersectsObject;
+      Frustum.prototype.intersectsObject = () => true;
       list = [];
       known = new Set();
       try {
         f();
         return list;
       } finally {
+        Frustum.prototype.intersectsObject = sees;
         list = known = null;
       }
     },
