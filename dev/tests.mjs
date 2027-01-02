@@ -1,12 +1,14 @@
 /* Every test there is: what it is called, how it is started and where it runs.
      node dev/tests.mjs                     the list
-     node dev/tests.mjs page-phone log      these, on computers of GitHub, side by side, with the folder as it is now, also what is not committed yet.  all: every one
+     node dev/tests.mjs drive log           these, on computers of GitHub, side by side, with the folder as it is now, also what is not committed yet.  all: every one
      node dev/tests.mjs here log            these, on this computer, one after the other
+     node dev/tests.mjs need                which of them look after what is new against the version online, and why.  need run: and runs them
    A release (dev/release.mjs) runs all of them on GitHub. While a computer is not there yet, this one starts with its tests; so a release gets through without GitHub too, only slower. A test that has passed is not run again until something it can see has changed: a file of the web site, the test itself, or this file.
 
    A new test: one row in TESTS, nothing else.
      on     mac: it draws the 3D view, and a Mac has a graphics card.  linux: it does not, or not much.  here: it needs the vehicles' own repository, which is private, or this computer does it sooner than one of GitHub
      takes  seconds there, about: the long ones are handed out first
+     of     what it looks after: files and folders of the web site, ! leaves one out again. Only for "need", which picks what to run while the work goes on; a release runs every test whatever stands here
      args   what else it is told, from { moved }: the vehicles that are not as they are online */
 import { spawn } from 'child_process';
 import { createHash } from 'crypto';
@@ -14,35 +16,55 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { changed, contents, git, isDocs, run, snapshot, stray } from './git.mjs';
+import { changed, contents, git, isDocs, isLive, run, snapshot, stray } from './git.mjs';
 
 const CARS = '../powerband-cars';
 /* the seat can only be looked at where the plan of its cockpit is */
 const seats = () =>
   fs.existsSync(CARS + '/cars') ? fs.readdirSync(CARS + '/cars').filter(id => fs.existsSync(`${CARS}/cars/${id}/model/cockpit.json`)) : [];
+/* the programs that make the vehicles, where they are; and which state they are in, so that a new one is tried again */
+const tools = () => {
+  if (!fs.existsSync(CARS + '/tools')) return [];
+  const at = (...a) => run('git', ['-C', CARS, ...a]);
+  return [
+    path.resolve(CARS),
+    createHash('sha1')
+      .update(at('rev-parse', 'HEAD:tools') + at('diff', 'HEAD', '--', 'tools') + at('status', '--short', 'tools'))
+      .digest('hex')
+  ];
+};
 /* more than this many changed vehicles are not tried one by one in the page; cams and shaders look at all there are anyway */
 const some = ({ moved }) => moved.slice(0, 6);
 
+const VIEW = ['three.js', 'src/view3d'],
+  FRAME = ['src/app.js', 'src/state.js', 'src/edit.js', 'src/util.js', 'src/ui/index.js', 'src/ui/frame'];
+// prettier-ignore
 export const TESTS = [
-  { id: 'start', name: '開場', file: 'start.mjs', on: 'mac', takes: 150 },
-  { id: 'turns', name: '切換場景', file: 'turns.mjs', on: 'mac', takes: 105 },
-  { id: 'rest', name: '休息', file: 'rest.mjs', on: 'mac', takes: 75 },
-  { id: 'smooth', name: '切換時不停頓', file: 'turns.mjs', args: () => ['smooth'], on: 'mac', takes: 65 },
-  { id: 'levels', name: '畫質表', file: 'levels.mjs', on: 'mac', takes: 60 },
-  { id: 'log', name: '日誌', file: 'log.mjs', on: 'mac', takes: 60 },
-  { id: 'bare', name: '沒有車和路的示範場景', file: 'bare.mjs', on: 'mac', takes: 30 },
-  { id: 'update', name: '更新', file: 'update.mjs', args: () => [online()], on: 'mac', takes: 60 },
-  { id: 'sums', name: '核對檔案', file: 'sums.mjs', on: 'linux', takes: 60 },
-  { id: 'model', name: '模型檢查', file: 'check.mjs', on: 'mac', takes: 30 },
-  { id: 'page-desk', name: '網頁：電腦', file: 'page.mjs', args: q => ['desk', ...some(q)], on: 'mac', takes: 200 },
-  { id: 'page-phone', name: '網頁：手機', file: 'page.mjs', args: q => ['phone', ...some(q)], on: 'mac', takes: 200 },
-  { id: 'page-fit', name: '網頁：各種螢幕', file: 'page.mjs', args: () => ['fit'], on: 'here', takes: 55 },
-  { id: 'cams', name: '鏡頭', file: 'cams.mjs', on: 'linux', takes: 155 },
-  { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50 },
-  { id: 'pics', name: '選車清單的照片', file: 'pics.mjs', args: () => ['check'], on: 'linux', takes: 50 },
-  { id: 'ears', name: '耳朵', file: 'ears.mjs', on: 'linux', takes: 10 },
-  { id: 'pops', name: '放炮', file: 'pops.mjs', on: 'linux', takes: 10 },
-  { id: 'seat', name: '駕駛座', file: 'seat.mjs', args: seats, on: 'here', takes: 15 }
+  { id: 'start', name: '開場', file: 'start.mjs', on: 'mac', takes: 150, of: ['index.html', 'start.css', 'src/start.js', 'src/ui/start', 'src/io', 'src/view3d/arrive.js', 'src/view3d/show/ready.js', 'lines', 'sw.js'] },
+  { id: 'turns', name: '切換場景', file: 'turns.mjs', on: 'mac', takes: 175, of: [...VIEW, '!src/view3d/veh', '!src/view3d/rider.js'] },
+  { id: 'smooth', name: '切換時不停頓', file: 'turns.mjs', args: () => ['smooth'], on: 'mac', takes: 60, of: [...VIEW, 'src/edit.js', 'src/ui/pages/listen/picture.js', 'src/io/models.js'] },
+  { id: 'rest', name: '休息', file: 'rest.mjs', on: 'mac', takes: 90, of: ['src/ui/pages/listen', 'src/ui/picker.js', 'src/view3d/show', 'src/view3d/scene.js', 'src/audio', 'src/drive.js'] },
+  { id: 'levels', name: '畫質表', file: 'levels.mjs', on: 'mac', takes: 40, of: ['three.js', 'src/view3d/render', 'src/view3d/show', 'src/ui/settings/effects.js'] },
+  { id: 'scene-desk', name: '3D 畫面：電腦', file: 'scene.mjs', args: () => ['電腦'], on: 'mac', takes: 145, of: [...VIEW, ...FRAME, 'src/drive.js', 'src/ui/dev', 'src/ui/pages/listen', 'src/ui/pages/engine', 'src/ui/start'] },
+  { id: 'scene-phone', name: '3D 畫面：手機', file: 'scene.mjs', args: () => ['手機'], on: 'mac', takes: 145, of: [...VIEW, ...FRAME, 'src/drive.js', 'src/ui/dev', 'src/ui/pages/listen', 'src/ui/pages/engine', 'src/ui/start'] },
+  { id: 'log', name: '日誌', file: 'log.mjs', on: 'mac', takes: 45, of: ['src/diary', 'src/log.js', 'src/io/diary.js', 'src/io/save.js', 'src/ui/dev', 'src/ui/settings/diary.js', 'src/ui/settings/device.js'] },
+  { id: 'bare', name: '沒有車和路的示範場景', file: 'bare.mjs', on: 'mac', takes: 10, of: ['three.js', 'src/view3d/render', 'dev/bare'] },
+  { id: 'model', name: '模型檢查', file: 'check.mjs', on: 'mac', takes: 15, of: ['check', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/packed.js', 'src/io/glb.js', 'src/io/reader.js', 'src/io/meshopt.js', 'src/io/unpack.js'] },
+  { id: 'studio', name: '給模型工具的拍照', file: 'studio.mjs', args: () => ['try'], on: 'linux', takes: 15, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/render', 'dev/studio.html'] },
+  { id: 'layout', name: '版面', file: 'layout.mjs', on: 'linux', takes: 90, of: ['index.html', 'style.css', 'fonts', ...FRAME, 'src/ui'] },
+  { id: 'views', name: '視角和場景', file: 'views.mjs', on: 'linux', takes: 55, of: [...FRAME, 'src/ui/pages/listen', 'src/io/store.js', 'src/view3d/places'] },
+  { id: 'drive', name: '駕駛', file: 'drive.mjs', on: 'linux', takes: 30, of: [...FRAME, 'src/drive.js', 'src/ui/deck.js', 'src/ui/pages/listen/views', 'src/audio', 'src/sim'] },
+  { id: 'pick', name: '選車', file: 'pick.mjs', args: some, on: 'linux', takes: 50, of: ['src/state.js', 'src/edit.js', 'src/drive.js', 'src/ui/picker.js', 'src/ui/find.js', 'src/io/cars.js', 'src/io/models.js', 'src/io/unpack.js', 'src/view3d/veh.js', 'src/view3d/veh', 'data/cars.json', 'm'] },
+  { id: 'tune', name: '改引擎的數字', file: 'tune.mjs', on: 'linux', takes: 35, of: ['src/state.js', 'src/edit.js', 'src/ui/settings', 'src/sim', 'src/io/store.js'] },
+  { id: 'update', name: '更新', file: 'update.mjs', args: () => [online()], on: 'linux', takes: 90, of: ['sw.js', 'src/start.js', 'src/version.js', 'src/io/pwa.js', 'src/io/keep.js', 'src/io/models.js', 'manifest.webmanifest'] },
+  { id: 'sums', name: '核對檔案', file: 'sums.mjs', on: 'linux', takes: 60, of: ['src/io/sums.js', 'src/start.js', 'src/ui/start', 'data/sums.json', 'dev/files.mjs'] },
+  { id: 'cams', name: '鏡頭', file: 'cams.mjs', on: 'linux', takes: 155, of: ['src/ui/pages/listen/views', 'src/view3d/camera.js', 'src/view3d/lens.js', 'src/view3d/math.js', 'src/view3d/rider.js', 'src/view3d/places', 'data/rider.bin', 'm'] },
+  { id: 'shaders', name: '每台車的著色器', file: 'turns.mjs', args: () => ['all'], on: 'linux', takes: 50, of: ['three.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/render', 'm'] },
+  { id: 'pics', name: '選車清單的照片', file: 'pics.mjs', args: () => ['check'], on: 'linux', takes: 50, of: [...VIEW, 'data/cards.bin', 'm'] },
+  { id: 'ears', name: '耳朵', file: 'ears.mjs', on: 'linux', takes: 10, of: ['src/sim', 'data/cars.json'] },
+  { id: 'pops', name: '放炮', file: 'pops.mjs', on: 'linux', takes: 10, of: ['src/sim/core.js', 'data/cars.json'] },
+  { id: 'tools', name: '工具接口', file: 'tools.mjs', args: tools, on: 'here', takes: 15, of: ['check', 'src/sim/core.js', 'src/io/models.js', 'src/view3d/veh.js', 'src/view3d/veh', 'src/view3d/render', 'dev/studio.mjs', 'dev/small.mjs', 'dev/seat.mjs', 'dev/lines.mjs', 'dev/pics.mjs', 'THIRD_PARTY_LICENSES'] },
+  { id: 'seat', name: '駕駛座', file: 'seat.mjs', args: seats, on: 'here', takes: 15, of: ['m', 'src/view3d/veh', 'src/io/unpack.js'] }
 ];
 /* More Macs than this at a time are not lent to anyone, and whoever asks for one more waits for minutes. Of the others there are 15 left, and each test gets one */
 const MACS = 5;
@@ -285,7 +307,31 @@ export async function check(tests, { commit, moved }, tell = () => {}) {
 export function moved(files = changed()) {
   const before = JSON.parse(git('show', 'origin/main:data/cars.json')).cars,
     now = JSON.parse(fs.readFileSync('data/cars.json', 'utf8')).cars;
-  return now.filter(c => files.includes(`m/${c.id}.bin`) || JSON.stringify(c) !== JSON.stringify(before.find(x => x.id === c.id))).map(c => c.id);
+  return now
+    .filter(c => files.includes(`m/${c.id}.bin`) || JSON.stringify(c) !== JSON.stringify(before.find(x => x.id === c.id)))
+    .map(c => c.id);
+}
+/* What files.mjs writes into these two (version, list of files) says nothing about what they do */
+const WRITTEN = /^[+-]\s*(<link rel="(modulepreload|preload)"|'[^']*'(, '[^']*')*,?$|const (VERSION|NOTE) = )/;
+const only = f =>
+  /^(sw\.js|index\.html)$/.test(f) &&
+  !git('diff', '-U0', 'origin/main', '--', f)
+    .split('\n')
+    .some(l => /^[+-](?![+-])/.test(l) && !WRITTEN.test(l));
+const within = (f, place) => f === place || f.startsWith(place + '/');
+const minds = (test, f) =>
+  f.startsWith('dev/') && family(test.file).has(f.slice(4))
+    ? true
+    : test.of.some(q => q[0] !== '!' && within(f, q)) && !test.of.some(q => q[0] === '!' && within(f, q.slice(1)));
+/* the tests for what has changed: { picked: [{ test, files }], none: changed files of the site that no test looks after } */
+export function needed(files = changed()) {
+  const now = files.filter(f => !isDocs(f) && f !== 'src/io/made.js' && !only(f));
+  return {
+    picked: possible()
+      .map(test => ({ test, files: now.filter(f => minds(test, f)) }))
+      .filter(q => q.files.length),
+    none: now.filter(f => isLive(f) && !TESTS.some(t => minds(t, f)))
+  };
 }
 /* those that can run at all: without the vehicles' own repository there is no seat to look at */
 export const possible = () => TESTS.filter(t => t.on !== 'here' || t.args().length);
@@ -299,9 +345,22 @@ export const line = ({ test, ok, took, said, before, trouble }) =>
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
-  const [how, ...rest] = process.argv.slice(2),
-    pick = ids =>
-      ids.includes('all') ? possible() : ids.map(id => TESTS.find(t => t.id === id) || (console.log(`沒有「${id}」這項測試`), process.exit(1)));
+  let [how, ...rest] = process.argv.slice(2);
+  if (how === 'need') {
+    const { picked, none } = needed();
+    for (const { test, files } of picked)
+      console.log(
+        `${test.id.padEnd(8)} ${test.name}　因為 ${files.slice(0, 3).join('、')}${files.length > 3 ? ` 等 ${files.length} 個檔` : ''}`
+      );
+    if (none.length) console.log(`沒有測試管這些檔，自己想想要看什麼：${none.slice(0, 10).join('、')}`);
+    if (!picked.length) console.log('沒有要跑的測試');
+    if (!picked.length || rest[0] !== 'run') process.exit(0);
+    [how, ...rest] = picked.map(q => q.test.id);
+  }
+  const pick = ids =>
+    ids.includes('all')
+      ? possible()
+      : ids.map(id => TESTS.find(t => t.id === id) || (console.log(`沒有「${id}」這項測試`), process.exit(1)));
   if (!how)
     for (const t of TESTS)
       console.log(

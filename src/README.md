@@ -22,11 +22,15 @@
 
 ## 測試和發版
 - **`node dev/tests.mjs` 列出全部測試**：每項叫什麼、在哪裡跑、約幾秒。表就在那個檔的 `TESTS`，加一項只加一列。
-- 改到一半時只跑有關的：`node dev/tests.mjs page-phone log` 在 GitHub 的機器上同時跑，用的是資料夾現在的樣子（沒提交的也算，會放到公開的 `tests` 分支）。`node dev/tests.mjs here log` 在這台電腦跑。
+- **改了東西先看要跑哪幾支**：`node dev/tests.mjs need` 從改過的檔案挑出來，也說是因為哪個檔；`need run` 直接跑。每支管哪些檔案寫在那一列的 `of`。這只用來省時間，發版一定整套跑。
+- **一支測試只管一件事**：網頁的操作分成 `layout` 版面、`views` 視角和場景、`drive` 駕駛、`pick` 選車、`tune` 改引擎的數字、`scene-desk`、`scene-phone` 3D 畫面，共用的開網頁、按選單寫在 `dev/visit.mjs`。不看 3D 的關掉 3D，在 Linux 跑（`browser({ flat: true })`，不然軟體畫的網頁慢十倍）。
+- 也可以自己點名：`node dev/tests.mjs drive log` 在 GitHub 的機器上同時跑，用的是資料夾現在的樣子（沒提交的也算，會放到公開的 `tests` 分支）。`node dev/tests.mjs here log` 在這台電腦跑。
 - **通過的會記住**：網站的檔案和那項測試都沒變，就不再跑一次。改說明文件不算變。
 - GitHub 的 Mac 有顯示晶片，畫 3D 的測試在那裡跑。Mac 一次最多借到五台，有時要等好幾分鐘；60 秒還沒來，這台電腦就接手，所以 GitHub 出問題也發得了版，只是比較慢。
-- 測試都從 `dev/browser.mjs` 開瀏覽器。借來的機器慢，等待的時間放寬三倍（`PATIENCE`），量的東西不變。
+- 測試都從 `dev/server.mjs` 開網頁（不要自己寫伺服器）、從 `dev/browser.mjs` 開瀏覽器。借來的機器慢，等待的時間放寬三倍（`PATIENCE`），量的東西不變。
 - **新的測試要證明抓得到錯**：先故意弄壞它要看的東西，看它會不會說，再放進表裡。
+- **改了 3D 畫面，要知道顯示卡有沒有變慢，用 `dev/chip.sh`**：在 Google Colab 借一張真的顯示卡（T4），輪流畫兩個版本，比每一格花的時間。用法寫在檔頭，約 4 分鐘；用完要關掉那台機器，會扣使用者的點數。差 3% 以內當作沒有差別。手機會不會發燙、順不順，還是只有手機量得出來。
+- **`powerband-cars/tools` 用到網站的東西只有幾樣**，列在它的 `tests/site_t.mjs` 開頭，`工具接口` 這支測試會檢查。替模型拍照用 `dev/studio.mjs`，工具不自己碰 `src/view3d/` 的檔案。
 - 發版（`dev/release.mjs`）跑的是同一張表。它先把資料夾存成一份提交，測的、推送的都是那一份，所以開始測試以後，資料夾可以繼續改。
 
 ## 介面是一棵樹

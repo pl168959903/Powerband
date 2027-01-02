@@ -1,14 +1,20 @@
 /* node dev/start.mjs   the whole start with the 3D view, as on a phone: the first one brings everything onto the device and asks for a tap; one vehicle after another is shown meanwhile, and the tap leads to the one that is there at that moment; one without a network needs nothing; and the next one fetches only what has changed. About a minute.
    Drawn by the processor, so the times say nothing about a phone; what lies around the vehicle is the same in every light here, because taking it anew takes the processor half a second each time. OUT: a folder for two pictures to look at */
-import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import fs from 'fs';
 import { PATIENCE, browser } from './browser.mjs';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), T0 = Date.now(), bad = [], did = [], cars = fs.readdirSync(ROOT + '/m').filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4));
-const sec = () => ((Date.now() - T0) / 1e3).toFixed(0) + ' 秒'; const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png' }; let hits = [], away = false, edition = 0;
-const server = http.createServer((q, r) => {
-  const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u)).replace(/\/$/, '/index.html'); hits.push(q.url); if (away) return q.socket.destroy(); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
-  let b = fs.readFileSync(f); if (/\/(around|row)\.js$/.test(u)) b = b.toString().replace(/update\(R, draw, (key|\[key.*?\]), \w+\) \{/, '$& if (this.key) return;'); if (u.endsWith('/start/neon.js')) b = b.toString().replace('body(t); g.globalAlpha = 1;', '$& self.LINES = car ? car.B.reduce((a, v) => a + !!v, 0) : -1;'); if (u.endsWith('/view3d/ahead.js')) b = b.toString().replace('if (!making) late.push(', 'if (!making) (self.LATE ||= []).push('); if (edition && u.endsWith('/made.js')) b = b.toString().replace(/( mx5: \[\d+, ')/, '$1new'); r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' }).end(b);      // on this address sw.js asks the server first, so the changed file is seen
-});
-await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const url = `http://localhost:${server.address().port}/`, b = await browser(), c = await b.newContext({ viewport: { width: 412, height: 700 }, hasTouch: true, isMobile: true });
+import { ROOT, serve } from './server.mjs';
+const T0 = Date.now(), bad = [], did = [], cars = fs.readdirSync(ROOT + '/m').filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4));
+const sec = () => ((Date.now() - T0) / 1e3).toFixed(0) + ' 秒'; let hits = [], away = false, edition = 0;
+/* answers as GitHub does, unless the network is away; some files are changed so that the page tells what it does */
+const before = q => { hits.push(q.url); if (away) q.socket.destroy(); return away; };
+const change = (u, b) => {
+  if (/\/(around|row)\.js$/.test(u)) b = b.toString().replace(/update\(R, draw, (key|\[key.*?\]), \w+\) \{/, '$& if (this.key) return;');
+  if (u.endsWith('/start/neon.js')) b = b.toString().replace('body(t); g.globalAlpha = 1;', '$& self.LINES = car ? car.B.reduce((a, v) => a + !!v, 0) : -1;');
+  if (u.endsWith('/view3d/ahead.js')) b = b.toString().replace('if (!making) late.push(', 'if (!making) (self.LATE ||= []).push(');
+  if (edition && u.endsWith('/made.js')) b = b.toString().replace(/( mx5: \[\d+, ')/, '$1new');      // on this address sw.js asks the server first, so the changed file is seen
+  return b;
+};
+const site = await serve({ host: 'localhost', before, change }), { url } = site, b = await browser(), c = await b.newContext({ viewport: { width: 412, height: 700 }, hasTouch: true, isMobile: true });
 /* what the start screen says, at every change (not picture by picture: without a graphics card there may be none for seconds) */
 await c.addInitScript(() => { const seen = window.SEEN = []; addEventListener('DOMContentLoaded', () => { const w = document.getElementById('start'), f = () => { if (!w.isConnected) return; const q = s => w.querySelector(s).textContent, l = [parseInt(q('.pct')), q('.what'), q('.count'), q('.fun')], s = l.join(' | '); if (s !== seen.at(-1)?.join(' | ')) seen.push(l); }; new MutationObserver(f).observe(w, { subtree: true, childList: true, characterData: true }); f(); }); });
 async function open(what) {
@@ -47,4 +53,4 @@ try {
   away = true; const e = await open('沒有網路時'); await enter(e); const got = await e.p.evaluate(async l => { const { modelUrl } = await import('./src/io/models.js'); let n = 0; for (const id of l) n += (await fetch(modelUrl(id)).catch(() => ({}))).ok ? 1 : 0; return n; }, cars.filter((_, i) => i % 16 === 0)); if (got !== Math.ceil(cars.length / 16)) e.at(`六台車只換得了 ${got} 台`); did.push('沒有網路也進得去、換得了車'); await e.p.close(); away = false;
   edition = 99; const d = await open('換了一台車的模型'); if (d.models !== 1) d.at(`下載了 ${d.models} 個車輛的檔，應該只有改過的那一個`); if (d.seen.some(l => !/^存到裝置/.test(l[1]) && /下載/.test(l[1]) && !/^下載車輛/.test(l[1]))) d.at('沒有用到網路，卻寫著下載'); did.push('之後只下載改過的檔'); await d.p.close();
 } catch (e) { bad.push(e.message.split('\n')[0]); }
-await b.close(); server.close(); console.log(bad.length ? `開場有 ${bad.length} 個問題\n` + [...new Set(bad)].join('\n') : `開場檢查通過：${did.join('；')}（${sec()}）`); process.exit(bad.length ? 1 : 0);
+await b.close(); site.close(); console.log(bad.length ? `開場有 ${bad.length} 個問題\n` + [...new Set(bad)].join('\n') : `開場檢查通過：${did.join('；')}（${sec()}）`); process.exit(bad.length ? 1 : 0);

@@ -3,10 +3,11 @@
    - changed parts can be handed in alone, and only they differ afterwards; a file from our own packer reads back
    - packed and loaded by the site (src/view3d/veh.js): wheels, lamps, needles, pictures and glass do what their marks say
    - the preview page takes files, shows the result and the model, and gives back a file with the author in it */
-import fs from 'fs'; import http from 'http'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { fileURLToPath } from 'url'; import { deflateSync, crc32 } from 'zlib';
+import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawnSync } from 'child_process'; import { deflateSync, crc32 } from 'zlib';
 import { close, open } from '../src/io/glb.js'; import { compare, examine, merge, together } from '../check/merge.js'; import { pack } from '../check/pack.js'; import { MARKS, check, label, read, report } from '../check/rules.js';
 import { browser } from './browser.mjs';
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), bad = [], ok = (c, m) => { if (!c) bad.push(m); }, T0 = Date.now();
+import { EMPTY, ROOT, serve } from './server.mjs';
+const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, T0 = Date.now();
 
 /* ---------- a small car, 4 metres long ---------- */
 const png = (() => { const part = (t, b) => { const d = Buffer.concat([Buffer.from(t), b]), o = Buffer.alloc(8); o.writeUInt32BE(b.length, 0); o.writeUInt32BE(crc32(d), 4); return Buffer.concat([o.subarray(0, 4), d, o.subarray(4)]); }, h = Buffer.alloc(13); h.writeUInt32BE(2, 0); h.writeUInt32BE(2, 4); h.set([8, 2, 0, 0, 0], 8); return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', h), part('IDAT', deflateSync(Buffer.from([0, 255, 0, 0, 0, 255, 0, 0, 0, 0, 255, 255, 255, 0]))), part('IEND', Buffer.alloc(0))]); })();
@@ -59,8 +60,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-')), file = path.join(d
 /* ---------- on the site ---------- */
 const P = await pack(good.M, good.r, { look: { hex: '#ff0000' } }, { id: 'test' }), packed = new Uint8Array(P.buf); ok(P.meta.exh.length === 1 && Math.abs(P.meta.exh[0][3] - .06) < 1e-9 && P.meta.exhd[0][0] < -.99, '排氣口 ' + JSON.stringify(P.meta.exh)); ok(P.meta.needles?.length === 1 && P.meta.wheel, '指針或方向盤沒有寫進去');
 if (process.argv[2] !== 'quick') {
-  const server = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, path.normalize(u.endsWith('/') ? u + 'index.html' : u)); if (u === '/packed') return r.end(Buffer.from(packed)); if (u === '/blank') return r.writeHead(200, { 'content-type': 'text/html' }).end('<!DOCTYPE html><link rel="icon" href="data:,">'); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f)); });
-  await new Promise(done => server.listen(0, '127.0.0.1', done)); const at = `http://127.0.0.1:${server.address().port}`, b = await browser();
+  const site = await serve({ own: { '/packed': Buffer.from(packed), '/blank': EMPTY } }), at = site.url.slice(0, -1), b = await browser();
   try {
     const p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.goto(at + '/blank');
     const V = await p.evaluate(async () => {
@@ -76,6 +76,6 @@ if (process.argv[2] !== 'quick') {
     const [d] = await Promise.all([p.waitForEvent('download'), p.click('#save')]), got = fs.readFileSync(await d.path()); ok(open(got.buffer.slice(got.byteOffset, got.byteOffset + got.length)).G.scenes[0].extras.作者 === '某人', '下載的檔案沒有作者');
     const seen = async () => { const a = await p.screenshot({ clip: { x: 100, y: 120, width: 400, height: 300 } }); return p.evaluate(async u => { const i = await createImageBitmap(await (await fetch(u)).blob()), c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0); const d = c.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) > 90) n++; return n; }, 'data:image/png;base64,' + a.toString('base64')); };
     await p.waitForFunction(() => document.getElementById('hint').textContent === '', null, { timeout: 40000 }).catch(() => bad.push('網頁沒有畫完')); let n = 0; for (let i = 0; i < 20 && n < 200; i++) { await p.waitForTimeout(500); n = await seen(); } ok(n >= 200, '網頁上看不到車（四色的貼圖）'); if (process.env.OUT) await p.screenshot({ path: process.env.OUT }); ok(!err.length, '網頁有錯：' + err.join('；'));
-  } finally { await b.close(); server.close(); }
+  } finally { await b.close(); site.close(); }
 }
 fs.rmSync(dir, { recursive: true }); console.log(bad.length ? bad.join('\n') : `模型檢查：${BREAK.length + 6} 種錯誤都說對，合併、編譯、網頁都正常（${((Date.now() - T0) / 1e3).toFixed(0)} 秒）`); process.exit(bad.length ? 1 : 0);
