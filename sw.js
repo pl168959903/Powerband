@@ -71,7 +71,7 @@ const FILES = /* files */ [
   'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '換成渲染引擎 0.7.1。畫質選「自動」時，降下去的會自己升回來：連續 20 秒都順，而且程式和顯示卡都還有餘力，才升一項；升了又慢就馬上退回，隔更久才再試。只有用 WebGPU 時會升。騎手和避震的擺動改用獨立的物理模組 0.2.1，動作和以前一樣；高架橋每 40 公尺的伸縮縫現在會讓車和騎手輕輕震一下';
+const NOTE = /* note */ '換成渲染引擎 0.7.1。畫質選「自動」時，降下去的會自己升回來：連續 20 秒都順，而且程式和顯示卡都還有餘力，才升一項；升了又慢就馬上退回，隔更久才再試。只有用 WebGPU 時會升。騎手和避震的擺動改用獨立的物理模組 0.2.2；高架橋每 40 公尺的接縫照日本的實際尺寸，只有很輕的一下，高速放開油門時車不會亂晃';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
