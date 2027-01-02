@@ -38,7 +38,7 @@ function stand(title, done) {
 const cells = (tag, l) => { const r = make('tr'); for (const t of l) { const e = make(tag); e.textContent = t; r.append(e); } return r; };
 function table({ runs, noise, drive }) {
   const t = make('table'), first = runs[0], rest = runs.filter(r => !r.base).sort((a, b) => b.saves - a.saves), [top] = rest;
-  t.append(cells('th', ['項目', '每張', '省下']), cells('td', ['原設定', `${first.ms.toFixed(1)} ms`, '']), ...rest.map(r => cells('td', [r.name, `${r.ms.toFixed(1)} ms`, r.saves > noise ? `${r.saves.toFixed(1)} ms` : '看不出'])));
+  t.append(cells('th', ['項目', '每張', '省下']), cells('td', ['原設定', `${first.ms.toFixed(1)} ms`, '']), ...rest.map(r => cells('td', [r.name, `${r.ms.toFixed(1)} ms`, r.saves > noise ? `${r.saves.toFixed(1)} ms` : r.saves < -noise ? `多花 ${(-r.saves).toFixed(1)} ms` : '看不出'])));
   sheet.querySelector('.out').replaceChildren(t);
   const why = Object.entries(drive.reasons).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n} 次`).join('、');
   line((top.saves > noise ? `省最多的是「${top.name}」，每張少 ${top.saves.toFixed(1)} ms。` : '沒有哪一項特別花時間。') + `\n${drive.seconds} 秒內卡頓 ${drive.late} 次${why ? `：${why}` : ''}。\n數字都在除錯日誌裡，按「匯出日誌」就能交出去。`);

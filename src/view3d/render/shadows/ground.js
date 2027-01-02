@@ -105,7 +105,8 @@ function heights(mover, x0, z0, dx, dz) {
     if (!m.isMesh || !m.visible || m.name === 'lining' || !m.geometry.index) return;
     const A = m.geometry.attributes.position,
       n = A.count,
-      I = m.geometry.index.array;
+      I = m.geometry.index.array,
+      all = Math.min(I.length, m.geometry.drawRange.count);
     if (P.length < n * 3) P = new Float32Array(n * 3);
     M.multiplyMatrices(mover.into, m.matrixWorld);
     for (let i = 0; i < n; i++) {
@@ -114,7 +115,7 @@ function heights(mover, x0, z0, dx, dz) {
       P[i * 3 + 1] = p.y;
       P[i * 3 + 2] = (p.z - z0) / dz;
     }
-    for (let i = 0; i < I.length; i += 3) {
+    for (let i = 0; i < all; i += 3) {
       const a = I[i] * 3,
         b = I[i + 1] * 3,
         c = I[i + 2] * 3,

@@ -1,4 +1,4 @@
-/* 效能測試: what does each effect cost on this device? The same vehicle goes over the same stretch of the same place again and again, at the best level, each time with one effect taken back (RUNS). The settings of the user are neither read nor changed, and the engine is left alone.
+/* 效能測試: what does each effect cost on this device? The same vehicle goes over the same stretch of the same place again and again, at the best level, each time with one effect taken back, or the other way round, drawn in full (RUNS). The settings of the user are neither read nor changed, and the engine is left alone.
    Every run draws the same pictures: the time in the picture goes on by STEP with each of them, however long it took. They are drawn one right after the other, not in step with the screen, so that the chip is never idle: what counts is how long all of them took. The figure that the chip gives for itself also holds its waiting, and it slows down when it has little to do.
    The unchanged picture is taken several times, as a phone gets slower while it gets warm: each run is compared with what lies between the two around it.
    Before all that it drives for a while as it does in use, in step with the screen, and notes every picture that took far too long, with what was different about it */
@@ -7,7 +7,7 @@ import { choices, OPTIONS } from '../../../view3d/render/options.js';
 import { clamp } from '../../../util.js';
 
 const WHERE = { place: 'race', air: { time: 'night', weather: 'rain' } };
-const RUNS = [{}, { pixels: 'mid' }, { floor: 'off' }, { mirrors: 'off' }, { corners: 'off' }, { edges: 'low' }, {}, { mirrors: 'off', corners: 'off', edges: 'low' }, { around: 'off' }, { air: 'off' }, { glint: 'low' }, { shape: 'low' }, {}];
+const RUNS = [{}, { twin: 'high' }, { floor: 'off' }, { pixels: 'mid' }, { mirrors: 'off' }, { corners: 'off' }, { edges: 'low' }, {}, { mirrors: 'off', corners: 'off', edges: 'low' }, { around: 'off' }, { air: 'off' }, { shape: 'low' }, { twin: 'high' }, {}];
 /* FROM: metres along the road, SPEED: metres a second, WARM: pictures before it counts, MANY: those that count.  DRIVE: seconds in step with the screen, the first EASE of them do not count.  PATIENCE: so long it waits for the place or the shapes, ms */
 const STEP = 1 / 60, FROM = 0, SPEED = 80, WARM = 40, MANY = 300, DRIVE = 20, EASE = 2, PATIENCE = 120000, RING = 600;
 /* a picture is a stutter when it took so many times as long as the usual one, and at least so many ms more */
@@ -114,8 +114,11 @@ export async function trial(scene, { W, H, F }, tell, note) {
   /* what the unchanged picture would have taken at the moment of each run */
   const bases = runs.flatMap((r, i) => r.base ? [i] : []), at = i => { const b = bases.find(k => k >= i), a = bases.findLast(k => k <= i); return a === b ? runs[a].ms : runs[a].ms + (runs[b].ms - runs[a].ms) * (i - a) / (b - a); };
   runs.forEach((r, i) => { r.saves = r.base ? 0 : at(i) - r.ms; });
+  /* what was taken more than once counts as one, with the mean of what it saves */
+  const once = runs.filter((r, i) => r.base || runs.findIndex(q => q.name === r.name) === i);
+  for (const r of once) if (!r.base) r.saves = mean(runs.filter(q => q.name === r.name).map(q => q.saves));
   /* how far the one in the middle lies from the line between the first and the last: less than that is no difference */
   const [a, m, z] = bases, noise = Math.max(.3, Math.abs(runs[m].ms - runs[a].ms - (runs[z].ms - runs[a].ms) * (m - a) / (z - a)));
-  note('結果', { 誤差: round(noise, 2), 省下的毫秒: Object.fromEntries(runs.filter(r => !r.base).map(r => [r.name, round(r.saves, 2)])) });
-  return { runs, noise, drive: drove };
+  note('結果', { 誤差: round(noise, 2), 省下的毫秒: Object.fromEntries(once.filter(r => !r.base).map(r => [r.name, round(r.saves, 2)])) });
+  return { runs: once, noise, drive: drove };
 }

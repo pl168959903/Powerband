@@ -4,6 +4,7 @@ import * as T from '../../../three.js';
 import { positionGeometry, vec4 } from '../../../three.js';
 import { setMood } from '../kit/mood.js';
 import { PLACES } from '../places/index.js';
+import { Q } from '../render/quality.js';
 import { round } from '../render/tools/math.js';
 import { shared } from '../render/tools/nodes.js';
 
@@ -70,7 +71,7 @@ export function where(X) {
         place: (cam, lamps) => draw(cam, around, lamps),
         others: (cam, lamps) => draw(cam, q => around(q) || roots.has(q), lamps),
         mover: cam => draw(cam, q => q === X.V.root),
-        all: (cam, lamps) => draw(cam, () => true, lamps)
+        all: (cam, lamps) => (Q.twin.value < 2 ? X.shapes.mirrored : f => f())(() => draw(cam, () => true, lamps))
       });
     } finally {
       if (begun) {

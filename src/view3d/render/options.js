@@ -64,6 +64,8 @@ export const OPTIONS = {
   shade: row('shadows', '陰影品質', { off: 0, low: 1, high: 4 }, ALWAYS),
   /* the picture that a level floor or a wet road mirrors, and its size (mirrors/road.js). Without it a wet road mirrors a plain sky */
   floor: row('mirrors', '平面反射', { off: 0, low: 0.5, high: 1 }, ALWAYS),
+  /* how finely a vehicle is drawn in that picture: 1 with few triangles, it is small and soft there, 2 as it is itself (detail/fine.js) */
+  twin: row('mirrors', '反射模型細節', { low: 1, high: 2 }, 'low low low low'),
   /* smooth edges. 2: several pictures are put together (screen/settle.js), 1: the finished picture is smoothed (picture/edges.js) */
   edges: row('output', '抗鋸齒', { off: 0, low: 1, high: 2 }, ALWAYS),
   /* these cost little, or somebody wants them or not (picture/) */

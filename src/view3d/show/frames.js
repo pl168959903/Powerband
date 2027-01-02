@@ -138,7 +138,7 @@ export function frames(X) {
     lastS = o.s;
     moves(o, dt, inside);
     const lit = X.dress(o, inside, dt);
-    shapes.use(V.root, Q.shape.value);
+    shapes.use(V.root, Q.shape.value, Q.floor.value > 0 && Q.twin.value < 2 && !!(X.here.mirror || X.air.wet));
     sharpen(Q.maps.value);
     instruments(o, dt);
     eye.aim(o, dt, F, { V, here: tr?.pose || X.here, time: X.hand, fresh: X.fresh, busy: !!tr, W, H });
