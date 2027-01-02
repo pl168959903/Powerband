@@ -1,7 +1,7 @@
 #!/bin/sh
 # 改完 3D 畫面後，用真的顯示卡比兩個版本的速度。只在 Google Colab 的 T4 機器上用（約 4 分鐘）：
 #   git clone -q https://github.com/pl168959903/powerband /content/pb && sh /content/pb/dev/chip.sh main claude/perf-test
-# 後面是要比的版本：分支或提交，第一個是改之前的。CAR、SIZE、ROUNDS、FX 見 chip.mjs
+# 後面是要比的版本：分支或提交，第一個是改之前的。每次呼叫超過 60 秒會斷線，所以放背景跑，再回來看結果。CAR、SIZE、ROUNDS、FX 見 chip.mjs
 set -e
 cd "$(dirname "$0")/.."
 PB=$PWD
