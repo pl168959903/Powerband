@@ -71,7 +71,7 @@ const FILES = /* files */ [
   'icons/icon-192.png', 'fonts/dial600.woff2', 'fonts/dial700.woff2', 'fonts/num500.woff2', 'fonts/num600.woff2', 'fonts/num700.woff2', 'fonts/tc.woff2'
 ];
 
-const NOTE = /* note */ '換成渲染引擎 0.6.1，並改用它的固定接口：開顯示晶片、換解析度、控制送圖速度、自動調畫質都由引擎做，網站不再自己接。不在鏡頭裡的東西也先準備好著色器，轉過去時不會頓一下。畫面和操作應該和之前一樣';
+const NOTE = /* note */ '換成渲染引擎 0.6.1，改用它的固定接口';
 
 /* while the files come in, the start screen of the pages that are open is told how far it is (src/io/pwa.js, renew) */
 let done = 0, last = ''; const say = async () => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ v: VERSION, note: NOTE, done, all: FILES.length, file: last }); };
