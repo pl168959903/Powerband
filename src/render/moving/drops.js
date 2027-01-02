@@ -9,6 +9,7 @@
      put(f)       where one is: { at, clip, cover, keep }.  f: what is given to it, see FLY below.  at: its place in the picture, there the light is taken.  clip: where this corner of it comes to lie in the picture, from streak(), flat(), upright() or along().  cover: how much it hides and shines, 0: it is not drawn.  keep: up to four figures for look()
      look(f)      how much of it is at a point of the sheet, 0 .. 1.  f: { corner, keep }, corner: -1 .. 1, or 0 .. 1 along a streak
      light, hides how bright it is, in parts of the light that falls on it, and how much of what is behind it that takes away
+     sky, turns   how much of the light from all around shows on it (1), and whether it lets light through as a drop does (0): see inAir(), air/lit.js
      soft         metres over which it fades where it meets something solid. 0: it is cut off there */
 import * as T from '../../../three.js';
 import {
@@ -154,7 +155,7 @@ export function drops(table) {
       cover.assign(o.cover);
       keep.assign(o.keep ?? vec4(0));
       deep.assign(o.near ?? clip.w);
-      light.assign(inAir(vec3(o.at)).mul(row.light));
+      light.assign(inAir(vec3(o.at), row.sky, row.turns).mul(row.light));
       return select(cover.lessThan(LEAST).or(clip.w.lessThan(0.3)), NOWHERE, clip);
     })();
     m.fragmentNode = Fn(() => {

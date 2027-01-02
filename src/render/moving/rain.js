@@ -53,7 +53,9 @@ const falling = {
       .mul(smoothstep(1, 0.6, corner.y.abs()))
       .mul(0.32),
   light: 1.15,
-  hides: 0.55,
+  hides: 0.22,
+  sky: 0.22,
+  turns: 1,
   soft: 0
 };
 
@@ -108,7 +110,9 @@ const splashes = {
     return mix(wall.add(drop), ring, keep.y).mul(0.3);
   },
   light: 1.2,
-  hides: 0.4,
+  hides: 0.25,
+  sky: 0.35,
+  turns: 1,
   soft: 0
 };
 

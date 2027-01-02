@@ -1,6 +1,7 @@
 /* The headlamps of the movers: of each, two flat fans of light on what lies ahead of it. */
 import { Fn, If, atan, dot, exp, float, max, smoothstep, sqrt, step, vec3 } from '../../../three.js';
 import { eachOnThis, twofold } from '../inputs/movers.js';
+import { seenAt } from '../tools/drop.js';
 import { lamp } from './lamp.js';
 
 const COLOUR = vec3(1, 0.97, 0.9);
@@ -51,12 +52,13 @@ export const beamsAt = twofold(() =>
     { P: 'vec3', N: 'vec3', but: 'int', return: 'vec3' }
   )
 );
-/* how much light of m goes past p, a point as m sees it: for what floats in the air */
-export const beamsPast = (m, p) => {
+/* how much light of m goes past p, a point as m sees it: for what floats in the air.  eye: the way from there to the camera, as m sees it, and turns: as in seenAt() (tools/drop.js); left out: it looks the same from everywhere */
+export const beamsPast = (m, p, eye, turns) => {
   const e = float(0).toVar();
   for (const side of [-1, 1]) {
     const { D, k } = fan(m, p, side);
-    e.addAssign(k.mul(smoothstep(0.05, -0.02, D.y)).mul(smoothstep(-0.6, -0.03, D.y)));
+    const gets = k.mul(smoothstep(0.05, -0.02, D.y)).mul(smoothstep(-0.6, -0.03, D.y));
+    e.addAssign(eye ? gets.mul(seenAt(D, eye, turns)) : gets);
   }
   return COLOUR.mul(e).mul(m.head);
 };
